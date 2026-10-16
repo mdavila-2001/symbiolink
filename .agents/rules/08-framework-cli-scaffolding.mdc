@@ -1,0 +1,268 @@
+---
+description: Framework CLI Scaffolding Governance - Safe Generation Commands, Strict Structure Enforcement, Angular CLI, NestJS CLI, Django Clean Restructuring, and Spring Boot Hexagonal Packaging
+globs: ["apps/**/*", "packages/**/*"]
+alwaysApply: false
+---
+
+# FRAMEWORK CLI SCAFFOLDING & CODE GENERATION GOVERNANCE
+
+Applies to all CLI code generation and scaffolding operations across the SymbioLink monorepo, including `ng generate` (Angular 21+), `nest generate` (NestJS), `python manage.py startapp` (Django), and Java Spring Boot packaging. Establishes strict commands, mandatory flags, path confinement, and post-generation sanitization protocols to prevent architectural drift, root pollution, and legacy code patterns.
+
+---
+
+## 1. MONOREPO CLI EXECUTION & PATH CONFINEMENT
+
+Whenever an agent or developer invokes framework CLI generators, the following baseline constraints are mandatory:
+
+1. **Absolute Prohibition of Root Pollution:**
+   - **FORBIDDEN:** Executing `ng generate`, `nest generate`, `python manage.py startapp`, or file scaffolding commands from the monorepo root without specifying the target application directory or project flag.
+   - **MANDATORY:** Always verify the target destination path prior to execution. Generated files must reside strictly within their designated service sub-tree (`apps/<service-name>/...`).
+
+2. **Execution Context & Working Directory (`Cwd`):**
+   - Either run the command directly inside the application directory (`cd apps/<app-name>` in session context) or pass explicit `--prefix` / `--project` flags.
+   - **Dry-Run Pre-flight:** For complex or multi-file scaffolding, run with `--dry-run` to preview the generated file tree before writing to disk.
+
+---
+
+## 2. ANGULAR 21+ CLI SCAFFOLDING (`ng generate` / `ng g`)
+
+Governs frontend scaffolding in `apps/web-client` (or `apps/symbiolink-web-client`). Default Angular CLI schematics often generate outdated module patterns or missing change detection strategies; all CLI generations must adhere to the following flags and structure:
+
+### 2.1. Dumb (Presentation) Component Generation
+Dumb components are purely presentational, isolated from HTTP, and driven by immutable reactive inputs.
+
+- **Mandatory CLI Command:**
+  ```bash
+  # Run from within apps/web-client:
+  npx ng g c features/<feature-name>/components/<component-name> \
+    --standalone \
+    --change-detection=OnPush \
+    --style=css \
+    --skip-tests=false
+  ```
+- **Immediate Post-Generation Requirements:**
+  1. Verify `@Component({ changeDetection: ChangeDetectionStrategy.OnPush, standalone: true })`.
+  2. **Convert any `@Input` / `@Output` decorators:** Replace immediately with Signal-based APIs:
+     ```typescript
+     // ❌ FORBIDDEN: Legacy decorator
+     @Input() label!: string;
+     @Output() clicked = new EventEmitter<void>();
+
+     // ✅ MANDATORY: Native Signals API
+     readonly label = input.required<string>();
+     readonly clicked = output<void>();
+     ```
+  3. **Zero HTTP Injection:** Prohibit injecting `HttpClient` or state facades into Dumb components.
+
+### 2.2. Smart (Container) Component Generation
+Smart components act as orchestrators and state machines connecting to infrastructure.
+
+- **Mandatory CLI Command:**
+  ```bash
+  npx ng g c features/<feature-name>/containers/<container-name> \
+    --standalone \
+    --style=css \
+    --skip-tests=false
+  ```
+- **Immediate Post-Generation Requirements:**
+  1. Enforce the exhaustive UI state machine union:
+     ```typescript
+     export type ViewState = 'LOADING' | 'LOADED' | 'EMPTY' | 'QUOTA_LOCKED_403' | 'ERROR';
+     ```
+  2. Bind state using Angular Signals (`signal<ViewState>('LOADING')`, `computed()`, `rxResource()`).
+
+### 2.3. Services & State Facades
+- **Mandatory CLI Command:**
+  ```bash
+  npx ng g s features/<feature-name>/services/<service-name>
+  ```
+- **Implementation Standard:** Use modern `inject()` functional dependency injection instead of constructor parameter injection:
+  ```typescript
+  // ✅ MANDATORY: Modern functional injection
+  export class ProfileService {
+    private readonly http = inject(HttpClient);
+  }
+  ```
+
+### 2.4. Functional Guards, Interceptors, and Resolvers
+- **Mandatory CLI Commands:**
+  ```bash
+  # Functional CanActivateFn guard
+  npx ng g g core/guards/<guard-name> --functional
+
+  # Functional HttpInterceptorFn interceptor
+  npx ng g interceptor core/interceptors/<interceptor-name> --functional
+  ```
+- **FORBIDDEN:** Class-based guards implementing `CanActivate` or interceptors implementing `HttpInterceptor`. Only functional `CanActivateFn` and `HttpInterceptorFn` are permitted.
+
+---
+
+## 3. NESTJS CLI SCAFFOLDING (`nest generate` / `nest g`)
+
+Governs backend Node microservices: `api-gateway`, `ms-template`, and `ms-analytics`.
+
+### 3.1. Project Targeting in Monorepo
+When invoking the NestJS CLI from outside the specific service folder, always pass `--project` or run within `apps/<app-name>`:
+
+```bash
+# Correct execution examples:
+cd apps/api-gateway && nest g mo modules/auth --flat=false
+# OR from root with project flag:
+npx nest g co modules/auth/controllers/auth --project=api-gateway --no-spec --flat=false
+```
+
+### 3.2. Module Generation (`nest g mo`)
+- **CLI Command:**
+  ```bash
+  nest g mo modules/<module-name> --flat=false
+  ```
+- **Architecture Standard:**
+  - Feature modules must encapsulate their controllers and internal providers.
+  - Export only the domain/application interfaces or public services needed by other modules.
+  - Prohibit circular module imports (`forwardRef()` is treated as a design defect; refactor to mediator or domain events).
+
+### 3.3. Controller Generation (`nest g co`)
+- **CLI Command:**
+  ```bash
+  nest g co modules/<feature-name>/controllers/<controller-name> --flat=false
+  ```
+- **Architecture Standard:**
+  - Controllers are **thin adapters**. They must contain ZERO business logic.
+  - Payload parameters must be strictly typed DTOs validated via `class-validator` (`@Body() dto: CreateItemDto`).
+  - Responses must map to consistent HTTP status codes (`@HttpCode(HttpStatus.OK)` or `HttpStatus.CREATED`).
+
+### 3.4. Service & Provider Generation (`nest g s`)
+- **CLI Command:**
+  ```bash
+  nest g s modules/<feature-name>/services/<service-name> --flat=false
+  ```
+- **DDD Port/Adapter Standard (ms-template & ms-analytics):**
+  - Services providing domain or application logic must implement domain port interfaces:
+    ```typescript
+    @Injectable()
+    export class DailyRollupAnalyticsService implements DailyRollupPort {
+      // Implementation
+    }
+    ```
+  - Bind provider tokens via `Symbol` or constant token strings in the parent module:
+    ```typescript
+    {
+      provide: DAILY_ROLLUP_PORT,
+      useClass: DailyRollupAnalyticsService,
+    }
+    ```
+
+### 3.5. Pipeline Components (Guards, Interceptors, Pipes, Filters)
+- **CLI Commands:**
+  ```bash
+  nest g gu common/guards/<guard-name> --no-spec
+  nest g in common/interceptors/<interceptor-name> --no-spec
+  nest g pi common/pipes/<pipe-name> --no-spec
+  nest g f common/filters/<filter-name> --no-spec
+  ```
+- Exception filters must format responses strictly compliant with RFC 7807 (`ProblemDetails`).
+
+---
+
+## 4. PYTHON / DJANGO CLEAN ARCHITECTURE SCAFFOLDING
+
+Governs Python microservices: `ms-plan` and `ms-media`.
+
+### 4.1. The Default `startapp` Problem
+Running `python manage.py startapp <module>` produces a flat, monolithic Django layout:
+```text
+# ❌ FORBIDDEN FLAT MONOLITHIC OUTPUT:
+<module>/
+├── admin.py
+├── apps.py
+├── models.py
+├── tests.py
+└── views.py
+```
+
+### 4.2. Mandatory Clean Architecture Restructuring Protocol
+Immediately after running `startapp`, the agent or developer MUST restructure the generated app into concentric Clean Architecture layers:
+
+```bash
+# 1. Generate app
+python manage.py startapp <module>
+
+# 2. Reorganize directory structure into Clean Architecture:
+mkdir -p <module>/domain/models
+mkdir -p <module>/domain/ports
+mkdir -p <module>/application/use_cases
+mkdir -p <module>/application/dto
+mkdir -p <module>/infrastructure/adapters
+mkdir -p <module>/infrastructure/persistence
+mkdir -p <module>/interfaces/api
+```
+
+- **File Allocation Guidelines:**
+  - `domain/models/`: Pure domain entities using `@dataclass(frozen=True)` (ZERO Django `models.Model` imports).
+  - `domain/ports/`: Abstract Base Classes (`abc.ABC`) defining repository and external service contracts.
+  - `application/use_cases/`: Command and Query handlers executing business orchestration.
+  - `infrastructure/persistence/`: Django ORM models (`models.py`) and repository adapters implementing domain ports.
+  - `interfaces/api/`: Django Ninja / API views, serializers, and HTTP routers.
+  - Delete unused default files (`admin.py`, root `views.py`, root `models.py`) to prevent architectural ambiguity.
+
+---
+
+## 5. JAVA SPRING BOOT HEXAGONAL SCAFFOLDING
+
+Governs Java microservices: `ms-identity` and `ms-profile`.
+
+### 5.1. Hexagonal Package Scaffolding Protocol
+Whenever creating a new feature or bounded context in Spring Boot, the package layout must strictly follow the 4 Hexagonal DDD layers:
+
+```text
+com.symbiolink.<service>.<feature>/
+├── domain/
+│   ├── model/                     # Pure domain entities and Value Objects (NO Spring, NO JPA)
+│   ├── event/                     # Domain Events
+│   └── port/
+│       ├── in/                    # Inbound ports (Use Case interfaces)
+│       └── out/                   # Outbound ports (Repository & SPI interfaces)
+├── application/
+│   ├── service/                   # Inbound port implementations
+│   └── dto/                       # Application Command / Query records
+└── infrastructure/
+    └── adapter/
+        ├── in/
+        │   └── web/               # REST Controllers, HTTP Request/Response records
+        └── out/
+            ├── persistence/       # JPA Entities, Spring Data Repositories, Entity Mappers
+            └── client/            # External REST/gRPC client adapters
+```
+
+### 5.2. Purity of Generated Domain Artifacts
+- **ABSOLUTE PROHIBITION:** Placing `@Entity`, `@Table`, `@Id`, or Spring `@Component` annotations inside the `domain/` package.
+- Domain models must use standard Java records or immutable POJOs, with validation enforced at construction time.
+
+---
+
+## 6. POST-SCAFFOLDING SANITIZATION & QUALITY GATES
+
+Immediately after generating code using any framework CLI, the agent must run the following sanitization checklist before declaring the task complete:
+
+1. **Delete Dead & Template Boilerplate:**
+   - Remove auto-generated placeholder comments (`// TODO: implement`, `# Create your views here`).
+   - Remove empty constructors, empty lifecycle hooks (`ngOnInit() {}`), and unused default imports.
+2. **Strict Typing Verification:**
+   - Ensure zero instances of `any` (TypeScript), untyped parameters (Python `mypy --strict`), or raw `Object` (Java).
+3. **Cognitive Complexity & Method Sizing (Rules 00 & 06):**
+   - Ensure all generated methods are <= 20 lines with cognitive complexity <= 8.
+4. **Barrel Export Maintenance:**
+   - When introducing public components or services, update the feature's `index.ts` barrel file to expose only public API contracts.
+
+---
+
+## 7. SCAFFOLDING ANTI-PATTERN CATALOG
+
+| Anti-Pattern | Severity | Why It Fails | Mandatory Correction |
+| :--- | :--- | :--- | :--- |
+| **Generating Component without `OnPush`** | Blocker | Causes redundant change detection cycles in Angular tree. | Pass `--change-detection=OnPush` for all Dumb presentation components. |
+| **Scaffolding NgModule in Angular 21+** | Blocker | Violates 100% standalone architecture mandate. | Pass `--standalone` and import dependencies directly in `@Component({ imports: [...] })`. |
+| **Running `nest g` in monorepo root** | Critical | Pollutes root directory with misplaced files and breaks module paths. | Set working directory to `apps/<app-name>` or specify `--project=<app-name>`. |
+| **Retaining flat Django `models.py` / `views.py`** | Critical | Couples business rules to Django ORM and framework HTTP primitives. | Restructure immediately into `domain/`, `application/`, `infrastructure/`, `interfaces/`. |
+| **JPA Annotations in Spring Boot Domain** | Blocker | Violates Dependency Inversion; couples core domain to persistence engine. | Domain models must be pure Java records; JPA `@Entity` belongs in `infrastructure/adapter/out/persistence/`. |
+| **Generating Class-based Angular Guards** | Blocker | Deprecated legacy pattern; increases boilerplate and bundle size. | Generate functional guards with `ng g g <name> --functional`. |

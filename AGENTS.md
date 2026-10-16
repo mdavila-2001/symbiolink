@@ -34,7 +34,8 @@ symbiolink/
 │   │   ├── 04-node-nestjs-gateway-eda.mdc
 │   │   ├── 05-persistencia-seguridad-db.mdc
 │   │   ├── 06-calidad-sonarqube-zero-warnings.mdc
-│   │   └── 07-obsidian-segundo-cerebro.mdc
+│   │   ├── 07-obsidian-segundo-cerebro.mdc
+│   │   └── 08-framework-cli-scaffolding.mdc
 │   └── skills/                          # SKILLS & REFACTORING GUIDES
 │       ├── caveman/                     # Token compression in prose (source code intact)
 │       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
@@ -101,6 +102,7 @@ Antes de realizar cambios en cualquier archivo, consulta la regla específica qu
 | **05** | `05-persistencia-seguridad-db.mdc` | `**/*.sql`, `infra/**/*` | Database-per-Service, `public` schema forbidden, `*_core`, `*_infra`, `extensions` schemas, app user restricted to DML, native `gen_random_uuid()`. |
 | **06** | `06-calidad-sonarqube-zero-warnings.mdc` | Global (`alwaysApply: true`) | SonarQube Rating 'A'; zero warnings; repeated strings extraction (S1192); zero magic numbers; deterministic cleanup (S2095/S2115); Error instances on promise rejection (S6544); cryptosecure generators (`SecureRandom`, `crypto.randomUUID()`). |
 | **07** | `07-obsidian-segundo-cerebro.mdc` | `**/*.md`, `vault/**/*`, `docs/**/*` | Second Brain (PKM Zettelkasten + PARA), atomic notes, normalized YAML frontmatter, bidirectional `[[wikilinks]]`, zero orphan notes, semantic callouts (`> [!NOTE]`), `.canvas` diagrams, and structured `.base` views. |
+| **08** | `08-framework-cli-scaffolding.mdc` | `apps/**/*`, `packages/**/*` | Safe framework CLI scaffolding (`ng generate`, `nest generate`, `startapp`), path confinement, `--standalone --change-detection=OnPush`, clean layer restructuring, zero root pollution. |
 
 ---
 
@@ -199,6 +201,7 @@ Antes de finalizar cualquier tarea o solicitar revisión, el agente debe verific
 10. [ ] ¿Se utiliza cierre determinista de recursos (`try-with-resources`/`with`/`finally`) y generadores criptoseguros para tokens?
 11. [ ] ¿Se consultó `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` para recuperar la memoria del proyecto y se persistió cualquier nuevo ADR o decisión arquitectónica en el Segundo Cerebro?
 12. [ ] ¿El diseño es mantenible, sencillo de entender y libre de sobreingeniería (KISS, YAGNI, sin abstracciones prematuras ni patrones inflados, aplicando SOLID y Clean Code con pragmatismo)?
+13. [ ] ¿Los archivos generados vía CLI (`ng`, `nest`, `startapp`) respetaron los flags obligatorios (`OnPush`, `standalone`), la estructura de capas (Clean/Hexagonal) y no contaminaron la raíz?
 
 ---
 

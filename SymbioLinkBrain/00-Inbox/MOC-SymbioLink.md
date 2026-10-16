@@ -58,6 +58,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Persistencia-Multi-Schema-SQL-NoSQL]]: Aislamiento `*_core`/`*_infra`, bloqueo pesimista en cuotas y `$jsonSchema`.
 - [[Mensajeria-Event-Driven-RabbitMQ]]: Topología AMQP, Transactional Outbox y Dead Letter Exchange (DLX).
 - [[Diseno-Simple-Anti-Sobreingenieria-Ponytail]]: Equilibrio pragmático entre SOLID, Clean Code y KISS/YAGNI sin sobreingeniería.
+- [[Gobernanza-Scaffolding-CLI-Frameworks]]: Estándares de generación y scaffolding seguro con CLIs (`ng`, `nest`, `startapp`).
 
 ### 📚 2.3. Recursos, Contratos y Especificaciones (`03-Resources/`)
 - [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
