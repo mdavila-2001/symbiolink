@@ -1,32 +1,32 @@
-# AGENTS.md - MANUAL DE NAVEGACIÓN Y ORQUESTACIÓN (SymbioLink)
+# AGENTS.md - NAVIGATION AND ORCHESTRATION MANUAL (SymbioLink)
 
-Bienvenido, Agente de IA. Este documento es tu mapa de navegación primario y tu guía operativa dentro del monorepo políglota **SymbioLink**. Todo agente de terminal o asistente automatizado debe regirse por los principios y límites aquí descritos.
+Welcome, AI Agent. This document is your primary navigation map and operational guide within the **SymbioLink** polyglot monorepo. Every terminal agent, coding assistant, or automated worker must abide by the principles and boundaries described herein.
 
 ---
 
-## 1. VISIÓN GENERAL Y TOPOLOGÍA DE SERVICIOS
+## 1. ARCHITECTURAL OVERVIEW & SERVICE TOPOLOGY
 
-SymbioLink es una plataforma empresarial descentralizada de enlaces personales y presencia digital, construida con arquitectura orientada a servicios (SOA/Microservicios), Domain-Driven Design (DDD), CQRS y modelo de seguridad Zero-Trust.
+SymbioLink is a decentralized enterprise personal link and digital presence platform built with Service-Oriented / Microservices Architecture (SOA), Domain-Driven Design (DDD), CQRS, and a Zero-Trust security model.
 
-| Servicio | Path | Stack Tecnológico | Puerto Local | Persistencia / Almacenamiento | Responsabilidad Principal |
+| Service | Path | Tech Stack | Local Port | Persistence / Storage | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **web-client** | `apps/web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumo vía Gateway) | Interfaz pública `/:username` (SSR) y panel privado `/dashboard` (CSR). |
-| **api-gateway** | `apps/api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting y JTI Blacklist) | Proxy inverso, CORS por lista blanca, autenticación JWT stateless. |
-| **ms-identity** | `apps/ms-identity` | Java 21 + Spring Boot 3 | 8081 | NeonDB (`symbio_identity_db`) | Gestión de cuentas, emisión de tokens, seguridad y tenants. |
-| **ms-profile** | `apps/ms-profile` | Java 21 + Spring Boot 3 | 8082 | NeonDB (`symbio_profile_db`) | Árbol de bloques de enlaces (Composite), estados de perfil y anti-IDOR. |
-| **ms-plan** | `apps/ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbio_plan_db`) | Planes de suscripción, cuotas de perfiles y reglas de facturación. |
-| **ms-media** | `apps/ms-media` | Python 3.12 + Django Clean | 8001 | MinIO Local (S3 API) | Validación Magic Numbers, deduplicación SHA-256 y conversión WebP. |
-| **ms-template** | `apps/ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbio_template_db`) | Catálogo de temas y transacciones multi-documento con `$jsonSchema`. |
-| **ms-analytics** | `apps/ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbio_analytics_db`) | Ingesta no bloqueante `202 Accepted` y consultas CQRS con Rollup diario. |
+| **web-client** | `apps/web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
+| **api-gateway** | `apps/api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
+| **ms-identity** | `apps/ms-identity` | Java 21 + Spring Boot 3 | 8081 | NeonDB (`symbio_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
+| **ms-profile** | `apps/ms-profile` | Java 21 + Spring Boot 3 | 8082 | NeonDB (`symbio_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
+| **ms-plan** | `apps/ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbio_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
+| **ms-media** | `apps/ms-media` | Python 3.12 + Django Clean | 8001 | Local MinIO (S3 API) | Magic number validation, SHA-256 deduplication, WebP conversion. |
+| **ms-template** | `apps/ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbio_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
+| **ms-analytics** | `apps/ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbio_analytics_db`) | Non-blocking `202 Accepted` ingestion and CQRS queries with daily rollup. |
 
 ---
 
-## 2. ESTRUCTURA DE DIRECTORIOS DEL MONOREPO
+## 2. MONOREPO DIRECTORY STRUCTURE
 
 ```
 symbiolink/
 ├── .agents/
-│   ├── rules/                           # REGLAS CONTEXTUALES DE AGENTES (.mdc)
+│   ├── rules/                           # CONTEXTUAL AGENT RULES (.mdc)
 │   │   ├── 00-constitucion-arquitecto.mdc
 │   │   ├── 01-frontend-angular-ssr-csr.mdc
 │   │   ├── 02-java-spring-ddd-hexagonal.mdc
@@ -58,41 +58,41 @@ symbiolink/
 │       ├── obsidian-bases/              # Structured database views and `.base` files
 │       ├── defuddle/                    # Web content extraction into clean semantic Markdown
 │       └── knap/                        # Efficient template-based Markdown rendering
-├── SymbioLinkBrain/                     # SEGUNDO CEREBRO (OBSIDIAN PKM & MEMORIA DEL AGENTE)
-│   ├── 00-Inbox/                        # MOCs maestros (MOC-SymbioLink.md) y captura rápida
-│   ├── 01-Projects/                     # Proyectos activos y entregables
-│   ├── 02-Areas/                        # Áreas de responsabilidad continua
-│   ├── 03-Resources/                    # Referencias técnicas y contratos
-│   ├── 04-Archives/                     # Registros y ADRs archivados
-│   ├── 05-Canvas/                       # Grafos y diagramas espaciales (.canvas)
-│   └── 06-Bases/                        # Bases de datos y vistas tabulares (.base)
-├── apps/                                # APLICACIONES Y MICROSERVICIOS
-│   ├── api-gateway/                     # Gateway de entrada NestJS
-│   ├── ms-analytics/                    # Servicio de analíticas CQRS
-│   ├── ms-identity/                     # Servicio de identidad Java Spring Boot
-│   ├── ms-media/                        # Servicio multimedia Python MinIO
-│   ├── ms-plan/                         # Servicio de planes Python Django
-│   ├── ms-profile/                      # Servicio de perfiles Java Spring Boot
-│   ├── ms-template/                     # Servicio de temas NestJS MongoDB
-│   └── web-client/                      # Frontend Angular 21+ SSR/CSR
-├── packages/                            # PAQUETES Y CONTRATOS COMPARTIDOS
-│   ├── contracts/                       # Especificaciones OpenAPI / AsyncAPI
-│   └── shared-types/                    # DTOs y tipos TypeScript compartidos
-├── infra/                               # INFRAESTRUCTURA COMO CÓDIGO (IaC)
-│   ├── database/migrations/             # Migraciones SQL organizadas por servicio
-│   ├── docker/                          # Docker Compose para entorno local
-│   └── k8s/                             # Manifiestos de Kubernetes y Helm
-├── AGENTS.md                            # Guía maestra de navegación para agentes
-└── CLAUDE.md                            # Espejo de AGENTS.md para agentes Claude
+├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
+│   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
+│   ├── 01-Projects/                     # Active projects and phase deliverables
+│   ├── 02-Areas/                        # Continuous responsibility areas and architectural governance
+│   ├── 03-Resources/                    # Technical references, schemas, and API contracts
+│   ├── 04-Archives/                     # Archived records and completed ADRs
+│   ├── 05-Canvas/                       # Spatial system graphs and flow diagrams (.canvas)
+│   └── 06-Bases/                        # Structured database views and tabular registries (.base)
+├── apps/                                # APPLICATIONS AND MICROSERVICES
+│   ├── api-gateway/                     # NestJS Inbound API Gateway
+│   ├── ms-analytics/                    # NestJS CQRS Analytics Service
+│   ├── ms-identity/                     # Java Spring Boot Identity Service
+│   ├── ms-media/                        # Python Django MinIO Media Service
+│   ├── ms-plan/                         # Python Django Subscription & Quota Service
+│   ├── ms-profile/                      # Java Spring Boot Profile Service
+│   ├── ms-template/                     # NestJS MongoDB Theme Service
+│   └── web-client/                      # Angular 21+ SSR/CSR Frontend Client
+├── packages/                            # SHARED CONTRACTS AND PACKAGES
+│   ├── contracts/                       # OpenAPI / AsyncAPI formal specifications
+│   └── shared-types/                    # Shared TypeScript DTOs and type definitions
+├── infra/                               # INFRASTRUCTURE AS CODE (IaC)
+│   ├── database/migrations/             # SQL migrations partitioned by microservice
+│   ├── docker/                          # Docker Compose local development environment
+│   └── k8s/                             # Kubernetes manifests and Helm charts
+├── AGENTS.md                            # Master navigation guide for AI agents
+└── CLAUDE.md                            # Claude-specific mirror of AGENTS.md
 ```
 
 ---
 
-## 3. MATRIZ DE REGLAS CONTEXTUALES (`.agents/rules/`)
+## 3. CONTEXTUAL RULES MATRIX (`.agents/rules/`)
 
-Antes de realizar cambios en cualquier archivo, consulta la regla específica que gobierna ese contexto:
+Before making changes to any file, consult the specific rule governing that context:
 
-| Regla | Archivo de Regla | Ámbito de Aplicación | Directivas Clave |
+| Rule | Rule File | Scope | Key Directives |
 | :--- | :--- | :--- | :--- |
 | **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 7807, anti-overengineering (KISS/YAGNI). |
 | **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
@@ -106,115 +106,114 @@ Antes de realizar cambios en cualquier archivo, consulta la regla específica qu
 
 ---
 
-## 4. CONVENCIONES DE CÓDIGO Y CONTROL DE VERSIONES
+## 4. CODE CONVENTIONS AND VERSION CONTROL
 
-### 4.1. Convención de Mensajes de Commit (Conventional Commits)
-Todo agente debe generar commits siguiendo estrictamente el formato:
-`<tipo>(<alcance>): <descripción imperativa en presente>`
+### 4.1. Commit Message Conventions (Conventional Commits)
+All agents must generate commits strictly adhering to the format:
+`<type>(<scope>): <imperative present-tense description>`
 
-Tipos permitidos:
-- `feat`: Nueva funcionalidad.
-- `fix`: Corrección de un defecto o bug.
-- `refactor`: Cambio de código que no altera el comportamiento externo.
-- `test`: Incorporación o mejora de pruebas unitarias/integración.
-- `docs`: Documentación o cambios en archivos markdown.
-- `infra`: Modificaciones en Docker, K8s o pipelines de CI/CD.
+Allowed types:
+- `feat`: New functionality or capability.
+- `fix`: Defect or bug fix.
+- `refactor`: Code change that neither fixes a bug nor adds a feature.
+- `test`: Adding or correcting unit/integration tests.
+- `docs`: Documentation updates or Markdown changes.
+- `infra`: Changes to Docker, K8s, or CI/CD pipelines.
 
-Ejemplos:
+Examples:
 - `feat(profile): implement composite pattern for content blocks`
 - `fix(auth): enforce jti blacklist verification on session guard`
 - `refactor(media): migrate image conversion to pillow webp pipeline`
 
-### 4.2. Convención de Ramas (`branches`)
-- `feat/<servicio>-<resumen-kebab-case>`
-- `fix/<servicio>-<resumen-kebab-case>`
-- `refactor/<servicio>-<resumen-kebab-case>`
+### 4.2. Branch Conventions
+- `feat/<service>-<kebab-case-summary>`
+- `fix/<service>-<kebab-case-summary>`
+- `refactor/<service>-<kebab-case-summary>`
 
 ---
 
-## 5. COMANDOS DE EJECUCIÓN Y VALIDACIÓN RÁPIDA
+## 5. RUNTIME COMMANDS & RAPID VALIDATION
 
-### 5.1. Entorno de Infraestructura Local
+### 5.1. Local Infrastructure Environment
 ```bash
-# Levantar dependencias locales (Redis, MinIO, RabbitMQ, bases de datos)
+# Start local infrastructure dependencies (Redis, MinIO, RabbitMQ, databases)
 docker compose -f infra/docker/docker-compose.yml up -d
 ```
 
 ### 5.2. Frontend (Angular 21+)
 ```bash
-# Servidor de desarrollo CSR
+# CSR development server
 npm --prefix apps/web-client run start
 
-# Servidor SSR
+# SSR production-like server
 npm --prefix apps/web-client run serve:ssr
 
-# Pruebas unitarias
+# Unit tests
 npm --prefix apps/web-client run test -- --watch=false
 ```
 
-### 5.3. Microservicios Java Spring Boot (`ms-identity`, `ms-profile`)
+### 5.3. Java Spring Boot Microservices (`ms-identity`, `ms-profile`)
 ```bash
-# Compilar y ejecutar pruebas de arquitectura y unitarias
+# Compile and execute architectural and unit tests
 ./apps/ms-identity/mvnw -f apps/ms-identity/pom.xml clean test
 ./apps/ms-profile/mvnw -f apps/ms-profile/pom.xml clean test
 
-# Ejecución local
+# Local execution
 ./apps/ms-identity/mvnw -f apps/ms-identity/pom.xml spring-boot:run
 ```
 
-### 5.4. Microservicios Python Django (`ms-plan`, `ms-media`)
+### 5.4. Python Django Microservices (`ms-plan`, `ms-media`)
 ```bash
-# Verificación de tipos estricta con mypy
+# Strict type checking with mypy
 mypy --strict apps/ms-plan/
 mypy --strict apps/ms-media/
 
-# Pruebas unitarias con pytest
+# Unit tests with pytest
 pytest apps/ms-plan/
 pytest apps/ms-media/
 ```
 
-### 5.5. Microservicios Node NestJS (`api-gateway`, `ms-template`, `ms-analytics`)
+### 5.5. Node NestJS Microservices (`api-gateway`, `ms-template`, `ms-analytics`)
 ```bash
-# Compilación y verificación estricta de tipos
+# Build and strict type check
 npm --prefix apps/api-gateway run build
 npm --prefix apps/ms-template run build
 npm --prefix apps/ms-analytics run build
 
-# Pruebas unitarias
+# Unit tests
 npm --prefix apps/api-gateway run test
 ```
 
 ---
 
-## 6. QUALITY GATES PARA AGENTES DE IA
+## 6. QUALITY GATES FOR AI AGENTS
 
-Antes de finalizar cualquier tarea o solicitar revisión, el agente debe verificar:
-1. [ ] ¿Todas las funciones modificadas tienen <= 20 líneas y complejidad cognitiva <= 8?
-2. [ ] ¿Se eliminaron todos los argumentos booleanos en favor de métodos descriptivos?
-3. [ ] ¿Se evitó el uso de `null` / `None` mediante `Optional`, `Result` o `Special Case`?
-4. [ ] ¿Se garantizó que `domain/` en los microservicios Java no importe Spring ni JPA?
-5. [ ] ¿Las consultas de mutación o lectura en `ms-profile` incluyen la tupla `(id, accountId)` para mitigar IDOR?
-6. [ ] ¿Se validó el tipo MIME con Magic Numbers en `ms-media` antes de procesar archivos?
-7. [ ] ¿Las transacciones de MongoDB en `ms-template` liberan la sesión en un bloque `finally`?
-8. [ ] ¿Todos los scripts SQL usan esquemas `*_core` / `*_infra` y `gen_random_uuid()` nativo?
-9. [ ] ¿El código garantiza 0 warnings de linter y calificación SonarQube 'A' (sin Magic Numbers ni literales duplicados)?
-10. [ ] ¿Se utiliza cierre determinista de recursos (`try-with-resources`/`with`/`finally`) y generadores criptoseguros para tokens?
-11. [ ] ¿Se consultó `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` para recuperar la memoria del proyecto y se persistió cualquier nuevo ADR o decisión arquitectónica en el Segundo Cerebro?
-12. [ ] ¿El diseño es mantenible, sencillo de entender y libre de sobreingeniería (KISS, YAGNI, sin abstracciones prematuras ni patrones inflados, aplicando SOLID y Clean Code con pragmatismo)?
-13. [ ] ¿Los archivos generados vía CLI (`ng`, `nest`, `startapp`) respetaron los flags obligatorios (`OnPush`, `standalone`), la estructura de capas (Clean/Hexagonal) y no contaminaron la raíz?
+Before finalizing any task or requesting review, the agent MUST verify:
+1. [ ] Do all modified functions have <= 20 lines and cognitive complexity <= 8?
+2. [ ] Were all boolean flag arguments eliminated in favor of descriptive methods?
+3. [ ] Was `null` / `None` avoided through `Optional`, `Result`, or `Special Case` objects?
+4. [ ] Does `domain/` in Java microservices have zero imports of Spring and JPA?
+5. [ ] Do all mutation and read queries in `ms-profile` enforce the `(id, accountId)` tuple to mitigate IDOR?
+6. [ ] Was the MIME type verified with Magic Numbers in `ms-media` before processing files?
+7. [ ] Do MongoDB transactions in `ms-template` reliably release the session in a `finally` block?
+8. [ ] Do all SQL scripts use `*_core` / `*_infra` schemas and native `gen_random_uuid()`?
+9. [ ] Does the code guarantee 0 linter warnings and SonarQube 'A' rating (zero Magic Numbers and no duplicated string literals)?
+10. [ ] Is deterministic resource cleanup applied (`try-with-resources` / `with` / `finally`) and are security tokens generated cryptographically (`SecureRandom`, `crypto.randomUUID()`)?
+11. [ ] Was `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` consulted to retrieve project memory, and was any new ADR or architectural decision persisted in the Second Brain?
+12. [ ] Is the design maintainable, easy to understand, and free of overengineering (KISS, YAGNI, no premature abstractions or bloated patterns, pragmatically applying SOLID and Clean Code)?
+13. [ ] Did framework CLI scaffolding (`ng`, `nest`, `startapp`) comply with mandatory flags (`OnPush`, `standalone`), adhere to clean layer restructuring, and avoid root pollution?
 
 ---
 
-## 7. GESTIÓN DE MEMORIA Y PERSISTENCIA COGNITIVA (SEGUNDO CEREBRO OBSIDIAN)
+## 7. MEMORY MANAGEMENT & COGNITIVE PERSISTENCE (OBSIDIAN SECOND BRAIN)
 
-Para evitar la pérdida de contexto entre sesiones o dependencias de memoria efímera de chat, la **memoria técnica y arquitectónica oficial** del agente reside en el vault Obsidian `SymbioLinkBrain/`:
+To prevent context drift between sessions or dependency on ephemeral chat memory, the **official technical and architectural memory** of the agent resides in the `SymbioLinkBrain/` Obsidian vault:
 
-### 7.1. Protocolo de Lectura de Memoria (Input)
-- **OBLIGATORIO:** Al iniciar una sesión o recibir una tarea que involucre modelos de dominio, flujos entre microservicios, seguridad o contratos, el agente debe leer `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
-- El agente navegará a través de los `[[wikilinks]]` hacia las notas pertinentes en `01-Projects/`, `02-Areas/` o `03-Resources/`.
-- PROHIBIDO alucinar contratos o inventar puertos sin comprobar las especificaciones registradas en el vault.
+### 7.1. Memory Ingestion Protocol (Input)
+- **MANDATORY:** When starting a session or receiving a task involving domain models, inter-service flows, security, or contracts, the agent MUST read `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
+- Navigate via `[[wikilinks]]` to the relevant notes in `01-Projects/`, `02-Areas/`, or `03-Resources/`.
+- STRICTLY FORBIDDEN: Hallucinating contracts or inventing ports without verifying specifications recorded in the vault.
 
-### 7.2. Protocolo de Persistencia de Memoria (Output)
-- **OBLIGATORIO:** Cada vez que el agente complete una decisión arquitectónica (ADR), diseñe una nueva entidad o cree un flujo de eventos, debe persistir una nota atómica en `SymbioLinkBrain/` con frontmatter formal y `[[wikilinks]]` según la regla `07-obsidian-segundo-cerebro.mdc`.
-- Los diagramas de topología y secuencia deben guardarse en formato JSON Canvas 1.0 (`.canvas`) en `SymbioLinkBrain/05-Canvas/`.
-
+### 7.2. Cognitive Persistence Protocol (Output)
+- **MANDATORY:** Whenever the agent completes an architectural decision (ADR), designs a new entity, or creates an event flow, it must persist an atomic note in `SymbioLinkBrain/` with formal YAML frontmatter and `[[wikilinks]]` according to rule `07-obsidian-segundo-cerebro.mdc`.
+- Topology and sequence diagrams must be persisted in JSON Canvas 1.0 format (`.canvas`) in `SymbioLinkBrain/05-Canvas/`.
