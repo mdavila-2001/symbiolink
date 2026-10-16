@@ -1,64 +1,64 @@
 ---
-description: Reglas del Segundo Cerebro (PKM) y Memoria Persistente de Agentes en Obsidian para SymbioLink
+description: Second Brain (PKM) and Persistent Agent Memory Rules in Obsidian for SymbioLink
 globs: ["**/*.md", "SymbioLinkBrain/**/*", "vault/**/*", "docs/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS DEL SEGUNDO CEREBRO: OBSIDIAN FLAVORED MARKDOWN & PKM
+# SECOND BRAIN RULES: OBSIDIAN FLAVORED MARKDOWN & PKM
 
-Aplica a toda la documentación de arquitectura, bitácoras de decisiones (ADR), especificaciones y notas en `SymbioLinkBrain/`, `docs/`, `vault/` y archivos Markdown del monorepo. Establece cómo los agentes de IA y los desarrolladores estructuran, conectan y leen el conocimiento como un **Segundo Cerebro (PKM)** interconectado y define la memoria persistente obligatoria de los agentes.
-
----
-
-## 0. PROTOCOLO OBLIGATORIO DE MEMORIA PARA AGENTES DE IA
-
-1. **Lectura de Memoria Previa a la Ejecución:**
-   - Todo agente debe consultar el archivo `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` como punto de partida para recuperar el contexto histórico, el estado de los microservicios y los ADRs aplicables.
-   - **PROHIBIDO:** Tomar decisiones que contradigan o ignoren ADRs documentados en el Segundo Cerebro sin una justificación explícita de migración.
-2. **Escritura y Persistencia Cognitiva:**
-   - Al finalizar una tarea que introduzca un nuevo patrón de diseño, endpoint, contrato OpenAPI o cambio de modelo de dominio, el agente debe registrar una nota en el vault `SymbioLinkBrain/` (usando `obsidian-markdown` o `obsidian-cli`).
-3. **Representación Visual y Estructurada:**
-   - Flujos de arquitectura complejos deben modelarse en `.canvas` (`json-canvas`), y catálogos de componentes en esquemas `.base` (`obsidian-bases`).
+Applies to all architectural documentation, Architecture Decision Records (ADRs), specifications, and notes within `SymbioLinkBrain/`, `docs/`, `vault/`, and Markdown files across the monorepo. Governs how AI agents and developers structure, interconnect, and retrieve knowledge as an interconnected **Second Brain (PKM)** and defines the mandatory persistent agent memory protocol.
 
 ---
 
-## 1. METODOLOGÍA DEL SEGUNDO CEREBRO (ZETTELKASTEN + P.A.R.A.)
+## 0. MANDATORY AGENT MEMORY PROTOCOL
 
-El conocimiento y la memoria del monorepo se organizan bajo la metodología **P.A.R.A.** dentro de `SymbioLinkBrain/`:
+1. **Pre-Execution Memory Ingestion:**
+   - Every agent must consult `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` as the mandatory starting point to recover historical context, microservices state, and applicable ADRs.
+   - **FORBIDDEN:** Making decisions that contradict or ignore ADRs recorded in the Second Brain without explicit documented migration rationale.
+2. **Cognitive Persistence & Writeback:**
+   - Upon completing any task introducing a new design pattern, endpoint, OpenAPI contract, or domain model modification, the agent must persist an atomic note in the `SymbioLinkBrain/` vault (using `obsidian-markdown` or `obsidian-cli`).
+3. **Visual & Structured Schemas:**
+   - Complex architecture flows must be modeled in `.canvas` (`json-canvas`), and component catalogs structured in `.base` views (`obsidian-bases`).
+
+---
+
+## 1. SECOND BRAIN METHODOLOGY (ZETTELKASTEN + P.A.R.A.)
+
+Monorepo technical memory is organized under the **P.A.R.A.** taxonomy within `SymbioLinkBrain/`:
 
 ```
 symbiolink/
 ├── SymbioLinkBrain/
-│   ├── 00-Inbox/            # Mapas de Contenido (MOC) e ingesta rápida
+│   ├── 00-Inbox/            # Maps of Content (MOC) & rapid ingestion
 │   │   └── MOC-SymbioLink.md
-│   ├── 01-Projects/         # Iniciativas activas con entregables (ej. Lanzamiento MVP, Migración SSR)
-│   ├── 02-Areas/            # Responsabilidades continuas (Frontend, Auth, Calidad SonarQube, DBA)
-│   ├── 03-Resources/        # Notas de referencia técnica, contratos OpenAPI, resúmenes web (defuddle)
-│   ├── 04-Archives/         # ADRs deprecados, notas históricas y experimentos concluidos
-│   ├── 05-Canvas/           # Mapas espaciales de arquitectura y grafos de microservicios (.canvas)
-│   └── 06-Bases/            # Bases de datos y vistas tabulares locales (.base)
+│   ├── 01-Projects/         # Active initiatives with deliverables (e.g., MVP Launch, SSR Migration)
+│   ├── 02-Areas/            # Continuous domains (Frontend, Auth, SonarQube Quality, DBA)
+│   ├── 03-Resources/        # Technical reference notes, OpenAPI contracts, web digests (defuddle)
+│   ├── 04-Archives/         # Deprecated ADRs, historical logs, and concluded experiments
+│   ├── 05-Canvas/           # Spatial architecture maps and microservices graphs (.canvas)
+│   └── 06-Bases/            # Local structured databases and tabular views (.base)
 ```
 
-### 1.1. Principio de Nota Atómica
-- **OBLIGATORIO:** Cada nota técnica debe encapsular **un solo concepto o decisión**.
-- **PROHIBIDO:** Crear "meganotas" monolíticas que mezclen múltiples dominios (ej. mezclar la especificación de `ms-profile` con las reglas de MinIO de `ms-media`). Si un tema se expande, se extrae a una nota satélite y se conecta con `[[wikilink]]`.
+### 1.1. Atomic Note Principle
+- **MANDATORY:** Each technical note must encapsulate **a single concept or decision**.
+- **FORBIDDEN:** Monolithic "mega-notes" mixing multiple bounded contexts (e.g., blending `ms-profile` specs with `ms-media` MinIO configuration). As topics expand, extract satellite notes and connect them via `[[wikilinks]]`.
 
-### 1.2. Regla de Cero Notas Huérfanas
-- **PROHIBIDO:** Crear notas desconectadas sin retro-enlaces.
-- **OBLIGATORIO:** Toda nota nueva debe enlazar a su Map of Content (`MOC`) correspondiente o a una nota padre mediante un wikilink en el cuerpo o en la sección final de navegación.
+### 1.2. Zero Orphan Notes Rule
+- **FORBIDDEN:** Creating disconnected notes lacking backlinks.
+- **MANDATORY:** Every new note must link back to its parent Map of Content (`MOC`) or parent note via wikilinks in the body or in the closing navigation block.
 
 ---
 
-## 2. ESTRUCTURA Y SINTAXIS OBLIGATORIA DE NOTAS
+## 2. MANDATORY NOTE STRUCTURE & SYNTAX
 
-### 2.1. Frontmatter YAML Estandarizado
-Toda nota en el vault debe iniciar con un encabezado YAML formal:
+### 2.1. Standardized YAML Frontmatter
+Every note in the vault must start with a formal YAML header:
 
 ```yaml
 ---
-title: "ADR-003: Bloqueo Pesimista en Validación de Cuota Multi-Perfil"
-type: adr # Opciones: concept | adr | spec | guide | moc | project
-status: accepted # Opciones: draft | active | accepted | deprecated | archived
+title: "ADR-003: Pessimistic Locking on Multi-Profile Quota Validation"
+type: adr # Options: concept | adr | spec | guide | moc | project
+status: accepted # Options: draft | active | accepted | deprecated | archived
 tags:
   - architecture/concurrency
   - service/ms-profile
@@ -71,60 +71,60 @@ updated: 2026-10-16
 ---
 ```
 
-### 2.2. Enlaces Bidireccionales (`[[Wikilinks]]`)
-- **OBLIGATORIO:** Usar `[[NombreDeNota]]` para referencias internas dentro del repositorio o vault.
-- **PROHIBIDO:** Usar rutas relativas estándar Markdown `[texto](../docs/nota.md)` para enlaces internos. Las rutas relativas se rompen al mover archivos; los wikilinks son rastreados automáticamente por Obsidian.
-- **Sintaxis de Enlace con Alias:** `[[NombreDeNota|Texto Visible Legible]]`.
-- **Sintaxis de Encabezado / Bloque:** `[[NombreDeNota#Seccion]]` o `[[NombreDeNota#^block-id]]`.
+### 2.2. Bidirectional Links (`[[Wikilinks]]`)
+- **MANDATORY:** Use `[[NoteName]]` for internal references within the repository or vault.
+- **FORBIDDEN:** Standard Markdown relative paths `[text](../docs/note.md)` for internal links. Relative file paths break on refactoring; wikilinks are tracked automatically by Obsidian.
+- **Aliased Link Syntax:** `[[NoteName|Visible Human-Readable Text]]`.
+- **Heading / Block Syntax:** `[[NoteName#Section]]` or `[[NoteName#^block-id]]`.
 
-### 2.3. Callouts Semánticos de Obsidian
-- **OBLIGATORIO:** Resaltar advertencias, notas de contexto y decisiones críticas mediante la sintaxis nativa de callouts:
+### 2.3. Semantic Obsidian Callouts
+- **MANDATORY:** Emphasize alerts, context, and architectural decisions via native callout syntax:
 
 ```markdown
 > [!NOTE]
-> Información contextual o detalles de implementación.
+> Contextual background or implementation details.
 
 > [!IMPORTANT]
-> Regla de negocio innegociable o paso crítico del flujo.
+> Non-negotiable business rule or critical flow invariant.
 
 > [!WARNING]
-> Riesgo de regresión, pérdida de datos o vulnerabilidad de seguridad.
+> Regression risk, data loss hazard, or security vulnerability.
 
 > [!TIP]
-> Sugerencia de optimización de rendimiento o atajo operativo.
+> Performance optimization suggestion or operational shortcut.
 ```
 
 ---
 
-## 3. INTEGRACIÓN CON SKILLS DE OBSIDIAN
+## 3. INTEGRATION WITH OBSIDIAN SKILLS
 
-Los agentes deben aprovechar las skills instaladas para interactuar con el conocimiento:
+Agents must leverage available skills to interface with the vault:
 
-| Skill | Comando o Archivo | Responsabilidad en el Segundo Cerebro |
+| Skill | Command / File | Second Brain Responsibility |
 | :--- | :--- | :--- |
-| **`obsidian-cli`** | `obsidian search`, `obsidian backlinks` | Búsqueda semántica de notas, extracción de relaciones y agregado de tareas diarias. |
-| **`obsidian-markdown`**| `[[wikilinks]]`, `![[embeds]]` | Redacción limpia de notas con microdatos y transclusiones de bloques. |
-| **`json-canvas`** | `.canvas` | Diagramación de grafos de conocimiento, dependencias de microservicios y flujos de usuario. |
-| **`obsidian-bases`** | `.base` | Tablas de base de datos dinámicas con filtros YAML y fórmulas para inventariar componentes. |
-| **`defuddle`** | `defuddle parse <url> --md` | Ingesta de artículos y documentación externa sin anuncios para alimentar el Segundo Cerebro. |
-| **`knap`** | `knap render template.md` | Generación determinista de notas y reportes estructurados a partir de datos JSON. |
+| **`obsidian-cli`** | `obsidian search`, `obsidian backlinks` | Headless note search, backlink extraction, and daily task management. |
+| **`obsidian-markdown`**| `[[wikilinks]]`, `![[embeds]]` | Clean note drafting with metadata and block transclusions. |
+| **`json-canvas`** | `.canvas` | Diagramming knowledge graphs, service dependencies, and user flows. |
+| **`obsidian-bases`** | `.base` | Dynamic database tables with YAML filters and formulas for component catalogs. |
+| **`defuddle`** | `defuddle parse <url> --md` | Ad-free clean Markdown web extraction to feed the Second Brain. |
+| **`knap`** | `knap render template.md` | Deterministic template-based rendering from JSON data structures. |
 
 ---
 
-## 4. EJEMPLOS COMPARATIVOS: CÓMO ESCRIBIR PARA EL SEGUNDO CEREBRO
+## 4. COMPARATIVE EXAMPLES: DRAFTING FOR THE SECOND BRAIN
 
-### ❌ CÓDIGO INCORRECTO: Nota monolítica, huérfana y con rutas rotas
+### ❌ INCORRECT CODE: Monolithic, orphaned note with brittle relative links
 ```markdown
-# Mis notas de seguridad
-Aquí apunto cosas de JWT y también lo que hablamos de las cuotas de Postgres.
-Ver el archivo en ../../apps/ms-profile/src/main/java/Profile.java para ver el código.
-Hay que acordarse de poner noindex en el dashboard.
+# My security notes
+Here I jot down JWT stuff and also what we talked about regarding Postgres quotas.
+See the file at ../../apps/ms-profile/src/main/java/Profile.java to check the code.
+Remember to put noindex on the dashboard.
 ```
 
-### ✅ CÓDIGO CORRECTO: Nota Atómica Conectada al Segundo Cerebro
+### ✅ CORRECT CODE: Atomic Note Interconnected in the Second Brain
 ```markdown
 ---
-title: "Estrategia de Seguridad en Fachada Pública y Dashboard"
+title: "Security Strategy for Public Facade and Private Dashboard"
 type: concept
 status: active
 tags:
@@ -136,20 +136,20 @@ aliases:
 date: 2026-10-16
 ---
 
-# Estrategia de Seguridad en Fachada Pública y Dashboard
+# Security Strategy for Public Facade and Private Dashboard
 
-En el marco de la arquitectura Zero-Trust de [[00-constitucion-arquitecto]], se definen dos zonas de aislamiento perimetral:
+Under the Zero-Trust architecture defined in [[00-constitucion-arquitecto]], two perimeter isolation zones are enforced:
 
-1. **Zona A (Pública `/:username`):** 
-   Renderizada con Angular SSR según [[01-frontend-angular-ssr-csr]]. Si el perfil está suspendido, responder HTTP 404/410 con metadatos `noindex`.
-2. **Zona B (Privada `/dashboard`):** 
-   Protegida por [[04-node-nestjs-gateway-eda#Autenticación JWT]] mediante tokens stateless y validación de `jti` en Redis.
+1. **Zone A (Public `/:username`):** 
+   Rendered via Angular SSR per [[01-frontend-angular-ssr-csr]]. If profile is suspended, return HTTP 404/410 with `noindex` metadata.
+2. **Zone B (Private `/dashboard`):** 
+   Protected by [[04-node-nestjs-gateway-eda#Stateless JWT Validation]] using stateless tokens and Redis `jti` revocation.
 
 > [!IMPORTANT]
-> Toda mutación de perfil debe incluir la tupla `(profileId, accountId)` para mitigar ataques IDOR según se define en [[02-java-spring-ddd-hexagonal]].
+> Every profile mutation must supply the `(profileId, accountId)` tuple to mitigate IDOR attacks as specified in [[02-java-spring-ddd-hexagonal]].
 
 ---
-## Conexiones y MOCs
-- [[MOC-Seguridad]]
-- [[MOC-Arquitectura]]
+## Connections & MOCs
+- [[MOC-Security]]
+- [[MOC-Architecture]]
 ```

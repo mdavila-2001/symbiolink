@@ -199,10 +199,10 @@ Reviewed in [[Meeting Notes 2024-01-10#Decisions]].
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Segundo Cerebro y Documentación de Arquitectura:**
-   - Toda nota de arquitectura, decisión técnica (ADR) o bitácora de desarrollo debe modelarse como una nota atómica con frontmatter YAML normalizado (`title`, `tags`, `type: adr | spec | concept`, `date`, `status`).
-   - Usar enlaces bidireccionales `[[wikilinks]]` para conectar conceptos de microservicios con sus contratos y reglas (ej. `[[00-constitucion-arquitecto]]`, `[[ms-profile]]`, `[[api-gateway]]`).
-2. **Prohibición de Modificaciones Destructivas:**
-   - La manipulación de notas nunca debe sobrescribir ni eliminar notas existentes sin confirmación o sin preservar el histórico en git.
-3. **Respeto a Clean Code y Sin AI-Slop:**
-   - La redacción de notas debe ser concisa, sin preámbulos vacíos, con callouts semánticos (`> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`) y bloques de código tipados.
+1. **Second Brain & Architecture Documentation:**
+   - Every architectural note, technical decision (ADR), or development log must be modeled as an atomic note with standardized YAML frontmatter (`title`, `tags`, `type: adr | spec | concept`, `date`, `status`).
+   - Use bidirectional `[[wikilinks]]` to interconnect microservices concepts with their contracts and rules (e.g., `[[00-constitucion-arquitecto]]`, `[[ms-profile]]`, `[[api-gateway]]`).
+2. **Prohibition of Destructive Modifications:**
+   - Note manipulation must never overwrite or delete existing notes without confirmation or git preservation.
+3. **Adherence to Clean Technical Writing:**
+   - Note drafting must be concise, devoid of hollow preambles, enriched with semantic callouts (`> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`), and strictly typed code fences.

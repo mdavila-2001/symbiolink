@@ -105,6 +105,6 @@ Filename templates must produce a single filename with its extension, without di
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Generación Determinista de Documentación:**
-   - Usar `knap` para generar especificaciones, notas de contratos de API o bitácoras a partir de DTOs JSON de SymbioLink.
-   - Todo template debe generar obligatoriamente frontmatter YAML estandarizado (`title`, `tags`, `type`, `date`, `version`).
+1. **Deterministic Documentation Generation:**
+   - Use `knap` to generate architecture specifications, API contract notes, and schemas from SymbioLink JSON DTOs.
+   - Every template must generate standardized YAML frontmatter (`title`, `tags`, `type`, `date`, `version`).

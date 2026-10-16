@@ -1,74 +1,74 @@
 ---
-description: Reglas de Arquitectura Frontend para Angular 21+ (SSR/CSR, Signals, Smart/Dumb Components, SEO)
+description: Frontend Architecture Rules for Angular 21+ (SSR/CSR, Signals, Smart/Dumb Components, SEO)
 globs: ["apps/web-client/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS FRONTEND: ANGULAR 21+ (SSR / CSR & PATRÓN SMART/DUMB)
+# FRONTEND RULES: ANGULAR 21+ (SSR / CSR & SMART/DUMB PATTERN)
 
-Aplica de forma estricta a todo el código contenido en `apps/web-client`. Esta regla rige la arquitectura de componentes, reactividad con Signals, desacoplamiento, SEO y rendimiento.
-
----
-
-## 1. ESTÁNDARES GENERALES DE ANGULAR 21+
-
-1. **Arquitectura 100% Standalone:**
-   - **PROHIBIDO:** Usar `NgModule`, `CommonModule` heredado o arquitecturas basadas en módulos.
-   - **OBLIGATORIO:** Todos los componentes, directivas y pipes deben ser declarados con `standalone: true` e importar explícitamente sus dependencias en el arreglo `imports: [...]`.
-2. **TypeScript Estricto:**
-   - **PROHIBICIÓN ABSOLUTA:** El uso de `any`. Toda variable, parámetro, retorno de función y respuesta HTTP debe estar tipada estrictamente.
-   - **OBLIGATORIO:** Utilizar tipos discriminados (`Discriminated Unions`), genéricos y `unknown` respaldado por Type Guards (`typeof`, `instanceof` o custom predicates `isProfile(x): x is Profile`).
+Applies strictly to all code within `apps/web-client`. This rule governs component architecture, reactivity with Signals, decoupling, SEO, and client-side performance.
 
 ---
 
-## 2. SEPARACIÓN OBLIGATORIA: SMART COMPONENTS VS DUMB COMPONENTS
+## 1. GENERAL ANGULAR 21+ STANDARDS
+
+1. **100% Standalone Architecture:**
+   - **FORBIDDEN:** Using `NgModule`, legacy `CommonModule`, or module-based architectures.
+   - **MANDATORY:** All components, directives, and pipes must be declared with `standalone: true` and explicitly import their dependencies in the `imports: [...]` array.
+2. **Strict TypeScript:**
+   - **ABSOLUTE PROHIBITION:** The use of `any`. Every variable, parameter, function return, and HTTP response must be strictly typed.
+   - **MANDATORY:** Utilize Discriminated Unions, generics, and `unknown` backed by Type Guards (`typeof`, `instanceof`, or custom predicates like `isProfile(x): x is Profile`).
+
+---
+
+## 2. MANDATORY SEPARATION: SMART COMPONENTS VS DUMB COMPONENTS
 
 ### 2.1. Smart Components / Containers (`src/app/features/*/containers/`)
-Son los únicos componentes autorizados a conectarse con la infraestructura, stores y orquestación.
+These are the only components authorized to connect with infrastructure, stores, and orchestration.
 
-- **Ubicación:** Exclusivamente en carpetas `containers/` o `pages/`.
-- **Reactividad:** OBLIGATORIO el uso de **Angular Signals** (`signal()`, `computed()`, `effect()`, `rxResource()` o `toSignal()`) para la gestión del estado reactivo local. PROHIBIDO el uso de `BehaviorSubject` para estados que pueden resolverse con Signals nativas.
-- **Inyección de Dependencias:** Son los únicos que pueden inyectar servicios HTTP (`HttpClient` / Feature Services) o Facades de estado.
-- **Patrón Mediator:** Actúan como mediadores entre múltiples Dumb Components hijos. Escuchan sus eventos y despachan comandos.
-- **Gestión Exhaustiva de Estados de UI:**
-  - **OBLIGATORIO:** Modelar explícitamente la máquina de estados de la vista mediante la unión:
+- **Location:** Exclusively in `containers/` or `pages/` directories.
+- **Reactivity:** MANDATORY use of **Angular Signals** (`signal()`, `computed()`, `effect()`, `rxResource()`, or `toSignal()`) for local reactive state management. Using `BehaviorSubject` for state that can be resolved with native Signals is FORBIDDEN.
+- **Dependency Injection:** Containers are the only components allowed to inject HTTP services (`HttpClient` / Feature Services) or state facades.
+- **Mediator Pattern:** Act as mediators between multiple child Dumb Components, listening to their events and dispatching commands.
+- **Exhaustive UI State Handling:**
+  - **MANDATORY:** Explicitly model view state via the union:
     ```typescript
     export type ViewState = 'LOADING' | 'LOADED' | 'EMPTY' | 'QUOTA_LOCKED_403' | 'ERROR';
     ```
-  - La vista debe contemplar la representación explícita de cada uno de estos estados mediante `@switch (state())` en la plantilla.
+  - The view template must explicitly render each state using `@switch (state())`.
 
-### 2.2. Dumb Components / Presentation (`src/app/features/*/components/` o `src/app/shared/components/`)
-Son componentes puros de presentación y UI.
+### 2.2. Dumb Components / Presentation (`src/app/features/*/components/` or `src/app/shared/components/`)
+Pure presentation and UI components.
 
-- **Ubicación:** Exclusivamente en carpetas `components/`.
-- **Estrategia de Detección de Cambios:** OBLIGATORIO `changeDetection: ChangeDetectionStrategy.OnPush` en el decorador `@Component`.
-- **Entradas (Inputs):** OBLIGATORIO el uso de la API Signal-based `input()` o `input.required<T>()`. PROHIBIDO el decorador `@Input()`.
-- **Salidas (Outputs):** OBLIGATORIO el uso de la API `output<T>()`. PROHIBIDO el decorador `@Output()`.
-- **Semántica de Eventos:** PROHIBIDO emitir valores booleanos o tipos primitivos vagos para control de flujo (`event.emit(true)`). OBLIGATORIO emitir eventos con nombres de intención de dominio (`deleteRequested.emit(linkId)`).
-- **Aislamiento de Infraestructura:** PROHIBICIÓN ABSOLUTA de inyectar `HttpClient`, servicios de infraestructura o mutar estado global en un Dumb Component.
+- **Location:** Exclusively in `components/` directories.
+- **Change Detection Strategy:** MANDATORY `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator.
+- **Inputs:** MANDATORY use of Signal-based API `input()` or `input.required<T>()`. The `@Input()` decorator is FORBIDDEN.
+- **Outputs:** MANDATORY use of `output<T>()` API. The `@Output()` decorator is FORBIDDEN.
+- **Event Semantics:** Emitting boolean flags or vague primitive values for control flow (`event.emit(true)`) is FORBIDDEN. Emit semantic, domain-intention events (`deleteRequested.emit(linkId)`).
+- **Infrastructure Isolation:** ABSOLUTE PROHIBITION of injecting `HttpClient`, infrastructure services, or mutating global state within a Dumb Component.
 
 ---
 
-## 3. EJEMPLOS COMPARATIVOS DE COMPONENTES
+## 3. COMPARATIVE COMPONENT EXAMPLES
 
-### ❌ CÓDIGO INCORRECTO: Dumb Component contaminado con inyección y booleano
+### ❌ INCORRECT CODE: Dumb Component contaminated with HTTP injection and boolean flag
 ```typescript
-// ❌ INCORRECTO: Inyecta HTTP, usa @Input/@Output antiguos, emite booleano y falta OnPush
+// ❌ INCORRECT: Injects HTTP, uses legacy @Input/@Output, emits boolean, missing OnPush
 @Component({
   selector: 'app-link-card',
   template: `
-    <button (click)="onToggle(true)">Activar</button>
-    <button (click)="deleteLink()">Eliminar</button>
+    <button (click)="onToggle(true)">Activate</button>
+    <button (click)="deleteLink()">Delete</button>
   `
 })
 export class LinkCardComponent {
-  @Input() link: any; // ❌ PROHIBIDO any y @Input()
-  @Output() statusChanged = new EventEmitter<boolean>(); // ❌ PROHIBIDO booleano
+  @Input() link: any; // ❌ FORBIDDEN: any and @Input()
+  @Output() statusChanged = new EventEmitter<boolean>(); // ❌ FORBIDDEN: boolean flag
   
-  constructor(private http: HttpClient) {} // ❌ PROHIBIDO inyectar HTTP en Dumb Component
+  constructor(private http: HttpClient) {} // ❌ FORBIDDEN: HTTP injected in Dumb Component
 
   deleteLink() {
-    this.http.delete(`/api/links/${this.link.id}`).subscribe(); // ❌ PROHIBIDO mutar infra
+    this.http.delete(`/api/links/${this.link.id}`).subscribe(); // ❌ FORBIDDEN: mutating infrastructure
   }
 
   onToggle(flag: boolean) {
@@ -77,9 +77,9 @@ export class LinkCardComponent {
 }
 ```
 
-### ✅ CÓDIGO CORRECTO: Dumb Component Puro con Signals y OnPush
+### ✅ CORRECT CODE: Pure Dumb Component with Signals and OnPush
 ```typescript
-// ✅ CORRECTO: Standalone, OnPush, Signal inputs, semantic output, cero infra
+// ✅ CORRECT: Standalone, OnPush, Signal inputs, semantic output, zero infrastructure
 @Component({
   selector: 'app-link-card',
   standalone: true,
@@ -87,7 +87,7 @@ export class LinkCardComponent {
   template: `
     <article class="link-card">
       <h3>{{ link().title }}</h3>
-      <button type="button" (click)="requestDeletion()">Eliminar</button>
+      <button type="button" (click)="requestDeletion()">Delete</button>
     </article>
   `
 })
@@ -101,9 +101,9 @@ export class LinkCardComponent {
 }
 ```
 
-### ✅ CÓDIGO CORRECTO: Smart Container con Máquina de Estados y Mediator
+### ✅ CORRECT CODE: Smart Container with State Machine and Mediator Pattern
 ```typescript
-// ✅ CORRECTO: Container con control de estados y patrón Mediator
+// ✅ CORRECT: Container with state control and Mediator pattern
 @Component({
   selector: 'app-profile-links-container',
   standalone: true,
@@ -111,7 +111,7 @@ export class LinkCardComponent {
   template: `
     @switch (state()) {
       @case ('LOADING') { <app-skeleton-loader /> }
-      @case ('EMPTY') { <app-empty-placeholder message="No hay enlaces creados" /> }
+      @case ('EMPTY') { <app-empty-placeholder message="No links created yet" /> }
       @case ('QUOTA_LOCKED_403') { <app-quota-warning /> }
       @case ('ERROR') { <app-error-banner [error]="errorMessage()" /> }
       @case ('LOADED') {
@@ -138,7 +138,7 @@ export class ProfileLinksContainerComponent implements OnInit {
       if (this.isQuotaLockedError(error)) {
         this.state.set('QUOTA_LOCKED_403');
       } else {
-        this.errorMessage.set('Error al cargar enlaces');
+        this.errorMessage.set('Error loading links');
         this.state.set('ERROR');
       }
     }
@@ -160,7 +160,7 @@ export class ProfileLinksContainerComponent implements OnInit {
 
 ---
 
-## 4. ESTRATEGIA DE RENDERIZADO Y SEO HÍBRIDO
+## 4. RENDERING STRATEGY & HYBRID SEO
 
 ```
                               ┌──────────────────────────────────────────────┐
@@ -170,25 +170,25 @@ export class ProfileLinksContainerComponent implements OnInit {
                          ┌───────────────────────────┴───────────────────────────┐
                          ▼                                                       ▼
         ┌───────────────────────────────────┐                 ┌─────────────────────────────────────┐
-        │   Fachada Pública: /:username     │                 │   Rutas Privadas: /dashboard/**     │
+        │   Public Facade: /:username       │                 │   Private Routes: /dashboard/**     │
         │                                   │                 │                   /admin/**         │
-        │  • SSR (@angular/ssr) OBLIGATORIO │                 │  • CSR Puro (Client-Side Rendering) │
-        │  • Metadatos OpenGraph Dinámicos  │                 │  • <meta robots="noindex, nofollow">│
-        │  • Structured Data JSON-LD        │                 │  • Rendimiento y Ahorro de Servidor │
-        │  • Hidratación optimizada         │                 │  • Cero indexación de datos privados│
+        │  • SSR (@angular/ssr) MANDATORY   │                 │  • Pure Client-Side Rendering (CSR) │
+        │  • Dynamic OpenGraph Metadata     │                 │  • <meta robots="noindex, nofollow">│
+        │  • Structured Data JSON-LD        │                 │  • Performance & Server Cost Savings│
+        │  • Optimized Hydration            │                 │  • Zero indexing of private data    │
         └───────────────────────────────────┘                 └─────────────────────────────────────┘
 ```
 
-### 4.1. Fachada Pública `/:username` (SSR Obligatorio + OpenGraph + JSON-LD)
-- **OBLIGATORIO:** Debe renderizarse en el servidor utilizando `@angular/ssr`.
-- **Metadatos OpenGraph Dinámicos:** El servidor debe inyectar dinámicamente las etiquetas:
-  - `og:title`: Nombre público del usuario y título de perfil.
-  - `og:description`: Bio del perfil sanitizada.
-  - `og:image`: Avatar o banner generado en formato WebP con dimensiones mínimas de 1200x630.
-  - `og:url`: URL canónica del perfil.
-- **Inyección JSON-LD (Schema.org):** Inyectar en el `<head>` un bloque estructurado `ProfilePage` y `Person`:
+### 4.1. Public Facade `/:username` (Mandatory SSR + OpenGraph + JSON-LD)
+- **MANDATORY:** Must be rendered on the server using `@angular/ssr`.
+- **Dynamic OpenGraph Metadata:** The server must dynamically inject the tags:
+  - `og:title`: Public user name and profile title.
+  - `og:description`: Sanitized profile bio.
+  - `og:image`: Generated avatar or banner in WebP format with minimum dimensions of 1200x630.
+  - `og:url`: Canonical profile URL.
+- **JSON-LD Structured Data Injection (Schema.org):** Inject structured `ProfilePage` and `Person` data into `<head>`:
   ```typescript
-  // Inyección obligatoria en el SSR de /:username
+  // Mandatory injection in SSR of /:username
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
@@ -202,10 +202,10 @@ export class ProfileLinksContainerComponent implements OnInit {
   };
   ```
 
-### 4.2. Rutas Privadas `/dashboard/**` y `/admin/**` (CSR Puro + Noindex)
-- **OBLIGATORIO:** Las rutas del panel de control de usuario y administración deben ejecutarse con **Client-Side Rendering (CSR)** puro, deshabilitando el renderizado SSR para esas rutas.
-- **Protección de Privacidad e Indexación:** Inyectar obligatoriamente en el `index.html` o vía `Meta` service de Angular:
+### 4.2. Private Routes `/dashboard/**` and `/admin/**` (Pure CSR + Noindex)
+- **MANDATORY:** Management and administration routes must execute via pure **Client-Side Rendering (CSR)**, disabling SSR for those paths.
+- **Privacy & Indexing Protection:** Injected via `index.html` or Angular `Meta` service:
   ```html
   <meta name="robots" content="noindex, nofollow" />
   ```
-- **PROHIBIDO:** Realizar SSR de datos de paneles privados que requieran tokens de usuario en cookies del servidor, evitando fugas de caché compartida (Edge CDN caching issues).
+- **FORBIDDEN:** SSR of private dashboard data requiring user session cookies on the server, preventing Edge CDN shared cache pollution.

@@ -101,3 +101,23 @@ Nothing found: `What this repo does:`, then `Healthy. Nothing to fix.` and
 one line on what you checked.
 
 One-shot report, changes no code.
+
+---
+
+## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
+
+1. **7-Step Ladder & Complexity Reduction:**
+   - Strictly apply Ponytail's 7-step ladder to prohibit unnecessary external dependencies and audit long methods (functions <= 20 lines, SonarQube cognitive complexity <= 8).
+2. **Immutable Architectural Boundaries (Clean Architecture & DDD):**
+   - **ABSOLUTE PROHIBITION:** Ponytail-audit is strictly FORBIDDEN from suggesting the removal, merging, or flattening of Clean Architecture and Domain-Driven Design (DDD) boundaries.
+   - Must mandatorily preserve:
+     - Decoupled interfaces and ports in `domain/port/`.
+     - Infrastructure adapters in `infrastructure/persistence/`, `infrastructure/adapter/`.
+     - Immutable boundary Value Objects and DTOs.
+     - Technical persistence tables (`outbox_events`, `inbox_events`).
+     - Strict separation between Smart Containers (`containers/`) and Dumb Presentation Components (`components/`).
+   - **Priority Hierarchy:** Business expressiveness, F.I.R.S.T. unit tests, and decoupling via the Dependency Inversion Principle (DIP) take strict precedence over minimizing class or file counts.
+3. **Audit of Overengineering and Maintainable Simplicity (SOLID, Clean Code & KISS):**
+   - **Audit Active Overengineering:** Identify and report speculative abstraction layers, factories or strategies without multiple real variants, and unjustified indirections erroneously introduced in the name of SOLID.
+   - **Ensure Comprehensible Code:** Audit that existing and refactored code is maintainable and easy to understand at first glance, penalizing cryptic one-liners and dense tricks.
+   - **Kent Beck's 4 Rules of Simple Design:** Evaluate that code passes tests, expresses intent, avoids duplication, and minimizes superfluous elements.

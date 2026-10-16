@@ -1,33 +1,33 @@
 ---
-description: Reglas de Clean Architecture para Python Django (ms-plan, ms-media) con Tipado Estricto y MinIO
+description: Clean Architecture Rules for Python Django (ms-plan, ms-media) with Strict Typing and MinIO
 globs: ["apps/ms-plan/**/*", "apps/ms-media/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS PYTHON DJANGO: CLEAN ARCHITECTURE & PROCESAMIENTO MULTIMEDIA
+# PYTHON DJANGO RULES: CLEAN ARCHITECTURE & MULTIMEDIA PIPELINE
 
-Aplica de forma estricta a `apps/ms-plan` y `apps/ms-media`. Establece estándares de tipado estricto con `mypy`, aislamiento del framework Django y procesamiento seguro de activos multimedia.
+Applies strictly to `apps/ms-plan` and `apps/ms-media`. Establishes strict typing standards with `mypy`, Django framework isolation, and secure multimedia processing.
 
 ---
 
-## 1. ESTÁNDARES DE PYTHON Y TIPADO ESTRICTO
+## 1. PYTHON STANDARDS & STRICT TYPING
 
-1. **Tipado Estricto (`mypy --strict`):**
-   - **OBLIGATORIO:** Todas las funciones, métodos, atributos y decoradores deben poseer anotaciones de tipos completas.
-   - **PROHIBIDO:** Usar `Any` sin justificación documentada, omitir tipos en llamadas de retorno o permitir comprobaciones dinámicas sin validación estática previa.
-2. **Entidades de Dominio Inmutables:**
-   - **PROHIBICIÓN ABSOLUTA:** Que las entidades del núcleo de dominio hereden o dependan de `django.db.models.Model` o utilicen ORMs directamente.
-   - **OBLIGATORIO:** Modelar las entidades de dominio como `@dataclass(frozen=True)` o modelos base inmutables de Pydantic v2. Los modelos de Django (`models.Model`) quedan restringidos a la capa de infraestructura como tablas de persistencia, traduciéndose bidireccionalmente mediante Mappers explícitos.
+1. **Strict Typing (`mypy --strict`):**
+   - **MANDATORY:** All functions, methods, class attributes, and decorators must include complete type annotations.
+   - **FORBIDDEN:** Using `Any` without documented justification, omitting return types, or allowing dynamic typing without prior static verification.
+2. **Immutable Domain Entities:**
+   - **ABSOLUTE PROHIBITION:** Core domain entities inheriting from or depending on `django.db.models.Model` or directly importing ORMs.
+   - **MANDATORY:** Model domain entities as `@dataclass(frozen=True)` or immutable Pydantic v2 models. Django models (`models.Model`) are restricted to the infrastructure persistence layer, mapped bidirectionally via explicit mappers.
 
 ```python
-# ❌ INCORRECTO: Entidad de dominio acoplada al ORM de Django
-from django.db import models # ❌ PROHIBIDO en domain/
+# ❌ INCORRECT: Domain entity tightly coupled to Django ORM
+from django.db import models # ❌ FORBIDDEN in domain/
 
 class Plan(models.Model):
     name = models.CharField(max_length=50)
     max_profiles = models.IntegerField()
 
-# ✅ CORRECTO: Entidad pura, inmutable y desacoplada de frameworks
+# ✅ CORRECT: Pure, immutable domain entity decoupled from frameworks
 from dataclasses import dataclass
 from typing import NewType
 import uuid
@@ -47,13 +47,13 @@ class Plan:
 
 ---
 
-## 2. REGLAS ESPECÍFICAS PARA `ms-media`
+## 2. SPECIFIC RULES FOR `ms-media`
 
-El microservicio de multimedia procesa avatares, imágenes de cabecera y miniaturas para los enlaces de SymbioLink.
+The media microservice processes avatars, header banners, and thumbnails for SymbioLink profiles.
 
-### 2.1. Validación Obligatoria de Magic Numbers (`python-magic`)
-- **PROHIBICIÓN ABSOLUTA:** Confiar en la cabecera HTTP `Content-Type` provista por el navegador o en la extensión del archivo (`.png`, `.jpg`). Ambas son fácilmente falsificables en ataques de inyección de binarios maliciosos o polyglot files.
-- **OBLIGATORIO:** Inspeccionar los primeros 2048 bytes del buffer binario utilizando `python-magic` para verificar la firma de tipo MIME real antes de procesar el archivo.
+### 2.1. Mandatory Magic Numbers Validation (`python-magic`)
+- **ABSOLUTE PROHIBITION:** Relying on client-supplied HTTP `Content-Type` headers or file extensions (`.png`, `.jpg`). Both are trivial to spoof in binary injection or polyglot file attacks.
+- **MANDATORY:** Inspect the first 2048 bytes of the binary buffer using `python-magic` to verify the genuine MIME type signature before any file processing occurs.
 
 ```python
 import magic
@@ -66,7 +66,7 @@ ALLOWED_MIME_TYPES: Final[set[str]] = {
 }
 
 def validate_magic_number(file_bytes: bytes) -> str:
-    """Verifica la firma binaria real del archivo."""
+    """Verifies genuine binary MIME signature."""
     detected_mime: str = magic.from_buffer(file_bytes[:2048], mime=True)
     if detected_mime not in ALLOWED_MIME_TYPES:
         raise InvalidMediaPayloadException(
@@ -75,50 +75,50 @@ def validate_magic_number(file_bytes: bytes) -> str:
     return detected_mime
 ```
 
-### 2.2. Deduplicación por Hash Criptográfico `SHA-256`
-- **OBLIGATORIO:** Calcular el hash `SHA-256` del contenido binario completo antes de almacenar cualquier imagen. Si el hash ya existe en la base de datos de medios asociados al tenant, no se sube un nuevo objeto a almacenamiento, sino que se reutiliza la referencia existente, ahorrando ancho de banda y almacenamiento.
+### 2.2. Cryptographic `SHA-256` Deduplication
+- **MANDATORY:** Compute the `SHA-256` digest of the complete binary content before persisting any image. If the hash already exists within the tenant media catalog, do not upload a redundant object to storage; reuse the existing reference, saving storage capacity and transfer bandwidth.
 
 ```python
 import hashlib
 
 def calculate_content_hash(file_bytes: bytes) -> str:
-    """Calcula SHA-256 para deduplicación."""
+    """Calculates SHA-256 digest for deduplication."""
     hasher = hashlib.sha256()
     hasher.update(file_bytes)
     return hasher.hexdigest()
 ```
 
-### 2.3. Conversión Obligatoria a WebP y Sanitización con `Pillow`
-- **OBLIGATORIO:** Todas las imágenes procesadas deben convertirse al formato **WebP** optimizado.
-- **Seguridad:** Eliminar obligatoriamente todos los metadatos EXIF (coordenadas GPS de cámaras, metadatos de software) para prevenir fugas de privacidad e inyecciones de código.
-- **Dimensiones:** Redimensionar imágenes respetando límites máximos según el tipo de recurso (ej. Avatar: 400x400 máx; Banner: 1920x1080 máx).
+### 2.3. Mandatory WebP Conversion & Sanitization with `Pillow`
+- **MANDATORY:** All processed images must be converted into optimized **WebP** format.
+- **Security:** Mandatorily strip all EXIF metadata (GPS coordinates, camera details, embedded software signatures) to prevent privacy leaks and malicious payloads.
+- **Dimensions:** Downscale images respecting upper bounds per asset category (e.g., Avatar: 400x400 max; Banner: 1920x1080 max).
 
 ```python
 import io
 from PIL import Image
 
 def process_and_convert_to_webp(raw_bytes: bytes, max_dimension: tuple[int, int]) -> bytes:
-    """Sanitiza EXIF, redimensiona y convierte a formato WebP optimizado."""
+    """Sanitizes EXIF, resizes, and converts to optimized WebP format."""
     with Image.open(io.BytesIO(raw_bytes)) as img:
-        # Prevenir descompresión de bombas de imágenes
+        # Prevent image decompression bombs
         Image.MAX_IMAGE_PIXELS = 10_000_000 
         
-        # Convertir a RGB (eliminando perfiles de color extraños y canales corruptos)
+        # Convert to RGB (removing atypical color profiles and corrupt channels)
         rgb_img = img.convert("RGB")
         rgb_img.thumbnail(max_dimension, Image.Resampling.LANCZOS)
         
         output_buffer = io.BytesIO()
-        # strip EXIF implícito al guardar en WebP limpio
+        # Implicit EXIF strip on clean WebP serialization
         rgb_img.save(output_buffer, format="WEBP", quality=85, method=6)
         return output_buffer.getvalue()
 ```
 
-### 2.4. Almacenamiento en MinIO Local (S3 Compatible)
-- **OBLIGATORIO:** Almacenar los blobs en buckets de **MinIO** local (utilizando `boto3` o `minio-py`).
-- **Seguridad de Acceso:** Los buckets que contengan archivos privados deben generar URLs presignadas temporales con un TTL máximo de **15 minutos**. PROHIBIDO exponer buckets abiertos de forma pública sin políticas estrictas de lectura solo para avatares públicos.
+### 2.4. Local MinIO Storage (S3-Compatible)
+- **MANDATORY:** Store media blobs in local **MinIO** buckets (using `boto3` or `minio-py`).
+- **Access Control:** Buckets housing private assets must issue temporary presigned download URLs with a maximum TTL of **15 minutes**. Public buckets without strict read policies are FORBIDDEN except for verified public avatars.
 
 ```python
-# ✅ CORRECTO: Generación de URL presignada con tiempo de vida limitado
+# ✅ CORRECT: Generation of presigned URL with limited expiration TTL
 import boto3
 from botocore.client import Config
 
@@ -134,7 +134,7 @@ class MinioStorageAdapter:
         self._bucket = bucket
 
     def generate_presigned_download_url(self, object_key: str, expiration_seconds: int = 900) -> str:
-        """Retorna una URL temporal (máximo 15 minutos)."""
+        """Returns temporary presigned URL (maximum 15 minutes)."""
         return str(
             self._s3.generate_presigned_url(
                 ClientMethod="get_object",

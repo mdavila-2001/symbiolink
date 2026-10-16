@@ -109,10 +109,10 @@ Run `obsidian help` to see additional developer commands including CDP and debug
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Segundo Cerebro y Documentación de Arquitectura:**
-   - Usar `obsidian create` y `obsidian append` para registrar bitácoras y ADRs con frontmatter YAML normalizado.
-   - Enlazar notas bidireccionalmente usando wikilinks `[[Note]]` para mapear los 8 microservicios de SymbioLink.
-2. **Prohibición de Modificaciones Destructivas:**
-   - PROHIBIDO ejecutar comandos de sobreescritura (`overwrite`) sin confirmación previa o verificación de backup en git.
-3. **Respeto a Clean Code:**
-   - Todo fragmento de código incluido en las notas debe estar tipado y seguir las directivas de Clean Code y SonarQube del monorepo.
+1. **Second Brain & Architecture Documentation:**
+   - Use `obsidian create` and `obsidian append` to log ADRs and development decisions with normalized YAML frontmatter.
+   - Link notes bidirectionally using `[[Note]]` wikilinks to interconnect SymbioLink's microservices ecosystem.
+2. **Prohibition of Destructive Modifications:**
+   - **FORBIDDEN** to execute destructive overwrite commands without prior confirmation or git history verification.
+3. **Clean Technical Standards:**
+   - Code snippets embedded in notes must be strictly typed and adhere to monorepo Clean Code and SonarQube guidelines.

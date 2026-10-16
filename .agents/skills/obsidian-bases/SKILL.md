@@ -502,8 +502,8 @@ formulas:
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Gestión Estructurada del Segundo Cerebro:**
-   - Emplear archivos `.base` para indexar y consultar bases de conocimiento estructuradas en el vault (ej. inventario de microservicios, catálogo de endpoints, registro de ADRs, estado de sprints).
-   - Aplicar filtros declarativos por etiquetas (`tags: architecture`, `tags: security`, `tags: ddd`) para organizar la navegación del conocimiento sin duplicación.
-2. **Integridad de Esquemas:**
-   - Garantizar que toda fórmula y propiedad referenciada en una vista `.base` esté declarada explícitamente en el bloque `formulas` o en las propiedades YAML de las notas origen.
+1. **Structured Second Brain Knowledge Management:**
+   - Use `.base` files to index and query structured knowledge within the vault (e.g., microservices inventory, endpoint catalog, ADR registry, sprint state).
+   - Apply declarative tag filters (`tags: architecture`, `tags: security`, `tags: ddd`) to organize knowledge discovery without duplication.
+2. **Schema & Property Integrity:**
+   - Ensure every formula and property referenced in a `.base` view is declared explicitly in the `formulas` block or in the YAML frontmatter of source notes.

@@ -460,12 +460,12 @@ Para activar esta skill en cualquier interacción, utiliza:
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Stack de Frontend Obligatorio:**
-   - Angular 21+ 100% Standalone (`standalone: true`, `imports: [...]`), prohibido `NgModule`.
-   - Reactividad con Angular Signals (`signal`, `computed`, `effect`, `input.required()`, `output()`).
-2. **Separación Estricta de Componentes:**
-   - **Smart Containers (`containers/`):** Patrón Mediator, inyección de HTTP y control exhaustivo de máquina de estados: `LOADING | LOADED | EMPTY | QUOTA_LOCKED_403 | ERROR`.
-   - **Dumb Presentation Components (`components/`):** `ChangeDetectionStrategy.OnPush`, inputs reactivos inmutables, outputs semánticos sin booleanos y CERO inyección de servicios HTTP o dependencias de infraestructura.
-3. **Estrategia SEO y Renderizado Híbrido:**
-   - SSR (`@angular/ssr`) OBLIGATORIO en la fachada pública `/:username` con generación dinámica de OpenGraph y microdatos JSON-LD (`schema.org/ProfilePage`).
-   - CSR puro con `<meta name="robots" content="noindex, nofollow">` en `/dashboard/**` y `/admin/**`.
+1. **Mandatory Frontend Stack:**
+   - Angular 21+ 100% Standalone (`standalone: true`, `imports: [...]`), `NgModule` is strictly forbidden.
+   - Native reactivity via Angular Signals (`signal`, `computed`, `effect`, `input.required()`, `output()`).
+2. **Strict Component Separation:**
+   - **Smart Containers (`containers/`):** Mediator pattern, HTTP injection, and comprehensive state machine handling: `LOADING | LOADED | EMPTY | QUOTA_LOCKED_403 | ERROR`.
+   - **Dumb Presentation Components (`components/`):** `ChangeDetectionStrategy.OnPush`, immutable reactive inputs, semantic outputs without booleans, and ZERO HTTP or infrastructure injection.
+3. **SEO Strategy & Hybrid Rendering:**
+   - SSR (`@angular/ssr`) MANDATORY on public profile facade `/:username` with dynamic OpenGraph meta tags and JSON-LD structured data (`schema.org/ProfilePage`).
+   - Pure CSR with `<meta name="robots" content="noindex, nofollow">` on `/dashboard/**` and `/admin/**`.

@@ -35,27 +35,27 @@ symbiolink/
 │   │   ├── 05-persistencia-seguridad-db.mdc
 │   │   ├── 06-calidad-sonarqube-zero-warnings.mdc
 │   │   └── 07-obsidian-segundo-cerebro.mdc
-│   └── skills/                          # SKILLS Y GUÍAS DE REFACTORIZACIÓN
-│       ├── caveman/                     # Ahorro de tokens en prosa (código intacto)
+│   └── skills/                          # SKILLS & REFACTORING GUIDES
+│       ├── caveman/                     # Token compression in prose (source code intact)
 │       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
-│       ├── clean-code/                  # Robert C. Martin Clean Code
-│       ├── clean-code-principles/       # SOLID, DRY, KISS, CQS estricto
-│       ├── code-complexity-metrics/     # Complejidad ciclomática y cognitiva
-│       ├── dead-code-duplication/       # Detección de código muerto
-│       ├── frontend-design/             # Identidad visual intencional
-│       ├── ponytail/                    # Solución mínima eficiente (fronteras intactas)
-│       ├── ponytail-review/             # Code review pragmático sin degradar DDD
-│       ├── refactoring-safely/          # Refactorización con characterization tests
-│       ├── solid-principles/            # Principios SOLID
-│       ├── sonarqube-clean-code/        # Reglas SonarQube Rating A y zero warnings
-│       ├── stitch-angular-architect/    # Orquestador maestro UX/UI (3 pasadas + Stitch)
-│       ├── ui-ux-pro-max/               # Inteligencia UI/UX y tokens de diseño
-│       ├── obsidian-markdown/           # Manejo de sintaxis Obsidian, wikilinks, callouts y frontmatter
-│       ├── obsidian-cli/                # Operaciones headless de Obsidian CLI (búsqueda, notas, vault)
-│       ├── json-canvas/                 # Visualización y mapas mentales espaciales en JSON Canvas 1.0
-│       ├── obsidian-bases/              # Bases de datos y vistas estructuradas `.base`
-│       ├── defuddle/                    # Extracción de contenido web a Markdown limpio y semántico
-│       └── knap/                        # Compresión y tokenización eficiente de contexto Markdown
+│       ├── clean-code/                  # Robert C. Martin Clean Code fundamentals
+│       ├── clean-code-principles/       # SOLID, DRY, KISS, strict CQS
+│       ├── code-complexity-metrics/     # Cyclomatic and cognitive complexity metrics
+│       ├── dead-code-duplication/       # Dead code and duplicate detection
+│       ├── frontend-design/             # Distinctive, intentional visual design
+│       ├── ponytail/                    # Minimal complete solution, zero overengineering (SOLID, Clean Code, maintainable)
+│       ├── ponytail-review/             # Pragmatic code review & anti-overengineering without degrading DDD
+│       ├── refactoring-safely/          # Refactoring with characterization tests
+│       ├── solid-principles/            # SOLID design principles
+│       ├── sonarqube-clean-code/        # SonarQube Rating A and zero warnings rules
+│       ├── stitch-angular-architect/    # Master UX/UI architect (3-pass workflow + Stitch)
+│       ├── ui-ux-pro-max/               # UI/UX design intelligence and design tokens
+│       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
+│       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
+│       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
+│       ├── obsidian-bases/              # Structured database views and `.base` files
+│       ├── defuddle/                    # Web content extraction into clean semantic Markdown
+│       └── knap/                        # Efficient template-based Markdown rendering
 ├── SymbioLinkBrain/                     # SEGUNDO CEREBRO (OBSIDIAN PKM & MEMORIA DEL AGENTE)
 │   ├── 00-Inbox/                        # MOCs maestros (MOC-SymbioLink.md) y captura rápida
 │   ├── 01-Projects/                     # Proyectos activos y entregables
@@ -92,14 +92,14 @@ Antes de realizar cambios en cualquier archivo, consulta la regla específica qu
 
 | Regla | Archivo de Regla | Ámbito de Aplicación | Directivas Clave |
 | :--- | :--- | :--- | :--- |
-| **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, funciones <= 20 líneas, máx 3 params, CQS, cero nulos, complejidad cognitiva <= 8, cero catch vacíos, secretos en env, RFC 7807. |
-| **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/web-client/**/*` | Standalone, Signals nativas, Smart (Mediator/Estados) vs Dumb (OnPush/input/output), SSR en `/:username`, CSR puro en `/dashboard/**`. |
-| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/ms-identity/**/*`, `apps/ms-profile/**/*` | 4 capas hexagonales, 0 imports de Spring/JPA en domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
-| **03** | `03-python-django-clean.mdc` | `apps/ms-plan/**/*`, `apps/ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` sin `models.Model`, validación Magic Numbers, SHA-256 deduplicación, WebP con Pillow, MinIO S3 presigned URLs. |
-| **04** | `04-node-nestjs-gateway-eda.mdc` | `apps/api-gateway/**/*`, `apps/ms-template/**/*`, `apps/ms-analytics/**/*` | NestJS estricto, Gateway sin RabbitMQ, CORS lista blanca, Redis rate limiting & JTI blacklist, MongoDB transacciones multi-doc `session.endSession()`, `$jsonSchema`, analíticas `202 Accepted` y rollup diario. |
-| **05** | `05-persistencia-seguridad-db.mdc` | `**/*.sql`, `infra/**/*` | Database-per-Service, prohibido schema `public`, schemas `*_core`, `*_infra`, `extensions`, app user restringido a DML, `gen_random_uuid()` nativo. |
-| **06** | `06-calidad-sonarqube-zero-warnings.mdc` | Global (`alwaysApply: true`) | Calificación 'A' en SonarQube; cero warnings; extracción de cadenas repetidas (S1192); cero números mágicos; cierre de recursos (S2095/S2115); promesas con instancias Error (S6544); generadores criptoseguros (`SecureRandom`, `crypto.randomUUID()`). |
-| **07** | `07-obsidian-segundo-cerebro.mdc` | `**/*.md`, `vault/**/*`, `docs/**/*` | Segundo Cerebro (PKM Zettelkasten + PARA), notas atómicas, frontmatter YAML normalizado, `[[wikilinks]]` bidireccionales, cero notas huérfanas, callouts semánticos (`> [!NOTE]`), diagramas `.canvas` y bases estructuradas `.base`. |
+| **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 7807, anti-overengineering (KISS/YAGNI). |
+| **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
+| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/ms-identity/**/*`, `apps/ms-profile/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
+| **03** | `03-python-django-clean.mdc` | `apps/ms-plan/**/*`, `apps/ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` without `models.Model`, Magic Numbers validation, SHA-256 deduplication, WebP with Pillow, MinIO S3 presigned URLs. |
+| **04** | `04-node-nestjs-gateway-eda.mdc` | `apps/api-gateway/**/*`, `apps/ms-template/**/*`, `apps/ms-analytics/**/*` | Strict NestJS, Gateway without RabbitMQ, CORS whitelist, Redis rate limiting & JTI blacklist, MongoDB multi-doc transactions with `session.endSession()`, `$jsonSchema`, analytics `202 Accepted` and daily rollup. |
+| **05** | `05-persistencia-seguridad-db.mdc` | `**/*.sql`, `infra/**/*` | Database-per-Service, `public` schema forbidden, `*_core`, `*_infra`, `extensions` schemas, app user restricted to DML, native `gen_random_uuid()`. |
+| **06** | `06-calidad-sonarqube-zero-warnings.mdc` | Global (`alwaysApply: true`) | SonarQube Rating 'A'; zero warnings; repeated strings extraction (S1192); zero magic numbers; deterministic cleanup (S2095/S2115); Error instances on promise rejection (S6544); cryptosecure generators (`SecureRandom`, `crypto.randomUUID()`). |
+| **07** | `07-obsidian-segundo-cerebro.mdc` | `**/*.md`, `vault/**/*`, `docs/**/*` | Second Brain (PKM Zettelkasten + PARA), atomic notes, normalized YAML frontmatter, bidirectional `[[wikilinks]]`, zero orphan notes, semantic callouts (`> [!NOTE]`), `.canvas` diagrams, and structured `.base` views. |
 
 ---
 
@@ -197,6 +197,7 @@ Antes de finalizar cualquier tarea o solicitar revisión, el agente debe verific
 9. [ ] ¿El código garantiza 0 warnings de linter y calificación SonarQube 'A' (sin Magic Numbers ni literales duplicados)?
 10. [ ] ¿Se utiliza cierre determinista de recursos (`try-with-resources`/`with`/`finally`) y generadores criptoseguros para tokens?
 11. [ ] ¿Se consultó `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` para recuperar la memoria del proyecto y se persistió cualquier nuevo ADR o decisión arquitectónica en el Segundo Cerebro?
+12. [ ] ¿El diseño es mantenible, sencillo de entender y libre de sobreingeniería (KISS, YAGNI, sin abstracciones prematuras ni patrones inflados, aplicando SOLID y Clean Code con pragmatismo)?
 
 ---
 

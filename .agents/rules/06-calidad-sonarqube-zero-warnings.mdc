@@ -1,52 +1,52 @@
 ---
-description: Reglas Mandatorias de Calidad de Código SonarQube - Rating 'A' Garantizado, Zero Warnings, Cero Code Smells y Cero Vulnerabilidades
+description: Mandatory SonarQube Code Quality Rules - Guaranteed 'A' Rating, Zero Warnings, Zero Code Smells, and Zero Vulnerabilities
 globs: ["**/*"]
 alwaysApply: true
 ---
 
-# REGLAS MANDATORIAS SONARQUBE: ZERO WARNINGS & CALIDAD CONTINUA
+# MANDATORY SONARQUBE RULES: ZERO WARNINGS & CONTINUOUS QUALITY
 
-Esta regla aplica a **todos los lenguajes y servicios** del monorepo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan`, `ms-media`, `ms-template`, `ms-analytics`). Ningún código que introduzca alertas (warnings), code smells (Blocker, Critical o Major), bugs o brechas de seguridad podrá superar el pipeline de integración continua.
+Applies across **all languages and services** within the monorepo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan`, `ms-media`, `ms-template`, `ms-analytics`). No code introducing linter warnings, code smells (Blocker, Critical, or Major), bugs, or security vulnerabilities will be permitted to pass continuous integration.
 
 ---
 
-## 1. CALIFICACIONES Y QUALITY GATES OBLIGATORIOS
+## 1. MANDATORY RATINGS & QUALITY GATES
 
-Todo agente o desarrollador debe garantizar que su código alcance la calificación máxima **'A'** en las 5 métricas de SonarQube:
+Every agent or developer must ensure code achieves the highest rating **'A'** across all 5 SonarQube pillars:
 
-1. **Maintainability (Mantenibilidad): Rating 'A'**
+1. **Maintainability: Rating 'A'**
    - Technical Debt Ratio <= 5%.
-   - **0 Code Smells** de severidad Blocker, Critical o Major.
-2. **Reliability (Fiabilidad): Rating 'A'**
-   - **0 Bugs** en código nuevo.
-3. **Security (Seguridad): Rating 'A'**
-   - **0 Vulnerabilidades**.
-4. **Security Hotspots (Puntos Críticos): 100% Revisados y Mitigados**
-   - Cero uso de algoritmos criptográficos débiles o generadores pseudoaleatorios en tokens.
-5. **Duplication (Duplicación): Rating 'A'**
-   - Máximo **3.0%** de duplicación de líneas en código nuevo.
+   - **0 Code Smells** of Blocker, Critical, or Major severity.
+2. **Reliability: Rating 'A'**
+   - **0 Bugs** in new or modified code.
+3. **Security: Rating 'A'**
+   - **0 Vulnerabilidades** (Zero vulnerabilities).
+4. **Security Hotspots: 100% Reviewed & Mitigated**
+   - Zero weak cryptographic algorithms or pseudo-random generators for security tokens.
+5. **Duplication: Rating 'A'**
+   - Maximum **3.0%** line duplication in new code.
 
 ---
 
-## 2. DIRECTIVAS ESTRICTAS DE REDACCIÓN DE CÓDIGO
+## 2. STRICT CODE QUALITY DIRECTIVES
 
-### 2.1. Prohibición de Supresión Injustificada de Warnings
-- **PROHIBICIÓN ABSOLUTA:** Utilizar comentarios o anotaciones para apagar linters o análisis estático (`@SuppressWarnings("all")`, `// eslint-disable-next-line`, `# noqa`, `@ts-ignore`, `# type: ignore`) como mecanismo para ocultar un warning en lugar de resolver la causa raíz.
-- **OBLIGATORIO:** Resolver el diseño, tipado o arquitectura subyacente. En el caso excepcionalísimo donde una herramienta de terceros obligue a una supresión, debe justificarse con un comentario que cite el ticket/regla técnica específica.
+### 2.1. Prohibition of Unjustified Warning Suppression
+- **ABSOLUTE PROHIBITION:** Utilizing comments or annotations to suppress linters or static analysis (`@SuppressWarnings("all")`, `// eslint-disable-next-line`, `# noqa`, `@ts-ignore`, `# type: ignore`) to hide a warning rather than solving the root cause.
+- **MANDATORY:** Fix underlying typing, design, or architecture. In exceptional third-party library constraint cases, suppressions must be justified with comments citing the specific rule/ticket.
 
-### 2.2. Prohibición de Números Mágicos (Magic Numbers) y Literales Duplicados (S1192)
-- **PROHIBIDO:** Colocar literales numéricos o cadenas de texto repetidas dispersas en el código.
-- **OBLIGATORIO:** Extraer números y strings a constantes con nombres semánticos que expresen la intención de negocio.
+### 2.2. Prohibition of Magic Numbers & Duplicate String Literals (S1192)
+- **FORBIDDEN:** Embedding raw numeric literals or duplicated strings scattered across code.
+- **MANDATORY:** Extract numbers and strings into typed constants with intention-revealing names.
 
 ```typescript
-// ❌ INCORRECTO: Viola SonarQube por Magic Number y duplicación de literales
+// ❌ INCORRECT: Violates SonarQube due to Magic Number and duplicate literal
 if (fileSize > 5242880) {
   throw new Error("File too large");
 }
 if (userRole === "TENANT_ADMIN") { ... }
 if (assignedRole === "TENANT_ADMIN") { ... }
 
-// ✅ CORRECTO: Constantes inmutables tipadas
+// ✅ CORRECT: Typed immutable constants
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ROLE_TENANT_ADMIN = 'TENANT_ADMIN' as const;
 
@@ -55,15 +55,15 @@ if (fileSize > MAX_FILE_SIZE_BYTES) {
 }
 ```
 
-### 2.3. Complejidad Cognitiva <= 8 y Eliminación de Ternarios Anidados (S3776, S3358)
-- **PROHIBICIÓN ABSOLUTA:** Operadores ternarios anidados (`a ? b : c ? d : e`).
-- **OBLIGATORIO:** Complejidad cognitiva máxima de **8** por función/método. Uso estricto de cláusulas de guardia (Guard Clauses / Early Return) para aplanar la lógica condicional.
+### 2.3. Cognitive Complexity <= 8 & Elimination of Nested Ternaries (S3776, S3358)
+- **ABSOLUTE PROHIBITION:** Nested ternary operators (`a ? b : c ? d : e`).
+- **MANDATORY:** Maximum cognitive complexity score of **8** per function/method. Strict application of Guard Clauses (Early Return) to flatten conditional branches.
 
 ```java
-// ❌ INCORRECTO: Ternario anidado difícil de auditar (Sonar S3358)
+// ❌ INCORRECT: Nested ternary difficult to audit (Sonar S3358)
 String tier = isEnterprise ? "ENTERPRISE" : isPro ? "PRO" : "FREE";
 
-// ✅ CORRECTO: Expresión limpia mediante método auxiliar o enum
+// ✅ CORRECT: Clean method with early returns or enum mapping
 public PlanTier resolveTier(boolean isEnterprise, boolean isPro) {
     if (isEnterprise) {
         return PlanTier.ENTERPRISE;
@@ -75,56 +75,56 @@ public PlanTier resolveTier(boolean isEnterprise, boolean isPro) {
 }
 ```
 
-### 2.4. Gestión Determinista de Recursos (S2095, S2115)
-- **PROHIBIDO:** Abrir descriptores de archivo, sockets, streams o conexiones sin garantizar su liberación segura.
-- **OBLIGATORIO:**
-  - En Java: Usar `try-with-resources` para cualquier objeto que implemente `AutoCloseable`.
-  - En Python: Usar administradores de contexto `with`.
-  - En TypeScript: Bloques `try ... finally` con invocación explícita de `close()` / `release()` / `endSession()`.
+### 2.4. Deterministic Resource Cleanup (S2095, S2115)
+- **FORBIDDEN:** Opening file descriptors, sockets, streams, or database connections without guaranteed release.
+- **MANDATORY:**
+  - In Java: Use `try-with-resources` for any object implementing `AutoCloseable`.
+  - In Python: Use `with` context managers.
+  - In TypeScript: Use `try ... finally` blocks explicitly invoking `close()` / `release()` / `endSession()`.
 
 ```java
-// ❌ INCORRECTO: Si readAllBytes() lanza IOException, InputStream queda abierto (S2095)
+// ❌ INCORRECT: If readAllBytes() throws IOException, InputStream leaks (S2095)
 InputStream stream = new FileInputStream(file);
 byte[] data = stream.readAllBytes();
 stream.close();
 
-// ✅ CORRECTO: try-with-resources garantiza cierre bajo cualquier excepción
+// ✅ CORRECT: try-with-resources guarantees cleanup on all exit paths
 try (InputStream stream = new FileInputStream(file)) {
     byte[] data = stream.readAllBytes();
-    // procesar
+    // process
 }
 ```
 
-### 2.5. Prevención de Desreferencias Nulas (S2259)
-- **PROHIBIDO:** Asumir que un objeto no es nulo sin validación previa o llamar a `.get()` sobre un `Optional` sin verificar `isPresent()` o usar `.orElseThrow()`.
-- **PROHIBIDO:** El operador non-null assertion de TypeScript (`object!.property`) a menos que un type guard previo garantice estáticamente su presencia.
+### 2.5. Prevention of Null Dereferences (S2259)
+- **FORBIDDEN:** Assuming an object is non-null without prior verification or calling `.get()` on an `Optional` without checking `isPresent()` or using `.orElseThrow()`.
+- **FORBIDDEN:** TypeScript non-null assertions (`object!.property`) unless a prior type guard statically proves presence.
 
 ```java
-// ❌ INCORRECTO: Desreferencia insegura de Optional (Sonar S2259)
+// ❌ INCORRECT: Unsafe Optional dereference (Sonar S2259)
 Optional<Profile> profileOpt = repository.findByUsername(username);
-Profile profile = profileOpt.get(); // Lanza NoSuchElementException si está vacío
+Profile profile = profileOpt.get(); // Throws NoSuchElementException if empty
 
-// ✅ CORRECTO: Desempaquetado seguro con excepción de dominio
+// ✅ CORRECT: Safe unwrap with explicit domain exception
 Profile profile = repository.findByUsername(username)
     .orElseThrow(() -> new ProfileNotFoundException(username));
 ```
 
-### 2.6. Manejo Seguro de Promesas y Rechazos (S6544)
-- **OBLIGATORIO:** Al rechazar una Promesa en TypeScript/Node.js, se debe instanciar un objeto `Error` o una subclase específica. PROHIBIDO rechazar con strings, números u objetos planos (`Promise.reject('error')`), ya que destruye la traza de ejecución del motor V8.
+### 2.6. Safe Promise Rejection Handling (S6544)
+- **MANDATORY:** When rejecting a Promise in TypeScript/Node.js, pass an instance of `Error` or a domain subclass. Rejecting with strings, numbers, or plain literals (`Promise.reject('error')`) is STRICTLY FORBIDDEN, as it destroys the V8 engine stack trace.
 
 ```typescript
-// ❌ INCORRECTO: Viola Sonar S6544 (Reject with string)
+// ❌ INCORRECT: Violates Sonar S6544 (Reject with string)
 return Promise.reject('Invalid credentials');
 
-// ✅ CORRECTO: Instancia de Error tipada con contexto
+// ✅ CORRECT: Typed Error instance with diagnostic context
 return Promise.reject(new UnauthorizedDomainException('Invalid credentials provided'));
 ```
 
-### 2.7. Bloques `switch` Exhaustivos con `default` Mandatorio (S131)
-- **OBLIGATORIO:** En cualquier estructura `switch`, incluir obligatoriamente la cláusula `default:`. Si todos los casos de una unión discriminada fueron cubiertos, el `default` debe lanzar un error de tipo exhaustivo (`assertNever(x)`).
+### 2.7. Exhaustive `switch` Statements with Mandatory `default` (S131)
+- **MANDATORY:** Every `switch` construct must include a `default:` clause. If all variants of a discriminated union are covered, the `default` branch must enforce exhaustive type checking (`assertNever(x)`).
 
 ```typescript
-// ✅ CORRECTO: Switch exhaustivo en TypeScript
+// ✅ CORRECT: Exhaustive switch in TypeScript
 function getBadgeColor(status: Status): string {
   switch (status) {
     case 'ACTIVE':
@@ -141,22 +141,22 @@ function getBadgeColor(status: Status): string {
 }
 ```
 
-### 2.8. Funciones Vacías con Justificación Explícita (S1186)
-- **PROHIBIDO:** Métodos o callbacks vacíos (`() => {}`).
-- **OBLIGATORIO:** Si una interfaz o listener requiere un método sin implementación funcional, debe contener un comentario explícito explicando la razón o lanzar `UnsupportedOperationException`.
+### 2.8. Justification for Empty Functions (S1186)
+- **FORBIDDEN:** Blank methods or callbacks (`() => {}`).
+- **MANDATORY:** If an interface or event listener requires a no-op method, it must provide a code comment documenting the rationale or throw `UnsupportedOperationException`.
 
 ---
 
-## 3. SECURITY HOTSPOTS & CRIPTOGRAFÍA
+## 3. SECURITY HOTSPOTS & CRYPTOGRAPHY
 
-- **PROHIBICIÓN ABSOLUTA:** Emplear generadores pseudoaleatorios estándar (`Math.random()`, `java.util.Random`, `random.random()`) para generar tokens de sesión, nonces, slugs únicos o credenciales temporales.
-- **OBLIGATORIO:** Usar exclusivamente generadores criptográficamente seguros:
+- **ABSOLUTE PROHIBITION:** Utilizing standard pseudo-random number generators (`Math.random()`, `java.util.Random`, `random.random()`) for security tokens, session IDs, password reset links, or cryptographic nonces.
+- **MANDATORY:** Exclusively utilize cryptographically secure pseudo-random generators:
   - Java: `java.security.SecureRandom`
-  - Node.js / TypeScript: `crypto.randomUUID()` o `crypto.randomBytes()`
+  - Node.js / TypeScript: `crypto.randomUUID()` or `crypto.randomBytes()`
   - Python: `secrets` (`secrets.token_urlsafe()`, `secrets.token_hex()`)
 
 ---
 
-## 4. SKILL ASOCIADA DE REFERENCIA
-Para consultar ejemplos detallados de refactorización y resolución de code smells según reglas específicas de SonarQube, consulta la skill:
+## 4. ASSOCIATED REFERENCE SKILL
+To review comprehensive refactoring patterns and SonarQube rule catalogs, consult:
 - **`sonarqube-clean-code`** (`.agents/skills/sonarqube-clean-code/SKILL.md`)

@@ -247,8 +247,8 @@ See [references/EXAMPLES.md](references/EXAMPLES.md) for full canvas examples in
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Mapas de Arquitectura y Segundo Cerebro:**
-   - Utilizar archivos `.canvas` para diagramar visualmente flujos de eventos asíncronos (EDA), topologías de microservicios y árboles Composite de bloques de SymbioLink.
-   - Todo nodo que represente un microservicio o entidad debe enlazar a su archivo de especificación mediante nodos de tipo `file`.
-2. **Validación Estricta de Integridad:**
-   - Confirmar que ningún enlace (`edge`) apunte a IDs de nodos inexistentes y que la estructura respete el esquema JSON Canvas Spec 1.0.
+1. **Architecture Mind Maps & Second Brain:**
+   - Use `.canvas` files to visually diagram asynchronous event flows (EDA), microservices topologies, and Composite block trees across SymbioLink.
+   - Every node representing a microservice or aggregate root must link to its specification note using `file` type nodes.
+2. **Strict Structural Integrity:**
+   - Ensure no edge connects to non-existent node IDs and that all files adhere strictly to the JSON Canvas 1.0 schema specification.

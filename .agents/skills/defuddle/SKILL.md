@@ -44,6 +44,6 @@ defuddle parse <url> -p domain
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Captura Limpia para el Segundo Cerebro:**
-   - Emplear `defuddle` para extraer documentación externa y convertirla a Markdown limpio sin anuncios ni scripts antes de integrarla en el vault.
-   - Todo contenido capturado debe atribuir la fuente original en el frontmatter YAML (`source_url`, `author`, `captured_at`).
+1. **Clean Ingestion for Second Brain:**
+   - Use `defuddle` to extract external technical documentation into clean Markdown without ads, telemetry, or scripts before importing into the vault.
+   - All captured resources must attribute the original source in YAML frontmatter (`source_url`, `author`, `captured_at`).

@@ -1,59 +1,59 @@
 ---
-description: Reglas de Persistencia, Seguridad y Aislamiento de Bases de Datos (NeonDB PostgreSQL y MongoDB Atlas)
+description: Persistence, Security, and Database Isolation Rules (NeonDB PostgreSQL and MongoDB Atlas)
 globs: ["**/*.sql", "infra/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS DE PERSISTENCIA Y SEGURIDAD ZERO-TRUST EN BASES DE DATOS
+# DATABASE PERSISTENCE & ZERO-TRUST SECURITY RULES
 
-Aplica a todos los scripts de migración DDL/DML, archivos `.sql` y configuraciones en `infra/**/*`. Establece el modelo de aislamiento Database-per-Service, esquemas protegidos en NeonDB (PostgreSQL) y endurecimiento de privilegios de usuario.
-
----
-
-## 1. PRINCIPIO DATABASE-PER-SERVICE
-
-- **OBLIGATORIO:** Cada microservicio gestiona su propio almacén de datos lógico e independiente:
-  - `ms-identity`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_identity_db`).
-  - `ms-profile`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_profile_db`).
-  - `ms-plan`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_plan_db`).
-  - `ms-template`: Base de datos MongoDB Atlas dedicada (`symbio_template_db`).
-  - `ms-analytics`: Base de datos PostgreSQL particionada / ClickHouse en NeonDB (`symbio_analytics_db`).
-- **PROHIBICIÓN ABSOLUTA:** Realizar consultas cruzadas entre bases de datos (`CROSS-DATABASE JOINS`) o que un microservicio se conecte directamente a la base de datos de otro microservicio. Toda comunicación inter-servicio se realiza mediante APIs REST/gRPC o eventos asíncronos en RabbitMQ.
+Applies to all DDL/DML migration scripts, `.sql` files, and configurations within `infra/**/*`. Establishes the Database-per-Service isolation model, schema hardening in NeonDB (PostgreSQL), and runtime principle of least privilege.
 
 ---
 
-## 2. POLÍTICA ESTRICTA DE ESQUEMAS EN POSTGRESQL (NEONDB)
+## 1. DATABASE-PER-SERVICE PATTERN
 
-### 2.1. Prohibición Absoluta del Esquema `public`
-- **PROHIBICIÓN ABSOLUTA:** Crear tablas, vistas, funciones, secuencias o triggers en el esquema por defecto `public`.
-- **OBLIGATORIO:** Cada servicio debe segregar sus objetos en tres esquemas canónicos:
-  1. `<service>_core`: Tablas del dominio principal, entidades y vistas de lectura.
-  2. `<service>_infra`: Tablas técnicas (Outbox Pattern, Dead Letter Queue, Locks distribuidos, auditoría interna).
-  3. `extensions`: Esquema exclusivo para instalar extensiones de PostgreSQL (ej. `pgcrypto`, `pg_trgm`, `uuid-ossp`).
+- **MANDATORY:** Each microservice manages its own independent logical database store:
+  - `ms-identity`: Dedicated PostgreSQL database on NeonDB (`symbio_identity_db`).
+  - `ms-profile`: Dedicated PostgreSQL database on NeonDB (`symbio_profile_db`).
+  - `ms-plan`: Dedicated PostgreSQL database on NeonDB (`symbio_plan_db`).
+  - `ms-template`: Dedicated MongoDB Atlas database (`symbio_template_db`).
+  - `ms-analytics`: Dedicated partitioned PostgreSQL / ClickHouse database on NeonDB (`symbio_analytics_db`).
+- **ABSOLUTE PROHIBITION:** Cross-database joins (`CROSS-DATABASE JOINS`) or microservices connecting directly to another service's database. All inter-service communication must occur via REST/gRPC APIs or asynchronous events through RabbitMQ.
 
-### 2.2. Revocación de Permisos Globales y Hardening
-- **OBLIGATORIO:** En el script inicial de aprovisionamiento de cada base de datos, deben ejecutarse las sentencias de endurecimiento:
+---
+
+## 2. STRICT SCHEMA POLICY IN POSTGRESQL (NEONDB)
+
+### 2.1. Absolute Prohibition of the `public` Schema
+- **ABSOLUTE PROHIBITION:** Creating tables, views, functions, sequences, or triggers within the default `public` schema.
+- **MANDATORY:** Each service must segregate objects into three canonical schemas:
+  1. `<service>_core`: Core domain tables, entities, and read views.
+  2. `<service>_infra`: Technical tables (Outbox Pattern, Dead Letter Queue, distributed locks, audit logs).
+  3. `extensions`: Dedicated schema for PostgreSQL extension installations (e.g., `pgcrypto`, `pg_trgm`, `uuid-ossp`).
+
+### 2.2. Global Permission Revocation & Hardening
+- **MANDATORY:** In the initial provisioning migration of every database, hardening statements must be executed:
 
 ```sql
--- 1. Aislar y deshabilitar permisos heredados sobre public
+-- 1. Isolate and revoke default public permissions
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
--- 2. Crear esquemas de servicio aislados
+-- 2. Create isolated service schemas
 CREATE SCHEMA IF NOT EXISTS profile_core;
 CREATE SCHEMA IF NOT EXISTS profile_infra;
 CREATE SCHEMA IF NOT EXISTS extensions;
 
--- 3. Instalar extensiones en el esquema dedicado
+-- 3. Install extensions into dedicated schema
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 ```
 
-### 2.3. Principio de Menor Privilegio (Mínimo DML en Runtime)
-- **PROHIBICIÓN ABSOLUTA:** Otorgar privilegios DDL (`CREATE`, `DROP`, `ALTER`, `TRUNCATE`) al usuario o rol con el que la aplicación se ejecuta en producción (`symbio_app_user`).
-- **OBLIGATORIO:** Las migraciones DDL se ejecutan exclusivamente en los pipelines de CI/CD utilizando un rol de migración (`migrator_admin`). El usuario de aplicación en runtime debe limitarse exclusivamente a sentencias DML:
+### 2.3. Principle of Least Privilege (DML Only at Runtime)
+- **ABSOLUTE PROHIBITION:** Granting DDL privileges (`CREATE`, `DROP`, `ALTER`, `TRUNCATE`) to the production runtime application user (`symbio_app_user`).
+- **MANDATORY:** DDL migrations must execute strictly in CI/CD pipelines via an administrative migration role (`migrator_admin`). Runtime application users must be constrained strictly to DML operations:
 
 ```sql
--- Asignación estricta de privilegios de ejecución para la app
+-- Strict runtime privilege assignment for application user
 GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO symbio_app_user;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO symbio_app_user;
@@ -68,39 +68,39 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra
 
 ---
 
-## 3. IDENTIFICADORES Y USO NATIVO DE `gen_random_uuid()`
+## 3. IDENTIFIERS & NATIVE `gen_random_uuid()` USAGE
 
-- **OBLIGATORIO:**
-  - Todas las claves primarias deben ser de tipo `UUID` versión 4 criptográficamente seguras.
-  - El valor por defecto debe ser `gen_random_uuid()` nativo de PostgreSQL (versión 13+).
-  - Configurar el `search_path` del rol o la base de datos para resolver la función sin necesidad de prefijar `extensions.gen_random_uuid()`.
+- **MANDATORY:**
+  - All primary keys must be cryptographically secure version 4 `UUID` types.
+  - The default expression must be native PostgreSQL `gen_random_uuid()` (version 13+).
+  - Configure the role or database `search_path` to resolve functions without prefixing `extensions.gen_random_uuid()`.
 
 ```sql
--- Configurar search_path del usuario de servicio
+-- Configure search_path for application role
 ALTER ROLE symbio_app_user SET search_path = profile_core, profile_infra, extensions, public;
 ```
 
 ---
 
-## 4. EJEMPLOS COMPARATIVOS: SCRIPTS DDL
+## 4. COMPARATIVE DDL SCRIPT EXAMPLES
 
-### ❌ CÓDIGO INCORRECTO: Esquema público, IDs secuenciales y privilegios inseguros
+### ❌ INCORRECT CODE: Public schema, sequential IDs, and permissive privileges
 ```sql
--- ❌ INCORRECTO: Usa public, serial id, y prefijo extensions redundante
+-- ❌ INCORRECT: Uses public, predictable serial IDs, unisolated access
 CREATE TABLE public.profiles (
-    id SERIAL PRIMARY KEY, -- ❌ PROHIBIDO serial id predecible
+    id SERIAL PRIMARY KEY, -- ❌ FORBIDDEN: predictable serial ID
     account_id INT NOT NULL,
     username VARCHAR(50) NOT NULL,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- ❌ Permisos globales sin aislar
+-- ❌ Global unconstrained permissions
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app_user;
 ```
 
-### ✅ CÓDIGO CORRECTO: Esquema dedicado, UUID nativo y auditoría defensiva
+### ✅ CORRECT CODE: Dedicated schemas, native UUIDv4, and defensive auditing
 ```sql
--- ✅ CORRECTO: DDL con aislamiento de esquema, UUIDv4 nativo y bloqueo de acceso
+-- ✅ CORRECT: DDL with schema isolation, native UUIDv4, and check constraints
 CREATE TABLE profile_core.profiles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     account_id UUID NOT NULL,
@@ -113,7 +113,7 @@ CREATE TABLE profile_core.profiles (
     CONSTRAINT ck_profiles_username_format CHECK (username ~* '^[a-z0-9_-]{3,30}$')
 );
 
--- Tabla de eventos Outbox para consistencia eventual en schema _infra
+-- Outbox event table for eventual consistency in _infra schema
 CREATE TABLE profile_infra.outbox_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     aggregate_type VARCHAR(50) NOT NULL,
@@ -124,7 +124,7 @@ CREATE TABLE profile_infra.outbox_events (
     processed_at TIMESTAMPTZ NULL
 );
 
--- Índices optimizados
+-- Optimized indexes
 CREATE INDEX idx_profiles_account_id ON profile_core.profiles (account_id);
 CREATE INDEX idx_outbox_unprocessed ON profile_infra.outbox_events (occurred_at) WHERE processed_at IS NULL;
 ```

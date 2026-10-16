@@ -104,14 +104,18 @@ Lists findings, changes no code.
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Escalera de 7 Peldaños y Reducción de Complejidad:**
-   - Aplicar estrictamente la escalera de 7 peldaños de ponytail para prohibir la instalación de librerías externas innecesarias y reducir código dentro de los métodos (funciones <= 20 líneas, complejidad cognitiva SonarQube <= 8).
-2. **Excepción Arquitectónica Inmutable (4 Reglas de Diseño Sencillo de Kent Beck):**
-   - **PROHIBICIÓN ABSOLUTA:** Ponytail tiene terminantemente PROHIBIDO sugerir la eliminación, fusión o aplanamiento de las fronteras arquitectónicas de Clean Architecture y Domain-Driven Design (DDD).
-   - Se debe mantener obligatoriamente:
-     - Interfaces y Puertos desacoplados en `domain/port/`.
-     - Adaptadores de Infraestructura (`infrastructure/persistence/`, `infrastructure/adapter/`).
-     - Value Objects y DTOs inmutables de frontera.
-     - Tablas técnicas de persistencia (`outbox_events`, `inbox_events`).
-     - Separación estricta entre Smart Containers (`containers/`) y Dumb Components (`components/`).
-   - **Jerarquía de Prioridades:** La expresividad de negocio, las pruebas unitarias F.I.R.S.T. y el desacoplamiento mediante el Principio de Inversión de Dependencias (DIP) tienen prioridad superior sobre la reducción del número de clases o archivos.
+1. **7-Step Ladder & Complexity Reduction:**
+   - Strictly apply Ponytail's 7-step ladder to prohibit unnecessary external dependencies and enforce concise methods (functions <= 20 lines, SonarQube cognitive complexity <= 8).
+2. **Immutable Architectural Boundaries (Clean Architecture & DDD):**
+   - **ABSOLUTE PROHIBITION:** Ponytail is strictly FORBIDDEN from suggesting the removal, merging, or flattening of Clean Architecture and Domain-Driven Design (DDD) boundaries.
+   - Must mandatorily preserve:
+     - Decoupled interfaces and ports in `domain/port/`.
+     - Infrastructure adapters in `infrastructure/persistence/`, `infrastructure/adapter/`.
+     - Immutable boundary Value Objects and DTOs.
+     - Technical persistence tables (`outbox_events`, `inbox_events`).
+     - Strict separation between Smart Containers (`containers/`) and Dumb Presentation Components (`components/`).
+   - **Priority Hierarchy:** Business expressiveness, F.I.R.S.T. unit tests, and decoupling via the Dependency Inversion Principle (DIP) take strict precedence over minimizing class or file counts.
+3. **Active Detection & Eradication of Overengineering (Anti-Overengineering Review):**
+   - **Active Overengineering Review:** Ponytail-review must actively audit and flag any overengineering introduced under the pretext of SOLID or Clean Code (unnecessary single-implementation interfaces, Strategy patterns for 2 branches, speculative indirection, redundant factories).
+   - **Guarantee Maintainability & Simplicity:** Require every solution to be maintainable, clear, and easy to understand at first glance, keeping Clean Architecture and DDD boundaries without bloating the codebase.
+   - **Reject Cryptic One-Liners:** If a change compresses logic into dense expressions that hinder readability or debugging, flag as a "Should fix" finding to simplify and break down into expressive names and transparent steps.

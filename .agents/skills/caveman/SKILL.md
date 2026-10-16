@@ -92,10 +92,10 @@ Plain prose, then resume:
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Ámbito Restringido de Compresión:**
-   - La compresión telegráfica aplica **ÚNICAMENTE** a la explicación en prosa del chat para optimizar la ventana de contexto y ahorrar ~65% de tokens de salida.
-2. **Prohibición Absoluta de Abreviaturas en Código:**
-   - **PROHIBIDO** abreviar, truncar o recortar identificadores dentro de bloques de código o archivos fuente.
-   - Todo identificador en TypeScript, Java, Python o SQL debe cumplir con el Capítulo 2 de Clean Code: nombres pronunciables, buscables, autodescriptivos que revelen la intención y sin codificaciones (no notación húngara, sin prefijos innecesarios).
-3. **Preservación Crítica de Seguridad y Lógica:**
-   - Mantener intactas todas las negaciones (`not`, `never`, `no`, `only`, `except`), aserciones lógicas y advertencias de seguridad sin condensarlas ni omitirlas.
+1. **Restricted Compression Scope:**
+   - Telegraphic compression applies **EXCLUSIVELY** to conversational chat prose to optimize context window and save ~65% output tokens.
+2. **Absolute Prohibition of Abbreviations in Code:**
+   - **FORBIDDEN** to abbreviate, truncate, or compress identifiers within code blocks or source files.
+   - Every identifier in TypeScript, Java, Python, or SQL must strictly comply with Clean Code Chapter 2: pronounceable, searchable, intention-revealing names free of Hungarian notation or useless prefixes.
+3. **Critical Preservation of Security & Logic:**
+   - Always preserve all logical negations (`not`, `never`, `no`, `only`, `except`), assertions, and security warnings without condensation or omissions.

@@ -1,45 +1,50 @@
 ---
-description: Constitución Suprema del Arquitecto - Principios SOLID, Clean Code, Métricas SonarQube y Seguridad Transversal Zero-Trust
+description: Supreme Architect Constitution - SOLID Principles, Clean Code, Anti-Overengineering (KISS/YAGNI), SonarQube Metrics, and Transversal Zero-Trust Security
 globs: ["**/*"]
 alwaysApply: true
 ---
 
-# CONSTITUCIÓN SUPREMA DEL ARQUITECTO (SymbioLink)
+# SUPREME ARCHITECT CONSTITUTION (SymbioLink)
 
-Esta regla constituye la norma fundamental e inviolable para cualquier agente de Inteligencia Artificial o desarrollador que genere, modifique o refactorice código en el monorepo SymbioLink. La arquitectura prioriza mantenibilidad, desacoplamiento, trazabilidad y seguridad Zero-Trust sobre cualquier atajo temporal.
-
----
-
-## 1. PRINCIPIOS SOLID UNIVERSALES
-
-Los 5 principios son de cumplimiento estricto e innegociable en Java, TypeScript y Python:
-
-1. **Single Responsibility Principle (SRP):** Cada clase, módulo o archivo debe tener una única razón para cambiar. Los controladores no contienen lógica de negocio; las entidades no conocen persistencia; los repositorios no transforman vistas.
-2. **Open/Closed Principle (OCP):** El software debe estar abierto a la extensión pero cerrado a la modificación. Incorporar nuevas variantes mediante polimorfismo, interfaces o estrategias (`Strategy Pattern`), PROHIBIDO encadenar sentencias `if-else` o `switch` sobre tipos de dominio.
-3. **Liskov Substitution Principle (LSP):** Cualquier subtipo debe poder sustituir a su tipo base sin alterar la corrección del programa. PROHIBIDO lanzar `UnsupportedOperationException` o retornar `null` en métodos heredados para "desactivar" comportamiento.
-4. **Interface Segregation Principle (ISP):** PROHIBIDO crear interfaces "gordas" con métodos no utilizados por todos sus consumidores. Diseñar contratos específicos, cohesivos y atómicos (ej. `Auditable`, `Identifiable`, `EncryptedPayload`).
-5. **Dependency Inversion Principle (DIP):** Los módulos de alto nivel (Dominio y Aplicación) no deben depender de módulos de bajo nivel (Infraestructura, Bases de Datos, Frameworks, SDKs de terceros). Ambos deben depender de abstracciones (Puertos/Interfaces).
+This rule constitutes the foundational and inviolable standard for any Artificial Intelligence agent or software engineer authoring, modifying, or refactoring code in the SymbioLink monorepo. The architecture strictly prioritizes maintainability, decoupling, observability, and Zero-Trust security over any expedient shortcuts.
 
 ---
 
-## 2. REGLAS ESTRICTAS DE CLEAN CODE
+## 1. UNIVERSAL SOLID PRINCIPLES
 
-### 2.1. Longitud Máxima de Funciones (<= 20 líneas)
-- **PROHIBIDO:** Funciones, métodos o lambdas que excedan las **20 líneas** de código efectivo (excluyendo decoradores/anotaciones y firmas).
-- **OBLIGATORIO:** Si un método supera este límite, debe descomponerse en funciones privadas atómicas con nombres que expresen la intención de negocio.
+All five principles are mandatory and non-negotiable across Java, TypeScript, and Python:
 
-### 2.2. Un Solo Nivel de Abstracción (SLAP)
-- **OBLIGATORIO:** Cada función debe operar en un único nivel de abstracción. Una función de orquestación solo coordina llamadas a métodos de alto nivel; una función de cálculo solo ejecuta operaciones primitivas. PROHIBIDO mezclar lógica de negocio con manipulación de bajo nivel (ej. formatear strings o llamadas HTTP dentro de una regla de dominio).
+1. **Single Responsibility Principle (SRP):** Every class, module, or file must have exactly one reason to change. Controllers contain no business logic; entities have no persistence knowledge; repositories do not transform views.
+2. **Open/Closed Principle (OCP):** Software entities must be open for extension, but closed for modification. Introduce variants via polymorphism, interfaces, or the Strategy Pattern; chaining `if-else` or `switch` statements over domain types is STRICTLY FORBIDDEN.
+3. **Liskov Substitution Principle (LSP):** Subtypes must be substitutable for their base types without altering program correctness. Throwing `UnsupportedOperationException` or returning `null` in inherited methods to "disable" behavior is STRICTLY FORBIDDEN.
+4. **Interface Segregation Principle (ISP):** Creating "fat" interfaces containing methods unneeded by all consumers is STRICTLY FORBIDDEN. Design atomic, cohesive, domain-specific contracts (e.g., `Auditable`, `Identifiable`, `EncryptedPayload`).
+5. **Dependency Inversion Principle (DIP):** High-level modules (Domain and Application) must not depend on low-level modules (Infrastructure, Databases, Frameworks, third-party SDKs). Both must depend on abstractions (Ports/Interfaces).
 
-### 2.3. Parámetros de Funciones (Máximo 3)
-- **PROHIBIDO:** Funciones o constructores con más de 3 parámetros posicionales.
-- **OBLIGATORIO:** Si se requieren 4 o más parámetros, empaquetarlos en un objeto inmutable de transferencia (`Command`, `Query`, `DTO`, o `ValueObject`).
+### 1.1. Anti-Overengineering in SOLID (KISS, YAGNI & Maintainability)
+- **ABSOLUTE PROHIBITION:** Using SOLID principles as a pretext to bloat code with overengineering, such as artificial inheritance hierarchies, single-implementation interfaces without real technical justification, or speculative layers of indirection ("just in case").
+- **MANDATORY:** Every abstraction must address a concrete, present need for decoupling, polymorphism, or testing (YAGNI). If a pure function or direct method satisfies the requirement with clarity, converting it into a constellation of design patterns (e.g., Strategy + Factory + Builder) that obscures business intent is STRICTLY FORBIDDEN.
+- **Maintainable & Easy to Understand:** Cognitive clarity and ease of maintenance take strict precedence over abstract technical sophistication (KISS). Code must be immediately comprehensible to any engineer on the team.
+
+---
+
+## 2. STRICT CLEAN CODE RULES
+
+### 2.1. Maximum Function Length (<= 20 lines)
+- **FORBIDDEN:** Functions, methods, or lambdas exceeding **20 lines** of effective code (excluding annotations, decorators, and signatures).
+- **MANDATORY:** Methods exceeding this limit must be decomposed into atomic private functions with names explicitly revealing business intent.
+
+### 2.2. Single Level of Abstraction (SLAP)
+- **MANDATORY:** Every function must operate at a single level of abstraction. An orchestration function only coordinates high-level calls; a calculation function only executes primitive operations. Mixing business logic with low-level manipulation (e.g., string formatting or raw HTTP calls inside a domain rule) is STRICTLY FORBIDDEN.
+
+### 2.3. Function Parameters (Maximum 3)
+- **FORBIDDEN:** Functions or constructors with more than 3 positional parameters.
+- **MANDATORY:** When 4 or more parameters are required, bundle them into an immutable transfer object (`Command`, `Query`, `DTO`, or `ValueObject`).
 
 ```typescript
-// ❌ INCORRECTO: 5 parámetros posicionales
+// ❌ INCORRECT: 5 positional parameters
 function createProfile(userId: string, username: string, title: string, isPublic: boolean, themeId: string): Profile;
 
-// ✅ CORRECTO: Empaquetado en un Command inmutable
+// ✅ CORRECT: Bundled into an immutable Command
 interface CreateProfileCommand {
   readonly userId: string;
   readonly username: string;
@@ -49,47 +54,47 @@ interface CreateProfileCommand {
 function createProfile(command: CreateProfileCommand): Profile;
 ```
 
-### 2.4. Prohibición Absoluta de Argumentos Booleanos (Flag Arguments)
-- **PROHIBICIÓN ABSOLUTA:** Pasar argumentos booleanos a funciones para alterar su flujo de ejecución (`doSomething(true)`).
-- **OBLIGATORIO:** Dividir en métodos independientes con nombres explícitos y semánticos.
+### 2.4. Absolute Prohibition of Boolean Flag Arguments
+- **ABSOLUTE PROHIBITION:** Passing boolean arguments to functions to divert execution flow (`doSomething(true)`).
+- **MANDATORY:** Split into independent methods with explicit, intention-revealing names.
 
 ```java
-// ❌ INCORRECTO: Flag argument booleano que viola SRP y ofusca intención
+// ❌ INCORRECT: Boolean flag argument violating SRP and obscuring intent
 public void setProfileVisibility(String profileId, boolean isPublic) {
     if (isPublic) {
-        // publicar perfil
+        // publish profile
     } else {
-        // ocultar perfil
+        // unpublish profile
     }
 }
 
-// ✅ CORRECTO: Métodos semánticos independientes y autodescriptivos
+// ✅ CORRECT: Independent, self-describing semantic methods
 public void publishProfile(ProfileId profileId) { ... }
 public void unpublishProfile(ProfileId profileId) { ... }
 ```
 
-### 2.5. Separación Comando-Consulta (CQS - Command Query Separation)
-- **PROHIBIDO:** Métodos que muten el estado del sistema y simultáneamente retornen datos de consulta complejos.
-- **OBLIGATORIO:** 
-  - Un **Comando** muta estado y retorna `void` o el ID inmutable de la entidad creada.
-  - Una **Consulta** devuelve datos, es idempotente y no genera ningún efecto secundario sobre el estado del sistema.
+### 2.5. Command Query Separation (CQS)
+- **FORBIDDEN:** Methods that mutate state while simultaneously returning complex query data.
+- **MANDATORY:** 
+  - A **Command** mutates system state and returns `void` or the immutable entity ID created.
+  - A **Query** retrieves data, is idempotent, and produces zero side effects on system state.
 
-### 2.6. Prohibición de Devolver o Pasar `null` / `None`
-- **PROHIBICIÓN ABSOLUTA:** Retornar o recibir `null` (Java/TS) o `None` (Python) a través de las capas de la aplicación.
-- **OBLIGATORIO:**
-  - En Java: Usar `java.util.Optional<T>` en retornos de métodos de consulta donde el valor pueda estar ausente. En colecciones, retornar colecciones vacías inmutables (`Collections.emptyList()`).
-  - En TypeScript: Modelar ausencia mediante uniones explícitas (`T | undefined`) o tipos `Result<T, E>`.
-  - En Python: Usar `Optional[T]` con type guards exhaustivos o clases de Caso Especial (Null Object Pattern).
+### 2.6. Prohibition of Passing or Returning `null` / `None`
+- **ABSOLUTE PROHIBITION:** Returning or receiving `null` (Java/TS) or `None` (Python) across application layers.
+- **MANDATORY:**
+  - In Java: Use `java.util.Optional<T>` for query returns where values may be absent. For collections, return immutable empty collections (`Collections.emptyList()`).
+  - In TypeScript: Model absence via explicit unions (`T | undefined`) or `Result<T, E>` types.
+  - In Python: Use `Optional[T]` with exhaustive type guards or Special Case classes (Null Object Pattern).
 
 ```python
-# ❌ INCORRECTO: Retornar None obliga al cliente a validaciones defensivas continuas
+# ❌ INCORRECT: Returning None forces continuous defensive checks downstream
 def find_plan_discount(plan_id: str) -> Optional[float]:
     discount = repo.get_discount(plan_id)
     if not discount:
-        return None  # Provoca TypeError downstream
+        return None  # Triggers TypeError downstream
     return discount.value
 
-# ✅ CORRECTO: Retornar Caso Especial (Null Object) o Result seguro
+# ✅ CORRECT: Return Special Case (Null Object) or safe Result
 @dataclass(frozen=True)
 class Discount:
     percentage: float
@@ -102,27 +107,36 @@ def find_plan_discount(plan_id: str) -> Discount:
     return discount if discount is not None else NO_DISCOUNT
 ```
 
+### 2.7. Clarity, Simplicity & Kent Beck's 4 Rules of Simple Design
+- **ABSOLUTE PROHIBITION:** Writing cryptic "one-liners", dense incomprehensible chaining, or extreme shortcuts that sacrifice readability and maintainability to artificially reduce line count.
+- **MANDATORY:** Guide design by Kent Beck's 4 Rules:
+  1. **Passes the tests:** Provable and robust functional correctness.
+  2. **Reveals intent:** Self-documenting names and transparent flow requiring no cognitive decoding.
+  3. **No duplication (DRY):** Reuse knowledge without premature abstractions.
+  4. **Fewest elements:** Avoid superfluous classes, interfaces, methods, and wrappers (active anti-overengineering).
+- **Maintainability:** The cleanest code is that which is straightforward to reason about, maintain, and modify by any team member without surprises or hyper-abstraction.
+
 ---
 
-## 3. MÉTRICAS SONARQUBE Y CONTROL DE DEUDA TÉCNICA
+## 3. SONARQUBE METRICS & TECHNICAL DEBT CONTROL
 
-1. **Complejidad Cognitiva <= 8:**
-   - **OBLIGATORIO:** Ningún método o función individual puede superar un puntaje de **8** en complejidad cognitiva. Evitar anidamientos profundos de `if`, bucles embebidos y operadores ternarios múltiples. Aplicar Early Return (Guard Clauses) sistemáticamente.
-2. **Cero Bloques `catch` Vacíos:**
-   - **PROHIBICIÓN ABSOLUTA:** Bloques `catch` o `except` vacíos o que únicamente impriman trazas sin relanzar una excepción de dominio o registrar el incidente en un sistema estructurado de logs.
-3. **Cero Código Comentado:**
-   - **PROHIBIDO:** Dejar bloques de código comentado en cualquier archivo del repositorio. El control de versiones (`git`) es el único responsable del histórico.
+1. **Cognitive Complexity <= 8:**
+   - **MANDATORY:** No single function or method may exceed a cognitive complexity score of **8**. Avoid deeply nested `if` statements, nested loops, and multiple ternary operators. Apply Early Return (Guard Clauses) systematically.
+2. **Zero Empty `catch` Blocks:**
+   - **ABSOLUTE PROHIBITION:** Empty `catch` or `except` blocks, or blocks that merely print stack traces without rethrowing a domain exception or recording the incident in structured logs.
+3. **Zero Commented-Out Code:**
+   - **FORBIDDEN:** Leaving commented-out blocks of code in any repository file. Version control (`git`) is the sole custodian of historical code.
 
 ```typescript
-// ❌ INCORRECTO: Bloque catch mudo y código comentado
+// ❌ INCORRECT: Silent catch block and dead commented code
 try {
   // const oldToken = req.headers['x-legacy-token'];
   await verifySession(token);
 } catch (e) {
-  // Ignoramos error para que pase
+  // Ignore error to let pass
 }
 
-// ✅ CORRECTO: Manejo explícito, tipado y trazabilidad estructurada
+// ✅ CORRECT: Explicit handling, strict typing, and structured observability
 try {
   await verifySession(token);
 } catch (error: unknown) {
@@ -133,21 +147,21 @@ try {
 
 ---
 
-## 4. SEGURIDAD TRANSVERSAL ZERO-TRUST
+## 4. TRANSVERSAL ZERO-TRUST SECURITY
 
-### 4.1. Secretos JWT Dinámicos por Entorno
-- **PROHIBICIÓN ABSOLUTA:** Valores hardcodeados para firmas JWT o secretos criptográficos en el código fuente (incluso en tests o perfiles de desarrollo).
-- **OBLIGATORIO:** Las claves de verificación (públicas) y de firma (privadas) deben cargarse dinámicamente desde variables de entorno provistas por un gestor de secretos (Vault / AWS Secrets Manager / Doppler). Longitud mínima de clave simétrica: 256 bits (o pares asimétricos RS256/EdDSA).
+### 4.1. Dynamic JWT Secrets per Environment
+- **ABSOLUTE PROHIBITION:** Hardcoded JWT signing secrets or cryptographic tokens in source code (including tests and development profiles).
+- **MANDATORY:** Public verification keys and private signing keys must be loaded dynamically from environment variables provided by a secret manager (Vault / AWS Secrets Manager / Doppler). Minimum symmetric key length: 256 bits (or RS256/EdDSA asymmetric key pairs).
 
-### 4.2. Ofuscación y Encriptación de Nombres de Bases de Datos
-- **OBLIGATORIO:** Las cadenas de conexión, nombres de bases de datos y credenciales deben inyectarse mediante variables de entorno ofuscadas o referencias a secretos. PROHIBIDO commitear archivos `.env` reales al repositorio (únicamente `.env.example` con valores ficticios).
+### 4.2. Obfuscation and Encryption of Database Configurations
+- **MANDATORY:** Connection strings, database names, and credentials must be injected via obfuscated environment variables or secret references. Committing real `.env` files to the repository is STRICTLY FORBIDDEN (only `.env.example` with dummy values).
 
-### 4.3. Prohibición de Exponer Esquemas Internos y Stacktraces en HTTP
-- **PROHIBICIÓN ABSOLUTA:** Retornar trazas de error (`stacktrace`), nombres de tablas SQL, versiones de drivers o bibliotecas, o errores internos de bases de datos en respuestas HTTP (4xx / 5xx).
-- **OBLIGATORIO:** Formato uniforme de error basado en el estándar **RFC 7807 / RFC 9457 Problem Details**. Todas las excepciones no controladas deben ser capturadas por filtros globales que generen un identificador de incidente (`traceId` / `correlationId`) anónimo para el usuario y auditable en los logs internos.
+### 4.3. Prohibition of Exposing Internal Schemas and Stack Traces via HTTP
+- **ABSOLUTE PROHIBITION:** Returning stack traces, SQL table names, driver/library versions, or internal database errors in HTTP responses (4xx / 5xx).
+- **MANDATORY:** Uniform error response format based on the **RFC 7807 / RFC 9457 Problem Details** standard. All unhandled exceptions must be intercepted by global filters generating an anonymous, auditable incident identifier (`traceId` / `correlationId`).
 
 ```json
-/* ✅ FORMATO OBLIGATORIO DE RESPUESTA DE ERROR (RFC 7807) */
+/* ✅ MANDATORY ERROR RESPONSE FORMAT (RFC 7807) */
 {
   "type": "https://errors.symbiolink.io/v1/resource-locked",
   "title": "Account Quota Exceeded",
@@ -162,17 +176,16 @@ try {
 
 ---
 
-## 5. MEMORIA PERSISTENTE Y SEGUNDO CEREBRO (OBSIDIAN PKM)
+## 5. PERSISTENT MEMORY & SECOND BRAIN (OBSIDIAN PKM)
 
-### 5.1. Fuente Única de Verdad para la Memoria del Agente
-- **PROHIBICIÓN ABSOLUTA:** Operar sobre asunciones no verificadas, memoria volátil de chat o alucinaciones sobre el estado del proyecto, contratos de microservicios o decisiones arquitectónicas pasadas.
-- **OBLIGATORIO:** La memoria a largo plazo y la base de conocimiento oficial del agente es el **Segundo Cerebro (Obsidian PKM)** ubicado en el directorio `SymbioLinkBrain/`.
+### 5.1. Single Source of Truth for Agent Memory
+- **ABSOLUTE PROHIBITION:** Operating on unverified assumptions, ephemeral chat memory, or hallucinations regarding project state, microservice contracts, or prior architectural decisions.
+- **MANDATORY:** The long-term memory and official knowledge repository of the agent is the **Second Brain (Obsidian PKM)** located in `SymbioLinkBrain/`.
 
-### 5.2. Protocolo de Lectura de Memoria Obligatorio
-- **OBLIGATORIO:** Antes de iniciar cualquier tarea de diseño, refactorización profunda o creación de módulos, el agente debe leer el contexto y la memoria histórica consultando:
-  1. El mapa de contenidos raíz: `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
-  2. Las notas permanentes relacionadas en `01-Projects/`, `02-Areas/`, `03-Resources/`, los esquemas `.base` y diagramas `.canvas`.
+### 5.2. Mandatory Memory Ingestion Protocol
+- **MANDATORY:** Prior to initiating any system design, deep refactoring, or module creation, the agent must inspect historical context by consulting:
+  1. The root map of contents: `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
+  2. Related permanent notes in `01-Projects/`, `02-Areas/`, `03-Resources/`, `.base` views, and `.canvas` diagrams.
 
-### 5.3. Persistencia de Decisiones de Arquitectura (ADRs)
-- **OBLIGATORIO:** Cualquier nueva decisión técnica significativa (ej. selección de librerías, cambios en el modelo de dominio, mitigaciones de seguridad o patrones GoF) debe ser persistida en una nota atómica dentro de `SymbioLinkBrain/` siguiendo estrictamente la regla `07-obsidian-segundo-cerebro.mdc` con frontmatter normalizado y enlaces bidireccionales `[[wikilinks]]`.
-
+### 5.3. Persistence of Architecture Decision Records (ADRs)
+- **MANDATORY:** Any new significant technical decision (e.g., library adoption, domain model revisions, security mitigations, or GoF patterns) must be persisted in an atomic note within `SymbioLinkBrain/` adhering strictly to rule `07-obsidian-segundo-cerebro.mdc` with normalized frontmatter and bidirectional `[[wikilinks]]`.

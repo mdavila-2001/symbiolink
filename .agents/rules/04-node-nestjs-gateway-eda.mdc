@@ -1,40 +1,40 @@
 ---
-description: Reglas de Arquitectura para NestJS (api-gateway, ms-template, ms-analytics) con EDA y MongoDB Atlas
+description: Architecture Rules for NestJS (api-gateway, ms-template, ms-analytics) with EDA and MongoDB Atlas
 globs: ["apps/api-gateway/**/*", "apps/ms-template/**/*", "apps/ms-analytics/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS NESTJS: API GATEWAY, TRANSACCIONES MONGODB Y ANALÍTICAS CQRS
+# NESTJS RULES: API GATEWAY, MONGODB TRANSACTIONS & CQRS ANALYTICS
 
-Aplica a `apps/api-gateway`, `apps/ms-template` y `apps/ms-analytics`. Establece estándares para el Gateway de entrada, persistencia transaccional NoSQL e ingesta de eventos de alta velocidad.
-
----
-
-## 1. ESTÁNDARES GENERALES DE NODE / NESTJS
-
-- **PROHIBICIÓN ABSOLUTA:** El uso de servidores Express o Fastify "en crudo" (sin estructura modular ni inyección de dependencias).
-- **OBLIGATORIO:** Toda aplicación backend en Node.js debe utilizar el framework **NestJS** con TypeScript en modo estricto (`strict: true`). Las dependencias deben inyectarse mediante `@Injectable()` y contratos de interfaz provistos por Tokens (`Symbol` o cadenas constantes).
+Applies to `apps/api-gateway`, `apps/ms-template`, and `apps/ms-analytics`. Establishes standards for the Inbound Gateway, NoSQL transactional persistence, and high-velocity telemetry ingestion.
 
 ---
 
-## 2. REGLAS ESPECÍFICAS PARA `api-gateway`
+## 1. GENERAL NODE / NESTJS STANDARDS
 
-El Gateway es el único punto de entrada público para clientes web y móviles.
+- **ABSOLUTE PROHIBITION:** Bare Express or Fastify servers (lacking modular boundaries and dependency injection).
+- **MANDATORY:** All Node.js backend applications must use the **NestJS** framework in strict TypeScript mode (`strict: true`). Dependencies must be injected via `@Injectable()` and interface contracts bound to injection tokens (`Symbol` or constant strings).
 
-### 2.1. Patrón Chain of Responsibility y Proxy Inverso
-- **OBLIGATORIO:** El flujo de entrada debe estructurarse mediante la cadena de responsabilidad canónica de NestJS:
-  1. `Middlewares`: Registro de Correlation ID (`x-correlation-id`) y métricas de latencia.
-  2. `Guards`: Validación de autenticación stateless y autorización RBAC.
-  3. `Interceptors`: Sanitización de respuestas, caché y logging estructurado.
-  4. `Pipes`: Validación de payload con `class-validator` y `transform: true`.
-- **Ruteo:** El Gateway actúa como proxy reverso hacia los microservicios internos mediante HTTP Keep-Alive optimizado o gRPC.
+---
 
-### 2.2. CORS Estricto por Lista Blanca
-- **PROHIBIDO:** Configuraciones laxas como `origin: "*"` o `origin: true`.
-- **OBLIGATORIO:** Lista blanca explícita de dominios configurada vía variable de entorno (`CORS_ALLOWED_ORIGINS`).
+## 2. SPECIFIC RULES FOR `api-gateway`
+
+The Gateway is the sole public ingress point for web and mobile clients.
+
+### 2.1. Chain of Responsibility Pattern & Reverse Proxy
+- **MANDATORY:** Inbound execution must be structured across the canonical NestJS pipeline:
+  1. `Middlewares`: Correlation ID tracking (`x-correlation-id`) and latency metrics.
+  2. `Guards`: Stateless authentication and RBAC authorization.
+  3. `Interceptors`: Response sanitization, caching, and structured logging.
+  4. `Pipes`: Payload validation via `class-validator` with `transform: true`.
+- **Routing:** The Gateway acts as a reverse proxy to internal microservices via optimized HTTP Keep-Alive or gRPC channels.
+
+### 2.2. Strict Whitelisted CORS
+- **FORBIDDEN:** Permissive configurations like `origin: "*"` or `origin: true`.
+- **MANDATORY:** Explicit domain whitelist parameterized via environment variable (`CORS_ALLOWED_ORIGINS`).
 
 ```typescript
-// ✅ CORRECTO: CORS endurecido con lista blanca dinámica
+// ✅ CORRECT: Hardened CORS with dynamic whitelist
 const allowedOrigins = process.env.CORS_ALLOWED_ORIGINS?.split(',') ?? ['https://symbiolink.io'];
 
 app.enableCors({
@@ -50,16 +50,16 @@ app.enableCors({
 });
 ```
 
-### 2.3. Rate Limiting Distribuido con Redis
-- **OBLIGATORIO:** Implementar `@nestjs/throttler` respaldado por un almacén distribuido en Redis (`ThrottlerStorageRedisService`). Prohibido rate limiting en memoria local, ya que no escala en clústeres multi-pod.
+### 2.3. Distributed Rate Limiting via Redis
+- **MANDATORY:** Implement `@nestjs/throttler` backed by a distributed Redis storage engine (`ThrottlerStorageRedisService`). Local in-memory rate limiting is forbidden as it does not scale across multi-pod deployments.
 
-### 2.4. Validación JWT Stateless con Revocación por `jti` en Redis
-- **OBLIGATORIO:**
-  - El Gateway valida la firma criptográfica del JWT (clave pública RS256) de manera stateless (sin consultar PostgreSQL).
-  - Para soportar **logout inmediato** y mitigación de credenciales comprometidas, el Gateway debe extraer el identificador único del token (`jti`) y comprobar en Redis si está listado en la lista negra (`isBlacklisted(jti)`).
+### 2.4. Stateless JWT Validation with `jti` Revocation in Redis
+- **MANDATORY:**
+  - The Gateway verifies cryptographic JWT signatures (RS256 public key) statelessly (without querying PostgreSQL).
+  - To support **instant logout** and rapid mitigation of compromised credentials, the Gateway must extract the unique token ID (`jti`) and check Redis blacklist presence (`isBlacklisted(jti)`).
 
 ```typescript
-// ✅ CORRECTO: Auth Guard validando firma + lista negra Redis por jti
+// ✅ CORRECT: Auth Guard verifying signature + Redis jti blacklist
 @Injectable()
 export class JwtStatelessAuthGuard implements CanActivate {
   constructor(
@@ -84,28 +84,28 @@ export class JwtStatelessAuthGuard implements CanActivate {
 }
 ```
 
-### 2.5. Prohibición de Conectar el API Gateway a RabbitMQ
-- **PROHIBICIÓN ABSOLUTA:** Instanciar clientes o productores de RabbitMQ / Kafka dentro de `api-gateway`.
-- **MOTIVO ARQUITECTÓNICO:** El Gateway es puramente un componente de enrutamiento y borde de red síncrono. Los eventos de dominio asíncronos son emitidos exclusivamente por los microservicios de dominio (`ms-identity`, `ms-profile`, `ms-analytics`) mediante el patrón Outbox transaccional o clientes de mensajería dedicados.
+### 2.5. Prohibition of Connecting API Gateway to RabbitMQ
+- **ABSOLUTE PROHIBITION:** Instantiating RabbitMQ / Kafka consumers or producers inside `api-gateway`.
+- **ARCHITECTURAL RATIONALE:** The Gateway is purely an ingress routing and synchronous edge proxy. Asynchronous domain events are emitted exclusively by downstream domain microservices (`ms-identity`, `ms-profile`, `ms-analytics`) via Transactional Outbox or dedicated messaging publishers.
 
 ---
 
-## 3. REGLAS ESPECÍFICAS PARA `ms-template` (MongoDB Atlas)
+## 3. SPECIFIC RULES FOR `ms-template` (MongoDB Atlas)
 
-Gestiona plantillas visuales, esquemas CSS y personalización de temas.
+Manages visual templates, CSS schemas, and theme customizations.
 
-### 3.1. Transacciones Multi-Documento con Sesión Explícita
-- **PROHIBIDO:** Operaciones de escritura de múltiples documentos sin sesión transaccional en flujos que requieran consistencia atómica.
-- **OBLIGATORIO:** Iniciar una sesión explícita en MongoDB Atlas y garantizar su cierre en el bloque `finally`:
+### 3.1. Multi-Document Transactions with Explicit Session Management
+- **FORBIDDEN:** Multi-document write operations without transaction sessions across atomic workflows.
+- **MANDATORY:** Open an explicit session in MongoDB Atlas and guarantee termination in a `finally` block:
 
 ```typescript
-// ❌ INCORRECTO: Múltiples escrituras sin sesión y sin garantía de cierre
+// ❌ INCORRECT: Multiple writes lacking atomic session and cleanup
 async function applyTemplateUnsafe(templateId: string, profileId: string) {
   await this.templateModel.updateOne({ _id: templateId }, { $inc: { uses: 1 } });
-  await this.profileConfigModel.create({ profileId, templateId }); // Si falla, templateModel queda inconsistente
+  await this.profileConfigModel.create({ profileId, templateId }); // If this fails, templateModel remains corrupted
 }
 
-// ✅ CORRECTO: Transacción con try / catch / finally y session.endSession()
+// ✅ CORRECT: Transaction with try / catch / finally and session.endSession()
 async applyTemplate(command: ApplyTemplateCommand): Promise<void> {
   const session = await this.connection.startSession();
   try {
@@ -128,24 +128,24 @@ async applyTemplate(command: ApplyTemplateCommand): Promise<void> {
     await session.abortTransaction();
     throw new TemplateTransactionException('Failed to atomically apply template', error);
   } finally {
-    await session.endSession(); // OBLIGATORIO liberar sesión
+    await session.endSession(); // MANDATORY session release
   }
 }
 ```
 
-### 3.2. Validación de Esquemas con `$jsonSchema`
-- **OBLIGATORIO:** Las colecciones de MongoDB Atlas deben configurarse con reglas `$jsonSchema` a nivel de base de datos para impedir la inserción de campos inválidos o inyecciones de objetos no estructurados.
+### 3.2. Schema Validation via `$jsonSchema`
+- **MANDATORY:** MongoDB Atlas collections must be configured with `$jsonSchema` database-level validation to prevent untyped or corrupted document insertions.
 
 ---
 
-## 4. REGLAS ESPECÍFICAS PARA `ms-analytics` (Ingesta y CQRS)
+## 4. SPECIFIC RULES FOR `ms-analytics` (Ingestion & CQRS)
 
-### 4.1. Ingesta No Bloqueante (`HTTP 202 Accepted`)
-- **PROHIBIDO:** Sincronizar cálculos, escrituras pesadas de analíticas o geolocalización IP en la solicitud del cliente web.
-- **OBLIGATORIO:** El endpoint de captura de eventos de visualización y clicks (`POST /events/click`) debe validar el esquema básico, publicar el evento a un bus de eventos en memoria/Redis Stream y responder inmediatamente con código de estado `HTTP 202 Accepted` con payload `{ "status": "QUEUED" }`.
+### 4.1. Non-Blocking Telemetry Ingestion (`HTTP 202 Accepted`)
+- **FORBIDDEN:** Synchronous heavy metric aggregations or geo-IP lookups on client web request paths.
+- **MANDATORY:** View and click tracking endpoints (`POST /events/click`) must validate basic schema, publish the raw event to an in-memory bus / Redis Stream, and immediately reply with `HTTP 202 Accepted` and payload `{ "status": "QUEUED" }`.
 
 ```typescript
-// ✅ CORRECTO: Ingesta rápida no bloqueante
+// ✅ CORRECT: Fast, non-blocking telemetry ingestion
 @Post('clicks')
 @HttpCode(HttpStatus.ACCEPTED)
 async trackClick(@Body() dto: TrackClickDto): Promise<{ status: string }> {
@@ -154,15 +154,15 @@ async trackClick(@Body() dto: TrackClickDto): Promise<{ status: string }> {
 }
 ```
 
-### 4.2. Consultas CQRS sobre Tablas de Rollup Diario
-- **PROHIBICIÓN ABSOLUTA:** Ejecutar consultas agregadas pesadas (`SELECT COUNT(*)`, `SUM()`) en tiempo real escaneando la colección o tabla de eventos brutos (`raw_click_events`) al responder a dashboards de usuarios.
-- **OBLIGATORIO:** Las consultas de analíticas del usuario deben leerse exclusivamente de tablas o colecciones preagregadas de Rollup diario (`daily_profile_metrics`, `daily_link_metrics`), consolidadas periódicamente por workers en background.
+### 4.2. CQRS Queries on Daily Rollup Tables
+- **ABSOLUTE PROHIBITION:** Running heavy aggregate queries (`SELECT COUNT(*)`, `SUM()`) in real time against raw telemetry tables (`raw_click_events`) to serve user dashboard requests.
+- **MANDATORY:** Dashboard analytics queries must read exclusively from pre-aggregated daily rollup tables (`daily_profile_metrics`, `daily_link_metrics`), maintained asynchronously by background worker jobs.
 
 ```sql
--- ❌ INCORRECTO: Escaneo masivo sobre tabla cruda de millones de filas
+-- ❌ INCORRECT: Full table scan across millions of raw telemetry rows
 SELECT COUNT(id) FROM analytics_core.raw_click_events WHERE profile_id = '...' AND created_at >= NOW() - INTERVAL '30 days';
 
--- ✅ CORRECTO: Consulta rápida optimizada sobre tabla de Rollup indexada
+-- ✅ CORRECT: Fast indexed query on consolidated daily rollup table
 SELECT metric_date, total_clicks, unique_visitors 
 FROM analytics_core.daily_profile_metrics 
 WHERE profile_id = '...' AND metric_date >= CURRENT_DATE - 30 

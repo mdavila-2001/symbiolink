@@ -199,16 +199,18 @@ Based on Robert C. Martin's definitive guide to software architecture:
 
 ## SYMBIOLINK ARCHITECTURAL OVERRIDES (NON-NEGOTIABLE)
 
-1. **Tipado Estricto:**
-   - **PROHIBICIÓN ABSOLUTA** del tipo `any` en TypeScript (`strict: true` obligatorio en todo el proyecto). Usar tipos discriminados, genéricos o `unknown` respaldado por Type Guards.
-2. **Parámetros Limpios y Cero Nulos:**
-   - **PROHIBICIÓN ABSOLUTA** de argumentos booleanos (flag arguments) en funciones o constructores. Separar en métodos semánticos independientes.
-   - **PROHIBIDO** retornar o pasar `null` entre capas; usar obligatoriamente `Optional<T>` (Java), `T | undefined` / `Result` (TypeScript) o Patrón de Caso Especial / Null Object (Python).
-3. **Segregación Estricta de Comandos y Consultas (CQS / CQRS):**
-   - Un método muta estado o retorna datos, nunca ambos. Los Comandos retornan `void` o el ID inmutable creado; las Consultas son puramente idempotentes y libres de efectos secundarios.
-4. **Seguridad Defensiva e Infraestructura Zero-Trust:**
-   - **CORS por Lista Blanca:** Prohibido `origin: '*'`; lista blanca explícita parametrizada por variables de entorno.
-   - **Secretos Dinámicos:** Claves JWT inyectadas dinámicamente por entorno (mínimo 256 bits simétricos o pares asimétricos RS256/EdDSA).
-   - **Aislamiento Multi-Schema:** Prohibido el esquema `public`. Tablas segregadas en esquemas `*_core`, `*_infra` y `extensions`. Nombres y credenciales de bases de datos ofuscados.
-   - **Aislamiento de Puertos Docker:** Uso exclusivo de directivas `expose` internas para microservicios; solo el Gateway (`api-gateway`) publica puertos al exterior.
-   - **Mitigación Anti-IDOR:** Validación obligatoria en toda consulta o mutación mediante la tupla `(profileId, accountId)` / `(id, accountId)`.
+1. **Strict Typing:**
+   - **ABSOLUTE PROHIBITION** of TypeScript `any` (`strict: true` mandatory across entire monorepo). Use discriminated unions, generics, or `unknown` backed by Type Guards.
+2. **Clean Signatures & Zero Nulls:**
+   - **ABSOLUTE PROHIBITION** of boolean flag arguments in functions or constructors. Split into dedicated semantic methods.
+   - **FORBIDDEN** to return or pass `null` across application layers; mandatorily use `Optional<T>` (Java), `T | undefined` / `Result` (TypeScript), or Special Case / Null Object Pattern (Python).
+3. **Strict Command Query Separation (CQS / CQRS):**
+   - A method mutates state or returns data, never both. Commands return `void` or the immutable ID created; Queries are strictly idempotent and side-effect free.
+4. **Defensive Security & Zero-Trust Infrastructure:**
+   - **Whitelisted CORS:** `origin: '*'` is strictly forbidden; explicit whitelist parameterized by environment variables.
+   - **Dynamic Secrets:** JWT keys injected dynamically per environment (minimum 256-bit symmetric or RS256/EdDSA asymmetric pairs).
+   - **Multi-Schema Isolation:** The `public` schema is forbidden. Tables partitioned across `*_core`, `*_infra`, and `extensions` schemas. Database names and credentials obfuscated.
+   - **Docker Port Isolation:** Internal `expose` directives for microservices; only `api-gateway` publishes public host ports.
+   - **Anti-IDOR Mitigation:** Mandatory ownership tuple `(profileId, accountId)` / `(id, accountId)` on every query and mutation.
+5. **Anti-Overengineering & Kent Beck's 4 Rules:**
+   - Architecture boundaries must preserve clean separation without creating unnecessary abstraction layers or pattern bloat. Code inside boundaries must be simple, transparent, and maintainable.

@@ -1,56 +1,56 @@
 ---
-description: Reglas de Arquitectura Hexagonal y DDD para Microservicios Java Spring Boot (ms-identity, ms-profile)
+description: Hexagonal Architecture and DDD Rules for Java Spring Boot Microservices (ms-identity, ms-profile)
 globs: ["apps/ms-identity/**/*", "apps/ms-profile/**/*"]
 alwaysApply: false
 ---
 
-# REGLAS JAVA SPRING BOOT: DDD HEXAGONAL Y SEGURIDAD DEFENSIVA
+# JAVA SPRING BOOT RULES: HEXAGONAL DDD & DEFENSIVE SECURITY
 
-Aplica estrictamente a `apps/ms-identity` y `apps/ms-profile`. Rige la separación de capas, pureza del dominio, patrones de diseño GoF y mitigación de vulnerabilidades concurrentes e IDOR.
+Applies strictly to `apps/ms-identity` and `apps/ms-profile`. Governs layer separation, domain purity, GoF design patterns, concurrent race mitigation, and IDOR prevention.
 
 ---
 
-## 1. SEPARACIÓN EN 4 CAPAS HEXAGONALES
+## 1. 4-LAYER HEXAGONAL ARCHITECTURE
 
-La estructura de paquetes debe reflejar con exactitud la arquitectura hexagonal:
+Package structures must strictly mirror the hexagonal architecture:
 
 ```
 apps/ms-profile/src/main/java/io/symbiolink/profile/
-├── domain/                  # DOMINIO PURO (Zero Frameworks)
-│   ├── model/               # Aggregate Roots, Entidades, Value Objects
-│   ├── port/                # Puertos de salida (Interfaces de Repositorios)
-│   ├── state/               # Patrón State para ciclo de vida
-│   ├── composite/           # Patrón Composite para bloques de contenido
-│   ├── strategy/            # Patrón Strategy para reglas de negocio/cuotas
-│   └── exception/           # Excepciones de Dominio
-├── application/             # CASOS DE USO Y ORQUESTACIÓN
+├── domain/                  # PURE DOMAIN (Zero Frameworks)
+│   ├── model/               # Aggregate Roots, Entities, Value Objects
+│   ├── port/                # Outbound Ports (Repository Interfaces)
+│   ├── state/               # State Pattern for Lifecycle
+│   ├── composite/           # Composite Pattern for Content Blocks
+│   ├── strategy/            # Strategy Pattern for Business Rules/Quotas
+│   └── exception/           # Domain Exceptions
+├── application/             # USE CASES & ORCHESTRATION
 │   ├── usecase/             # Interactors / Use Cases (Command & Query)
-│   ├── dto/                 # Commands, Queries y DTOs de aplicación
-│   └── port/                # Puertos hacia servicios externos
-├── infrastructure/          # ADAPTADORES DE INFRAESTRUCTURA (I/O & Frameworks)
+│   ├── dto/                 # Application Commands, Queries, and DTOs
+│   └── port/                # Outbound Ports to External Services
+├── infrastructure/          # INFRASTRUCTURE ADAPTERS (I/O & Frameworks)
 │   ├── persistence/         # Spring Data JPA, JPA Entities, Mappers
-│   ├── adapter/             # Implementaciones de puertos de dominio
-│   └── config/              # Configuración de Spring Beans
-└── presentation/            # ADAPTADORES PRIMARIOS DE ENTRADA (REST)
-    ├── controller/          # @RestController Spring
+│   ├── adapter/             # Outbound Domain Port Implementations
+│   └── config/              # Spring Bean Configurations
+└── presentation/            # PRIMARY INBOUND ADAPTERS (REST)
+    ├── controller/          # Spring @RestController
     ├── dto/                 # Request & Response DTOs
-    └── handler/             # GlobalExceptionHandler RFC 7807
+    └── handler/             # RFC 7807 GlobalExceptionHandler
 ```
 
 ---
 
-## 2. AISLAMIENTO ABSOLUTO DEL DOMINIO
+## 2. ABSOLUTE DOMAIN ISOLATION
 
-- **PROHIBICIÓN ABSOLUTA:** Importar cualquier paquete de Spring (`org.springframework.*`) o de JPA (`jakarta.persistence.*`, `javax.persistence.*`, `@Entity`, `@Table`, `@Id`) dentro de la capa `domain/`.
-- **OBLIGATORIO:** El dominio debe ser Java puro (POJOs e interfaces). Si se requiere inmutabilidad, usar `record` o clases con atributos `final`. La persistencia se modela en `infrastructure/persistence` con entidades JPA separadas y se mapea mediante convertidores explícitos (ej. MapStruct o Mappers puros).
+- **ABSOLUTE PROHIBITION:** Importing any Spring (`org.springframework.*`) or JPA (`jakarta.persistence.*`, `javax.persistence.*`, `@Entity`, `@Table`, `@Id`) packages inside the `domain/` layer.
+- **MANDATORY:** The domain layer must consist of pure Java (POJOs and interfaces). Use immutable `record` types or classes with `final` fields. Model persistence in `infrastructure/persistence` using distinct JPA entities, mapped via explicit converters (e.g., MapStruct or pure domain mappers).
 
 ```java
-// ❌ INCORRECTO: Dominio contaminado con anotaciones de Spring y JPA
+// ❌ INCORRECT: Domain contaminated with Spring and JPA annotations
 package io.symbiolink.profile.domain.model;
 
-import jakarta.persistence.Entity; // ❌ PROHIBIDO en domain/
-import jakarta.persistence.Id;     // ❌ PROHIBIDO en domain/
-import org.springframework.stereotype.Component; // ❌ PROHIBIDO en domain/
+import jakarta.persistence.Entity; // ❌ FORBIDDEN in domain/
+import jakarta.persistence.Id;     // ❌ FORBIDDEN in domain/
+import org.springframework.stereotype.Component; // ❌ FORBIDDEN in domain/
 
 @Entity
 @Component
@@ -59,7 +59,7 @@ public class Profile {
     private String id;
 }
 
-// ✅ CORRECTO: Dominio puro desacoplado de infraestructura
+// ✅ CORRECT: Pure domain decoupled from infrastructure
 package io.symbiolink.profile.domain.model;
 
 import java.time.Instant;
@@ -86,14 +86,14 @@ public final class Profile {
 
 ---
 
-## 3. PATRONES GoF OBLIGATORIOS
+## 3. MANDATORY GoF PATTERNS
 
-### 3.1. Factory Method en Aggregate Roots
-- **OBLIGATORIO:** Constructores privados o de paquete. Las instancias nuevas deben crearse mediante métodos estáticos de fábrica (ej. `Account.create(...)`, `Profile.create(...)`) donde se validen las invariantes de negocio antes de instanciar.
+### 3.1. Factory Method in Aggregate Roots
+- **MANDATORY:** Package-private or private constructors. New instances must be constructed via static factory methods (e.g., `Account.create(...)`, `Profile.create(...)`) validating business invariants before instantiation.
 
-### 3.2. State Pattern para Ciclo de Vida (`PENDING`, `ACTIVE`, `SUSPENDED`)
-- **PROHIBIDO:** Usar `switch-case` o cadenas de `if (state == ACTIVE)` dispersos por la aplicación para validar si una acción está permitida.
-- **OBLIGATORIO:** Implementar una interfaz `ProfileState` con clases de estado concretas (`PendingState`, `ActiveState`, `SuspendedState`) que gestionen transiciones permitidas y lancen `InvalidStateTransitionException` si la transición es ilegal.
+### 3.2. State Pattern for Aggregate Lifecycle (`PENDING`, `ACTIVE`, `SUSPENDED`)
+- **FORBIDDEN:** Using scattered `switch-case` statements or `if (state == ACTIVE)` chains across the application to evaluate allowed actions.
+- **MANDATORY:** Implement a `ProfileState` interface with concrete state classes (`PendingState`, `ActiveState`, `SuspendedState`) encapsulating valid transitions and throwing `InvalidStateTransitionException` on illegal operations.
 
 ```java
 public interface ProfileState {
@@ -112,8 +112,8 @@ public final class SuspendedState implements ProfileState {
 }
 ```
 
-### 3.3. Composite Pattern para Bloques de Contenido
-- **OBLIGATORIO:** Los elementos del árbol de enlaces de un perfil (`LinkBlock`, `HeaderBlock`, `EmbedBlock`, `GridContainerBlock`) deben modelarse con el patrón **Composite**, permitiendo recorrer, renderizar y validar invariantes en estructuras arbóreas de profundidad arbitraria.
+### 3.3. Composite Pattern for Content Blocks
+- **MANDATORY:** Elements within a profile's link tree (`LinkBlock`, `HeaderBlock`, `EmbedBlock`, `GridContainerBlock`) must be modeled with the **Composite** pattern, enabling hierarchical traversal, rendering, and invariant validation across arbitrary tree depths.
 
 ```java
 public interface ContentBlock {
@@ -141,21 +141,21 @@ public final class ContainerBlock implements ContentBlock {
 }
 ```
 
-### 3.4. Strategy Pattern para Límites de Planes
-- **OBLIGATORIO:** La verificación de cuotas y características de suscripción (ej. límite de enlaces, analíticas en tiempo real, dominios personalizados) debe desacoplarse en implementaciones de la estrategia `PlanLimitStrategy` (`FreePlanLimitStrategy`, `ProPlanLimitStrategy`, `EnterprisePlanLimitStrategy`).
+### 3.4. Strategy Pattern for Subscription Tier Limits
+- **MANDATORY:** Verification of plan quotas and subscription capabilities (e.g., link count ceiling, real-time analytics, custom domains) must be decoupled into implementations of `PlanLimitStrategy` (`FreePlanLimitStrategy`, `ProPlanLimitStrategy`, `EnterprisePlanLimitStrategy`).
 
 ---
 
-## 4. CONCURRENCIA, INTEGRIDAD Y PROTECCIÓN ANTI-IDOR
+## 4. CONCURRENCY, INTEGRITY & ANTI-IDOR DEFENSES
 
-### 4.1. Bloqueo Optimista con `@Version`
-- **OBLIGATORIO:** Toda entidad raíz en la capa de persistencia JPA (`AccountJpaEntity`, `ProfileJpaEntity`) debe incluir un campo `@Version` de tipo `Long` para prevenir condiciones de carrera y sobrescrituras ciegas (Lost Updates).
+### 4.1. Optimistic Locking with `@Version`
+- **MANDATORY:** Every root entity in the JPA persistence layer (`AccountJpaEntity`, `ProfileJpaEntity`) must include a `@Version` field of type `Long` to prevent concurrent race conditions and blind lost updates.
 
-### 4.2. Bloqueo Pesimista en Validación de Cuota Multi-Perfil (1:N)
-- **OBLIGATORIO:** Al crear un nuevo perfil secundario asociado a una cuenta (relación 1:N), la cuenta raíz debe bloquearse usando `LockModeType.PESSIMISTIC_WRITE` dentro de la transacción de base de datos antes de contar y validar la cuota permitida por el plan. Esto previene que dos solicitudes simultáneas rompan la cuota del plan (TOCTOU - Time of Check to Time of Use).
+### 4.2. Pessimistic Locking on Multi-Profile Quota Validation (1:N)
+- **MANDATORY:** When creating a secondary profile associated with an account (1:N relationship), the root account must be locked using `LockModeType.PESSIMISTIC_WRITE` within the database transaction prior to counting and verifying plan quotas. This prevents simultaneous requests from breaching tier allowances (TOCTOU - Time of Check to Time of Use).
 
 ```java
-// ✅ CORRECTO: Bloqueo pesimista en repositorio Spring Data JPA
+// ✅ CORRECT: Pessimistic locking in Spring Data JPA repository
 public interface AccountJpaRepository extends JpaRepository<AccountJpaEntity, UUID> {
     
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -164,19 +164,19 @@ public interface AccountJpaRepository extends JpaRepository<AccountJpaEntity, UU
 }
 ```
 
-### 4.3. Filtro Obligatorio `(id, accountId)` Contra Vulnerabilidades IDOR
-- **PROHIBICIÓN ABSOLUTA:** Consultar o mutar entidades únicamente por su identificador primario `id` proveniente de la solicitud HTTP.
-- **OBLIGATORIO:** Toda consulta de lectura, actualización o borrado debe incluir obligatoriamente el identificador de la cuenta autenticada (`accountId`) extraído del contexto de seguridad JWT validado:
+### 4.3. Mandatory `(id, accountId)` Ownership Tuple Against IDOR
+- **ABSOLUTE PROHIBITION:** Querying or mutating entities solely by an entity's primary `id` supplied by the client in HTTP paths or request bodies.
+- **MANDATORY:** Every read, update, or delete query must include the authenticated user's `accountId` extracted from the validated JWT security context:
 
 ```java
-// ❌ INCORRECTO: Vulnerable a IDOR (cualquier usuario autenticado puede alterar el ID ajeno)
+// ❌ INCORRECT: Vulnerable to IDOR (any authenticated user can mutate arbitrary IDs)
 @DeleteMapping("/profiles/{profileId}")
 public ResponseEntity<Void> deleteProfile(@PathVariable UUID profileId) {
-    profileService.delete(profileId); // ❌ VULNERABLE A IDOR
+    profileService.delete(profileId); // ❌ VULNERABLE TO IDOR
     return ResponseEntity.noContent().build();
 }
 
-// ✅ CORRECTO: Blindado contra IDOR asociando id + accountId del token verificado
+// ✅ CORRECT: Hardened against IDOR binding id + accountId from validated token
 @DeleteMapping("/profiles/{profileId}")
 public ResponseEntity<Void> deleteProfile(
         @PathVariable UUID profileId,
@@ -186,6 +186,6 @@ public ResponseEntity<Void> deleteProfile(
     return ResponseEntity.noContent().build();
 }
 
-// En el repositorio de persistencia:
+// In the persistence repository:
 // SELECT p FROM ProfileJpaEntity p WHERE p.id = :profileId AND p.accountId = :accountId
 ```
