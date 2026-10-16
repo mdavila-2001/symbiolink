@@ -40,7 +40,6 @@ symbiolink/
 │       ├── caveman/                     # Token compression in prose (source code intact)
 │       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
 │       ├── clean-code/                  # Robert C. Martin Clean Code fundamentals
-│       ├── clean-code-principles/       # SOLID, DRY, KISS, strict CQS
 │       ├── code-complexity-metrics/     # Cyclomatic and cognitive complexity metrics
 │       ├── dead-code-duplication/       # Dead code and duplicate detection
 │       ├── frontend-design/             # Distinctive, intentional visual design
@@ -54,9 +53,7 @@ symbiolink/
 │       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
-│       ├── obsidian-bases/              # Structured database views and `.base` files
-│       ├── defuddle/                    # Web content extraction into clean semantic Markdown
-│       └── knap/                        # Efficient template-based Markdown rendering
+│       └── obsidian-bases/              # Structured database views and `.base` files
 ├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
 │   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
 │   ├── 01-Projects/                     # Active projects and phase deliverables

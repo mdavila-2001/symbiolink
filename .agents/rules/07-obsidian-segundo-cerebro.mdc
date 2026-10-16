@@ -33,7 +33,7 @@ symbiolink/
 │   │   └── MOC-SymbioLink.md
 │   ├── 01-Projects/         # Active initiatives with deliverables (e.g., MVP Launch, SSR Migration)
 │   ├── 02-Areas/            # Continuous domains (Frontend, Auth, SonarQube Quality, DBA)
-│   ├── 03-Resources/        # Technical reference notes, OpenAPI contracts, web digests (defuddle)
+│   ├── 03-Resources/        # Technical reference notes, OpenAPI contracts, web digests
 │   ├── 04-Archives/         # Deprecated ADRs, historical logs, and concluded experiments
 │   ├── 05-Canvas/           # Spatial architecture maps and microservices graphs (.canvas)
 │   └── 06-Bases/            # Local structured databases and tabular views (.base)
@@ -106,8 +106,6 @@ Agents must leverage available skills to interface with the vault:
 | **`obsidian-markdown`**| `[[wikilinks]]`, `![[embeds]]` | Clean note drafting with metadata and block transclusions. |
 | **`json-canvas`** | `.canvas` | Diagramming knowledge graphs, service dependencies, and user flows. |
 | **`obsidian-bases`** | `.base` | Dynamic database tables with YAML filters and formulas for component catalogs. |
-| **`defuddle`** | `defuddle parse <url> --md` | Ad-free clean Markdown web extraction to feed the Second Brain. |
-| **`knap`** | `knap render template.md` | Deterministic template-based rendering from JSON data structures. |
 
 ---
 

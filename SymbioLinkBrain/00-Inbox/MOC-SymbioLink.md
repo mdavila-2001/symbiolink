@@ -80,5 +80,5 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - **Ahorro de Tokens & Concisión:** `caveman`
 - **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`
 - **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
-- **Arquitectura & Calidad:** `clean-code-principles`, `clean-architecture`, `sonarqube-clean-code`
-- **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`, `defuddle`, `knap`
+- **Arquitectura & Calidad:** `clean-architecture`, `sonarqube-clean-code`
+- **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`

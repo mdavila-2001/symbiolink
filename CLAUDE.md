@@ -42,7 +42,6 @@ symbiolink/
 │       ├── caveman/                     # Token compression in prose (source code intact)
 │       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
 │       ├── clean-code/                  # Robert C. Martin Clean Code fundamentals
-│       ├── clean-code-principles/       # SOLID, DRY, KISS, strict CQS
 │       ├── code-complexity-metrics/     # Cyclomatic and cognitive complexity metrics
 │       ├── dead-code-duplication/       # Dead code and duplicate detection
 │       ├── frontend-design/             # Distinctive, intentional visual design
@@ -56,9 +55,7 @@ symbiolink/
 │       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
-│       ├── obsidian-bases/              # Structured database views and `.base` files
-│       ├── defuddle/                    # Web content extraction into clean semantic Markdown
-│       └── knap/                        # Efficient template-based Markdown rendering
+│       └── obsidian-bases/              # Structured database views and `.base` files
 ├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
 │   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
 │   ├── 01-Projects/                     # Active projects and phase deliverables
@@ -236,15 +233,12 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | `impeccable` | Designing, critiquing, auditing, or polishing a frontend interface. |
 | `frontend-design` | Choosing visual direction, typography, or aesthetics for new UI. |
 | `clean-architecture` | Layers, dependency rule, ports & adapters, where business logic belongs. |
-| `architecture-patterns` | Validating project structure, backend layering, test standards, or right-sizing architecture. |
 | `clean-code` | Writing, reviewing, or refactoring production code (naming, functions, errors). |
-| `clean-code-principles` | Design-pattern or DRY/KISS discussions during architecture reviews. |
 | `solid-principles` | Designing a class/module or judging an inheritance tree or fat interface. |
 | `sonarqube-clean-code` | Meeting SonarQube 'A' / zero warnings (required by rule 06). |
 | `code-complexity-metrics` | Measuring cyclomatic/cognitive complexity, function length, nesting, coupling. |
 | `dead-code-duplication` | Removing unused code, exports, dependencies, duplication, or circular imports. |
 | `refactoring-safely` | Large or legacy refactors needing characterization tests and strangler fig. |
-| `safe-refactor` | Small structural edits (extract, consolidate, move) that must preserve behavior. |
 | `surgical-patch` | Fixing a bug or small behavior change at the narrowest layer with regression proof. |
 | `investigate-first` | Unknown cause, intermittent failure, or performance regression — diagnose before editing. |
 | `lean-build` | New feature work with high risk of overbuilding. |
@@ -254,13 +248,9 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | `ponytail-review` | Reviewing a change or diff. |
 | `ponytail-audit` | Auditing the whole repository (read-only, ranked report). |
 | `ponytail-debt` | Listing deferred `shortcut:` / `ponytail:` comments. |
-| `ponytail-gain` | `/ponytail-gain` only: show ponytail's benchmark savings. |
-| `ponytail-help` | `/ponytail-help` only: ponytail quick reference. |
 | `caveman` | `/caveman`, "be brief", "less tokens": terse voice until "stop caveman". |
 | `ultracave` | `/ultracave` or `/caveman ultra` only: maximum compression until "stop caveman". |
 | `obsidian-markdown` | Writing or editing notes in `SymbioLinkBrain/` (required by rule 07). |
 | `obsidian-cli` | Searching or managing the vault through the Obsidian CLI. |
 | `json-canvas` | Creating or editing `.canvas` diagrams in `SymbioLinkBrain/05-Canvas/`. |
 | `obsidian-bases` | Creating or editing `.base` views in `SymbioLinkBrain/06-Bases/`. |
-| `defuddle` | Extracting clean Markdown from a web page into the vault. |
-| `knap` | Rendering Markdown notes from templates or JSON/CSV data. |
