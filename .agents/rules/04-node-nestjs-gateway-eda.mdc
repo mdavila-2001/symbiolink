@@ -1,0 +1,170 @@
+---
+description: Reglas de Arquitectura para NestJS (api-gateway, ms-template, ms-analytics) con EDA y MongoDB Atlas
+globs: ["apps/api-gateway/**/*", "apps/ms-template/**/*", "apps/ms-analytics/**/*"]
+alwaysApply: false
+---
+
+# REGLAS NESTJS: API GATEWAY, TRANSACCIONES MONGODB Y ANALÍTICAS CQRS
+
+Aplica a `apps/api-gateway`, `apps/ms-template` y `apps/ms-analytics`. Establece estándares para el Gateway de entrada, persistencia transaccional NoSQL e ingesta de eventos de alta velocidad.
+
+---
+
+## 1. ESTÁNDARES GENERALES DE NODE / NESTJS
+
+- **PROHIBICIÓN ABSOLUTA:** El uso de servidores Express o Fastify "en crudo" (sin estructura modular ni inyección de dependencias).
+- **OBLIGATORIO:** Toda aplicación backend en Node.js debe utilizar el framework **NestJS** con TypeScript en modo estricto (`strict: true`). Las dependencias deben inyectarse mediante `@Injectable()` y contratos de interfaz provistos por Tokens (`Symbol` o cadenas constantes).
+
+---
+
+## 2. REGLAS ESPECÍFICAS PARA `api-gateway`
+
+El Gateway es el único punto de entrada público para clientes web y móviles.
+
+### 2.1. Patrón Chain of Responsibility y Proxy Inverso
+- **OBLIGATORIO:** El flujo de entrada debe estructurarse mediante la cadena de responsabilidad canónica de NestJS:
+  1. `Middlewares`: Registro de Correlation ID (`x-correlation-id`) y métricas de latencia.
+  2. `Guards`: Validación de autenticación stateless y autorización RBAC.
+  3. `Interceptors`: Sanitización de respuestas, caché y logging estructurado.
+  4. `Pipes`: Validación de payload con `class-validator` y `transform: true`.
+- **Ruteo:** El Gateway actúa como proxy reverso hacia los microservicios internos mediante HTTP Keep-Alive optimizado o gRPC.
+
+### 2.2. CORS Estricto por Lista Blanca
+- **PROHIBIDO:** Configuraciones laxas como `origin: "*"` o `origin: true`.
+- **OBLIGATORIO:** Lista blanca explícita de dominios configurada vía variable de entorno (`CORS_ALLOWED_ORIGINS`).
+
+```typescript
+// ✅ CORRECTO: CORS endurecido con lista blanca dinámica
+const allowedOrigins = process.env.CORS_ALLOWED_ORIGINS?.split(',') ?? ['https://symbiolink.io'];
+
+app.enableCors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Blocked by Zero-Trust CORS Policy'));
+    }
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  credentials: true,
+});
+```
+
+### 2.3. Rate Limiting Distribuido con Redis
+- **OBLIGATORIO:** Implementar `@nestjs/throttler` respaldado por un almacén distribuido en Redis (`ThrottlerStorageRedisService`). Prohibido rate limiting en memoria local, ya que no escala en clústeres multi-pod.
+
+### 2.4. Validación JWT Stateless con Revocación por `jti` en Redis
+- **OBLIGATORIO:**
+  - El Gateway valida la firma criptográfica del JWT (clave pública RS256) de manera stateless (sin consultar PostgreSQL).
+  - Para soportar **logout inmediato** y mitigación de credenciales comprometidas, el Gateway debe extraer el identificador único del token (`jti`) y comprobar en Redis si está listado en la lista negra (`isBlacklisted(jti)`).
+
+```typescript
+// ✅ CORRECTO: Auth Guard validando firma + lista negra Redis por jti
+@Injectable()
+export class JwtStatelessAuthGuard implements CanActivate {
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly redisClient: RedisClientService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    const token = this.extractTokenFromHeader(request);
+    if (!token) throw new UnauthorizedException('Token required');
+
+    const payload = await this.jwtService.verifyAsync<TokenPayload>(token);
+    const isRevoked = await this.redisClient.exists(`blacklist:jti:${payload.jti}`);
+    if (isRevoked) {
+      throw new UnauthorizedException('Session has been revoked');
+    }
+
+    request['user'] = payload;
+    return true;
+  }
+}
+```
+
+### 2.5. Prohibición de Conectar el API Gateway a RabbitMQ
+- **PROHIBICIÓN ABSOLUTA:** Instanciar clientes o productores de RabbitMQ / Kafka dentro de `api-gateway`.
+- **MOTIVO ARQUITECTÓNICO:** El Gateway es puramente un componente de enrutamiento y borde de red síncrono. Los eventos de dominio asíncronos son emitidos exclusivamente por los microservicios de dominio (`ms-identity`, `ms-profile`, `ms-analytics`) mediante el patrón Outbox transaccional o clientes de mensajería dedicados.
+
+---
+
+## 3. REGLAS ESPECÍFICAS PARA `ms-template` (MongoDB Atlas)
+
+Gestiona plantillas visuales, esquemas CSS y personalización de temas.
+
+### 3.1. Transacciones Multi-Documento con Sesión Explícita
+- **PROHIBIDO:** Operaciones de escritura de múltiples documentos sin sesión transaccional en flujos que requieran consistencia atómica.
+- **OBLIGATORIO:** Iniciar una sesión explícita en MongoDB Atlas y garantizar su cierre en el bloque `finally`:
+
+```typescript
+// ❌ INCORRECTO: Múltiples escrituras sin sesión y sin garantía de cierre
+async function applyTemplateUnsafe(templateId: string, profileId: string) {
+  await this.templateModel.updateOne({ _id: templateId }, { $inc: { uses: 1 } });
+  await this.profileConfigModel.create({ profileId, templateId }); // Si falla, templateModel queda inconsistente
+}
+
+// ✅ CORRECTO: Transacción con try / catch / finally y session.endSession()
+async applyTemplate(command: ApplyTemplateCommand): Promise<void> {
+  const session = await this.connection.startSession();
+  try {
+    session.startTransaction();
+
+    await this.templateModel.updateOne(
+      { _id: command.templateId },
+      { $inc: { useCount: 1 } },
+      { session },
+    );
+
+    await this.profileThemeModel.updateOne(
+      { profileId: command.profileId },
+      { $set: { templateId: command.templateId, appliedAt: new Date() } },
+      { upsert: true, session },
+    );
+
+    await session.commitTransaction();
+  } catch (error: unknown) {
+    await session.abortTransaction();
+    throw new TemplateTransactionException('Failed to atomically apply template', error);
+  } finally {
+    await session.endSession(); // OBLIGATORIO liberar sesión
+  }
+}
+```
+
+### 3.2. Validación de Esquemas con `$jsonSchema`
+- **OBLIGATORIO:** Las colecciones de MongoDB Atlas deben configurarse con reglas `$jsonSchema` a nivel de base de datos para impedir la inserción de campos inválidos o inyecciones de objetos no estructurados.
+
+---
+
+## 4. REGLAS ESPECÍFICAS PARA `ms-analytics` (Ingesta y CQRS)
+
+### 4.1. Ingesta No Bloqueante (`HTTP 202 Accepted`)
+- **PROHIBIDO:** Sincronizar cálculos, escrituras pesadas de analíticas o geolocalización IP en la solicitud del cliente web.
+- **OBLIGATORIO:** El endpoint de captura de eventos de visualización y clicks (`POST /events/click`) debe validar el esquema básico, publicar el evento a un bus de eventos en memoria/Redis Stream y responder inmediatamente con código de estado `HTTP 202 Accepted` con payload `{ "status": "QUEUED" }`.
+
+```typescript
+// ✅ CORRECTO: Ingesta rápida no bloqueante
+@Post('clicks')
+@HttpCode(HttpStatus.ACCEPTED)
+async trackClick(@Body() dto: TrackClickDto): Promise<{ status: string }> {
+  await this.eventPublisher.publishRawEvent('analytics.event.click', dto);
+  return { status: 'QUEUED' };
+}
+```
+
+### 4.2. Consultas CQRS sobre Tablas de Rollup Diario
+- **PROHIBICIÓN ABSOLUTA:** Ejecutar consultas agregadas pesadas (`SELECT COUNT(*)`, `SUM()`) en tiempo real escaneando la colección o tabla de eventos brutos (`raw_click_events`) al responder a dashboards de usuarios.
+- **OBLIGATORIO:** Las consultas de analíticas del usuario deben leerse exclusivamente de tablas o colecciones preagregadas de Rollup diario (`daily_profile_metrics`, `daily_link_metrics`), consolidadas periódicamente por workers en background.
+
+```sql
+-- ❌ INCORRECTO: Escaneo masivo sobre tabla cruda de millones de filas
+SELECT COUNT(id) FROM analytics_core.raw_click_events WHERE profile_id = '...' AND created_at >= NOW() - INTERVAL '30 days';
+
+-- ✅ CORRECTO: Consulta rápida optimizada sobre tabla de Rollup indexada
+SELECT metric_date, total_clicks, unique_visitors 
+FROM analytics_core.daily_profile_metrics 
+WHERE profile_id = '...' AND metric_date >= CURRENT_DATE - 30 
+ORDER BY metric_date ASC;
+```

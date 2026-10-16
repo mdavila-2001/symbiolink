@@ -1,0 +1,130 @@
+---
+description: Reglas de Persistencia, Seguridad y Aislamiento de Bases de Datos (NeonDB PostgreSQL y MongoDB Atlas)
+globs: ["**/*.sql", "infra/**/*"]
+alwaysApply: false
+---
+
+# REGLAS DE PERSISTENCIA Y SEGURIDAD ZERO-TRUST EN BASES DE DATOS
+
+Aplica a todos los scripts de migración DDL/DML, archivos `.sql` y configuraciones en `infra/**/*`. Establece el modelo de aislamiento Database-per-Service, esquemas protegidos en NeonDB (PostgreSQL) y endurecimiento de privilegios de usuario.
+
+---
+
+## 1. PRINCIPIO DATABASE-PER-SERVICE
+
+- **OBLIGATORIO:** Cada microservicio gestiona su propio almacén de datos lógico e independiente:
+  - `ms-identity`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_identity_db`).
+  - `ms-profile`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_profile_db`).
+  - `ms-plan`: Base de datos PostgreSQL dedicada en NeonDB (`symbio_plan_db`).
+  - `ms-template`: Base de datos MongoDB Atlas dedicada (`symbio_template_db`).
+  - `ms-analytics`: Base de datos PostgreSQL particionada / ClickHouse en NeonDB (`symbio_analytics_db`).
+- **PROHIBICIÓN ABSOLUTA:** Realizar consultas cruzadas entre bases de datos (`CROSS-DATABASE JOINS`) o que un microservicio se conecte directamente a la base de datos de otro microservicio. Toda comunicación inter-servicio se realiza mediante APIs REST/gRPC o eventos asíncronos en RabbitMQ.
+
+---
+
+## 2. POLÍTICA ESTRICTA DE ESQUEMAS EN POSTGRESQL (NEONDB)
+
+### 2.1. Prohibición Absoluta del Esquema `public`
+- **PROHIBICIÓN ABSOLUTA:** Crear tablas, vistas, funciones, secuencias o triggers en el esquema por defecto `public`.
+- **OBLIGATORIO:** Cada servicio debe segregar sus objetos en tres esquemas canónicos:
+  1. `<service>_core`: Tablas del dominio principal, entidades y vistas de lectura.
+  2. `<service>_infra`: Tablas técnicas (Outbox Pattern, Dead Letter Queue, Locks distribuidos, auditoría interna).
+  3. `extensions`: Esquema exclusivo para instalar extensiones de PostgreSQL (ej. `pgcrypto`, `pg_trgm`, `uuid-ossp`).
+
+### 2.2. Revocación de Permisos Globales y Hardening
+- **OBLIGATORIO:** En el script inicial de aprovisionamiento de cada base de datos, deben ejecutarse las sentencias de endurecimiento:
+
+```sql
+-- 1. Aislar y deshabilitar permisos heredados sobre public
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- 2. Crear esquemas de servicio aislados
+CREATE SCHEMA IF NOT EXISTS profile_core;
+CREATE SCHEMA IF NOT EXISTS profile_infra;
+CREATE SCHEMA IF NOT EXISTS extensions;
+
+-- 3. Instalar extensiones en el esquema dedicado
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
+```
+
+### 2.3. Principio de Menor Privilegio (Mínimo DML en Runtime)
+- **PROHIBICIÓN ABSOLUTA:** Otorgar privilegios DDL (`CREATE`, `DROP`, `ALTER`, `TRUNCATE`) al usuario o rol con el que la aplicación se ejecuta en producción (`symbio_app_user`).
+- **OBLIGATORIO:** Las migraciones DDL se ejecutan exclusivamente en los pipelines de CI/CD utilizando un rol de migración (`migrator_admin`). El usuario de aplicación en runtime debe limitarse exclusivamente a sentencias DML:
+
+```sql
+-- Asignación estricta de privilegios de ejecución para la app
+GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO symbio_app_user;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO symbio_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_infra TO symbio_app_user;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_core 
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO symbio_app_user;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra 
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO symbio_app_user;
+```
+
+---
+
+## 3. IDENTIFICADORES Y USO NATIVO DE `gen_random_uuid()`
+
+- **OBLIGATORIO:**
+  - Todas las claves primarias deben ser de tipo `UUID` versión 4 criptográficamente seguras.
+  - El valor por defecto debe ser `gen_random_uuid()` nativo de PostgreSQL (versión 13+).
+  - Configurar el `search_path` del rol o la base de datos para resolver la función sin necesidad de prefijar `extensions.gen_random_uuid()`.
+
+```sql
+-- Configurar search_path del usuario de servicio
+ALTER ROLE symbio_app_user SET search_path = profile_core, profile_infra, extensions, public;
+```
+
+---
+
+## 4. EJEMPLOS COMPARATIVOS: SCRIPTS DDL
+
+### ❌ CÓDIGO INCORRECTO: Esquema público, IDs secuenciales y privilegios inseguros
+```sql
+-- ❌ INCORRECTO: Usa public, serial id, y prefijo extensions redundante
+CREATE TABLE public.profiles (
+    id SERIAL PRIMARY KEY, -- ❌ PROHIBIDO serial id predecible
+    account_id INT NOT NULL,
+    username VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- ❌ Permisos globales sin aislar
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app_user;
+```
+
+### ✅ CÓDIGO CORRECTO: Esquema dedicado, UUID nativo y auditoría defensiva
+```sql
+-- ✅ CORRECTO: DDL con aislamiento de esquema, UUIDv4 nativo y bloqueo de acceso
+CREATE TABLE profile_core.profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL,
+    username VARCHAR(30) NOT NULL,
+    display_title VARCHAR(100) NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_profiles_username UNIQUE (username),
+    CONSTRAINT ck_profiles_username_format CHECK (username ~* '^[a-z0-9_-]{3,30}$')
+);
+
+-- Tabla de eventos Outbox para consistencia eventual en schema _infra
+CREATE TABLE profile_infra.outbox_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    aggregate_type VARCHAR(50) NOT NULL,
+    aggregate_id UUID NOT NULL,
+    event_type VARCHAR(100) NOT NULL,
+    payload JSONB NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMPTZ NULL
+);
+
+-- Índices optimizados
+CREATE INDEX idx_profiles_account_id ON profile_core.profiles (account_id);
+CREATE INDEX idx_outbox_unprocessed ON profile_infra.outbox_events (occurred_at) WHERE processed_at IS NULL;
+```

@@ -1,0 +1,191 @@
+---
+description: Reglas de Arquitectura Hexagonal y DDD para Microservicios Java Spring Boot (ms-identity, ms-profile)
+globs: ["apps/ms-identity/**/*", "apps/ms-profile/**/*"]
+alwaysApply: false
+---
+
+# REGLAS JAVA SPRING BOOT: DDD HEXAGONAL Y SEGURIDAD DEFENSIVA
+
+Aplica estrictamente a `apps/ms-identity` y `apps/ms-profile`. Rige la separación de capas, pureza del dominio, patrones de diseño GoF y mitigación de vulnerabilidades concurrentes e IDOR.
+
+---
+
+## 1. SEPARACIÓN EN 4 CAPAS HEXAGONALES
+
+La estructura de paquetes debe reflejar con exactitud la arquitectura hexagonal:
+
+```
+apps/ms-profile/src/main/java/io/symbiolink/profile/
+├── domain/                  # DOMINIO PURO (Zero Frameworks)
+│   ├── model/               # Aggregate Roots, Entidades, Value Objects
+│   ├── port/                # Puertos de salida (Interfaces de Repositorios)
+│   ├── state/               # Patrón State para ciclo de vida
+│   ├── composite/           # Patrón Composite para bloques de contenido
+│   ├── strategy/            # Patrón Strategy para reglas de negocio/cuotas
+│   └── exception/           # Excepciones de Dominio
+├── application/             # CASOS DE USO Y ORQUESTACIÓN
+│   ├── usecase/             # Interactors / Use Cases (Command & Query)
+│   ├── dto/                 # Commands, Queries y DTOs de aplicación
+│   └── port/                # Puertos hacia servicios externos
+├── infrastructure/          # ADAPTADORES DE INFRAESTRUCTURA (I/O & Frameworks)
+│   ├── persistence/         # Spring Data JPA, JPA Entities, Mappers
+│   ├── adapter/             # Implementaciones de puertos de dominio
+│   └── config/              # Configuración de Spring Beans
+└── presentation/            # ADAPTADORES PRIMARIOS DE ENTRADA (REST)
+    ├── controller/          # @RestController Spring
+    ├── dto/                 # Request & Response DTOs
+    └── handler/             # GlobalExceptionHandler RFC 7807
+```
+
+---
+
+## 2. AISLAMIENTO ABSOLUTO DEL DOMINIO
+
+- **PROHIBICIÓN ABSOLUTA:** Importar cualquier paquete de Spring (`org.springframework.*`) o de JPA (`jakarta.persistence.*`, `javax.persistence.*`, `@Entity`, `@Table`, `@Id`) dentro de la capa `domain/`.
+- **OBLIGATORIO:** El dominio debe ser Java puro (POJOs e interfaces). Si se requiere inmutabilidad, usar `record` o clases con atributos `final`. La persistencia se modela en `infrastructure/persistence` con entidades JPA separadas y se mapea mediante convertidores explícitos (ej. MapStruct o Mappers puros).
+
+```java
+// ❌ INCORRECTO: Dominio contaminado con anotaciones de Spring y JPA
+package io.symbiolink.profile.domain.model;
+
+import jakarta.persistence.Entity; // ❌ PROHIBIDO en domain/
+import jakarta.persistence.Id;     // ❌ PROHIBIDO en domain/
+import org.springframework.stereotype.Component; // ❌ PROHIBIDO en domain/
+
+@Entity
+@Component
+public class Profile {
+    @Id
+    private String id;
+}
+
+// ✅ CORRECTO: Dominio puro desacoplado de infraestructura
+package io.symbiolink.profile.domain.model;
+
+import java.time.Instant;
+import java.util.Objects;
+
+public final class Profile {
+    private final ProfileId id;
+    private final AccountId accountId;
+    private final Username username;
+    private ProfileState state;
+
+    private Profile(ProfileId id, AccountId accountId, Username username, ProfileState state) {
+        this.id = Objects.requireNonNull(id, "ProfileId cannot be null");
+        this.accountId = Objects.requireNonNull(accountId, "AccountId cannot be null");
+        this.username = Objects.requireNonNull(username, "Username cannot be null");
+        this.state = Objects.requireNonNull(state, "Initial state cannot be null");
+    }
+
+    public static Profile create(ProfileId id, AccountId accountId, Username username) {
+        return new Profile(id, accountId, username, new PendingVerificationState());
+    }
+}
+```
+
+---
+
+## 3. PATRONES GoF OBLIGATORIOS
+
+### 3.1. Factory Method en Aggregate Roots
+- **OBLIGATORIO:** Constructores privados o de paquete. Las instancias nuevas deben crearse mediante métodos estáticos de fábrica (ej. `Account.create(...)`, `Profile.create(...)`) donde se validen las invariantes de negocio antes de instanciar.
+
+### 3.2. State Pattern para Ciclo de Vida (`PENDING`, `ACTIVE`, `SUSPENDED`)
+- **PROHIBIDO:** Usar `switch-case` o cadenas de `if (state == ACTIVE)` dispersos por la aplicación para validar si una acción está permitida.
+- **OBLIGATORIO:** Implementar una interfaz `ProfileState` con clases de estado concretas (`PendingState`, `ActiveState`, `SuspendedState`) que gestionen transiciones permitidas y lancen `InvalidStateTransitionException` si la transición es ilegal.
+
+```java
+public interface ProfileState {
+    void publish(Profile context);
+    void suspend(Profile context, String reason);
+    void activate(Profile context);
+    String code();
+}
+
+public final class SuspendedState implements ProfileState {
+    @Override
+    public void publish(Profile context) {
+        throw new IllegalDomainStateException("Suspended profile cannot be published without appeal approval.");
+    }
+    // ...
+}
+```
+
+### 3.3. Composite Pattern para Bloques de Contenido
+- **OBLIGATORIO:** Los elementos del árbol de enlaces de un perfil (`LinkBlock`, `HeaderBlock`, `EmbedBlock`, `GridContainerBlock`) deben modelarse con el patrón **Composite**, permitiendo recorrer, renderizar y validar invariantes en estructuras arbóreas de profundidad arbitraria.
+
+```java
+public interface ContentBlock {
+    BlockId id();
+    void render(ContentRenderer renderer);
+    void validateInvariants();
+}
+
+public final class ContainerBlock implements ContentBlock {
+    private final BlockId id;
+    private final List<ContentBlock> children = new ArrayList<>();
+
+    public void add(ContentBlock block) {
+        children.add(Objects.requireNonNull(block));
+    }
+
+    @Override
+    public void validateInvariants() {
+        if (children.isEmpty()) {
+            throw new EmptyContainerDomainException(id);
+        }
+        children.forEach(ContentBlock::validateInvariants);
+    }
+    // ...
+}
+```
+
+### 3.4. Strategy Pattern para Límites de Planes
+- **OBLIGATORIO:** La verificación de cuotas y características de suscripción (ej. límite de enlaces, analíticas en tiempo real, dominios personalizados) debe desacoplarse en implementaciones de la estrategia `PlanLimitStrategy` (`FreePlanLimitStrategy`, `ProPlanLimitStrategy`, `EnterprisePlanLimitStrategy`).
+
+---
+
+## 4. CONCURRENCIA, INTEGRIDAD Y PROTECCIÓN ANTI-IDOR
+
+### 4.1. Bloqueo Optimista con `@Version`
+- **OBLIGATORIO:** Toda entidad raíz en la capa de persistencia JPA (`AccountJpaEntity`, `ProfileJpaEntity`) debe incluir un campo `@Version` de tipo `Long` para prevenir condiciones de carrera y sobrescrituras ciegas (Lost Updates).
+
+### 4.2. Bloqueo Pesimista en Validación de Cuota Multi-Perfil (1:N)
+- **OBLIGATORIO:** Al crear un nuevo perfil secundario asociado a una cuenta (relación 1:N), la cuenta raíz debe bloquearse usando `LockModeType.PESSIMISTIC_WRITE` dentro de la transacción de base de datos antes de contar y validar la cuota permitida por el plan. Esto previene que dos solicitudes simultáneas rompan la cuota del plan (TOCTOU - Time of Check to Time of Use).
+
+```java
+// ✅ CORRECTO: Bloqueo pesimista en repositorio Spring Data JPA
+public interface AccountJpaRepository extends JpaRepository<AccountJpaEntity, UUID> {
+    
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM AccountJpaEntity a WHERE a.id = :accountId")
+    Optional<AccountJpaEntity> findByIdForUpdate(@Param("accountId") UUID accountId);
+}
+```
+
+### 4.3. Filtro Obligatorio `(id, accountId)` Contra Vulnerabilidades IDOR
+- **PROHIBICIÓN ABSOLUTA:** Consultar o mutar entidades únicamente por su identificador primario `id` proveniente de la solicitud HTTP.
+- **OBLIGATORIO:** Toda consulta de lectura, actualización o borrado debe incluir obligatoriamente el identificador de la cuenta autenticada (`accountId`) extraído del contexto de seguridad JWT validado:
+
+```java
+// ❌ INCORRECTO: Vulnerable a IDOR (cualquier usuario autenticado puede alterar el ID ajeno)
+@DeleteMapping("/profiles/{profileId}")
+public ResponseEntity<Void> deleteProfile(@PathVariable UUID profileId) {
+    profileService.delete(profileId); // ❌ VULNERABLE A IDOR
+    return ResponseEntity.noContent().build();
+}
+
+// ✅ CORRECTO: Blindado contra IDOR asociando id + accountId del token verificado
+@DeleteMapping("/profiles/{profileId}")
+public ResponseEntity<Void> deleteProfile(
+        @PathVariable UUID profileId,
+        @AuthenticationPrincipal AuthenticatedUser user) {
+    
+    profileService.delete(new ProfileId(profileId), new AccountId(user.accountId()));
+    return ResponseEntity.noContent().build();
+}
+
+// En el repositorio de persistencia:
+// SELECT p FROM ProfileJpaEntity p WHERE p.id = :profileId AND p.accountId = :accountId
+```

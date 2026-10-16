@@ -1,0 +1,145 @@
+---
+description: Reglas de Clean Architecture para Python Django (ms-plan, ms-media) con Tipado Estricto y MinIO
+globs: ["apps/ms-plan/**/*", "apps/ms-media/**/*"]
+alwaysApply: false
+---
+
+# REGLAS PYTHON DJANGO: CLEAN ARCHITECTURE & PROCESAMIENTO MULTIMEDIA
+
+Aplica de forma estricta a `apps/ms-plan` y `apps/ms-media`. Establece estándares de tipado estricto con `mypy`, aislamiento del framework Django y procesamiento seguro de activos multimedia.
+
+---
+
+## 1. ESTÁNDARES DE PYTHON Y TIPADO ESTRICTO
+
+1. **Tipado Estricto (`mypy --strict`):**
+   - **OBLIGATORIO:** Todas las funciones, métodos, atributos y decoradores deben poseer anotaciones de tipos completas.
+   - **PROHIBIDO:** Usar `Any` sin justificación documentada, omitir tipos en llamadas de retorno o permitir comprobaciones dinámicas sin validación estática previa.
+2. **Entidades de Dominio Inmutables:**
+   - **PROHIBICIÓN ABSOLUTA:** Que las entidades del núcleo de dominio hereden o dependan de `django.db.models.Model` o utilicen ORMs directamente.
+   - **OBLIGATORIO:** Modelar las entidades de dominio como `@dataclass(frozen=True)` o modelos base inmutables de Pydantic v2. Los modelos de Django (`models.Model`) quedan restringidos a la capa de infraestructura como tablas de persistencia, traduciéndose bidireccionalmente mediante Mappers explícitos.
+
+```python
+# ❌ INCORRECTO: Entidad de dominio acoplada al ORM de Django
+from django.db import models # ❌ PROHIBIDO en domain/
+
+class Plan(models.Model):
+    name = models.CharField(max_length=50)
+    max_profiles = models.IntegerField()
+
+# ✅ CORRECTO: Entidad pura, inmutable y desacoplada de frameworks
+from dataclasses import dataclass
+from typing import NewType
+import uuid
+
+PlanId = NewType("PlanId", uuid.UUID)
+
+@dataclass(frozen=True)
+class Plan:
+    id: PlanId
+    name: str
+    max_profiles: int
+    is_custom_domain_allowed: bool
+
+    def can_create_more_profiles(self, current_profile_count: int) -> bool:
+        return current_profile_count < self.max_profiles
+```
+
+---
+
+## 2. REGLAS ESPECÍFICAS PARA `ms-media`
+
+El microservicio de multimedia procesa avatares, imágenes de cabecera y miniaturas para los enlaces de SymbioLink.
+
+### 2.1. Validación Obligatoria de Magic Numbers (`python-magic`)
+- **PROHIBICIÓN ABSOLUTA:** Confiar en la cabecera HTTP `Content-Type` provista por el navegador o en la extensión del archivo (`.png`, `.jpg`). Ambas son fácilmente falsificables en ataques de inyección de binarios maliciosos o polyglot files.
+- **OBLIGATORIO:** Inspeccionar los primeros 2048 bytes del buffer binario utilizando `python-magic` para verificar la firma de tipo MIME real antes de procesar el archivo.
+
+```python
+import magic
+from typing import Final
+
+ALLOWED_MIME_TYPES: Final[set[str]] = {
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+}
+
+def validate_magic_number(file_bytes: bytes) -> str:
+    """Verifica la firma binaria real del archivo."""
+    detected_mime: str = magic.from_buffer(file_bytes[:2048], mime=True)
+    if detected_mime not in ALLOWED_MIME_TYPES:
+        raise InvalidMediaPayloadException(
+            f"MIME type '{detected_mime}' is not permitted. Only WebP, JPEG and PNG are allowed."
+        )
+    return detected_mime
+```
+
+### 2.2. Deduplicación por Hash Criptográfico `SHA-256`
+- **OBLIGATORIO:** Calcular el hash `SHA-256` del contenido binario completo antes de almacenar cualquier imagen. Si el hash ya existe en la base de datos de medios asociados al tenant, no se sube un nuevo objeto a almacenamiento, sino que se reutiliza la referencia existente, ahorrando ancho de banda y almacenamiento.
+
+```python
+import hashlib
+
+def calculate_content_hash(file_bytes: bytes) -> str:
+    """Calcula SHA-256 para deduplicación."""
+    hasher = hashlib.sha256()
+    hasher.update(file_bytes)
+    return hasher.hexdigest()
+```
+
+### 2.3. Conversión Obligatoria a WebP y Sanitización con `Pillow`
+- **OBLIGATORIO:** Todas las imágenes procesadas deben convertirse al formato **WebP** optimizado.
+- **Seguridad:** Eliminar obligatoriamente todos los metadatos EXIF (coordenadas GPS de cámaras, metadatos de software) para prevenir fugas de privacidad e inyecciones de código.
+- **Dimensiones:** Redimensionar imágenes respetando límites máximos según el tipo de recurso (ej. Avatar: 400x400 máx; Banner: 1920x1080 máx).
+
+```python
+import io
+from PIL import Image
+
+def process_and_convert_to_webp(raw_bytes: bytes, max_dimension: tuple[int, int]) -> bytes:
+    """Sanitiza EXIF, redimensiona y convierte a formato WebP optimizado."""
+    with Image.open(io.BytesIO(raw_bytes)) as img:
+        # Prevenir descompresión de bombas de imágenes
+        Image.MAX_IMAGE_PIXELS = 10_000_000 
+        
+        # Convertir a RGB (eliminando perfiles de color extraños y canales corruptos)
+        rgb_img = img.convert("RGB")
+        rgb_img.thumbnail(max_dimension, Image.Resampling.LANCZOS)
+        
+        output_buffer = io.BytesIO()
+        # strip EXIF implícito al guardar en WebP limpio
+        rgb_img.save(output_buffer, format="WEBP", quality=85, method=6)
+        return output_buffer.getvalue()
+```
+
+### 2.4. Almacenamiento en MinIO Local (S3 Compatible)
+- **OBLIGATORIO:** Almacenar los blobs en buckets de **MinIO** local (utilizando `boto3` o `minio-py`).
+- **Seguridad de Acceso:** Los buckets que contengan archivos privados deben generar URLs presignadas temporales con un TTL máximo de **15 minutos**. PROHIBIDO exponer buckets abiertos de forma pública sin políticas estrictas de lectura solo para avatares públicos.
+
+```python
+# ✅ CORRECTO: Generación de URL presignada con tiempo de vida limitado
+import boto3
+from botocore.client import Config
+
+class MinioStorageAdapter:
+    def __init__(self, endpoint_url: str, access_key: str, secret_key: str, bucket: str) -> None:
+        self._s3 = boto3.client(
+            "s3",
+            endpoint_url=endpoint_url,
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            config=Config(signature_version="s3v4")
+        )
+        self._bucket = bucket
+
+    def generate_presigned_download_url(self, object_key: str, expiration_seconds: int = 900) -> str:
+        """Retorna una URL temporal (máximo 15 minutos)."""
+        return str(
+            self._s3.generate_presigned_url(
+                ClientMethod="get_object",
+                Params={"Bucket": self._bucket, "Key": object_key},
+                ExpiresIn=expiration_seconds
+            )
+        )
+```
