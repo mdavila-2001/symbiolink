@@ -45,6 +45,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 ## 📂 2. Navegación P.A.R.A.
 
 ### 🎯 2.1. Proyectos y Fases Activas (`01-Projects/`)
+- [[MVP-Walking-Skeleton-Blueprint]]: **Guía Maestra y Blueprint de Ejecución del MVP Walking Skeleton (5 Oleadas)**.
 - [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
 - [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.

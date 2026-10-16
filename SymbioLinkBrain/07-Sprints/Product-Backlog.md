@@ -20,16 +20,17 @@ related:
 > Solo el Product Owner ordena este backlog y fija el Product Goal. La skill `scrum-master` facilita y registra; no decide.
 
 ## 🎯 Product Goal
-_Por definir por el Product Owner (una frase)._
+Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando de extremo a extremo el Frontend SSR/CSR, API Gateway, 6 microservicios políglotas, RabbitMQ con Outbox/Inbox y persistencia aislada bajo estándares de Código Limpio y Zero-Trust.
 
 ## ⏱️ Parámetros de Sprint
-- **Duración del sprint:** por definir (`sprint_length_days` en el frontmatter, máximo 30).
-- **Historial de velocidad:** sin sprints cerrados.
+- **Duración del sprint:** 14 días (`sprint_length_days: 14`).
+- **Historial de velocidad:** Fase inicial (Sprint 1 en preparación).
 
 ## ✅ Definition of Done
-Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `CLAUDE.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados, etc.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
+Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
 
 ## 🧩 Épicas
+- [[MVP-Walking-Skeleton-Blueprint]]
 - [[Fase-0-Infraestructura-Zero-Trust]]
 - [[Fase-1-Registro-y-Alta-Identity]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]
@@ -41,7 +42,15 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 ## 📚 Backlog ordenado
 | ID | Historia | Criterios de aceptación | Pts | Fase | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| _vacío_ | | | | | |
+| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 DDLs ejecutados sin permisos en public; índices y $jsonSchema en Mongo; red interna y puertos aislados. | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `ready` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | CorsWhitelistMiddleware, RedisRateLimiter (60/min), JwtAuthGuard (JTI Blacklist) y ReverseProxyController nominal Express v5 (`/*path`). | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `ready` |
+| **US-03** | Registro, Autenticación y Outbox en `ms-identity` | RegisterAccount atómico con Outbox (Java 27, Argon2id); Login/Logout con revocación en Redis; Outbox Relay a RabbitMQ. | 8 | [[Fase-1-Registro-y-Alta-Identity]] | `ready` |
+| **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | Consumer Inbox idempotente; suscripción BASICO por defecto; Strategy Pattern; Upgrade/Downgrade REST y admin Django. | 5 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `ready` |
+| **US-05** | Catálogo de Templates y Transacciones en `ms-template` | Builder y Prototype; CRUD templates; transacciones multi-doc con session.withTransaction() y outbox TTL. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `ready` |
+| **US-06** | Procesamiento y Deduplicación Multimedia en `ms-media` | Magic numbers (2048 bytes), SHA-256 en chunks 64KB, conversión WebP (calidad 85) con Pillow y upload a MinIO. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `ready` |
+| **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR en `ms-profile` | Agregado Profile, Composite de Links/Blocks, bloqueo pesimista en cuotas, política de downgrade y anti-IDOR `(id, accountId)`. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `ready` |
+| **US-08** | Ingesta 202 y Rollups Analíticos CQRS en `ms-analytics` | Ingesta asíncrona no bloqueante de clics/visitas 202 Accepted, upsert en rollups diarios y consulta O(1). | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `ready` |
+| **US-09** | Frontend Web Angular SSR Público y Dashboard CSR | SSR en `/:username` con OpenGraph y JSON-LD; CSR en `/dashboard` con Signals, Dumb OnPush y modal de upgrade contextual. | 8 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `ready` |
 
 Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
 
