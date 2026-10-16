@@ -1,11 +1,11 @@
 ---
 name: stitch-angular-architect
-description: Skill maestra de diseño UX/UI y arquitectura frontend para SymbioLink. Orquesta ui-ux-pro-max, frontend-design y Google Stitch en un flujo de 3 pasadas (Inteligencia de Diseño & Prompt Stitch, Estrategia SEO/Renderizado SSR/CSR, e Implementación Angular 21+ con Smart/Dumb Components y patrones GoF). Usar con /stitch-angular-architect o al diseñar y codificar vistas de SymbioLink.
+description: Skill maestra de diseño UX/UI y arquitectura frontend para SymbioLink. Orquesta impeccable, frontend-design y Google Stitch en un flujo de 3 pasadas (Inteligencia de Diseño & Prompt Stitch, Estrategia SEO/Renderizado SSR/CSR, e Implementación Angular 21+ con Smart/Dumb Components y patrones GoF). Usar con /stitch-angular-architect o al diseñar y codificar vistas de SymbioLink.
 ---
 
 # Stitch Angular Architect — Orquestador Maestro UX/UI & Frontend (SymbioLink)
 
-Esta skill gobierna la conceptualización visual, el diseño de interacción, la optimización para motores de búsqueda (SEO) y la codificación de interfaces en **SymbioLink**. Combina la inteligencia empírica de **`ui-ux-pro-max`**, la dirección visual intencionada de **`frontend-design`** y la generación de layouts con **Google Stitch**, aplicando una estricta arquitectura en **Angular 21+ Standalone** y TypeScript.
+Esta skill gobierna la conceptualización visual, el diseño de interacción, la optimización para motores de búsqueda (SEO) y la codificación de interfaces en **SymbioLink**. Combina el criterio de diseño y auditoría de **`impeccable`**, la dirección visual intencionada de **`frontend-design`** y la generación de layouts con **Google Stitch**, aplicando una estricta arquitectura en **Angular 21+ Standalone** y TypeScript.
 
 ---
 
@@ -39,7 +39,7 @@ Cada vez que el usuario solicite diseñar, ajustar o codificar una vista o compo
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ PASADA 1: INTELIGENCIA DE DISEÑO Y PROMPT PARA GOOGLE STITCH             │
  │ • Clasificación Zona A (Pública) vs Zona B (Privada)                      │
- │ • Reglas críticas ui-ux-pro-max (WCAG AA, Touch 44px, WebP, CLS < 0.1)    │
+ │ • Reglas críticas de UX (WCAG AA, Touch 44px, WebP, CLS < 0.1)            │
  │ • Sistema de ThemeTokens Anti-AI-Slop (cero degradados morados genéricos) │
  │ • Prompt copiable para Google Stitch + Wireframe ASCII espacial           │
  └───────────────────────────────────────────────────────────────────────────┘
@@ -74,7 +74,7 @@ Cada vez que el usuario solicite diseñar, ajustar o codificar una vista o compo
    - Audiencia: Creadores de contenido y administradores de empresa en desktop y tabletas.
    - Prioridad: Eficiencia operativa, densidad de información controlada, navegación predecible y prevención de errores destructivos.
 
-### 1.2. Reglas Críticas Extraídas de `ui-ux-pro-max`
+### 1.2. Reglas Críticas de UX (complementar con `impeccable` para crítica y pulido)
 - **Accesibilidad Visual:** Ratio de contraste mínimo WCAG AA (4.5:1 para texto estándar, 3:1 para texto grande >= 18px o controles gráficos).
 - **Objetivos Táctiles Móviles:** Tamaño mínimo de interacción de **`44x44px`** con separación mínima entre elementos adyacentes de **8px**.
 - **Estabilidad Visual (CLS < 0.1):** Imágenes y avatares con contenedor de `aspect-ratio` pre-reservado y placeholders de carga (`Skeleton Loader`).

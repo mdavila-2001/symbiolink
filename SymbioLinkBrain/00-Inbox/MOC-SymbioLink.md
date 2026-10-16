@@ -79,6 +79,6 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 ## 🔄 3. Skills del Ecosistema Monorepo
 - **Ahorro de Tokens & Concisión:** `caveman`
 - **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`
-- **Diseño & UX/UI:** `ui-ux-pro-max`, `frontend-design`, `impeccable`, `stitch-angular-architect`
+- **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
 - **Arquitectura & Calidad:** `clean-code-principles`, `clean-architecture`, `sonarqube-clean-code`
 - **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`, `defuddle`, `knap`

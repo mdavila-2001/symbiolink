@@ -53,7 +53,6 @@ symbiolink/
 │       ├── solid-principles/            # SOLID design principles
 │       ├── sonarqube-clean-code/        # SonarQube Rating A and zero warnings rules
 │       ├── stitch-angular-architect/    # Master UX/UI architect (3-pass workflow + Stitch)
-│       ├── ui-ux-pro-max/               # UI/UX design intelligence and design tokens
 │       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
@@ -82,8 +81,7 @@ symbiolink/
 │   └── shared-types/                    # Shared TypeScript DTOs and type definitions
 ├── infra/                               # INFRASTRUCTURE AS CODE (IaC)
 │   ├── database/migrations/             # SQL migrations partitioned by microservice
-│   ├── docker/                          # Docker Compose local development environment
-│   └── k8s/                             # Kubernetes manifests and Helm charts
+│   └── docker/                          # Docker Compose local development environment
 ├── AGENTS.md                            # Master navigation guide for AI agents
 └── CLAUDE.md                            # Claude-specific mirror of AGENTS.md
 ```
@@ -120,7 +118,7 @@ Allowed types:
 - `refactor`: Code change that neither fixes a bug nor adds a feature.
 - `test`: Adding or correcting unit/integration tests.
 - `docs`: Documentation updates or Markdown changes.
-- `infra`: Changes to Docker, K8s, or CI/CD pipelines.
+- `infra`: Changes to Docker or CI/CD pipelines.
 
 Examples:
 - `feat(profile): implement composite pattern for content blocks`
@@ -219,3 +217,50 @@ To prevent context drift between sessions or dependency on ephemeral chat memory
 ### 7.2. Cognitive Persistence Protocol (Output)
 - **MANDATORY:** Whenever the agent completes an architectural decision (ADR), designs a new entity, or creates an event flow, it must persist an atomic note in `SymbioLinkBrain/` with formal YAML frontmatter and `[[wikilinks]]` according to rule `07-obsidian-segundo-cerebro.mdc`.
 - Topology and sequence diagrams must be persisted in JSON Canvas 1.0 format (`.canvas`) in `SymbioLinkBrain/05-Canvas/`.
+
+---
+
+## 8. SKILL LOADING PROTOCOL (`.agents/skills/`)
+
+Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code does not discover them automatically. The index below replaces that discovery:
+
+- **Trigger:** When a task matches a row, `Read` `.agents/skills/<skill>/SKILL.md` **before** acting and follow it. Open its `references/`, `rules/`, or `scripts/` only when the `SKILL.md` points to them.
+- **Slash commands:** `/<skill>` for a skill in this table means "load it" — read its `SKILL.md`; do not call the `Skill` tool for it.
+- **Economy:** Never preload skills. Load at most the 1–2 most specific skills per task.
+- **Precedence:** `.agents/rules/*.mdc` and this file override any skill when they conflict.
+- **Maintenance:** Adding or removing a folder in `.agents/skills/` requires updating this table in the same change.
+
+| Skill | Load when |
+| :--- | :--- |
+| `stitch-angular-architect` | Designing or coding any SymbioLink view/component (master UI flow; orchestrates `impeccable` + `frontend-design`). |
+| `impeccable` | Designing, critiquing, auditing, or polishing a frontend interface. |
+| `frontend-design` | Choosing visual direction, typography, or aesthetics for new UI. |
+| `clean-architecture` | Layers, dependency rule, ports & adapters, where business logic belongs. |
+| `architecture-patterns` | Validating project structure, backend layering, test standards, or right-sizing architecture. |
+| `clean-code` | Writing, reviewing, or refactoring production code (naming, functions, errors). |
+| `clean-code-principles` | Design-pattern or DRY/KISS discussions during architecture reviews. |
+| `solid-principles` | Designing a class/module or judging an inheritance tree or fat interface. |
+| `sonarqube-clean-code` | Meeting SonarQube 'A' / zero warnings (required by rule 06). |
+| `code-complexity-metrics` | Measuring cyclomatic/cognitive complexity, function length, nesting, coupling. |
+| `dead-code-duplication` | Removing unused code, exports, dependencies, duplication, or circular imports. |
+| `refactoring-safely` | Large or legacy refactors needing characterization tests and strangler fig. |
+| `safe-refactor` | Small structural edits (extract, consolidate, move) that must preserve behavior. |
+| `surgical-patch` | Fixing a bug or small behavior change at the narrowest layer with regression proof. |
+| `investigate-first` | Unknown cause, intermittent failure, or performance regression — diagnose before editing. |
+| `lean-build` | New feature work with high risk of overbuilding. |
+| `migration` | Schema, data, API, config, or dependency migrations needing rollback. |
+| `verify-and-stop` | Validation-only tasks: prove existing work meets acceptance criteria. |
+| `ponytail` | Any coding task where the smallest complete change is wanted ("simplest", "yagni", "ponytail"). |
+| `ponytail-review` | Reviewing a change or diff. |
+| `ponytail-audit` | Auditing the whole repository (read-only, ranked report). |
+| `ponytail-debt` | Listing deferred `shortcut:` / `ponytail:` comments. |
+| `ponytail-gain` | `/ponytail-gain` only: show ponytail's benchmark savings. |
+| `ponytail-help` | `/ponytail-help` only: ponytail quick reference. |
+| `caveman` | `/caveman`, "be brief", "less tokens": terse voice until "stop caveman". |
+| `ultracave` | `/ultracave` or `/caveman ultra` only: maximum compression until "stop caveman". |
+| `obsidian-markdown` | Writing or editing notes in `SymbioLinkBrain/` (required by rule 07). |
+| `obsidian-cli` | Searching or managing the vault through the Obsidian CLI. |
+| `json-canvas` | Creating or editing `.canvas` diagrams in `SymbioLinkBrain/05-Canvas/`. |
+| `obsidian-bases` | Creating or editing `.base` views in `SymbioLinkBrain/06-Bases/`. |
+| `defuddle` | Extracting clean Markdown from a web page into the vault. |
+| `knap` | Rendering Markdown notes from templates or JSON/CSV data. |

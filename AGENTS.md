@@ -51,7 +51,6 @@ symbiolink/
 │       ├── solid-principles/            # SOLID design principles
 │       ├── sonarqube-clean-code/        # SonarQube Rating A and zero warnings rules
 │       ├── stitch-angular-architect/    # Master UX/UI architect (3-pass workflow + Stitch)
-│       ├── ui-ux-pro-max/               # UI/UX design intelligence and design tokens
 │       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
@@ -80,8 +79,7 @@ symbiolink/
 │   └── shared-types/                    # Shared TypeScript DTOs and type definitions
 ├── infra/                               # INFRASTRUCTURE AS CODE (IaC)
 │   ├── database/migrations/             # SQL migrations partitioned by microservice
-│   ├── docker/                          # Docker Compose local development environment
-│   └── k8s/                             # Kubernetes manifests and Helm charts
+│   └── docker/                          # Docker Compose local development environment
 ├── AGENTS.md                            # Master navigation guide for AI agents
 └── CLAUDE.md                            # Claude-specific mirror of AGENTS.md
 ```
@@ -118,7 +116,7 @@ Allowed types:
 - `refactor`: Code change that neither fixes a bug nor adds a feature.
 - `test`: Adding or correcting unit/integration tests.
 - `docs`: Documentation updates or Markdown changes.
-- `infra`: Changes to Docker, K8s, or CI/CD pipelines.
+- `infra`: Changes to Docker or CI/CD pipelines.
 
 Examples:
 - `feat(profile): implement composite pattern for content blocks`
