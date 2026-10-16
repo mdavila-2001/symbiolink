@@ -36,7 +36,8 @@ symbiolink/
 │   ├── 03-Resources/        # Technical reference notes, OpenAPI contracts, web digests
 │   ├── 04-Archives/         # Deprecated ADRs, historical logs, and concluded experiments
 │   ├── 05-Canvas/           # Spatial architecture maps and microservices graphs (.canvas)
-│   └── 06-Bases/            # Local structured databases and tabular views (.base)
+│   ├── 06-Bases/            # Local structured databases and tabular views (.base)
+│   └── 07-Sprints/          # Scrum records: Product Backlog and sprint notes
 ```
 
 ### 1.1. Atomic Note Principle
@@ -57,7 +58,7 @@ Every note in the vault must start with a formal YAML header:
 ```yaml
 ---
 title: "ADR-003: Pessimistic Locking on Multi-Profile Quota Validation"
-type: adr # Options: concept | adr | spec | guide | moc | project
+type: adr # Options: concept | adr | spec | guide | moc | project | backlog | sprint
 status: accepted # Options: draft | active | accepted | deprecated | archived
 tags:
   - architecture/concurrency

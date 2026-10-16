@@ -54,6 +54,9 @@ fi
 # kepano/obsidian-skills (Segundo Cerebro / PKM)
 install_skill_if_missing "obsidian-markdown" "npx --yes skills add kepano/obsidian-skills -y"
 
+# currents-dev/playwright-best-practices-skill (Testing E2E / UI)
+install_skill_if_missing "playwright-best-practices" "npx --yes skills add https://github.com/currents-dev/playwright-best-practices-skill -y"
+
 # ------------------------------------------------------------------------------
 # 2. DEFINICIÓN DE OVERRIDES ARQUITECTÓNICOS
 # ------------------------------------------------------------------------------
@@ -124,6 +127,14 @@ UI_OVERRIDE='1. **Stack de Frontend Obligatorio:**
    - SSR (`@angular/ssr`) OBLIGATORIO en la fachada pública `/:username` con generación dinámica de OpenGraph y microdatos JSON-LD (`schema.org/ProfilePage`).
    - CSR puro con `<meta name="robots" content="noindex, nofollow">` en `/dashboard/**` y `/admin/**`.'
 
+# --- Bloque 5: PLAYWRIGHT BEST PRACTICES ---
+PLAYWRIGHT_OVERRIDE='1. **Zero-Trust en Tests E2E:**
+   - Los tests solo atacan servicios locales a traves del `api-gateway`; cero secretos, JWT o credenciales hardcodeadas (variables de entorno, `.env.example` sin valores reales, datos con `crypto.randomUUID()`).
+2. **Contrato Dual SSR / CSR:**
+   - Cubrir la fachada publica SSR `/:username` (HTML, OpenGraph, JSON-LD) y el dashboard CSR `/dashboard/**` por separado, incluyendo el estado `QUOTA_LOCKED_403` y errores RFC 7807 (`ProblemDetails`).
+3. **Estabilidad y Calidad:**
+   - Selectores por rol o `data-testid` y esperas web-first; prohibido `waitForTimeout`. Page Objects sin logica de negocio, funciones <= 20 lineas, archivos `kebab-case` (`*.e2e.spec.ts`, `*.page.ts`, `*.fixture.ts`).'
+
 # ------------------------------------------------------------------------------
 # 3. APLICACIÓN DE PARCHES
 # ------------------------------------------------------------------------------
@@ -138,6 +149,7 @@ patch_skill_override "${AGENTS_SKILLS_DIR}/clean-code-principles/SKILL.md" "${CL
 patch_skill_override "${AGENTS_SKILLS_DIR}/clean-architecture/SKILL.md" "${CLEAN_ARCH_OVERRIDE}"
 patch_skill_override "${AGENTS_SKILLS_DIR}/ui-ux-pro-max/SKILL.md" "${UI_OVERRIDE}"
 patch_skill_override "${AGENTS_SKILLS_DIR}/frontend-design/SKILL.md" "${UI_OVERRIDE}"
+patch_skill_override "${AGENTS_SKILLS_DIR}/playwright-best-practices/SKILL.md" "${PLAYWRIGHT_OVERRIDE}"
 
 # ------------------------------------------------------------------------------
 # 4. SINCRONIZACIÓN MULTI-AGENTE (.agents -> .agent y .cursor)
@@ -158,6 +170,7 @@ TARGET_SKILLS=(
   "obsidian-cli"
   "json-canvas"
   "obsidian-bases"
+  "playwright-best-practices"
   "defuddle"
   "knap"
 )

@@ -1,0 +1,41 @@
+filters:
+  and:
+    - 'file.folder.startsWith("07-Sprints")'
+    - 'type == "sprint"'
+
+properties:
+  file.name:
+    displayName: "Sprint"
+  status:
+    displayName: "Estado"
+  goal:
+    displayName: "Sprint Goal"
+  start:
+    displayName: "Inicio"
+  end:
+    displayName: "Fin"
+  committed_points:
+    displayName: "Puntos Comprometidos"
+  done_points:
+    displayName: "Puntos Done"
+
+views:
+  - type: table
+    name: "Historial de Sprints"
+    order:
+      - file.name
+      - status
+      - goal
+      - start
+      - end
+      - committed_points
+      - done_points
+    sort:
+      - property: file.name
+        direction: DESC
+  - type: cards
+    name: "Tarjetas de Sprints"
+    order:
+      - file.name
+      - status
+      - goal

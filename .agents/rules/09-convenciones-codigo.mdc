@@ -1,0 +1,95 @@
+---
+description: Polyglot Code Conventions - File Naming Matrix (Java PascalCase, Python/SQL snake_case, TypeScript kebab-case), Casing per Ecosystem, Test Naming, and Convention Quality Gates
+globs: ["apps/**/*", "packages/**/*", "infra/**/*"]
+alwaysApply: false
+---
+
+# POLYGLOT CODE CONVENTIONS & NAMING GOVERNANCE
+
+Applies to every file created or renamed in the SymbioLink monorepo. Clean Code limits (functions <= 20 lines, <= 3 params, CQS, zero `null`/`None`) live in **Rule 00**; SonarQube limits live in **Rule 06**. This rule does not duplicate them: it fixes **file names, casing, and formatting**. Formatting is enforced by the root `.editorconfig`.
+
+---
+
+## 1. FILE NAMING MATRIX
+
+| Ecosystem | Extension | File Case | Examples |
+| :--- | :--- | :--- | :--- |
+| **Java 21** | `.java` | `PascalCase` (equals the public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
+| **Python 3.12** | `.py` | `snake_case` | `media_processor.py`, `plan_quota_service.py` |
+| **SQL** | `.sql` | `snake_case` | `v1_create_identity_schema.sql`, `01_symbio_identity_db.sql` |
+| **TypeScript (Angular 21 & NestJS)** | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
+
+### 1.1. TypeScript Role Suffixes
+`<name>.<role>.ts` where `<role>` is one of: `component`, `service`, `guard`, `interceptor`, `resolver`, `pipe`, `filter`, `module`, `controller`, `dto`, `model`, `port`, `adapter`, `use-case`, `config`, `routes`, `store`. A TypeScript file without a role suffix is allowed only for the exceptions in section 1.3.
+
+### 1.2. Test File Naming
+
+| Kind | Pattern | Example |
+| :--- | :--- | :--- |
+| TS unit test | `<name>.<role>.spec.ts` next to the source | `auth-session.guard.spec.ts` |
+| TS E2E (Playwright) | `<flow>.e2e.spec.ts` under `apps/web-client/e2e/` | `public-profile.e2e.spec.ts` |
+| TS Page Object / fixture | `<name>.page.ts` / `<name>.fixture.ts` | `dashboard.page.ts` |
+| Python test | `test_<module>.py` (pytest discovery) | `test_plan_quota_service.py` |
+| Java test | `<ClassUnderTest>Test.java` | `RegisterAccountUseCaseTest.java` |
+
+### 1.3. Tool-Mandated Exceptions (do NOT rename)
+- **Java:** `package-info.java`, `module-info.java`.
+- **Python:** `__init__.py`, `__main__.py`, `manage.py`, `settings.py`, `conftest.py`, `apps.py`.
+- **TypeScript:** `index.ts` (barrel, Rule 08), `main.ts`, `main.server.ts`, `server.ts`, `app.config.ts`, `app.routes.ts`.
+- **Repository:** `.gitkeep`, `.editorconfig`, dotfiles, and ecosystem manifests (`pom.xml`, `package.json`, `tsconfig.json`, `requirements.txt`).
+
+---
+
+## 2. CASING PER ECOSYSTEM
+
+| Concern | Java 21 | Python 3.12 | TypeScript | SQL |
+| :--- | :--- | :--- | :--- | :--- |
+| Classes / types / interfaces | `PascalCase` | `PascalCase` | `PascalCase` | n/a |
+| Methods / functions | `camelCase` | `snake_case` | `camelCase` | `snake_case` |
+| Variables / attributes | `camelCase` | `snake_case` | `camelCase` | `snake_case` (tables, columns) |
+| Constants | `SCREAMING_SNAKE_CASE` | `SCREAMING_SNAKE_CASE` | `SCREAMING_SNAKE_CASE` | n/a |
+
+### 2.1. Java 21
+- **FORBIDDEN:** the `I` prefix on interfaces and the `Impl` suffix as the only differentiator. Name by role: `ProfileRepository` (port) and `JpaProfileRepositoryAdapter` (adapter).
+- `domain/` is pure: immutable types, Value Objects as `record`, ZERO Spring/JPA imports or annotations (Rule 02).
+
+### 2.2. Python 3.12
+- 100% typed, verified with `mypy --strict`. Value Objects use `@dataclass(frozen=True)` (Rule 03).
+
+### 2.3. TypeScript
+- Dumb Angular components: `ChangeDetectionStrategy.OnPush` and native Signals (`input()`, `output()`, `signal()`), no `@Input`/`@Output` decorators (Rules 01 and 08).
+
+### 2.4. SQL
+- Tables and columns in `snake_case`. The `public` schema is FORBIDDEN; use `*_core` and `*_infra` only (Rule 05).
+- Primary keys are `UUID` with native `DEFAULT gen_random_uuid()`.
+
+---
+
+## 3. TRANSVERSAL CONVENTIONS
+- **Git:** Conventional Commits `<type>(<scope>): <imperative description>`; branches `feat|fix|refactor/<service>-<kebab-case-summary>` (AGENTS.md / CLAUDE.md section 4).
+- **REST errors:** RFC 7807 `ProblemDetails` for every error response (Rule 00).
+- **Anti-IDOR:** every read and mutation carries the `(id, accountId)` tuple (Rules 02 and 04).
+
+---
+
+## 4. CONVENTION QUALITY GATES
+Before finishing a task that creates or renames files, verify:
+1. [ ] File name follows the matrix in section 1 (case, role suffix, test pattern) or is a listed exception.
+2. [ ] No `I`-prefixed interfaces; type, member and constant casing follow section 2.
+3. [ ] SQL objects are `snake_case`, outside `public`, with `gen_random_uuid()` primary keys.
+4. [ ] Formatting matches `.editorconfig` (UTF-8, LF, no trailing whitespace; 2 spaces TS/JSON, 4 spaces Java/Python/SQL).
+5. [ ] Rule 00 and Rule 06 gates were applied to the code itself (not repeated here).
+
+---
+
+## 5. NAMING ANTI-PATTERN CATALOG
+
+| Anti-Pattern | Severity | Mandatory Correction |
+| :--- | :--- | :--- |
+| `IProfileRepository.java` | Critical | `ProfileRepository.java` |
+| `userProfile.java` / `user_profile.java` | Critical | `UserProfile.java` |
+| `MediaProcessor.py` / `mediaProcessor.py` | Critical | `media_processor.py` |
+| `AuthSessionGuard.ts` / `authSession.guard.ts` | Critical | `auth-session.guard.ts` |
+| `profile.ts` (no role suffix, not an exception) | Major | `profile.model.ts` or the proper role |
+| SQL table `UserProfile` or in `public` | Blocker | `profile_core.user_profile` |
+| E2E file `loginTest.ts` | Major | `login.e2e.spec.ts` |

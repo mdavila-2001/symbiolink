@@ -37,7 +37,8 @@ symbiolink/
 │   │   ├── 05-persistencia-seguridad-db.mdc
 │   │   ├── 06-calidad-sonarqube-zero-warnings.mdc
 │   │   ├── 07-obsidian-segundo-cerebro.mdc
-│   │   └── 08-framework-cli-scaffolding.mdc
+│   │   ├── 08-framework-cli-scaffolding.mdc
+│   │   └── 09-convenciones-codigo.mdc
 │   └── skills/                          # SKILLS & REFACTORING GUIDES
 │       ├── caveman/                     # Token compression in prose (source code intact)
 │       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
@@ -48,6 +49,7 @@ symbiolink/
 │       ├── impeccable/                  # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── ponytail/                    # Minimal complete solution, zero overengineering (SOLID, Clean Code, maintainable)
 │       ├── ponytail-review/             # Pragmatic code review & anti-overengineering without degrading DDD
+│       ├── scrum-master/                # Scrum facilitation (backlog, sprints, review, retro) stored in the Obsidian vault
 │       ├── refactoring-safely/          # Refactoring with characterization tests
 │       ├── solid-principles/            # SOLID design principles
 │       ├── sonarqube-clean-code/        # SonarQube Rating A and zero warnings rules
@@ -55,7 +57,8 @@ symbiolink/
 │       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
-│       └── obsidian-bases/              # Structured database views and `.base` files
+│       ├── obsidian-bases/              # Structured database views and `.base` files
+│       └── playwright-best-practices/   # E2E/UI/API testing with Playwright (flaky tests, auth, mocking, CI)
 ├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
 │   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
 │   ├── 01-Projects/                     # Active projects and phase deliverables
@@ -63,7 +66,8 @@ symbiolink/
 │   ├── 03-Resources/                    # Technical references, schemas, and API contracts
 │   ├── 04-Archives/                     # Archived records and completed ADRs
 │   ├── 05-Canvas/                       # Spatial system graphs and flow diagrams (.canvas)
-│   └── 06-Bases/                        # Structured database views and tabular registries (.base)
+│   ├── 06-Bases/                        # Structured database views and tabular registries (.base)
+│   └── 07-Sprints/                      # Scrum records: Product Backlog and one note per sprint
 ├── apps/                                # APPLICATIONS AND MICROSERVICES
 │   ├── api-gateway/                     # NestJS Inbound API Gateway
 │   ├── ms-analytics/                    # NestJS CQRS Analytics Service
@@ -79,6 +83,7 @@ symbiolink/
 ├── infra/                               # INFRASTRUCTURE AS CODE (IaC)
 │   ├── database/migrations/             # SQL migrations partitioned by microservice
 │   └── docker/                          # Docker Compose local development environment
+├── .editorconfig                        # Cross-language formatting (UTF-8, LF, indentation per language)
 ├── AGENTS.md                            # Master navigation guide for AI agents
 └── CLAUDE.md                            # Claude-specific mirror of AGENTS.md
 ```
@@ -100,6 +105,7 @@ Before making changes to any file, consult the specific rule governing that cont
 | **06** | `06-calidad-sonarqube-zero-warnings.mdc` | Global (`alwaysApply: true`) | SonarQube Rating 'A'; zero warnings; repeated strings extraction (S1192); zero magic numbers; deterministic cleanup (S2095/S2115); Error instances on promise rejection (S6544); cryptosecure generators (`SecureRandom`, `crypto.randomUUID()`). |
 | **07** | `07-obsidian-segundo-cerebro.mdc` | `**/*.md`, `vault/**/*`, `docs/**/*` | Second Brain (PKM Zettelkasten + PARA), atomic notes, normalized YAML frontmatter, bidirectional `[[wikilinks]]`, zero orphan notes, semantic callouts (`> [!NOTE]`), `.canvas` diagrams, and structured `.base` views. |
 | **08** | `08-framework-cli-scaffolding.mdc` | `apps/**/*`, `packages/**/*` | Safe framework CLI scaffolding (`ng generate`, `nest generate`, `startapp`), path confinement, `--standalone --change-detection=OnPush`, clean layer restructuring, zero root pollution. |
+| **09** | `09-convenciones-codigo.mdc` | `apps/**/*`, `packages/**/*`, `infra/**/*` | File naming matrix (Java `PascalCase`, Python/SQL `snake_case`, TypeScript `kebab-case` + role suffix), casing per ecosystem, test naming (`*.e2e.spec.ts`), no `I` interface prefix, `.editorconfig` formatting. |
 
 ---
 
@@ -126,6 +132,36 @@ Examples:
 - `feat/<service>-<kebab-case-summary>`
 - `fix/<service>-<kebab-case-summary>`
 - `refactor/<service>-<kebab-case-summary>`
+
+### 4.3. File Naming Matrix
+Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
+
+| Ecosystem | Extension | File Case | Examples |
+| :--- | :--- | :--- | :--- |
+| Java 21 | `.java` | `PascalCase` (= public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
+| Python 3.12 | `.py` | `snake_case` | `media_processor.py`, `plan_quota_service.py` |
+| SQL | `.sql` | `snake_case` | `v1_create_identity_schema.sql` |
+| TypeScript (Angular 21 & NestJS) | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
+
+Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `*Test.java` (JUnit). Tool-mandated names (`__init__.py`, `manage.py`, `index.ts`, `package-info.java`, `.gitkeep`) are exempt.
+
+### 4.4. Polyglot Style Matrix
+
+| Concern | Java 21 | Python 3.12 | TypeScript | SQL |
+| :--- | :--- | :--- | :--- | :--- |
+| Types / classes | `PascalCase` | `PascalCase` | `PascalCase` | n/a |
+| Methods / functions | `camelCase` | `snake_case` | `camelCase` | `snake_case` |
+| Variables / fields | `camelCase` | `snake_case` | `camelCase` | `snake_case` |
+| Constants | `SCREAMING_SNAKE_CASE` | `SCREAMING_SNAKE_CASE` | `SCREAMING_SNAKE_CASE` | n/a |
+
+- **Java:** no `I` prefix on interfaces (use role names: `ProfileRepository`); `record` for Value Objects; zero Spring/JPA annotations in `domain/`.
+- **Python:** `mypy --strict` at 100%; Value Objects with `@dataclass(frozen=True)`.
+- **TypeScript:** Dumb components use `ChangeDetectionStrategy.OnPush` and native Signals.
+- **SQL:** `snake_case` tables and columns; `public` schema forbidden (`*_core` / `*_infra` only); `UUID` primary keys with `gen_random_uuid()`.
+- **Transversal:** RFC 7807 `ProblemDetails` errors; anti-IDOR `(id, accountId)` on every read and mutation; Clean Code limits from Rule 00.
+
+### 4.5. Formatting (`.editorconfig`)
+UTF-8, LF line endings, trimmed trailing whitespace. Indentation: 2 spaces for TypeScript/JSON, 4 spaces for Java/Python/SQL.
 
 ---
 
@@ -199,6 +235,7 @@ Before finalizing any task or requesting review, the agent MUST verify:
 11. [ ] Was `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md` consulted to retrieve project memory, and was any new ADR or architectural decision persisted in the Second Brain?
 12. [ ] Is the design maintainable, easy to understand, and free of overengineering (KISS, YAGNI, no premature abstractions or bloated patterns, pragmatically applying SOLID and Clean Code)?
 13. [ ] Did framework CLI scaffolding (`ng`, `nest`, `startapp`) comply with mandatory flags (`OnPush`, `standalone`), adhere to clean layer restructuring, and avoid root pollution?
+14. [ ] Do new or renamed files follow the naming matrix and casing of Rule 09 (`PascalCase` Java, `snake_case` Python/SQL, `kebab-case` + role suffix TypeScript, no `I` interface prefix)?
 
 ---
 
@@ -244,6 +281,7 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | `ponytail` | Any coding task where the smallest complete change is wanted ("simplest", "yagni", "ponytail"). |
 | `ponytail-review` | Reviewing a change or diff. |
 | `ponytail-audit` | Auditing the whole repository (read-only, ranked report). |
+| `scrum-master` | Planning, refining or reviewing work as Scrum: backlog, user stories, sprint planning/daily/review/retro, velocity (notes in `SymbioLinkBrain/07-Sprints/`). |
 | `ponytail-debt` | Listing deferred `shortcut:` / `ponytail:` comments. |
 | `caveman` | `/caveman`, "be brief", "less tokens": terse voice until "stop caveman". |
 | `ultracave` | `/ultracave` or `/caveman ultra` only: maximum compression until "stop caveman". |
@@ -251,3 +289,4 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | `obsidian-cli` | Searching or managing the vault through the Obsidian CLI. |
 | `json-canvas` | Creating or editing `.canvas` diagrams in `SymbioLinkBrain/05-Canvas/`. |
 | `obsidian-bases` | Creating or editing `.base` views in `SymbioLinkBrain/06-Bases/`. |
+| `playwright-best-practices` | Writing, debugging or stabilizing Playwright E2E/UI/API tests (flaky tests, auth, mocking, CI). |

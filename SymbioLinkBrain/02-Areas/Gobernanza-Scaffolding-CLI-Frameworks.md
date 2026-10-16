@@ -18,6 +18,7 @@ related:
   - "[[MOC-SymbioLink]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
   - "[[Arquitectura-Microservicios-DDD]]"
+  - "[[Gobernanza-Convenciones-Codigo]]"
 ---
 
 # 🛠️ Área: Gobernanza de Scaffolding y Generación CLI en Frameworks (SymbioLink)

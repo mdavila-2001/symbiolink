@@ -37,6 +37,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 | **05** | [[05-persistencia-seguridad-db]] | `**/*.sql`, `infra/**/*` | Database-per-Service, Schemas aislados, `gen_random_uuid()` |
 | **06** | [[06-calidad-sonarqube-zero-warnings]] | Global | SonarQube Rating A, Cero warnings, Criptoseguridad |
 | **07** | [[07-obsidian-segundo-cerebro]] | `SymbioLinkBrain/**/*` | Zettelkasten + P.A.R.A., Wikilinks, Canvas, Protocolo PKM |
+| **08** | [[08-framework-cli-scaffolding]] | `apps/**/*`, `packages/**/*` | Scaffolding CLI seguro (`ng`, `nest`, `startapp`), confinamiento de path, reestructuración limpia |
+| **09** | [[09-convenciones-codigo]] | `apps/**/*`, `packages/**/*`, `infra/**/*` | Nomenclatura de archivos (Java Pascal, Python/SQL snake, TS kebab + rol), casing por lenguaje, `.editorconfig` |
 
 ---
 
@@ -59,6 +61,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Mensajeria-Event-Driven-RabbitMQ]]: Topología AMQP, Transactional Outbox y Dead Letter Exchange (DLX).
 - [[Diseno-Simple-Anti-Sobreingenieria-Ponytail]]: Equilibrio pragmático entre SOLID, Clean Code y KISS/YAGNI sin sobreingeniería.
 - [[Gobernanza-Scaffolding-CLI-Frameworks]]: Estándares de generación y scaffolding seguro con CLIs (`ng`, `nest`, `startapp`).
+- [[Gobernanza-Convenciones-Codigo]]: Matriz de nomenclatura de archivos, casing políglota, nombres de tests y formato `.editorconfig`.
 
 ### 📚 2.3. Recursos, Contratos y Especificaciones (`03-Resources/`)
 - [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
@@ -74,6 +77,10 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.
 - [[Proyectos-Fases.base]]: Vista tabular y tarjetas de seguimiento del ciclo de vida de fases.
 
+### 🏃 2.6. Sprints y Product Backlog (`07-Sprints/`)
+- [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
+- [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
+
 ---
 
 ## 🔄 3. Skills del Ecosistema Monorepo
@@ -82,3 +89,5 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
 - **Arquitectura & Calidad:** `clean-architecture`, `sonarqube-clean-code`
 - **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`
+- **Gestión Ágil (Scrum):** `scrum-master`
+- **Testing & E2E:** `playwright-best-practices`
