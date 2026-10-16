@@ -43,6 +43,7 @@ symbiolink/
 │       ├── code-complexity-metrics/     # Cyclomatic and cognitive complexity metrics
 │       ├── dead-code-duplication/       # Dead code and duplicate detection
 │       ├── frontend-design/             # Distinctive, intentional visual design
+│       ├── impeccable/                  # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── ponytail/                    # Minimal complete solution, zero overengineering (SOLID, Clean Code, maintainable)
 │       ├── ponytail-review/             # Pragmatic code review & anti-overengineering without degrading DDD
 │       ├── refactoring-safely/          # Refactoring with characterization tests
