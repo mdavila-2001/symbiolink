@@ -75,3 +75,5 @@ Never cut: validation at trust boundaries, error handling that prevents data los
      2. Reveals business intent with clear, self-explanatory names and structure.
      3. Eliminates accidental duplication (DRY).
      4. Has the fewest possible elements (avoids superfluous classes, methods, and wrappers).
+4. **Bug Fixes:**
+   - Reproduce the failure first when cheap, fix the root cause once in the shared code (after grepping every caller), and leave one regression test.

@@ -239,11 +239,8 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | `code-complexity-metrics` | Measuring cyclomatic/cognitive complexity, function length, nesting, coupling. |
 | `dead-code-duplication` | Removing unused code, exports, dependencies, duplication, or circular imports. |
 | `refactoring-safely` | Large or legacy refactors needing characterization tests and strangler fig. |
-| `surgical-patch` | Fixing a bug or small behavior change at the narrowest layer with regression proof. |
 | `investigate-first` | Unknown cause, intermittent failure, or performance regression — diagnose before editing. |
-| `lean-build` | New feature work with high risk of overbuilding. |
 | `migration` | Schema, data, API, config, or dependency migrations needing rollback. |
-| `verify-and-stop` | Validation-only tasks: prove existing work meets acceptance criteria. |
 | `ponytail` | Any coding task where the smallest complete change is wanted ("simplest", "yagni", "ponytail"). |
 | `ponytail-review` | Reviewing a change or diff. |
 | `ponytail-audit` | Auditing the whole repository (read-only, ranked report). |
