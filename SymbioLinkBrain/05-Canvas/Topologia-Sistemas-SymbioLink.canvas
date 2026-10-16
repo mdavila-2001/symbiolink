@@ -1,0 +1,312 @@
+{
+  "nodes": [
+    {
+      "id": "node-client",
+      "type": "text",
+      "text": "### 🖥️ web-client (Angular 21+)\n- **Zona A:** SSR en `/:username` (SEO)\n- **Zona B:** CSR en `/dashboard` (Signals)\n- [[01-frontend-angular-ssr-csr]]",
+      "x": 60,
+      "y": 280,
+      "width": 320,
+      "height": 160,
+      "color": "5"
+    },
+    {
+      "id": "node-gateway",
+      "type": "text",
+      "text": "### 🚪 api-gateway (NestJS)\n- Puerto 3000 / 8080 (Perímetro)\n- CORS por lista blanca\n- Verificación JWT Stateless\n- [[04-node-nestjs-gateway-eda]]",
+      "x": 460,
+      "y": 280,
+      "width": 300,
+      "height": 160,
+      "color": "4"
+    },
+    {
+      "id": "node-redis",
+      "type": "text",
+      "text": "### ⚡ Redis 7.4\n- `jwt:blacklist:<jti>`\n- Rate Limiting perimetral\n- TTL automático",
+      "x": 460,
+      "y": 80,
+      "width": 300,
+      "height": 130,
+      "color": "1"
+    },
+    {
+      "id": "node-broker",
+      "type": "text",
+      "text": "### 🐇 RabbitMQ 3.13 (AMQP)\n- VHost: `/symbiolink`\n- Topic Exchange: `symbiolink.events.topic`\n- DLX: `symbiolink.events.dlx`\n- [[Catalogo-Eventos-AMQP-RabbitMQ]]",
+      "x": 860,
+      "y": 280,
+      "width": 340,
+      "height": 160,
+      "color": "3"
+    },
+    {
+      "id": "node-ms-identity",
+      "type": "text",
+      "text": "### 👤 ms-identity\n- Java 21 + Spring Boot 3\n- Argon2id / Cuentas / Sesiones\n- Transactional Outbox\n- [[Fase-1-Registro-y-Alta-Identity]]",
+      "x": 1300,
+      "y": 40,
+      "width": 300,
+      "height": 150,
+      "color": "2"
+    },
+    {
+      "id": "node-db-identity",
+      "type": "text",
+      "text": "### 🗄️ symbio_identity_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `identity_core`, `identity_infra`",
+      "x": 1680,
+      "y": 40,
+      "width": 300,
+      "height": 130,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-profile",
+      "type": "text",
+      "text": "### 🌿 ms-profile (Core Domain)\n- Java 21 + Spring Boot 3\n- Composite Bloques / Links\n- Concurrencia Pesimista\n- Anti-IDOR: `(id, accountId)`",
+      "x": 1300,
+      "y": 230,
+      "width": 300,
+      "height": 160,
+      "color": "2"
+    },
+    {
+      "id": "node-db-profile",
+      "type": "text",
+      "text": "### 🗄️ symbio_profile_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `profile_core`, `profile_infra`",
+      "x": 1680,
+      "y": 230,
+      "width": 300,
+      "height": 130,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-plan",
+      "type": "text",
+      "text": "### 💳 ms-plan\n- Python 3.12 + Django Clean\n- Catálogo BÁSICO / PRO\n- Cuotas `MAX_PROFILES`\n- [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]",
+      "x": 1300,
+      "y": 430,
+      "width": 300,
+      "height": 150,
+      "color": "2"
+    },
+    {
+      "id": "node-db-plan",
+      "type": "text",
+      "text": "### 🗄️ symbio_plan_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `plan_core`, `plan_infra`",
+      "x": 1680,
+      "y": 430,
+      "width": 300,
+      "height": 130,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-media",
+      "type": "text",
+      "text": "### 🖼️ ms-media\n- Python 3.12 + Django Clean\n- Magic Numbers / SHA-256 WebP\n- MinIO S3 Local",
+      "x": 1300,
+      "y": 620,
+      "width": 300,
+      "height": 140,
+      "color": "2"
+    },
+    {
+      "id": "node-storage-media",
+      "type": "text",
+      "text": "### 🗄️ symbio_media_db & MinIO\n- NeonDB: `media_core`, `media_infra`\n- MinIO: bucket `symbiolink-media`",
+      "x": 1680,
+      "y": 620,
+      "width": 300,
+      "height": 130,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-template",
+      "type": "text",
+      "text": "### 🎨 ms-template\n- NestJS + Mongoose\n- Design Tokens BSON\n- Transacciones Multi-Doc\n- [[Catalogo-Templates-MongoDB-JsonSchema]]",
+      "x": 1300,
+      "y": 800,
+      "width": 300,
+      "height": 150,
+      "color": "2"
+    },
+    {
+      "id": "node-db-template",
+      "type": "text",
+      "text": "### 🍃 symbio_template_db\n- MongoDB Atlas\n- Colecciones: `templates` ($jsonSchema), `template_outbox` (TTL 7d)",
+      "x": 1680,
+      "y": 800,
+      "width": 300,
+      "height": 140,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-analytics",
+      "type": "text",
+      "text": "### 📈 ms-analytics\n- NestJS + PostgreSQL\n- Ingesta `202 Accepted`\n- Rollups diarios O(1)\n- [[Fase-5-Visita-Publica-SSR-y-Analiticas]]",
+      "x": 1300,
+      "y": 990,
+      "width": 300,
+      "height": 150,
+      "color": "2"
+    },
+    {
+      "id": "node-db-analytics",
+      "type": "text",
+      "text": "### 🗄️ symbio_analytics_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `analytics_raw`, `analytics_cqrs`, `analytics_infra`",
+      "x": 1680,
+      "y": 990,
+      "width": 300,
+      "height": 130,
+      "color": "6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-client-gw",
+      "fromNode": "node-client",
+      "fromSide": "right",
+      "toNode": "node-gateway",
+      "toSide": "left",
+      "label": "HTTP REST"
+    },
+    {
+      "id": "edge-gw-redis",
+      "fromNode": "node-gateway",
+      "fromSide": "top",
+      "toNode": "node-redis",
+      "toSide": "bottom",
+      "label": "JTI Blacklist"
+    },
+    {
+      "id": "edge-gw-identity",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-identity",
+      "toSide": "left",
+      "label": "/auth/*"
+    },
+    {
+      "id": "edge-gw-profile",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-profile",
+      "toSide": "left",
+      "label": "/profiles/*"
+    },
+    {
+      "id": "edge-gw-plan",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-plan",
+      "toSide": "left",
+      "label": "/plans/*"
+    },
+    {
+      "id": "edge-gw-media",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-media",
+      "toSide": "left",
+      "label": "/media/*"
+    },
+    {
+      "id": "edge-gw-template",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-template",
+      "toSide": "left",
+      "label": "/templates/*"
+    },
+    {
+      "id": "edge-gw-analytics",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-analytics",
+      "toSide": "left",
+      "label": "/analytics/*"
+    },
+    {
+      "id": "edge-identity-broker",
+      "fromNode": "node-ms-identity",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "UserRegistered / Suspended"
+    },
+    {
+      "id": "edge-profile-broker",
+      "fromNode": "node-ms-profile",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "ProfileCreated"
+    },
+    {
+      "id": "edge-plan-broker",
+      "fromNode": "node-ms-plan",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "EntitlementsChanged"
+    },
+    {
+      "id": "edge-template-broker",
+      "fromNode": "node-ms-template",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "TemplatePolicyChanged"
+    },
+    {
+      "id": "edge-analytics-broker",
+      "fromNode": "node-ms-analytics",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "Consume Clicks / Visits"
+    },
+    {
+      "id": "edge-id-db",
+      "fromNode": "node-ms-identity",
+      "fromSide": "right",
+      "toNode": "node-db-identity",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-prof-db",
+      "fromNode": "node-ms-profile",
+      "fromSide": "right",
+      "toNode": "node-db-profile",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-plan-db",
+      "fromNode": "node-ms-plan",
+      "fromSide": "right",
+      "toNode": "node-db-plan",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-med-db",
+      "fromNode": "node-ms-media",
+      "fromSide": "right",
+      "toNode": "node-storage-media",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-tpl-db",
+      "fromNode": "node-ms-template",
+      "fromSide": "right",
+      "toNode": "node-db-template",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-ana-db",
+      "fromNode": "node-ms-analytics",
+      "fromSide": "right",
+      "toNode": "node-db-analytics",
+      "toSide": "left"
+    }
+  ]
+}

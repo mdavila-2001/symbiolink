@@ -1,0 +1,28 @@
+filters:
+  and:
+    - 'file.folder.startsWith("02-Areas") or file.folder.startsWith("03-Resources")'
+
+properties:
+  file.name:
+    displayName: "Documento"
+  type:
+    displayName: "Tipo"
+  status:
+    displayName: "Estado"
+  tags:
+    displayName: "Etiquetas"
+  date:
+    displayName: "Fecha de Creación"
+
+views:
+  - type: table
+    name: "Catálogo Técnico de Arquitectura"
+    order:
+      - file.name
+      - type
+      - status
+      - tags
+      - date
+    sort:
+      - property: file.name
+        direction: ASC

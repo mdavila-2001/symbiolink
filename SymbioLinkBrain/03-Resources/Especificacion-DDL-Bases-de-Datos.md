@@ -1,0 +1,92 @@
+---
+title: "Especificación Técnica de DDL y Bases de Datos: SymbioLink"
+type: spec
+status: permanent
+tags:
+  - database/sql
+  - database/nosql
+  - architecture/persistence
+  - security/zero-trust
+aliases:
+  - "DDL Specification"
+  - "Esquemas de Base de Datos"
+date: 2026-10-16
+updated: 2026-10-16
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[05-persistencia-seguridad-db]]"
+  - "[[Persistencia-Multi-Schema-SQL-NoSQL]]"
+---
+
+# 🗄️ Especificación Técnica de DDL y Bases de Datos (SymbioLink)
+
+Este documento centraliza la topología de persistencia, reglas de aislamiento multi-schema y scripts DDL iniciales para los 8 servicios de **SymbioLink**.
+
+> [!IMPORTANT]
+> **Directiva de Persistencia Inmutable:**
+> 1. Patrón estricto **Database-per-Service**: ningún microservicio puede acceder a las tablas de otro microservicio de forma directa.
+> 2. **Prohibición del esquema `public`**: Todo motor relacional en NeonDB PostgreSQL debe segmentarse en `*_core` (entidades de negocio), `*_infra` (outbox, inbox, proyecciones técnicas) y `extensions` (`gen_random_uuid()`).
+> 3. Los scripts físicos ejecutables residen en `infra/database/migrations/`.
+
+---
+
+## 📊 Matriz Consolidada de Persistencia
+
+| Microservicio | Motor de Persistencia | Nombre de BD | Esquemas / Colecciones | Propósito Principal |
+| :--- | :--- | :--- | :--- | :--- |
+| **`ms-identity`** | NeonDB PostgreSQL 16+ | `symbio_identity_db` | `identity_core`, `identity_infra`, `extensions` | Cuentas, credenciales Argon2id, sesiones de refresco rotativas. |
+| **`ms-profile`** | NeonDB PostgreSQL 16+ | `symbio_profile_db` | `profile_core`, `profile_infra`, `extensions` | Perfiles 1:N, árbol Composite de bloques/links, proyecciones locales. |
+| **`ms-plan`** | NeonDB PostgreSQL 16+ | `symbio_plan_db` | `plan_core`, `plan_infra`, `extensions` | Catálogo de planes, cuotas (`MAX_PROFILES`), suscripciones activas. |
+| **`ms-media`** | NeonDB PostgreSQL 16+ | `symbio_media_db` | `media_core`, `media_infra`, `extensions` | Metadatos de archivos, hash SHA-256 deduplicado, punteros a MinIO S3. |
+| **`ms-template`**| MongoDB Atlas (NoSQL) | `symbio_template_db` | `templates`, `template_outbox` | Design Tokens, variables CSS, validación `$jsonSchema`, purga TTL 7 días. |
+| **`ms-analytics`**| NeonDB PostgreSQL 16+ | `symbio_analytics_db` | `analytics_raw`, `analytics_cqrs`, `analytics_infra`, `extensions` | Mapeo de cuentas, visitas/clics crudos, tablas de Rollup diario O(1). |
+| **`api-gateway`** | Redis 7.4 In-Memory | N/A (Cache/Keys) | `jwt:blacklist:*`, `ratelimit:*`, `cache:profile:*` | Lista negra JTI en logout/suspensión, limitador de tasa perimetral. |
+
+---
+
+## 🛠️ Resumen de Migraciones SQL y NoSQL
+
+### 1. `01_symbio_identity_db.sql`
+- **Tablas:**
+  - `identity_core.accounts`: UUID primario nativo, email único, hash Argon2id, estado (`ACTIVE`, `SUSPENDED`, `PENDING_VERIFICATION`).
+  - `identity_core.refresh_sessions`: Rotación de refresh tokens, huella de navegador, expiración y revocación.
+  - `identity_infra.outbox_messages`: Registro de eventos para Transactional Outbox Relay.
+  - `identity_infra.inbox_events`: Idempotencia de consumo de eventos.
+
+### 2. `02_symbio_profile_db.sql`
+- **Soporte Multi-Perfil (1:N):**
+  - Se eliminó la restricción `UNIQUE (account_id)` para permitir múltiples perfiles por usuario.
+  - `profile_core.profiles`: Estado (`PENDING`, `ACTIVE`, `SUSPENDED`), versionado optimista `@Version BIGINT`, bandera `hide_branding`.
+  - Índice parcial `idx_profiles_theme_active` para soportar degradación en <2 ms ante eventos `TemplateDeactivated`.
+  - `profile_core.links`: Enlaces con ventana de activación (`schedule_start`, `schedule_end`) y ordenamiento.
+  - `profile_core.content_blocks`: Implementación del patrón Composite GoF para contenedores y widgets.
+  - `profile_core.entitlements_projections`: Proyección local para bloqueo pesimista `SELECT ... FOR UPDATE` al validar cuotas de creación de perfil.
+
+### 3. `03_symbio_plan_db.sql`
+- **Tablas & Seed Inicial:**
+  - `plan_core.plan_definitions`: `BASICO` ($0.00) y `PRO` ($9.99).
+  - `plan_core.plan_features`: Control de `MAX_PROFILES` (1 en Básico, 10 en PRO), `MAX_ACTIVE_LINKS` (5 en Básico, ilimitado en PRO).
+  - `plan_core.subscriptions`: Relación 1:1 entre cuenta y suscripción activa.
+
+### 4. `04_symbio_media_db.sql`
+- **Deduplicación & Integridad:**
+  - `media_core.media_assets`: Hash `file_hash_sha256 UNIQUE` que evita almacenar imágenes repetidas en MinIO.
+  - Restricción estricta de tipos MIME permitidos (`image/jpeg`, `image/png`, `image/webp`, `image/gif`).
+
+### 5. `05_symbio_analytics_db.sql`
+- **Arquitectura CQRS & Ingesta Asíncrona:**
+  - `analytics_cqrs.account_profile_mappings`: Resuelve la relación 1:N para validar acceso a analíticas.
+  - `analytics_raw.profile_visits` y `analytics_raw.link_clicks`: Tablas de append-only para ingesta no bloqueante `202 Accepted`.
+  - `analytics_cqrs.daily_profile_rollups` y `analytics_cqrs.daily_link_rollups`: Rollup precalculado diario para lecturas instantáneas O(1) desde el dashboard.
+
+### 6. `06_symbio_template_mongo.js`
+- **Colección `templates`:** Validación estricta `$jsonSchema` BSON para garantizar que ningún token de color corrupto rompa el renderizado de Angular SSR.
+- **Colección `template_outbox`:** Índice TTL `expireAfterSeconds: 604800` (7 días) para purga automática de disco y filtro parcial para consultas O(1) del worker relay.
+
+---
+
+## 🔗 Referencias Cruzadas
+- [[MOC-SymbioLink]]
+- [[Persistencia-Multi-Schema-SQL-NoSQL]]
+- [[Catalogo-Templates-MongoDB-JsonSchema]]
+- [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]

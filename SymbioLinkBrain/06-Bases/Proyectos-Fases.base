@@ -1,0 +1,33 @@
+filters:
+  and:
+    - 'file.folder.startsWith("01-Projects")'
+
+properties:
+  file.name:
+    displayName: "Fase de Proyecto"
+  type:
+    displayName: "Tipo"
+  status:
+    displayName: "Estado de Avance"
+  tags:
+    displayName: "Módulos Impactados"
+  date:
+    displayName: "Fecha de Inicio"
+
+views:
+  - type: table
+    name: "Línea Temporal de Fases"
+    order:
+      - file.name
+      - status
+      - tags
+      - date
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: cards
+    name: "Tarjetas de Fases"
+    order:
+      - file.name
+      - status
+      - tags

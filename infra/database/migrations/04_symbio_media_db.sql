@@ -1,0 +1,59 @@
+-- ==============================================================================
+-- DATABASE: symbio_media_db (NeonDB PostgreSQL 16+)
+-- SERVICIO: ms-media (Python 3.12 + Django Clean / MinIO S3)
+-- PATRÓN: Database-per-Service, Multi-Schema, Deduplicación SHA-256
+-- SEGURIDAD: Validación Magic Numbers, conversión WebP, presigned URLs
+-- ==============================================================================
+
+-- 1. EXTENSIONES Y ESQUEMAS
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE SCHEMA IF NOT EXISTS media_core;
+CREATE SCHEMA IF NOT EXISTS media_infra;
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+
+-- 2. TABLAS DE DOMINIO (media_core)
+
+-- Registro y catálogo de archivos multimedia procesados
+CREATE TABLE IF NOT EXISTS media_core.media_assets (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    account_id UUID NOT NULL,
+    file_hash_sha256 VARCHAR(64) NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(64) NOT NULL,
+    file_size_bytes BIGINT NOT NULL,
+    s3_bucket VARCHAR(64) NOT NULL,
+    s3_key VARCHAR(512) NOT NULL,
+    public_url VARCHAR(1024) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_media_hash UNIQUE (file_hash_sha256),
+    CONSTRAINT ck_media_size CHECK (file_size_bytes > 0),
+    CONSTRAINT ck_media_mime CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_account ON media_core.media_assets(account_id);
+CREATE INDEX IF NOT EXISTS idx_media_hash ON media_core.media_assets(file_hash_sha256);
+
+-- 3. TABLAS DE INFRAESTRUCTURA (media_infra)
+
+CREATE TABLE IF NOT EXISTS media_infra.outbox_messages (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    aggregate_type VARCHAR(64) NOT NULL,
+    aggregate_id VARCHAR(64) NOT NULL,
+    event_type VARCHAR(128) NOT NULL,
+    payload JSONB NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    published_at TIMESTAMP WITH TIME ZONE NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_outbox_pending ON media_infra.outbox_messages(created_at ASC) 
+    WHERE published_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS media_infra.inbox_events (
+    event_id UUID PRIMARY KEY,
+    event_type VARCHAR(128) NOT NULL,
+    processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,0 +1,48 @@
+---
+title: "Fase 1: Registro, Autenticación y Alta de Perfil"
+type: project
+status: active
+tags:
+  - project/fase-1
+  - service/ms-identity
+  - service/ms-profile
+aliases:
+  - "Fase 1"
+  - "Registro e Identity"
+date: 2026-10-16
+updated: 2026-10-16
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Catalogo-Contratos-Endpoints-REST]]"
+  - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+---
+
+# 👤 Fase 1: Registro, Autenticación y Alta de Perfil (SymbioLink)
+
+La **Fase 1** implementa la gestión de identidades, emisión de credenciales y la creación inicial del perfil de usuario.
+
+---
+
+## 🎯 Flujo de Negocio y Event Storming
+
+1. **`RegisterAccount` (`POST /api/v1/auth/register`):**
+   - Valida email no repetido en `identity_core.accounts`.
+   - Genera hash criptoseguro Argon2id.
+   - Persiste la cuenta y emite `UserRegisteredIntegrationEvent` mediante Transactional Outbox.
+2. **Reacción Asíncrona en `ms-plan`:**
+   - La cola `plan.user-registered.queue` consume el evento y crea una suscripción con plan `BASICO` ($0.00).
+3. **Reacción Asíncrona en `ms-profile`:**
+   - La cola `profile.user-registered.queue` inicializa la proyección de derechos con `max_profiles = 1` y `max_active_links = 5`.
+4. **`CreateProfile` (`POST /api/v1/profiles`):**
+   - El usuario solicita la creación de un perfil.
+   - Adquiere bloqueo pesimista en `entitlements_projections` para certificar que no exceda su cuota.
+5. **`ClaimUsername` (`POST /api/v1/profiles/:id/claim-username`):**
+   - Asigna el slug único `@username`, transicionando el perfil de `PENDING` a `ACTIVE`.
+
+---
+
+## 🔗 Referencias Cruzadas
+- [[MOC-SymbioLink]]
+- [[Catalogo-Contratos-Endpoints-REST]]
+- [[Catalogo-Eventos-AMQP-RabbitMQ]]
+- [[Seguridad-Zero-Trust-y-Anti-IDOR]]

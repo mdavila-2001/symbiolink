@@ -1,0 +1,129 @@
+---
+title: "Topología y Catálogo de Eventos AMQP: RabbitMQ"
+type: spec
+status: permanent
+tags:
+  - architecture/eda
+  - messaging/rabbitmq
+  - integration/events
+aliases:
+  - "AMQP Events Catalog"
+  - "RabbitMQ Topology"
+date: 2026-10-16
+updated: 2026-10-16
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Mensajeria-Event-Driven-RabbitMQ]]"
+  - "[[Catalogo-Contratos-Endpoints-REST]]"
+---
+
+# 🐇 Topología y Catálogo de Eventos AMQP (RabbitMQ)
+
+Este documento especifica la infraestructura declarativa de mensajería asíncrona (Event-Driven Architecture) entre los microservicios de **SymbioLink**.
+
+> [!IMPORTANT]
+> **Políticas de Resiliencia en RabbitMQ:**
+> 1. **VHost:** `/symbiolink`
+> 2. **Exchange Principal:** `symbiolink.events.topic` (Tipo `topic`, `durable: true`).
+> 3. **Dead-Letter Exchange:** `symbiolink.events.dlx` (Tipo `fanout`, `durable: true`) hacia la cola `symbiolink.dead-letter.queue`.
+> 4. Todas las colas deben declarar `x-dead-letter-exchange: symbiolink.events.dlx`.
+> 5. **Idempotencia Obligatoria:** Todo consumidor valida el identificador de evento en su tabla local `*_infra.inbox_events`.
+
+---
+
+## 📬 Matriz de Colas, Bindings y Enrutamiento
+
+| Nombre de Cola | Microservicio Consumidor | Routing Key (Binding) | Evento de Integración |
+| :--- | :--- | :--- | :--- |
+| `plan.user-registered.queue` | `ms-plan` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Crea suscripción BÁSICO) |
+| `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
+| `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
+| `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
+| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent`<br>`TemplateDeactivatedIntegrationEvent` |
+| `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
+| `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
+| `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
+
+---
+
+## 📨 Esquemas de Carga Útil (Event Payloads)
+
+### 1. `UserRegisteredIntegrationEvent`
+```json
+{
+  "eventId": "a7b3c4d5-e6f7-48a9-bc01-123456789abc",
+  "eventType": "identity.user.registered",
+  "aggregateId": "550e8400-e29b-41d4-a716-446655440000",
+  "occurredAt": "2026-10-16T04:15:00Z",
+  "payload": {
+    "accountId": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "developer@symbiolink.io",
+    "role": "ROLE_USER"
+  }
+}
+```
+
+### 2. `EntitlementsChangedIntegrationEvent`
+```json
+{
+  "eventId": "b8c4d5e6-f7a8-49b0-cd12-234567890bcd",
+  "eventType": "plan.entitlements.changed",
+  "aggregateId": "550e8400-e29b-41d4-a716-446655440000",
+  "occurredAt": "2026-10-16T04:20:00Z",
+  "payload": {
+    "accountId": "550e8400-e29b-41d4-a716-446655440000",
+    "tier": "PRO",
+    "maxProfiles": 10,
+    "maxActiveLinks": -1,
+    "premiumTemplates": true,
+    "removeBranding": true,
+    "scheduledLinks": true,
+    "advancedAnalytics": true,
+    "version": 2
+  }
+}
+```
+
+### 3. `TemplateDeactivatedIntegrationEvent`
+```json
+{
+  "eventId": "c9d5e6f7-a8b9-40c1-de23-345678901cde",
+  "eventType": "template.deactivated",
+  "aggregateId": "neon-cyberpunk",
+  "occurredAt": "2026-10-16T04:25:00Z",
+  "payload": {
+    "templateId": "neon-cyberpunk",
+    "fallbackThemeId": "minimal"
+  }
+}
+```
+
+---
+
+## 🔄 Flujo Reactivo de Downgrade y Moderación
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Admin as Panel Admin
+    participant Identity as MS Identity
+    participant Rabbit as Broker RabbitMQ
+    participant Profile as MS Profile
+    participant DB as NeonDB (profile_db)
+
+    Admin->>Identity: PATCH /admin/users/:id/suspend
+    Identity->>Identity: Marca status = SUSPENDED
+    Identity->>Rabbit: Publica identity.user.suspended (Outbox Relay)
+    Rabbit->>Profile: Entrega en profile.user-moderation.queue
+    Profile->>DB: Verifica Inbox (evita duplicados)
+    Profile->>DB: UPDATE profiles SET status = 'SUSPENDED' WHERE account_id = :id
+    Profile->>DB: Persiste ProfileSuspendedEvent en Outbox
+```
+
+---
+
+## 🔗 Referencias Cruzadas
+- [[MOC-SymbioLink]]
+- [[Mensajeria-Event-Driven-RabbitMQ]]
+- [[Catalogo-Contratos-Endpoints-REST]]
+- [[Fase-0-Infraestructura-Zero-Trust]]

@@ -1,0 +1,129 @@
+---
+title: "Catálogo Completo de Contratos y Endpoints REST: SymbioLink"
+type: spec
+status: permanent
+tags:
+  - api/rest
+  - contracts/http
+  - architecture/gateway
+aliases:
+  - "Endpoints Catalog"
+  - "REST API Specification"
+date: 2026-10-16
+updated: 2026-10-16
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[04-node-nestjs-gateway-eda]]"
+  - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+---
+
+# 🌐 Catálogo de Contratos y Endpoints REST (SymbioLink)
+
+Este catálogo documenta la totalidad de los contratos HTTP expuestos a través del **API Gateway** (puerto 3000 / 8080) hacia el cliente web y aplicaciones externas, organizados por fase del ciclo de vida.
+
+> [!NOTE]
+> Todo endpoint privado requiere cabecera `Authorization: Bearer <JWT>`. El API Gateway valida el token, verifica que el `jti` no esté en la lista negra de Redis, e inyecta las cabeceras internas de confianza `X-Account-Id` y `X-Account-Role` antes de remitir la petición al microservicio correspondiente.
+
+---
+
+## 📋 Catálogo Consolidado de Endpoints
+
+### 1. Fase 1 · Registro, Autenticación y Alta de Perfil
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | `ms-identity` | `RegisterAccount` | `201 Created` / `409 EmailAlreadyExists` |
+| `POST` | `/api/v1/auth/login` | `ms-identity` | `LogIn` | `200 OK` (JWT + Cookie) / `401 InvalidCredentials` / `403 UserSuspended` |
+| `POST` | `/api/v1/auth/refresh` | `ms-identity` | `RefreshSession` | `200 OK` / `401 InvalidRefreshToken` |
+| `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` |
+| `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` |
+| `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+
+---
+
+### 2. Fase 2 · Personalización de Perfil y Apariencia
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/media/upload` | `ms-media` | `UploadImage` | `201 Created` / `415 ImageRejected` |
+| `PATCH`| `/api/v1/profiles/:id/details` | `ms-profile` | `UpdateProfileDetails` | `200 OK` / `403 Forbidden` (Anti-IDOR) |
+| `PATCH`| `/api/v1/profiles/:id/avatar` | `ms-profile` | `ChangeAvatar` | `200 OK` / `422 InvalidAvatarUrl` |
+| `PUT`  | `/api/v1/profiles/:id/social-links` | `ms-profile` | `UpdateSocialLinks` | `200 OK` |
+| `POST` | `/api/v1/profiles/:id/blocks` | `ms-profile` | `AddContentBlock` | `201 Created` |
+| `PATCH`| `/api/v1/profiles/:id/template` | `ms-profile` | `SelectTemplate` | `200 OK` / `403 TemplateSelectionRejected` |
+| `PATCH`| `/api/v1/profiles/:id/username` | `ms-profile` | `ChangeUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+
+---
+
+### 3. Fase 3 · Gestión de Enlaces y Programación
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/profiles/:id/links` | `ms-profile` | `CreateLink` | `201 Created` / `403 LinkLimitReached` |
+| `PATCH`| `/api/v1/profiles/:id/links/:linkId/activate` | `ms-profile` | `ActivateLink` | `200 OK` / `403 LinkLimitReached` |
+| `PATCH`| `/api/v1/profiles/:id/links/:linkId/deactivate`| `ms-profile` | `DeactivateLink` | `200 OK` |
+| `PATCH`| `/api/v1/profiles/:id/links/:linkId` | `ms-profile` | `UpdateLink` | `200 OK` |
+| `PUT`  | `/api/v1/profiles/:id/links/reorder` | `ms-profile` | `ReorderLinks` | `200 OK` |
+| `PATCH`| `/api/v1/profiles/:id/links/:linkId/schedule`| `ms-profile` | `ScheduleLink` | `200 OK` / `403 LinkScheduleRejected` |
+| `DELETE`| `/api/v1/profiles/:id/links/:linkId` | `ms-profile` | `DeleteLink` | `204 No Content` |
+
+---
+
+### 4. Fase 4 · Cambio de Plan y Suscripción
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/plans/upgrade` | `ms-plan` | `UpgradeToPro` | `200 OK` |
+| `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` | `200 OK` |
+| `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` | `200 OK` / `403 BrandingHideRejected` |
+
+---
+
+### 5. Fase 5 · Fachada Pública, Redirección y Analíticas
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET`  | `/api/v1/public/profiles/:username` | `ms-profile` | `Consulta Pública SSR` | `200 OK` / `404 NotFoundOrSuspended` |
+| `POST` | `/api/v1/analytics/visits` | `ms-analytics` | `RegisterVisit` (Beacon) | `202 Accepted` |
+| `GET`  | `/go/:linkId` | `ms-profile` / `ms-analytics`| `OpenLink` | `302 Found` (Redirect) + Evento `LinkClicked` |
+| `GET`  | `/api/v1/analytics/profiles/:id/dashboard` | `ms-analytics` | `GetProfileRollups` | `200 OK` (Lectura O(1) de rollups) |
+
+---
+
+### 6. Fase 6 · Administración del Sistema (`ROLE_ADMIN`)
+
+| Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/admin/templates` | `ms-template` | `CreateTemplate` | `201 Created` |
+| `PATCH`| `/api/v1/admin/templates/:id/publish` | `ms-template` | `PublishTemplate` | `200 OK` |
+| `PATCH`| `/api/v1/admin/templates/:id/deactivate` | `ms-template` | `DeactivateTemplate` | `200 OK` |
+| `PATCH`| `/api/v1/admin/plans/:tier/limits` | `ms-plan` | `ChangePlanLimits` | `200 OK` |
+| `PATCH`| `/api/v1/admin/users/:id/suspend` | `ms-identity` | `SuspendUser` | `200 OK` |
+| `PATCH`| `/api/v1/admin/users/:id/reactivate` | `ms-identity` | `ReactivateUser` | `200 OK` |
+
+---
+
+## 🛡️ Mitigación de Vulnerabilidades y Formato de Error RFC 7807
+
+- **Protección Anti-IDOR:** Toda consulta o mutación en `ms-profile` debe resolver por la tupla `(id, accountId)`. Si el perfil no pertenece a la cuenta identificada en el JWT, se responderá `403 Forbidden`.
+- **Formato Estándar de Excepción:**
+```json
+{
+  "type": "https://errors.symbiolink.io/v1/profile-limit-reached",
+  "title": "Profile Limit Reached",
+  "status": 403,
+  "detail": "Maximum number of profiles (1) reached for current plan tier.",
+  "instance": "/api/v1/profiles",
+  "code": "ERR_PROFILE_QUOTA_403",
+  "timestamp": "2026-10-16T04:00:00Z",
+  "traceId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+}
+```
+
+---
+
+## 🔗 Referencias Cruzadas
+- [[MOC-SymbioLink]]
+- [[Catalogo-Eventos-AMQP-RabbitMQ]]
+- [[04-node-nestjs-gateway-eda]]
+- [[Seguridad-Zero-Trust-y-Anti-IDOR]]

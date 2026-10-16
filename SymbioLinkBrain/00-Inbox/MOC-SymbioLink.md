@@ -21,7 +21,7 @@ related:
 Bienvenido al centro neurálgico del conocimiento y memoria técnica de **SymbioLink**. Este Map of Content (MOC) es el punto de partida oficial para cualquier agente de IA o ingeniero de software antes de planificar, refactorizar o codificar en el monorepo.
 
 > [!NOTE]
-> Este vault representa la **memoria persistente** de los agentes. Para prevenir alucinaciones o pérdida de contexto, toda decisión de diseño y contrato entre servicios debe validarse y registrarse aquí.
+> Este vault representa la **memoria persistente oficial** de los agentes. Para prevenir alucinaciones o pérdida de contexto, toda decisión de diseño y contrato entre servicios debe validarse y registrarse aquí.
 
 ---
 
@@ -40,32 +40,41 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 ---
 
-## 🧩 2. Mapa de Topología y Microservicios
+## 📂 2. Navegación P.A.R.A.
 
-- [[ms-identity]] (`apps/ms-identity`): Java 21 Spring Boot - Gestión de cuentas y emisión de tokens.
-- [[ms-profile]] (`apps/ms-profile`): Java 21 Spring Boot - Árbol de bloques de enlaces (Composite Pattern).
-- [[ms-plan]] (`apps/ms-plan`): Python Django Clean - Cuotas de suscripción y límites de perfil.
-- [[ms-media]] (`apps/ms-media`): Python Django Clean - Procesamiento WebP y almacenamiento MinIO S3.
-- [[ms-template]] (`apps/ms-template`): NestJS + Mongoose - Catálogo de temas y validación `$jsonSchema`.
-- [[ms-analytics]] (`apps/ms-analytics`): NestJS + PostgreSQL - Ingesta no bloqueante `202 Accepted` y rollup diario.
-- [[api-gateway]] (`apps/api-gateway`): NestJS - Proxy inverso, CORS por lista blanca y blacklist JTI.
-- [[web-client]] (`apps/web-client`): Angular 21+ - Fachada pública SSR y panel privado CSR.
+### 🎯 2.1. Proyectos y Fases Activas (`01-Projects/`)
+- [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
+- [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
+- [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
+- [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
+- [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
+- [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).
+- [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
+
+### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
+- [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
+- [[Seguridad-Zero-Trust-y-Anti-IDOR]]: Aislamiento de puertos, JTI blacklist en Redis y tupla obligatoria `(id, accountId)`.
+- [[Estrategia-Frontend-Angular-SSR-CSR]]: Aislamiento de Zona A (SSR público) vs Zona B (CSR privado) y componentes OnPush.
+- [[Persistencia-Multi-Schema-SQL-NoSQL]]: Aislamiento `*_core`/`*_infra`, bloqueo pesimista en cuotas y `$jsonSchema`.
+- [[Mensajeria-Event-Driven-RabbitMQ]]: Topología AMQP, Transactional Outbox y Dead Letter Exchange (DLX).
+
+### 📚 2.3. Recursos, Contratos y Especificaciones (`03-Resources/`)
+- [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
+- [[Catalogo-Contratos-Endpoints-REST]]: Especificación completa de los 28 endpoints HTTP expuestos en el API Gateway.
+- [[Catalogo-Eventos-AMQP-RabbitMQ]]: Matriz de exchanges, colas, routing keys y contratos JSON de eventos.
+- [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
+- [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
+
+### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
+- [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
+
+### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
+- [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.
+- [[Proyectos-Fases.base]]: Vista tabular y tarjetas de seguimiento del ciclo de vida de fases.
 
 ---
 
-## 📂 3. Navegación P.A.R.A.
-
-- **[[01-Projects/]]**: Iniciativas en curso con entregables y fechas límite.
-- **[[02-Areas/]]**: Áreas continuas (Seguridad Zero-Trust, Performance, UI/UX).
-- **[[03-Resources/]]**: Especificaciones OpenAPI/AsyncAPI, guías de skills y referencias externas.
-- **[[04-Archives/]]**: ADRs cerrados, notas de versiones previas y auditorías concluidas.
-- **[[05-Canvas/]]**: Mapas visuales espaciales (.canvas) de arquitectura y topología de red.
-- **[[06-Bases/]]**: Bases de datos locales estructuradas (.base) para inventario de componentes y endpoints.
-
----
-
-## 🔄 4. Skills Activas del Ecosistema
-
+## 🔄 3. Skills del Ecosistema Monorepo
 - **Ahorro de Tokens & Concisión:** `caveman`
 - **Eficiencia & Anti-bloat:** `ponytail`, `ponytail-review`
 - **Diseño & UX/UI:** `ui-ux-pro-max`, `frontend-design`, `stitch-angular-architect`
