@@ -1,0 +1,214 @@
+---
+title: "Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway"
+type: sprint
+status: planned
+sprint: 0
+goal: "Establecer el perímetro de infraestructura Docker aislada, los esquemas relacionales y NoSQL validados, y el API Gateway con Rate Limiting y Proxy inverso seguro."
+start: 2026-10-19
+end: 2026-11-01
+committed_points: 10
+done_points: 0
+tags:
+  - project/sprint-00
+  - infra/zero-trust
+  - gateway/security
+aliases:
+  - "Sprint 0"
+  - "Sprint 00"
+  - "Sprint 00: Infraestructura Zero-Trust"
+date: 2026-10-16
+updated: 2026-10-16
+related:
+  - "[[Product-Backlog]]"
+  - "[[MOC-SymbioLink]]"
+  - "[[Fase-0-Infraestructura-Zero-Trust]]"
+  - "[[MVP-Walking-Skeleton-Blueprint]]"
+---
+
+# 🛡️ Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway
+
+> [!IMPORTANT]
+> **Sprint Goal:** Establecer el perímetro de infraestructura Docker aislada, los esquemas relacionales y NoSQL validados, y el API Gateway con Rate Limiting y Proxy inverso seguro.
+
+---
+
+## 👥 Equipo y Capacidad de Desarrollo
+- **Desarrollador 1:** Marcelo (*Arquitectura, Backend & Gateway Lead*)
+- **Desarrollador 2:** Mario (*Infraestructura, Persistencia & Broker Lead*)
+- **Duración del Sprint:** 14 días (2 semanas)
+- **Puntos Comprometidos:** 10 Story Points (US-01 y US-02)
+
+---
+
+## 📋 Sprint Backlog
+
+| ID | Historia de Usuario / Enabler | Pts | Responsable | Servicio / Componente | Estado |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Mario (Apoyo: Marcelo) | `infra/docker`, `infra/database/migrations` | `in-sprint` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Marcelo (Apoyo: Mario) | `apps/symbiolink-api-gateway` | `in-sprint` |
+
+---
+
+## 🎯 Hitos del Sprint (Milestones)
+
+```mermaid
+gantt
+    title Cronograma de Hitos - Sprint 00 (14 Días)
+    dateFormat  YYYY-MM-DD
+    section Hito 1: Perímetro Docker & Broker
+    Docker Compose & Red Aislada (Mario)        :h1a, 2026-10-19, 3d
+    RabbitMQ Definitions & MinIO (Mario)         :h1b, 2026-10-21, 2d
+    section Hito 2: Persistencia & DDLs
+    NeonDB 5 Schemas & Revocación Public (Mario) :h2a, 2026-10-22, 3d
+    MongoDB $jsonSchema & Seed Temas (Mario/Marcelo):h2b, 2026-10-24, 2d
+    section Hito 3: API Gateway & Seguridad
+    CORS & Redis Rate Limiter 60/min (Marcelo)   :h3a, 2026-10-23, 3d
+    JwtAuthGuard & JTI Blacklist (Marcelo)       :h3b, 2026-10-26, 3d
+    Reverse Proxy Express v5 nominal (Marcelo)   :h3c, 2026-10-28, 3d
+    section Hito 4: Integración & DoD
+    Testing E2E & Smoke Test Perimetral (Pairing):h4a, 2026-10-30, 2d
+    SonarQube Gate & Sprint Review (Equipo)      :h4b, 2026-10-31, 2d
+```
+
+---
+
+## 🛠️ Desglose Exhaustivo de Tareas y Subtareas
+
+### 📍 Hito 1: Perímetro de Red, Broker AMQP y Storage Local (Días 1-4)
+*Responsable Principal: **Mario*** · *Revisión: **Marcelo***
+
+#### Tarea 1.1: Docker Compose Perimetral Zero-Trust (`infra/docker/docker-compose.yml`)
+- [ ] **Subtarea 1.1.1:** Configurar red puente `internal-tier` con aislamiento perimetral.
+- [ ] **Subtarea 1.1.2:** Declarar contenedores de RabbitMQ 3.13 (management), Redis 7 Alpine y MinIO S3 sin mapear puertos al host (`expose:` interno).
+- [ ] **Subtarea 1.1.3:** Configurar exposición al host (`ports:`) exclusivamente para `api-gateway` (puerto 3000) y `web-client` (puerto 4200).
+- [ ] **Subtarea 1.1.4:** Crear archivo `.env.example` centralizado para variables de infraestructura y credenciales seguras.
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** el archivo `infra/docker/docker-compose.yml` y un host Docker local,
+> **When** se ejecuta `docker compose up -d`,
+> **Then** RabbitMQ, Redis y MinIO quedan accesibles solo dentro de `internal-tier`, y ningún puerto de base de datos o broker queda expuesto al host exterior.
+
+#### Tarea 1.2: Topología Declarativa de RabbitMQ (`infra/rabbitmq/definitions.json`)
+- [ ] **Subtarea 1.2.1:** Configurar Virtual Host `/symbiolink` y usuario de servicio con permisos restringidos.
+- [ ] **Subtarea 1.2.2:** Declarar Topic Exchange `symbiolink.events.topic` y Dead Letter Exchange `symbiolink.events.dlx`.
+- [ ] **Subtarea 1.2.3:** Declarar las 8 colas de eventos con argumentos DLX (`x-dead-letter-exchange`) y bindings de enrutamiento formalizados en [[Catalogo-Eventos-AMQP-RabbitMQ]].
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** el servicio RabbitMQ iniciado con el volumen montado de `definitions.json`,
+> **When** se consulta la API de management HTTP `/api/exchanges` y `/api/queues`,
+> **Then** el vhost `/symbiolink`, los exchanges topic/dlx y las 8 colas existen con sus políticas DLX sin requerir creación manual.
+
+#### Tarea 1.3: Almacenamiento Local MinIO (`infra/scripts/init-minio.sh`)
+- [ ] **Subtarea 1.3.1:** Crear script de inicialización idempotente usando MinIO Client (`mc`).
+- [ ] **Subtarea 1.3.2:** Crear bucket `symbiolink-media` y aplicar política de descarga pública solo lectura (`download`).
+
+---
+
+### 📍 Hito 2: Aislamiento Relacional Multi-Schema y Validación BSON (Días 3-7)
+*Responsable Principal: **Mario*** · *Validación Arquitectónica: **Marcelo***
+
+#### Tarea 2.1: Ejecución y Validación de DDLs en NeonDB PostgreSQL
+- [ ] **Subtarea 2.1.1:** Ejecutar `01_symbio_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`.
+- [ ] **Subtarea 2.1.2:** Ejecutar `02_symbio_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`.
+- [ ] **Subtarea 2.1.3:** Ejecutar `03_symbio_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`.
+- [ ] **Subtarea 2.1.4:** Ejecutar `04_symbio_media_db.sql` verificando esquemas `media_core` e `media_infra`.
+- [ ] **Subtarea 2.1.5:** Ejecutar `05_symbio_analytics_db.sql` verificando esquemas `analytics_raw` y `analytics_cqrs`.
+- [ ] **Subtarea 2.1.6:** Validar la revocación de `CREATE` sobre el esquema `public` para el usuario de aplicación y generación nativa de UUID con `gen_random_uuid()`.
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** las credenciales del usuario de aplicación en cualquiera de las 5 bases relacionales,
+> **When** se intenta ejecutar `CREATE TABLE public.test (id int);`,
+> **Then** el motor PostgreSQL rechaza la operación por falta de privilegios (`permission denied for schema public`), permitiendo operaciones únicamente en `*_core` y `*_infra`.
+
+#### Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbio_template_mongo.js`)
+- [ ] **Subtarea 2.2.1:** Aplicar validador `$jsonSchema` para la colección `templates` garantizando el tipado de `themeTokens` (colores `#^[0-9A-Fa-f]{6}$`, fuentes y espaciados).
+- [ ] **Subtarea 2.2.2:** Configurar índice TTL de 7 días (`expireAfterSeconds: 604800`) en la colección `template_outbox`.
+- [ ] **Subtarea 2.2.3:** Insertar los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`).
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** la colección `templates` con validador `$jsonSchema`,
+> **When** se inserta un documento con un color inválido (ej. `"primary": "rojo"`),
+> **Then** MongoDB Atlas rechaza la inserción con `Document failed validation`.
+
+---
+
+### 📍 Hito 3: API Gateway - Cadena de Responsabilidad y Proxy Inverso (Días 5-11)
+*Responsable Principal: **Marcelo*** · *Soporte & Pruebas: **Mario***
+
+#### Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)
+- [ ] **Subtarea 3.1.1:** `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS` y bloquear orígenes no confiables con error semántico.
+- [ ] **Subtarea 3.1.2:** `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 7807 `429 Too Many Requests`.
+- [ ] **Subtarea 3.1.3:** `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra de revocación `jti` en Redis.
+- [ ] **Subtarea 3.1.4:** Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`), eliminando cualquier header spoofed previo.
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** una IP cliente que realiza 60 peticiones en 60 segundos,
+> **When** envía la petición número 61,
+> **Then** el API Gateway responde inmediatamente con `429 Too Many Requests` sin delegar tráfico a microservicios downstream.
+
+#### Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)
+- [ ] **Subtarea 3.2.1:** Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
+- [ ] **Subtarea 3.2.2:** Mapear enrutamiento transparente hacia los 6 microservicios internos (`/api/v1/auth/*`, `/api/v1/profiles/*`, `/api/v1/plans/*`, etc.).
+- [ ] **Subtarea 3.2.3:** Formateador de excepciones downstream bajo el estándar RFC 7807 `ProblemDetails`.
+- [ ] **Subtarea 3.2.4:** Auditoría de dependencias: Validar que el Gateway tenga CERO importaciones o dependencias de RabbitMQ.
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** el API Gateway activo y un microservicio downstream de destino,
+> **When** un cliente envía `GET /api/v1/health/*path`,
+> **Then** el Gateway redirige la petición preservando body, query y agregando las cabeceras internas sanitizadas.
+
+---
+
+### 📍 Hito 4: Integración, Pruebas Automatizadas y Cierre (Días 11-14)
+*Responsables: **Marcelo & Mario (Pair Programming)***
+
+#### Tarea 4.1: Suite de Pruebas Unitarias y Smoke Tests Perimetrales
+- [ ] **Subtarea 4.1.1:** Pruebas unitarias F.I.R.S.T. en Vitest para `CorsWhitelistMiddleware`, `RedisRateLimiterGuard` y `JwtAuthGuard` con mocks de Redis.
+- [ ] **Subtarea 4.1.2:** Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1` / `verify-health.sh` que comprueba conectividad con RabbitMQ, Redis, MinIO y bases de datos.
+
+#### Tarea 4.2: Control de Calidad y Definition of Done
+- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'.
+- [ ] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8.
+- [ ] **Subtarea 4.2.3:** Actualización de notas de arquitectura en Obsidian [[SymbioLinkBrain]].
+
+---
+
+## 🛑 Definición de Terminado (Definition of Done - DoD)
+Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrictamente:
+1. **Calidad de Código:** Funciones <= 20 líneas, máximo 3 argumentos, complejidad cognitiva <= 8. Cero magic numbers y constantes nombradas.
+2. **Seguridad Zero-Trust:** Solo puertos de Gateway (3000) y Web Client (4200) expuestos al host en `docker-compose.yml`. Todos los demás servicios usan `expose:`.
+3. **Persistencia Segura:** Ninguna tabla creada en esquema `public`. Acceso restringido a `*_core` y `*_infra`. PKs generadas con `gen_random_uuid()`.
+4. **Validación MongoDB:** Validador `$jsonSchema` activo y rechazando documentos mal formados. Colección `template_outbox` con índice TTL de 7 días.
+5. **Gateway Desacoplado:** Cero dependencias de RabbitMQ en el Gateway. Rate Limiter (60 req/min) y CORS Whitelist verificados.
+6. **Testing:** Pruebas unitarias y de integración F.I.R.S.T. pasando al 100% en verde con aserciones Given-When-Then.
+7. **Documentación Persistida:** Registro completo del sprint en el Segundo Cerebro [[Product-Backlog]], [[MOC-SymbioLink]] y base de datos [[Sprints.base]].
+
+---
+
+## ⚠️ Riesgos y Dependencias
+- **Dependencia de Conectividad Cloud:** El acceso a NeonDB PostgreSQL y MongoDB Atlas requiere conexión a internet estable. *Mitigación:* Variables de entorno con opción de fallback a contenedores PostgreSQL locales si se requiere desarrollo offline.
+- **Versión de Express v5 en NestJS 11:** La sintaxis de comodines en Express v5 (`/*path`) difiere de v4 (`*`). *Mitigación:* Se implementa con el formato nominal estricto verificado en pruebas unitarias.
+
+---
+
+## 📝 Registro Diario (Daily Log)
+- **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
+
+---
+
+## 🔍 Review
+- **Incremento:** *Pendiente de ejecución al final del sprint.*
+- **Feedback:**
+- **Cambios propuestos al backlog:**
+
+---
+
+## 💡 Retrospectiva
+- **Funcionó:**
+- **Dolió:**
+- **Acciones (máx. 3, con responsable):**
+
+---
+
+## 🔗 Navegación
+- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Fase-0-Infraestructura-Zero-Trust]] · [[MVP-Walking-Skeleton-Blueprint]] · [[Sprints.base]]

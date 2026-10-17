@@ -9,9 +9,10 @@ aliases:
   - "Product Backlog"
 date: 2026-10-16
 updated: 2026-10-16
-sprint_length_days: 0
+sprint_length_days: 14
 related:
   - "[[MOC-SymbioLink]]"
+  - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
 ---
 
 # 📋 Product Backlog de SymbioLink
@@ -24,7 +25,7 @@ Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando
 
 ## ⏱️ Parámetros de Sprint
 - **Duración del sprint:** 14 días (`sprint_length_days: 14`).
-- **Historial de velocidad:** Fase inicial (Sprint 1 en preparación).
+- **Historial de velocidad:** Sprint 00 en curso (compromiso: 10 pts).
 
 ## ✅ Definition of Done
 Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
@@ -42,8 +43,8 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 ## 📚 Backlog ordenado
 | ID | Historia | Criterios de aceptación | Pts | Fase | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 DDLs ejecutados sin permisos en public; índices y $jsonSchema en Mongo; red interna y puertos aislados. | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `ready` |
-| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | CorsWhitelistMiddleware, RedisRateLimiter (60/min), JwtAuthGuard (JTI Blacklist) y ReverseProxyController nominal Express v5 (`/*path`). | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `ready` |
+| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 DDLs ejecutados sin permisos en public; índices y $jsonSchema en Mongo; red interna y puertos aislados. | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `in-sprint` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | CorsWhitelistMiddleware, RedisRateLimiter (60/min), JwtAuthGuard (JTI Blacklist) y ReverseProxyController nominal Express v5 (`/*path`). | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `in-sprint` |
 | **US-03** | Registro, Autenticación y Outbox en `ms-identity` | RegisterAccount atómico con Outbox (Java 27, Argon2id); Login/Logout con revocación en Redis; Outbox Relay a RabbitMQ. | 8 | [[Fase-1-Registro-y-Alta-Identity]] | `ready` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | Consumer Inbox idempotente; suscripción BASICO por defecto; Strategy Pattern; Upgrade/Downgrade REST y admin Django. | 5 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `ready` |
 | **US-05** | Catálogo de Templates y Transacciones en `ms-template` | Builder y Prototype; CRUD templates; transacciones multi-doc con session.withTransaction() y outbox TTL. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `ready` |
