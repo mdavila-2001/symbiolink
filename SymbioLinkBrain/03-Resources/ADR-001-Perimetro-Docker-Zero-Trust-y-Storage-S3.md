@@ -31,7 +31,8 @@ related:
 
 ## Consecuencias
 - Las apps que corren en el host no alcanzan Redis ni RabbitMQ por diseño; usan `REDIS_URL` en la nube o el perfil `apps`.
-- La imagen de MinIO no fue descargable al desarrollar; el perfil se validó solo con `docker compose config`. Paridad en red interna: ejecutar el script con `AWS_ENDPOINT_URL_S3=http://minio:9000` dentro de `internal-tier`.
+- **Imagen de MinIO:** `minio/minio` ya no es público en Docker Hub y quay.io responde 401. Se usa `cgr.dev/chainguard/minio` (MinIO real, usuario no root) fijada por digest, porque la etiqueta gratuita es solo `latest`. Revisar el digest al actualizar.
+- **Paridad verificada:** `verify_s3_storage.py` pasa dentro de `internal-tier` con `AWS_ENDPOINT_URL_S3=http://minio:9000`, `AWS_REGION=us-east-1` y las credenciales raíz de MinIO.
 
 ## Navegación
 [[MOC-SymbioLink]] · [[Fase-0-Infraestructura-Zero-Trust]] · [[Seguridad-Zero-Trust-y-Anti-IDOR]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]

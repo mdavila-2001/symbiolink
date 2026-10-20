@@ -102,7 +102,7 @@ gantt
 #### Tarea 1.3: Almacenamiento de Objetos S3 Neon Storage (`infra/scripts/verify-s3-storage.sh` / `.env`)
 - [x] **Subtarea 1.3.1:** Configurar credenciales y endpoint S3 de Neon Storage (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_STORAGE_BUCKET_NAME`) en `.env` y `.env.example` (sin commitear secretos reales a git).
 - [x] **Subtarea 1.3.2:** Validar bucket `symbiolink-media` en Neon Storage, verificando políticas de lectura pública para avatares y generación de URLs prefirmadas temporales (15 min). *Verificado con `verify-s3-storage`: URL prefirmada 900 s OK; el bucket es `private` (Neon solo permite lectura pública por bucket, ver [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]).*
-- [x] **Subtarea 1.3.3:** Mantener perfil opcional `minio-offline` en `docker-compose.yml` para posibilitar desarrollo sin conexión a internet manteniendo la misma interfaz S3. *Validado con `docker compose config`; la imagen de MinIO no fue descargable desde el entorno de desarrollo, por lo que no se ejecutó en runtime.*
+- [x] **Subtarea 1.3.3:** Mantener perfil opcional `minio-offline` en `docker-compose.yml` para posibilitar desarrollo sin conexión a internet manteniendo la misma interfaz S3. *Verificado en runtime con la imagen `cgr.dev/chainguard/minio` (fijada por digest): `verify-s3-storage` pasa dentro de `internal-tier`. Ver [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].*
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** las credenciales de Neon Storage configuradas en `.env`,
@@ -200,7 +200,7 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 
 ## 📝 Registro Diario (Daily Log)
 - **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
-- **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: imagen de MinIO no descargable; los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
+- **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
 
 ---
 
