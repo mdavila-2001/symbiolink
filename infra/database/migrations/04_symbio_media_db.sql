@@ -1,5 +1,5 @@
 -- ==============================================================================
--- DATABASE: symbio_media_db (NeonDB PostgreSQL 16+)
+-- DATABASE: symbiolink_media_db (NeonDB PostgreSQL 16+)
 -- SERVICIO: ms-media (Python 3.12 + Django Clean / MinIO S3)
 -- PATRÓN: Database-per-Service, Multi-Schema, Deduplicación SHA-256
 -- SEGURIDAD: Validación Magic Numbers, conversión WebP, presigned URLs
@@ -12,6 +12,15 @@ CREATE SCHEMA IF NOT EXISTS media_infra;
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- Rol de aplicacion del servicio (solo DML en runtime; la password la asigna
+-- infra/scripts/apply-migrations.mjs desde el entorno, nunca en SQL)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'media_app_user') THEN
+        CREATE ROLE media_app_user NOLOGIN;
+    END IF;
+END $$;
 
 -- 2. TABLAS DE DOMINIO (media_core)
 
@@ -34,7 +43,7 @@ CREATE TABLE IF NOT EXISTS media_core.media_assets (
 );
 
 CREATE INDEX IF NOT EXISTS idx_media_account ON media_core.media_assets(account_id);
-CREATE INDEX IF NOT EXISTS idx_media_hash ON media_core.media_assets(file_hash_sha256);
+DROP INDEX IF EXISTS media_core.idx_media_hash;
 
 -- 3. TABLAS DE INFRAESTRUCTURA (media_infra)
 
@@ -49,7 +58,7 @@ CREATE TABLE IF NOT EXISTS media_infra.outbox_messages (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_media_outbox_pending ON media_infra.outbox_messages(created_at ASC) 
+CREATE INDEX IF NOT EXISTS idx_media_outbox_pending ON media_infra.outbox_messages(created_at ASC)
     WHERE published_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS media_infra.inbox_events (
@@ -57,3 +66,13 @@ CREATE TABLE IF NOT EXISTS media_infra.inbox_events (
     event_type VARCHAR(128) NOT NULL,
     processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==============================================================================
+-- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
+-- ==============================================================================
+GRANT USAGE ON SCHEMA media_core, media_infra, extensions TO media_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA media_core TO media_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA media_infra TO media_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA media_core GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO media_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA media_infra GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO media_app_user;
+ALTER ROLE media_app_user SET search_path = media_core, media_infra, extensions;
