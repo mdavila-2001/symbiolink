@@ -355,7 +355,7 @@ graph LR
 | Microservicio | Caso de Prueba | Escenario de Validación (Given - When - Then) | Criterio de Éxito |
 | :--- | :--- | :--- | :--- |
 | **`ms-identity`** | `shouldRegisterAccountAndPublishOutbox` | Dado un email nuevo y contraseña válida, cuando se ejecuta `RegisterAccount`, debe persistirse la cuenta y crearse el evento en `outbox_messages` dentro de la misma transacción. | Evento presente con estado `PENDING_RELAY`. |
-| **`ms-identity`** | `shouldRejectDuplicateEmail` | Dado un email previamente registrado, cuando se intenta registrar de nuevo, debe rechazarse con excepción de dominio. | Código RFC 7807 `409 Conflict`. |
+| **`ms-identity`** | `shouldRejectDuplicateEmail` | Dado un email previamente registrado, cuando se intenta registrar de nuevo, debe rechazarse con excepción de dominio. | Código RFC 9457 `409 Conflict`. |
 | **`ms-identity`** | `shouldLoginAndIssueTokens` | Dadas credenciales correctas, cuando se ejecuta el login, emite JWT válido y refresh token. | HTTP `200 OK` con tokens firmados. |
 | **`ms-plan`** | `shouldProvisionBasicPlanIdempotently` | Dado un evento `UserRegistered`, cuando el consumidor lo procesa dos veces, la segunda invocación se ignora. | Suscripción única en base de datos. |
 | **`ms-plan`** | `shouldUpgradeAndDowngradeTiers` | Dada una suscripción básica, cuando se ejecuta upgrade y downgrade, las cuotas y eventos Outbox se emiten acordemente. | Evento `EntitlementsChanged` generado con versión incremental. |

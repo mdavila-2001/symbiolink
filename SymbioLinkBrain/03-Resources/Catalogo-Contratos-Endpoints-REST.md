@@ -103,7 +103,10 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 
 ---
 
-## 🛡️ Mitigación de Vulnerabilidades y Formato de Error RFC 7807
+## 🛡️ Mitigación de Vulnerabilidades y Formato de Error RFC 9457
+
+> [!NOTE]
+> El estándar RFC 9457 (publicado en julio 2023) deroga formalmente al RFC 7807 manteniendo la compatibilidad con el media type `application/problem+json` y clarificando la resolución de URIs en `type`.
 
 - **Protección Anti-IDOR:** Toda consulta o mutación en `ms-profile` debe resolver por la tupla `(id, accountId)`. Si el perfil no pertenece a la cuenta identificada en el JWT, se responderá `403 Forbidden`.
 - **Formato Estándar de Excepción:**

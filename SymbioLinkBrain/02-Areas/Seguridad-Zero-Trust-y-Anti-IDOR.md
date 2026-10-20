@@ -59,10 +59,10 @@ La seguridad en **SymbioLink** asume que la red interna es hostil (Zero-Trust) y
 
 ---
 
-## ⚠️ 4. Respuestas de Error Estandarizadas (RFC 7807)
+## ⚠️ 4. Respuestas de Error Estandarizadas (RFC 9457)
 
 - **Ofuscación de Infraestructura:** PROHIBIDO retornar nombres de tablas, esquemas (`profile_core`), motores de base de datos o volcados de trazas (`stacktrace`) al cliente.
-- **Formato Problem Details:** Todo error sigue el estándar RFC 7807 / RFC 9457 con un identificador de incidente `traceId` para auditoría interna en los logs.
+- **Formato Problem Details:** Todo error sigue el estándar RFC 9457 (que deroga formalmente a RFC 7807) con un identificador de incidente `traceId` para auditoría interna en los logs.
 
 ---
 

@@ -29,7 +29,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 | Regla | Archivo de Regla | Ámbito de Aplicación | Enfoque Arquitectónico |
 | :--- | :--- | :--- | :--- |
-| **00** | [[00-constitucion-arquitecto]] | Global | SOLID, Clean Code, Anti-Sobreingeniería (KISS/YAGNI), RFC 7807, Memoria PKM |
+| **00** | [[00-constitucion-arquitecto]] | Global | SOLID, Clean Code, Anti-Sobreingeniería (KISS/YAGNI), RFC 9457, Memoria PKM |
 | **01** | [[01-frontend-angular-ssr-csr]] | `apps/web-client` | Angular 21+, Signals, Smart vs Dumb, SSR `/:username` |
 | **02** | [[02-java-spring-ddd-hexagonal]] | `apps/ms-identity`, `ms-profile` | DDD Hexagonal, Composite Pattern, Anti-IDOR, `@Version` |
 | **03** | [[03-python-django-clean]] | `apps/ms-plan`, `ms-media` | Clean Python, Magic Numbers, SHA-256, Pillow WebP, MinIO |

@@ -67,7 +67,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 
 ## 3. TRANSVERSAL CONVENTIONS
 - **Git:** Conventional Commits `<type>(<scope>): <imperative description>`; branches `feat|fix|refactor/<service>-<kebab-case-summary>` (AGENTS.md / CLAUDE.md section 4).
-- **REST errors:** RFC 7807 `ProblemDetails` for every error response (Rule 00).
+- **REST errors:** RFC 9457 `ProblemDetails` for every error response (obsoletes RFC 7807; Rule 00).
 - **Anti-IDOR:** every read and mutation carries the `(id, accountId)` tuple (Rules 02 and 04).
 
 ---

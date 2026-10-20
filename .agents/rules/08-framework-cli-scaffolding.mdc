@@ -160,7 +160,7 @@ npx nest g co modules/auth/controllers/auth --project=api-gateway --no-spec --fl
   nest g pi common/pipes/<pipe-name> --no-spec
   nest g f common/filters/<filter-name> --no-spec
   ```
-- Exception filters must format responses strictly compliant with RFC 7807 (`ProblemDetails`).
+- Exception filters must format responses strictly compliant with RFC 9457 (`ProblemDetails`, obsoleting RFC 7807).
 
 ---
 

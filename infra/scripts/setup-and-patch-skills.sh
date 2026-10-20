@@ -131,7 +131,7 @@ UI_OVERRIDE='1. **Stack de Frontend Obligatorio:**
 PLAYWRIGHT_OVERRIDE='1. **Zero-Trust en Tests E2E:**
    - Los tests solo atacan servicios locales a traves del `api-gateway`; cero secretos, JWT o credenciales hardcodeadas (variables de entorno, `.env.example` sin valores reales, datos con `crypto.randomUUID()`).
 2. **Contrato Dual SSR / CSR:**
-   - Cubrir la fachada publica SSR `/:username` (HTML, OpenGraph, JSON-LD) y el dashboard CSR `/dashboard/**` por separado, incluyendo el estado `QUOTA_LOCKED_403` y errores RFC 7807 (`ProblemDetails`).
+   - Cubrir la fachada publica SSR `/:username` (HTML, OpenGraph, JSON-LD) y el dashboard CSR `/dashboard/**` por separado, incluyendo el estado `QUOTA_LOCKED_403` y errores RFC 9457 (`ProblemDetails`, obsoletes RFC 7807).
 3. **Estabilidad y Calidad:**
    - Selectores por rol o `data-testid` y esperas web-first; prohibido `waitForTimeout`. Page Objects sin logica de negocio, funciones <= 20 lineas, archivos `kebab-case` (`*.e2e.spec.ts`, `*.page.ts`, `*.fixture.ts`).'
 

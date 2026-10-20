@@ -34,7 +34,7 @@ apps/ms-profile/src/main/java/io/symbiolink/profile/
 └── presentation/            # PRIMARY INBOUND ADAPTERS (REST)
     ├── controller/          # Spring @RestController
     ├── dto/                 # Request & Response DTOs
-    └── handler/             # RFC 7807 GlobalExceptionHandler
+    └── handler/             # RFC 9457 GlobalExceptionHandler (obsoleting RFC 7807)
 ```
 
 ---

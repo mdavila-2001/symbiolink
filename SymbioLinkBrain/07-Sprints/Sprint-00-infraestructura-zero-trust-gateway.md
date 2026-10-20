@@ -137,7 +137,7 @@ gantt
 
 #### Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)
 - [ ] **Subtarea 3.1.1:** `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS` y bloquear orígenes no confiables con error semántico.
-- [ ] **Subtarea 3.1.2:** `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 7807 `429 Too Many Requests`.
+- [ ] **Subtarea 3.1.2:** `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 9457 `429 Too Many Requests`.
 - [ ] **Subtarea 3.1.3:** `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra de revocación `jti` en Redis.
 - [ ] **Subtarea 3.1.4:** Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`), eliminando cualquier header spoofed previo.
 
@@ -149,7 +149,7 @@ gantt
 #### Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)
 - [ ] **Subtarea 3.2.1:** Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
 - [ ] **Subtarea 3.2.2:** Mapear enrutamiento transparente hacia los 6 microservicios internos (`/api/v1/auth/*`, `/api/v1/profiles/*`, `/api/v1/plans/*`, etc.).
-- [ ] **Subtarea 3.2.3:** Formateador de excepciones downstream bajo el estándar RFC 7807 `ProblemDetails`.
+- [ ] **Subtarea 3.2.3:** Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails` (sucesor oficial de RFC 7807).
 - [ ] **Subtarea 3.2.4:** Auditoría de dependencias: Validar que el Gateway tenga CERO importaciones o dependencias de RabbitMQ.
 
 > **Criterio de Aceptación (Gherkin):**

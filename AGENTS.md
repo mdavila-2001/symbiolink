@@ -94,7 +94,7 @@ Before making changes to any file, consult the specific rule governing that cont
 
 | Rule | Rule File | Scope | Key Directives |
 | :--- | :--- | :--- | :--- |
-| **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 7807, anti-overengineering (KISS/YAGNI). |
+| **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 9457 (obsoletes RFC 7807), anti-overengineering (KISS/YAGNI). |
 | **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
 | **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/ms-identity/**/*`, `apps/ms-profile/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
 | **03** | `03-python-django-clean.mdc` | `apps/ms-plan/**/*`, `apps/ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` without `models.Model`, Magic Numbers validation, SHA-256 deduplication, WebP with Pillow, MinIO S3 presigned URLs. |
@@ -156,7 +156,7 @@ Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `
 - **Python:** `mypy --strict` at 100%; Value Objects with `@dataclass(frozen=True)`.
 - **TypeScript:** Dumb components use `ChangeDetectionStrategy.OnPush` and native Signals.
 - **SQL:** `snake_case` tables and columns; `public` schema forbidden (`*_core` / `*_infra` only); `UUID` primary keys with `gen_random_uuid()`.
-- **Transversal:** RFC 7807 `ProblemDetails` errors; anti-IDOR `(id, accountId)` on every read and mutation; Clean Code limits from Rule 00.
+- **Transversal:** RFC 9457 `ProblemDetails` errors (obsoletes RFC 7807); anti-IDOR `(id, accountId)` on every read and mutation; Clean Code limits from Rule 00.
 
 ### 4.5. Formatting (`.editorconfig`)
 UTF-8, LF line endings, trimmed trailing whitespace. Indentation: 2 spaces for TypeScript/JSON, 4 spaces for Java/Python/SQL.

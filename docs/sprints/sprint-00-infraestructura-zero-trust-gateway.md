@@ -68,13 +68,13 @@ Este Sprint 00 tiene como objetivo dotar al monorepo de:
 ### Hito 3: API Gateway - Cadena de Responsabilidad y Proxy Inverso (Días 5-11)
 - **Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)**
   - Subtarea 3.1.1: `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS` y bloquear orígenes sospechosos.
-  - Subtarea 3.1.2: `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 7807 `429 Too Many Requests`.
+  - Subtarea 3.1.2: `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 9457 `429 Too Many Requests`.
   - Subtarea 3.1.3: `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra de revocación `jti` en Redis.
   - Subtarea 3.1.4: Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`), eliminando cualquier header spoofed previo.
 - **Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)**
   - Subtarea 3.2.1: Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
   - Subtarea 3.2.2: Mapear enrutamiento transparente hacia los 6 microservicios internos.
-  - Subtarea 3.2.3: Formateador de excepciones downstream bajo el estándar RFC 7807 `ProblemDetails`.
+  - Subtarea 3.2.3: Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails` (sucesor oficial que deroga a RFC 7807).
   - Subtarea 3.2.4: Auditoría de dependencias: Validar que el Gateway tenga CERO importaciones o dependencias de RabbitMQ.
 
 ### Hito 4: Integración, Pruebas Automatizadas y Cierre (Días 11-14)
@@ -109,7 +109,7 @@ Feature: Revocación de Tokens y Lista Negra JTI
   Scenario: Rechazo de token revocado en Redis
     Given un token JWT firmado pero con identificador jti presente en la blacklist de Redis
     When el cliente invoca una ruta protegida del API Gateway
-    Then el JwtAuthGuard rechaza la petición con HTTP 401 Unauthorized y detalle RFC 7807.
+    Then el JwtAuthGuard rechaza la petición con HTTP 401 Unauthorized y detalle RFC 9457.
 
 Feature: Seguridad en Bases de Datos Relacionales
   Scenario: Bloqueo de creación de tablas en esquema public

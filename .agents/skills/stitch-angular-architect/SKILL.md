@@ -438,7 +438,7 @@ describe('LinkCardComponent (Dumb Component)', () => {
 
 ## 4. MATRIZ DE RECHAZOS HTTP 403 Y MODAL DE UPGRADE PRO
 
-Cuando el Gateway retorne una infracción de cuota de negocio, el Smart Component debe interceptar el código RFC 7807 y mostrar el modal correspondiente:
+Cuando el Gateway retorne una infracción de cuota de negocio, el Smart Component debe interceptar el código RFC 9457 (`ProblemDetails`, sucesor de RFC 7807) y mostrar el modal correspondiente:
 
 | Código de Error 403 | Disparador de Negocio | Mensaje en Modal de Upgrade | Acción CTA |
 | :--- | :--- | :--- | :--- |
