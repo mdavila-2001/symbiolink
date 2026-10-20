@@ -10,6 +10,16 @@ CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE SCHEMA IF NOT EXISTS profile_core;
 CREATE SCHEMA IF NOT EXISTS profile_infra;
 
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

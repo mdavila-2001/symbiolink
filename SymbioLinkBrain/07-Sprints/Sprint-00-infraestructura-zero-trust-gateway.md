@@ -144,8 +144,8 @@ gantt
 - [x] **Subtarea 2.3.2:** `verify-databases.mjs` (51 aserciones Given-When-Then): esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`, validador BSON, TTL y seed.
 
 #### Tarea 2.4: Ejecución contra Neon y Atlas reales
-- [ ] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), ejecutar `yarn --cwd infra/scripts db:apply` y `db:verify` en verde, y registrar la salida en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
-- [ ] **Subtarea 2.4.2:** Eliminar en Atlas la base antigua `symbio_template_db` si existe, y rotar las credenciales de `.env`.
+- [x] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- [ ] **Subtarea 2.4.2:** Rotar las credenciales de `.env` (Neon, Atlas y `SYMBIO_APP_USER_PASSWORD`), expuestas durante la sesión de trabajo. La base antigua `symbio_template_db` no existía en Atlas.
 
 ---
 
@@ -211,7 +211,7 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 ## 📝 Registro Diario (Daily Log)
 - **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
 - **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
-- **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Pendiente: ejecución en Neon/Atlas (2.4).
+- **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Ejecutado en Neon/Atlas tras un reset (51/51). Hallazgo: `pgcrypto` estaba instalada en `public` en `identity`; el DDL ahora la recrea en `extensions`. Pendiente: rotar credenciales (2.4.2).
 
 ---
 

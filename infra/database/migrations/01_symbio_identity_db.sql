@@ -11,6 +11,16 @@ CREATE SCHEMA IF NOT EXISTS identity_core;
 CREATE SCHEMA IF NOT EXISTS identity_infra;
 
 -- Habilitar extensión en esquema extensions (aislado de public)
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 
 -- Revocar privilegios en esquema public por seguridad Zero-Trust
