@@ -34,6 +34,14 @@ resolve_python() {
   return 1
 }
 
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    echo "$1"
+  fi
+}
+
 main() {
   local python_bin
   if ! python_bin="$(resolve_python)"; then
@@ -41,7 +49,7 @@ main() {
     echo "   Instala: pip install boto3 python-dotenv (o define SYMBIOLINK_PYTHON)." >&2
     exit "${EXIT_FAIL}"
   fi
-  exec "${python_bin}" -I -X utf8 "${SCRIPT_PATH}" "$@"
+  exec "${python_bin}" -I -X utf8 "$(native_path "${SCRIPT_PATH}")" "$@"
 }
 
 main "$@"
