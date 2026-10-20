@@ -59,12 +59,12 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`web-client`** | `apps/symbiolink-web-client` | Angular (v19/v20+) Standalone + Signals | `4200` / `4000` | Gateway REST | Fachada pública `/:username` en SSR con OpenGraph; Dashboard `/dashboard` en CSR. |
 | **`api-gateway`** | `apps/symbiolink-api-gateway` | NestJS 11 + TypeScript 5.8+ Estricto | `3000` / `8080` | Redis 7.4 | Proxy inverso, CORS whitelist, limitador de tasa y lista negra de revocación JWT. |
-| **`ms-identity`** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x (Virtual Threads) | `8081` | NeonDB (`symbio_identity_db`) | Registro Argon2id, login, rotación de sesiones y publicación Outbox. |
-| **`ms-profile`** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | `8082` | NeonDB (`symbio_profile_db`) | Perfiles 1:N, árbol Composite de bloques/enlaces, bloqueo pesimista en cuotas y anti-IDOR. |
-| **`ms-plan`** | `apps/symbiolink-ms-plan` | Python 3.14 + Django 5.2+/6.x + DRF | `8000` | NeonDB (`symbio_plan_db`) | Estrategias de suscripción (`BASICO` vs `PRO`), cuotas y administración de planes. |
-| **`ms-media`** | `apps/symbiolink-ms-media` | Python 3.14 + Django + MinIO SDK | `8001` | NeonDB (`symbio_media_db`) + MinIO | Validación con Magic Numbers, deduplicación SHA-256 (64KB) y conversión WebP Pillow. |
-| **`ms-template`** | `apps/symbiolink-ms-template` | NestJS 11 + Mongoose | `3001` | MongoDB Atlas (`symbio_template_db`) | Catálogo de temas visuales, tokens de diseño y transacciones multi-documento. |
-| **`ms-analytics`** | `apps/symbiolink-ms-analytics` | NestJS 11 + PostgreSQL | `3002` | NeonDB (`symbio_analytics_db`) | Ingesta asíncrona `202 Accepted` de visitas/clics y proyecciones de rollup diario O(1). |
+| **`ms-identity`** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x (Virtual Threads) | `8081` | NeonDB (`symbiolink_identity_db`) | Registro Argon2id, login, rotación de sesiones y publicación Outbox. |
+| **`ms-profile`** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | `8082` | NeonDB (`symbiolink_profile_db`) | Perfiles 1:N, árbol Composite de bloques/enlaces, bloqueo pesimista en cuotas y anti-IDOR. |
+| **`ms-plan`** | `apps/symbiolink-ms-plan` | Python 3.14 + Django 5.2+/6.x + DRF | `8000` | NeonDB (`symbiolink_plan_db`) | Estrategias de suscripción (`BASICO` vs `PRO`), cuotas y administración de planes. |
+| **`ms-media`** | `apps/symbiolink-ms-media` | Python 3.14 + Django + MinIO SDK | `8001` | NeonDB (`symbiolink_media_db`) + MinIO | Validación con Magic Numbers, deduplicación SHA-256 (64KB) y conversión WebP Pillow. |
+| **`ms-template`** | `apps/symbiolink-ms-template` | NestJS 11 + Mongoose | `3001` | MongoDB Atlas (`symbiolink_template_db`) | Catálogo de temas visuales, tokens de diseño y transacciones multi-documento. |
+| **`ms-analytics`** | `apps/symbiolink-ms-analytics` | NestJS 11 + PostgreSQL | `3002` | NeonDB (`symbiolink_analytics_db`) | Ingesta asíncrona `202 Accepted` de visitas/clics y proyecciones de rollup diario O(1). |
 
 ---
 

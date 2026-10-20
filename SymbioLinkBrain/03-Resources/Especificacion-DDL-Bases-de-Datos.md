@@ -34,12 +34,12 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 | Microservicio | Motor de Persistencia | Nombre de BD | Esquemas / Colecciones | Propósito Principal |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ms-identity`** | NeonDB PostgreSQL 16+ | `symbio_identity_db` | `identity_core`, `identity_infra`, `extensions` | Cuentas, credenciales Argon2id, sesiones de refresco rotativas. |
-| **`ms-profile`** | NeonDB PostgreSQL 16+ | `symbio_profile_db` | `profile_core`, `profile_infra`, `extensions` | Perfiles 1:N, árbol Composite de bloques/links, proyecciones locales. |
-| **`ms-plan`** | NeonDB PostgreSQL 16+ | `symbio_plan_db` | `plan_core`, `plan_infra`, `extensions` | Catálogo de planes, cuotas (`MAX_PROFILES`), suscripciones activas. |
-| **`ms-media`** | NeonDB PostgreSQL 16+ | `symbio_media_db` | `media_core`, `media_infra`, `extensions` | Metadatos de archivos, hash SHA-256 deduplicado, punteros a MinIO S3. |
-| **`ms-template`**| MongoDB Atlas (NoSQL) | `symbio_template_db` | `templates`, `template_outbox` | Design Tokens, variables CSS, validación `$jsonSchema`, purga TTL 7 días. |
-| **`ms-analytics`**| NeonDB PostgreSQL 16+ | `symbio_analytics_db` | `analytics_raw`, `analytics_cqrs`, `analytics_infra`, `extensions` | Mapeo de cuentas, visitas/clics crudos, tablas de Rollup diario O(1). |
+| **`ms-identity`** | NeonDB PostgreSQL 16+ | `symbiolink_identity_db` | `identity_core`, `identity_infra`, `extensions` | Cuentas, credenciales Argon2id, sesiones de refresco rotativas. |
+| **`ms-profile`** | NeonDB PostgreSQL 16+ | `symbiolink_profile_db` | `profile_core`, `profile_infra`, `extensions` | Perfiles 1:N, árbol Composite de bloques/links, proyecciones locales. |
+| **`ms-plan`** | NeonDB PostgreSQL 16+ | `symbiolink_plan_db` | `plan_core`, `plan_infra`, `extensions` | Catálogo de planes, cuotas (`MAX_PROFILES`), suscripciones activas. |
+| **`ms-media`** | NeonDB PostgreSQL 16+ | `symbiolink_media_db` | `media_core`, `media_infra`, `extensions` | Metadatos de archivos, hash SHA-256 deduplicado, punteros a MinIO S3. |
+| **`ms-template`**| MongoDB Atlas (NoSQL) | `symbiolink_template_db` | `templates`, `template_outbox` | Design Tokens, variables CSS, validación `$jsonSchema`, purga TTL 7 días. |
+| **`ms-analytics`**| NeonDB PostgreSQL 16+ | `symbiolink_analytics_db` | `analytics_raw`, `analytics_cqrs`, `analytics_infra`, `extensions` | Mapeo de cuentas, visitas/clics crudos, tablas de Rollup diario O(1). |
 | **`api-gateway`** | Redis 7.4 In-Memory | N/A (Cache/Keys) | `jwt:blacklist:*`, `ratelimit:*`, `cache:profile:*` | Lista negra JTI en logout/suspensión, limitador de tasa perimetral. |
 
 ---

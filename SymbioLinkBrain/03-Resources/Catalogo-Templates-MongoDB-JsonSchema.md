@@ -19,7 +19,7 @@ related:
 
 # 🎨 Catálogo de Templates y Validación $jsonSchema (MongoDB Atlas)
 
-El microservicio **MS Template** (`apps/ms-template`) gestiona la biblioteca polimórfica de temas visuales mediante MongoDB Atlas (`symbio_template_db`).
+El microservicio **MS Template** (`apps/ms-template`) gestiona la biblioteca polimórfica de temas visuales mediante MongoDB Atlas (`symbiolink_template_db`).
 
 > [!TIP]
 > Al renderizar perfiles en **Angular SSR**, una variable de color corrupta o mal formateada provocaría una excepción en tiempo de ejecución del servidor Node. Por ello, la validación estructural no se delega únicamente a Mongoose, sino que se blinda a nivel del motor de base de datos con `$jsonSchema`.

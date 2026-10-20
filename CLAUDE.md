@@ -14,12 +14,12 @@ SymbioLink is a decentralized enterprise personal link and digital presence plat
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **web-client** | `apps/web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
 | **api-gateway** | `apps/api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
-| **ms-identity** | `apps/ms-identity` | Java 21 + Spring Boot 3 | 8081 | NeonDB (`symbio_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
-| **ms-profile** | `apps/ms-profile` | Java 21 + Spring Boot 3 | 8082 | NeonDB (`symbio_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
-| **ms-plan** | `apps/ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbio_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
+| **ms-identity** | `apps/ms-identity` | Java 21 + Spring Boot 3 | 8081 | NeonDB (`symbiolink_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
+| **ms-profile** | `apps/ms-profile` | Java 21 + Spring Boot 3 | 8082 | NeonDB (`symbiolink_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
+| **ms-plan** | `apps/ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbiolink_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
 | **ms-media** | `apps/ms-media` | Python 3.12 + Django Clean | 8001 | Local MinIO (S3 API) | Magic number validation, SHA-256 deduplication, WebP conversion. |
-| **ms-template** | `apps/ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbio_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
-| **ms-analytics** | `apps/ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbio_analytics_db`) | Non-blocking `202 Accepted` ingestion and CQRS queries with daily rollup. |
+| **ms-template** | `apps/ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbiolink_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
+| **ms-analytics** | `apps/ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbiolink_analytics_db`) | Non-blocking `202 Accepted` ingestion and CQRS queries with daily rollup. |
 
 ---
 
