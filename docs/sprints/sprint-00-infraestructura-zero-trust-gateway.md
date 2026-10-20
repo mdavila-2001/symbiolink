@@ -38,19 +38,20 @@ Este Sprint 00 tiene como objetivo dotar al monorepo de:
 
 ## 3. Desglose Exhaustivo de Hitos, Tareas y Subtareas
 
-### Hito 1: Perímetro de Red, Broker AMQP y Storage Local (Días 1-4)
+### Hito 1: Perímetro de Red, Broker AMQP y Storage S3 (Días 1-4)
 - **Tarea 1.1: Docker Compose Perimetral Zero-Trust (`infra/docker/docker-compose.yml`)**
-  - Subtarea 1.1.1: Configurar red puente `internal-tier` con aislamiento perimetral.
-  - Subtarea 1.1.2: Declarar contenedores de RabbitMQ 3.13 (management), Redis 7 Alpine y MinIO S3 sin mapear puertos al host (`expose:` interno).
+  - Subtarea 1.1.1: Configurar red puente `internal-tier` con aislamiento perimetral estricto.
+  - Subtarea 1.1.2: Declarar contenedores de RabbitMQ 3.13 (management) y Redis 7 Alpine (fallback offline conmutable a Layerbase/Cloud mediante `REDIS_URL`) sin mapear puertos al host (`expose:` interno).
   - Subtarea 1.1.3: Configurar exposición al host (`ports:`) exclusivamente para `api-gateway` (puerto 3000) y `web-client` (puerto 4200).
-  - Subtarea 1.1.4: Crear archivo `.env.example` centralizado para variables de infraestructura y credenciales seguras.
+  - Subtarea 1.1.4: Crear archivo `.env.example` centralizado para variables de infraestructura, credenciales de Neon Storage S3 y conexión Redis.
 - **Tarea 1.2: Topología Declarativa de RabbitMQ (`infra/rabbitmq/definitions.json`)**
   - Subtarea 1.2.1: Configurar Virtual Host `/symbiolink` y usuario de servicio con permisos restringidos.
   - Subtarea 1.2.2: Declarar Topic Exchange `symbiolink.events.topic` y Dead Letter Exchange `symbiolink.events.dlx`.
   - Subtarea 1.2.3: Declarar las 8 colas de eventos con argumentos DLX (`x-dead-letter-exchange`) y bindings de enrutamiento formalizados.
-- **Tarea 1.3: Almacenamiento Local MinIO (`infra/scripts/init-minio.sh`)**
-  - Subtarea 1.3.1: Crear script de inicialización idempotente usando MinIO Client (`mc`).
-  - Subtarea 1.3.2: Crear bucket `symbiolink-media` y aplicar política de descarga pública solo lectura (`download`).
+- **Tarea 1.3: Almacenamiento de Objetos S3 Neon Storage (`infra/scripts/verify-s3-storage.sh` / `.env`)**
+  - Subtarea 1.3.1: Configurar credenciales y endpoint S3 de Neon Storage (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_STORAGE_BUCKET_NAME`) en `.env` y `.env.example` (sin exponer credenciales reales en git).
+  - Subtarea 1.3.2: Validar bucket `symbiolink-media` en Neon Storage, verificando políticas de lectura pública para avatares y generación de URLs prefirmadas temporales (15 min).
+  - Subtarea 1.3.3: Mantener perfil opcional `minio-offline` en `docker-compose.yml` para desarrollo sin conexión a internet.
 
 ### Hito 2: Aislamiento Relacional Multi-Schema y Validación BSON (Días 3-7)
 - **Tarea 2.1: Ejecución y Validación de DDLs en NeonDB PostgreSQL**

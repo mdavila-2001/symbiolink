@@ -74,19 +74,19 @@ gantt
 
 ## 🛠️ Desglose Exhaustivo de Tareas y Subtareas
 
-### 📍 Hito 1: Perímetro de Red, Broker AMQP y Storage Local (Días 1-4)
+### 📍 Hito 1: Perímetro de Red, Broker AMQP y Storage S3 (Días 1-4)
 *Responsable Principal: **Mario*** · *Revisión: **Marcelo***
 
 #### Tarea 1.1: Docker Compose Perimetral Zero-Trust (`infra/docker/docker-compose.yml`)
-- [ ] **Subtarea 1.1.1:** Configurar red puente `internal-tier` con aislamiento perimetral.
-- [ ] **Subtarea 1.1.2:** Declarar contenedores de RabbitMQ 3.13 (management), Redis 7 Alpine y MinIO S3 sin mapear puertos al host (`expose:` interno).
+- [ ] **Subtarea 1.1.1:** Configurar red puente `internal-tier` con aislamiento perimetral estricto.
+- [ ] **Subtarea 1.1.2:** Declarar contenedor de RabbitMQ 3.13 (management) y contenedor Redis 7 Alpine (como fallback local para desarrollo offline, conmutable a Layerbase/Cloud mediante `REDIS_URL`) sin mapear puertos al host (`expose:` interno).
 - [ ] **Subtarea 1.1.3:** Configurar exposición al host (`ports:`) exclusivamente para `api-gateway` (puerto 3000) y `web-client` (puerto 4200).
-- [ ] **Subtarea 1.1.4:** Crear archivo `.env.example` centralizado para variables de infraestructura y credenciales seguras.
+- [ ] **Subtarea 1.1.4:** Crear archivo `.env.example` centralizado para variables de infraestructura, credenciales de Neon Storage S3 y conexión Redis.
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** el archivo `infra/docker/docker-compose.yml` y un host Docker local,
 > **When** se ejecuta `docker compose up -d`,
-> **Then** RabbitMQ, Redis y MinIO quedan accesibles solo dentro de `internal-tier`, y ningún puerto de base de datos o broker queda expuesto al host exterior.
+> **Then** RabbitMQ y Redis quedan accesibles solo dentro de `internal-tier`, y ningún puerto de base de datos o broker queda expuesto al host exterior.
 
 #### Tarea 1.2: Topología Declarativa de RabbitMQ (`infra/rabbitmq/definitions.json`)
 - [ ] **Subtarea 1.2.1:** Configurar Virtual Host `/symbiolink` y usuario de servicio con permisos restringidos.
@@ -98,9 +98,15 @@ gantt
 > **When** se consulta la API de management HTTP `/api/exchanges` y `/api/queues`,
 > **Then** el vhost `/symbiolink`, los exchanges topic/dlx y las 8 colas existen con sus políticas DLX sin requerir creación manual.
 
-#### Tarea 1.3: Almacenamiento Local MinIO (`infra/scripts/init-minio.sh`)
-- [ ] **Subtarea 1.3.1:** Crear script de inicialización idempotente usando MinIO Client (`mc`).
-- [ ] **Subtarea 1.3.2:** Crear bucket `symbiolink-media` y aplicar política de descarga pública solo lectura (`download`).
+#### Tarea 1.3: Almacenamiento de Objetos S3 Neon Storage (`infra/scripts/verify-s3-storage.sh` / `.env`)
+- [ ] **Subtarea 1.3.1:** Configurar credenciales y endpoint S3 de Neon Storage (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_STORAGE_BUCKET_NAME`) en `.env` y `.env.example` (sin commitear secretos reales a git).
+- [ ] **Subtarea 1.3.2:** Validar bucket `symbiolink-media` en Neon Storage, verificando políticas de lectura pública para avatares y generación de URLs prefirmadas temporales (15 min).
+- [ ] **Subtarea 1.3.3:** Mantener perfil opcional `minio-offline` en `docker-compose.yml` para posibilitar desarrollo sin conexión a internet manteniendo la misma interfaz S3.
+
+> **Criterio de Aceptación (Gherkin):**
+> **Given** las credenciales de Neon Storage configuradas en `.env`,
+> **When** un cliente S3 invoca `PutObject` y `GeneratePresignedUrl` contra el endpoint de Neon,
+> **Then** el objeto binario se almacena correctamente y la URL prefirmada temporal permite la descarga durante 15 minutos.
 
 ---
 
