@@ -144,7 +144,7 @@ gantt
 - [x] **Subtarea 2.3.2:** `verify-databases.mjs` (51 aserciones Given-When-Then): esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`, validador BSON, TTL y seed.
 
 #### Tarea 2.4: Ejecución contra Neon y Atlas reales
-- [ ] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), ejecutar `npm --prefix infra/scripts run db:apply` y `db:verify` en verde, y registrar la salida en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- [ ] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), ejecutar `yarn --cwd infra/scripts db:apply` y `db:verify` en verde, y registrar la salida en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
 - [ ] **Subtarea 2.4.2:** Eliminar en Atlas la base antigua `symbio_template_db` si existe, y rotar las credenciales de `.env`.
 
 ---

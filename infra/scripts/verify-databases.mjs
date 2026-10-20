@@ -1,5 +1,5 @@
 // Suite de verificacion de seguridad y estructura de NeonDB (5 bases) y MongoDB Atlas.
-// Uso: npm --prefix infra/scripts run db:verify   (exit != 0 si algo falla)
+// Uso: yarn --cwd infra/scripts db:verify   (exit != 0 si algo falla)
 // Toda sonda que escribe se revierte (ROLLBACK / deleteMany) aunque una asercion falle.
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";

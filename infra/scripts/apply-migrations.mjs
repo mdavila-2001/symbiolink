@@ -1,5 +1,5 @@
 // Aplica las migraciones de infra/database/migrations (idempotentes) y asigna la
-// password de cada rol <servicio>_app_user. Uso: npm --prefix infra/scripts run db:apply
+// password de cada rol <servicio>_app_user. Uso: yarn --cwd infra/scripts db:apply
 // El .sql se envia en una sola simple-query sin parametros: PostgreSQL lo ejecuta
 // como una transaccion implicita (todo o nada por archivo).
 import { spawnSync } from "node:child_process";

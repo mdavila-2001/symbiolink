@@ -32,7 +32,7 @@ related:
 - **TTL del outbox Mongo:** índice sobre `publishedAt` (7 días). Un TTL sobre `createdAt` purgaría también eventos aún no publicados. Ver [[Catalogo-Templates-MongoDB-JsonSchema]].
 
 ## Verificación
-`npm --prefix infra/scripts run db:verify` (51 aserciones) contra PostgreSQL 16 y MongoDB 8 locales, con un dueño no superusuario que imita a `neondb_owner`: 51/51 en verde y `db:apply` idempotente en dos ejecuciones. Comprobaciones manuales: el dueño **sí** puede `CREATE TABLE public.x`; `identity_app_user` recibe `permission denied for schema public` y `permission denied for schema profile_core`.
+`yarn --cwd infra/scripts db:verify` (51 aserciones) contra PostgreSQL 16 y MongoDB 8 locales, con un dueño no superusuario que imita a `neondb_owner`: 51/51 en verde y `db:apply` idempotente en dos ejecuciones. Comprobaciones manuales: el dueño **sí** puede `CREATE TABLE public.x`; `identity_app_user` recibe `permission denied for schema public` y `permission denied for schema profile_core`.
 
 ## Navegación
 [[MOC-SymbioLink]] · [[Especificacion-DDL-Bases-de-Datos]] · [[Persistencia-Multi-Schema-SQL-NoSQL]] · [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]
