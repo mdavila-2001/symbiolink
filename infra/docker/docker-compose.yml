@@ -66,7 +66,7 @@ services:
       retries: 5
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: cgr.dev/chainguard/minio:latest@sha256:cff197fef764642223ef9f4444c903d51aee9b544a7be8bc007fef6b7b00d136
     profiles: ["offline", "minio-offline"]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
