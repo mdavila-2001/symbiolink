@@ -145,7 +145,7 @@ gantt
 
 #### Tarea 2.4: Ejecución contra Neon y Atlas reales
 - [x] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
-- [ ] **Subtarea 2.4.2:** Rotar las credenciales de `.env` (Neon, Atlas y `SYMBIO_APP_USER_PASSWORD`), expuestas durante la sesión de trabajo. La base antigua `symbio_template_db` no existía en Atlas.
+- [ ] **Subtarea 2.4.2:** Rotación de credenciales de `.env` (Neon, Atlas y `SYMBIO_APP_USER_PASSWORD`). Rotación automática completada para las 5 bases Neon (`neondb_owner` vía `db:rotate-neon-owners`) y para los 5 roles DML (`SYMBIO_APP_USER_PASSWORD` vía `db:rotate-app-password`), con suite `db:verify` 51/51 en verde. Pendiente rotar usuario Atlas en consola web (`dmarcelo201_db_user`) y actualizar `.env` para marcar la tarea como completada.
 
 ---
 

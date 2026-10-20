@@ -8,7 +8,9 @@
   },
   "scripts": {
     "db:apply": "node apply-migrations.mjs",
-    "db:verify": "node verify-databases.mjs"
+    "db:verify": "node verify-databases.mjs",
+    "db:rotate-app-password": "node rotate-app-password.mjs",
+    "db:rotate-neon-owners": "node rotate-neon-owners.mjs"
   },
   "dependencies": {
     "mongodb": "^7.7.0",
