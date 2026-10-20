@@ -10,7 +10,7 @@ aliases:
   - "Multi-Schema Persistence"
   - "Reglas de Base de Datos"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-10-20
 related:
   - "[[MOC-SymbioLink]]"
   - "[[05-persistencia-seguridad-db]]"
@@ -61,8 +61,15 @@ La capa de datos de **SymbioLink** combina bases de datos relacionales serverles
 
 ---
 
+## 🔐 4. Rol de aplicación por servicio
+
+El dueño de la base (`neondb_owner`) conserva `CREATE` sobre `public`, por lo que el runtime usa un rol distinto por servicio (`<svc>_app_user`) con DML únicamente sobre sus esquemas. Ver [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+
+---
+
 ## 🔗 Referencias Cruzadas
 - [[MOC-SymbioLink]]
 - [[Especificacion-DDL-Bases-de-Datos]]
 - [[05-persistencia-seguridad-db]]
 - [[Catalogo-Templates-MongoDB-JsonSchema]]
+- [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]

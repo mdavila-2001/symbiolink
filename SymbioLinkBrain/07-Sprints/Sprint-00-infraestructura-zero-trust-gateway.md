@@ -23,6 +23,7 @@ related:
   - "[[MOC-SymbioLink]]"
   - "[[Fase-0-Infraestructura-Zero-Trust]]"
   - "[[MVP-Walking-Skeleton-Blueprint]]"
+  - "[[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]"
 ---
 
 # 🛡️ Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway
@@ -115,27 +116,36 @@ gantt
 *Responsable Principal: **Mario*** · *Validación Arquitectónica: **Marcelo***
 
 #### Tarea 2.1: Ejecución y Validación de DDLs en NeonDB PostgreSQL
-- [ ] **Subtarea 2.1.1:** Ejecutar `01_symbio_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`.
-- [ ] **Subtarea 2.1.2:** Ejecutar `02_symbio_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`.
-- [ ] **Subtarea 2.1.3:** Ejecutar `03_symbio_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`.
-- [ ] **Subtarea 2.1.4:** Ejecutar `04_symbio_media_db.sql` verificando esquemas `media_core` e `media_infra`.
-- [ ] **Subtarea 2.1.5:** Ejecutar `05_symbio_analytics_db.sql` verificando esquemas `analytics_raw` y `analytics_cqrs`.
-- [ ] **Subtarea 2.1.6:** Validar la revocación de `CREATE` sobre el esquema `public` para el usuario de aplicación y generación nativa de UUID con `gen_random_uuid()`.
+- [x] **Subtarea 2.1.1:** Ejecutar `01_symbio_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`. *Verificado en PostgreSQL 16 local con `verify-databases`.*
+- [x] **Subtarea 2.1.2:** Ejecutar `02_symbio_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`. *Ídem.*
+- [x] **Subtarea 2.1.3:** Ejecutar `03_symbio_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`. *Ídem.*
+- [x] **Subtarea 2.1.4:** Ejecutar `04_symbio_media_db.sql` verificando esquemas `media_core` e `media_infra`. *Ídem.*
+- [x] **Subtarea 2.1.5:** Ejecutar `05_symbio_analytics_db.sql` verificando esquemas `analytics_raw`, `analytics_cqrs` y `analytics_infra`. *Ídem.*
+- [x] **Subtarea 2.1.6:** Validar la revocación de `CREATE` sobre el esquema `public` para el usuario de aplicación y generación nativa de UUID con `extensions.gen_random_uuid()`. *El dueño sí puede crear en `public`; `<svc>_app_user` recibe `42501`. Ver [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].*
+- [x] **Subtarea 2.1.7:** Crear un rol DML por servicio (`<svc>_app_user`) con `GRANT`, `ALTER DEFAULT PRIVILEGES` y `search_path` por rol; la contraseña se asigna desde `SYMBIO_APP_USER_PASSWORD` con `infra/scripts/apply-migrations.mjs`.
 
 > **Criterio de Aceptación (Gherkin):**
-> **Given** las credenciales del usuario de aplicación en cualquiera de las 5 bases relacionales,
+> **Given** las credenciales del usuario de aplicación (`<svc>_app_user`) en cualquiera de las 5 bases relacionales,
 > **When** se intenta ejecutar `CREATE TABLE public.test (id int);`,
-> **Then** el motor PostgreSQL rechaza la operación por falta de privilegios (`permission denied for schema public`), permitiendo operaciones únicamente en `*_core` y `*_infra`.
+> **Then** el motor PostgreSQL rechaza la operación por falta de privilegios (`42501`, `permission denied for schema public`), y el rol solo ejecuta DML sobre los esquemas de su servicio.
 
 #### Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbio_template_mongo.js`)
-- [ ] **Subtarea 2.2.1:** Aplicar validador `$jsonSchema` para la colección `templates` garantizando el tipado de `themeTokens` (colores `#^[0-9A-Fa-f]{6}$`, fuentes y espaciados).
-- [ ] **Subtarea 2.2.2:** Configurar índice TTL de 7 días (`expireAfterSeconds: 604800`) en la colección `template_outbox`.
-- [ ] **Subtarea 2.2.3:** Insertar los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`).
+- [x] **Subtarea 2.2.1:** Aplicar validador `$jsonSchema` para la colección `templates` garantizando el tipado de `tokens` (colores hexadecimales `^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$` en `global`, `card`, `button` y `avatar`; fuentes y espaciados como texto).
+- [x] **Subtarea 2.2.2:** Configurar índice TTL de 7 días (`expireAfterSeconds: 604800`) sobre `publishedAt` en la colección `template_outbox` (no sobre `createdAt`: no debe purgar eventos pendientes).
+- [x] **Subtarea 2.2.3:** Insertar los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`) de forma idempotente. *Verificado en MongoDB 8 local.*
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** la colección `templates` con validador `$jsonSchema`,
-> **When** se inserta un documento con un color inválido (ej. `"primary": "rojo"`),
-> **Then** MongoDB Atlas rechaza la inserción con `Document failed validation`.
+> **When** se inserta un documento con un color inválido (ej. `tokens.global.backgroundColor = "color_invalido"`),
+> **Then** MongoDB rechaza la inserción con `Document failed validation` (código 121).
+
+#### Tarea 2.3: Suite de verificación automatizada (`infra/scripts/verify-databases.mjs`)
+- [x] **Subtarea 2.3.1:** `apply-migrations.mjs` aplica los 6 scripts de forma idempotente e imprime el destino (`host/base`) antes de ejecutar.
+- [x] **Subtarea 2.3.2:** `verify-databases.mjs` (51 aserciones Given-When-Then): esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`, validador BSON, TTL y seed.
+
+#### Tarea 2.4: Ejecución contra Neon y Atlas reales
+- [ ] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), ejecutar `npm --prefix infra/scripts run db:apply` y `db:verify` en verde, y registrar la salida en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- [ ] **Subtarea 2.4.2:** Eliminar en Atlas la base antigua `symbio_template_db` si existe, y rotar las credenciales de `.env`.
 
 ---
 
@@ -201,6 +211,7 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 ## 📝 Registro Diario (Daily Log)
 - **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
 - **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
+- **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Pendiente: ejecución en Neon/Atlas (2.4).
 
 ---
 

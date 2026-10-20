@@ -11,7 +11,7 @@ aliases:
   - "DDL Specification"
   - "Esquemas de Base de Datos"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-10-20
 related:
   - "[[MOC-SymbioLink]]"
   - "[[05-persistencia-seguridad-db]]"
@@ -82,6 +82,23 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ### 6. `06_symbio_template_mongo.js`
 - **Colección `templates`:** Validación estricta `$jsonSchema` BSON para garantizar que ningún token de color corrupto rompa el renderizado de Angular SSR.
 - **Colección `template_outbox`:** Índice TTL `expireAfterSeconds: 604800` (7 días) para purga automática de disco y filtro parcial para consultas O(1) del worker relay.
+
+---
+
+## 🔐 Roles y privilegios (Hito 2)
+
+- Cada DDL crea `<svc>_app_user` (`NOLOGIN`, idempotente) con `USAGE` sobre sus esquemas y `extensions` y solo DML sobre sus tablas; `search_path` fijado por rol. El dueño (`neondb_owner`) actúa como `migrator_admin`. Detalle y razones: [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- `apply-migrations.mjs` asigna la contraseña desde `SYMBIO_APP_USER_PASSWORD`; el SQL nunca contiene secretos.
+- **Claves primarias sin `id` generado, por diseño** (la clave viene de otro servicio o es compuesta): `inbox_events.event_id`, `entitlements_projections.account_id`, `account_profile_mappings.profile_id` y las claves compuestas de los rollups. Solo las columnas `id` llevan `DEFAULT extensions.gen_random_uuid()`.
+- Los índices `idx_accounts_email`, `idx_subscriptions_account` e `idx_media_hash` se eliminan: duplicaban el índice de sus restricciones `UNIQUE`.
+
+> [!WARNING]
+> **Decisiones de modelo pendientes (no bloquean el Hito 2):**
+> - `max_active_links` exige `>= 1`, pero el evento `EntitlementsChanged` usa `-1` para ilimitado y `plan_features.limit_value` usa `NULL`: definir un único mapeo.
+> - `daily_profile_rollups.unique_visitors` no tiene columna fuente en `analytics_raw.profile_visits` (falta un identificador o hash de visitante).
+> - `ENTERPRISE` (CHECK de `plan_definitions.code`) y `ROLE_MODERATOR` (CHECK de `accounts.role`) no tienen especificación ni seed.
+> - `media_assets.public_url NOT NULL` choca con el bucket `private` de [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].
+> - `UNIQUE (file_hash_sha256)` es global aunque la tabla lleva `account_id`: dos cuentas no pueden subir la misma imagen.
 
 ---
 
