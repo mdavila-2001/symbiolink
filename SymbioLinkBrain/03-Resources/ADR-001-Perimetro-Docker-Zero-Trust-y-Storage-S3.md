@@ -1,0 +1,37 @@
+---
+title: "ADR-001: Perímetro Docker Zero-Trust y Storage S3"
+type: adr
+status: accepted
+tags:
+  - infra/zero-trust
+  - storage/s3
+aliases:
+  - "ADR-001"
+date: 2026-10-20
+updated: 2026-10-20
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
+  - "[[Fase-0-Infraestructura-Zero-Trust]]"
+---
+
+# ADR-001: Perímetro Docker Zero-Trust y Storage S3
+
+> [!IMPORTANT]
+> Solo `api-gateway` (3000) y `web-client` (4200) publican `ports:` al host. Todo lo demás usa `expose:` dentro de `internal-tier`.
+
+## Decisión
+- **Perfiles:** `docker compose up` arranca solo `rabbitmq` y `redis`. `api-gateway` y `web-client` viven bajo el perfil `apps` (aún sin Dockerfile). MinIO vive bajo `offline` (alias `minio-offline`).
+- **Puertos:** el SSR de Angular escucha en 4000 dentro del contenedor, por eso el mapeo es `4200:4000`.
+- **Secretos:** cada variable sensible usa `${VAR:?mensaje}`. Compose solo autocarga `.env` desde `infra/docker/`, así que sin `--env-file .env` falla en voz alta en lugar de arrancar Redis sin contraseña.
+- **Redis:** `redis:7.4-alpine` como fallback local; Layerbase se activa cambiando `REDIS_URL`.
+- **Storage principal:** Neon Storage S3 (path-style y SigV4). MinIO queda como alternativa sin conexión con la misma interfaz `AWS_*`.
+- **Lectura pública:** Neon solo ofrece `private` o `public_read` por bucket y no implementa `PutBucketPolicy`. Los avatares públicos requieren un segundo bucket o URLs prefirmadas; se decide en el Hito 2.
+- **Verificación:** `infra/scripts/verify_s3_storage.py` (boto3, el mismo cliente de `ms-media`) con wrappers `.sh` y `.ps1`. Comprueba bucket, `PutObject`, URL prefirmada de 900 s y limpieza.
+
+## Consecuencias
+- Las apps que corren en el host no alcanzan Redis ni RabbitMQ por diseño; usan `REDIS_URL` en la nube o el perfil `apps`.
+- La imagen de MinIO no fue descargable al desarrollar; el perfil se validó solo con `docker compose config`. Paridad en red interna: ejecutar el script con `AWS_ENDPOINT_URL_S3=http://minio:9000` dentro de `internal-tier`.
+
+## Navegación
+[[MOC-SymbioLink]] · [[Fase-0-Infraestructura-Zero-Trust]] · [[Seguridad-Zero-Trust-y-Anti-IDOR]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]
