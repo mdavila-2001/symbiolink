@@ -32,9 +32,10 @@ related:
 
 ---
 
-## 👥 Equipo y Capacidad de Desarrollo
-- **Desarrollador 1:** Marcelo (*Arquitectura, Backend & Gateway Lead*)
-- **Desarrollador 2:** Mario (*Infraestructura, Persistencia & Broker Lead*)
+## 👥 Dinámica de Equipo y Colaboración Flexible
+- **Marcelo:** Gestión de configuraciones, credenciales de infraestructura, aprovisionamiento cloud (Neon Storage S3, Layerbase Redis), variables de entorno `.env` y revisión arquitectónica.
+- **Mario:** Desarrollo activo del código del sprint (API Gateway NestJS: middlewares, guards, proxy inverso Express v5, filtros RFC 9457, topología AMQP RabbitMQ y suite de pruebas unitarias).
+- **Enfoque de trabajo:** Fluido y adaptable (sin silos rígidos ni burocracia), avanzando con feedback continuo y pairing según necesidad.
 - **Duración del Sprint:** 14 días (2 semanas)
 - **Puntos Comprometidos:** 10 Story Points (US-01 y US-02)
 
@@ -42,10 +43,10 @@ related:
 
 ## 📋 Sprint Backlog
 
-| ID | Historia de Usuario / Enabler | Pts | Responsable | Servicio / Componente | Estado |
+| ID | Historia de Usuario / Enabler | Pts | Foco Principal | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Mario (Apoyo: Marcelo) | `infra/docker`, `infra/database/migrations` | `in-sprint` |
-| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Marcelo (Apoyo: Mario) | `apps/symbiolink-api-gateway` | `in-sprint` |
+| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Marcelo (Configuraciones) + Mario (Topología & Scripts) | `infra/docker`, `infra/database/migrations` | `in-sprint` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario (Desarrollo NestJS) + Marcelo (Configuraciones & Review) | `apps/symbiolink-api-gateway` | `in-sprint` |
 
 ---
 

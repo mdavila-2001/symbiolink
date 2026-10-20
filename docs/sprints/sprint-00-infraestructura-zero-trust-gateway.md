@@ -22,17 +22,21 @@ Este Sprint 00 tiene como objetivo dotar al monorepo de:
 
 ---
 
-## 2. Asignación de Responsabilidades
+## 2. Dinámica de Equipo y Colaboración Flexible
 
-| Área / Componente | Responsable Principal | Responsable Secundario / Apoyo |
+- **Marcelo:** Gestión de configuraciones, credenciales de infraestructura, aprovisionamiento cloud (Neon Storage S3, Layerbase Redis), variables de entorno `.env` y revisión arquitectónica.
+- **Mario:** Desarrollo activo del código del sprint (API Gateway NestJS: middlewares, guards, proxy inverso Express v5, filtros RFC 9457, topología AMQP RabbitMQ y suite de pruebas unitarias).
+- **Esquema de trabajo:** Flexible y sin silos rígidos, priorizando el flujo continuo y la entrega rápida del incremento.
+
+| Área / Componente | Foco Principal | Apoyo / Revisión |
 | :--- | :--- | :--- |
-| **API Gateway NestJS** (CORS, Rate Limiting, Proxy Express v5) | **Marcelo** | Mario |
-| **Seguridad JWT / JTI Blacklist Redis** | **Marcelo** | Mario |
-| **Docker Compose Perimetral** (`infra/docker`) | **Mario** | Marcelo |
-| **RabbitMQ Topología y MinIO Setup** | **Mario** | Marcelo |
-| **NeonDB PostgreSQL DDLs (5 Migraciones)** | **Mario** | Marcelo |
-| **MongoDB Atlas `$jsonSchema` y Seed Temas** | **Mario** | Marcelo |
-| **Smoke Tests y Suite E2E de Perímetro** | **Marcelo** | **Mario** (Pairing) |
+| **Configuraciones Cloud & Variables (.env)** | **Marcelo** | Mario |
+| **Neon Storage S3 & Redis Layerbase (Setup)** | **Marcelo** | Mario |
+| **API Gateway NestJS (Desarrollo de Código)** | **Mario** | Marcelo |
+| **Guards, Middlewares & Filtros RFC 9457** | **Mario** | Marcelo |
+| **Reverse Proxy Express v5 (Controlador)** | **Mario** | Marcelo |
+| **Topología RabbitMQ & Docker Compose** | **Mario** | Marcelo |
+| **Pruebas Unitarias Vitest & Smoke Tests** | **Mario** | **Marcelo** (Pairing) |
 
 ---
 
