@@ -56,7 +56,8 @@ symbiolink/
 │       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
 │       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
 │       ├── obsidian-bases/              # Structured database views and `.base` files
-│       └── playwright-best-practices/   # E2E/UI/API testing with Playwright (flaky tests, auth, mocking, CI)
+│       ├── playwright-best-practices/   # E2E/UI/API testing with Playwright (flaky tests, auth, mocking, CI)
+│       └── superpowers/                 # Disciplined engineering: TDD (minimal code to pass/YAGNI), planning & debugging
 ├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
 │   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
 │   ├── 01-Projects/                     # Active projects and phase deliverables
