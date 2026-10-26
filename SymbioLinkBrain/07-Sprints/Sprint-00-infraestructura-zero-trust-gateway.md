@@ -144,7 +144,7 @@ gantt
 - [x] **Subtarea 2.3.2:** `verify-databases.mjs` (51 aserciones Given-When-Then): esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`, validador BSON, TTL y seed.
 
 #### Tarea 2.4: Ejecución contra Neon y Atlas reales
-- [x] **Subtarea 2.4.1:** Con `.env` (`SYMBOLINK_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- [x] **Subtarea 2.4.1:** Con `.env` (`SYMBOLINK_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]; procedimiento paso a paso en [[Procedimiento-Reset-y-Reaplicacion-DDL]].
 - [x] **Subtarea 2.4.2:** Rotación de credenciales de `.env` (Neon, Atlas y `SYMBOLINK_APP_USER_PASSWORD`). Rotación automática completada para las 5 bases Neon (`neondb_owner` vía `db:rotate-neon-owners`) y para los 5 roles DML (`SYMBOLINK_APP_USER_PASSWORD` vía `db:rotate-app-password`), con suite `db:verify` 51/51 en verde. Usuario Atlas (`dmarcelo201_db_user`) rotado en consola web y `.env` actualizado; `db:apply` + `db:verify` repetidos con las credenciales nuevas: 51/51 en verde.
 
 ---

@@ -33,9 +33,9 @@ related:
 - **TTL del outbox Mongo:** índice sobre `publishedAt` (7 días). Un TTL sobre `createdAt` purgaría también eventos aún no publicados. Ver [[Catalogo-Templates-MongoDB-JsonSchema]].
 
 ## Verificación
-**Neon y Atlas reales (2026-10-20):** `db:apply` + `db:verify` → 51/51 en verde en las 5 bases y en `symbiolink_template_db`. Las bases ya contenían una versión previa distinta del esquema, por lo que se hizo reset antes de reaplicar. En `identity`, `pgcrypto` estaba instalada en `public`; mover una extensión de confianza falla (`must be owner of function digest`), así que los DDL hacen `DROP EXTENSION pgcrypto` (sin `CASCADE`, falla en voz alta si algo depende de ella) y la recrean en `extensions`.
+**Neon y Atlas reales (2026-10-20):** `db:apply` + `db:verify` → 51/51 en verde en las 5 bases y en `symbiolink_template_db`. Las bases ya contenían una versión previa distinta del esquema, por lo que se hizo reset antes de reaplicar (procedimiento en [[Procedimiento-Reset-y-Reaplicacion-DDL]]). En `identity`, `pgcrypto` estaba instalada en `public`; mover una extensión de confianza falla (`must be owner of function digest`), así que los DDL hacen `DROP EXTENSION pgcrypto` (sin `CASCADE`, falla en voz alta si algo depende de ella) y la recrean en `extensions`.
 
 **Local:** `yarn --cwd infra/scripts db:verify` (51 aserciones) contra PostgreSQL 16 y MongoDB 8 locales, con un dueño no superusuario que imita a `neondb_owner`: 51/51 en verde y `db:apply` idempotente en dos ejecuciones. Comprobaciones manuales: el dueño **sí** puede `CREATE TABLE public.x`; `identity_app_user` recibe `permission denied for schema public` y `permission denied for schema profile_core`.
 
 ## Navegación
-[[MOC-SymbioLink]] · [[Especificacion-DDL-Bases-de-Datos]] · [[Persistencia-Multi-Schema-SQL-NoSQL]] · [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]
+[[MOC-SymbioLink]] · [[Especificacion-DDL-Bases-de-Datos]] · [[Procedimiento-Reset-y-Reaplicacion-DDL]] · [[Persistencia-Multi-Schema-SQL-NoSQL]] · [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]
