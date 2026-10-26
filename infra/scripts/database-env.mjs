@@ -9,7 +9,7 @@ export const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".."
 export const MIGRATIONS_DIR = join(ROOT_DIR, "infra", "database", "migrations");
 export const MONGO_MIGRATION = "06_symbiolink_template_mongo.js";
 export const MONGO_ENV = "MONGODB_URI";
-export const APP_PASSWORD_ENV = "SYMBOLINK_APP_USER_PASSWORD";
+export const APP_PASSWORD_ENV = "SYMBIOLINK_APP_USER_PASSWORD";
 
 const ENV_FILE = join(ROOT_DIR, ".env");
 

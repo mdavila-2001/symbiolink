@@ -88,7 +88,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ## 🔐 Roles y privilegios (Hito 2)
 
 - Cada DDL crea `<svc>_app_user` (`NOLOGIN`, idempotente) con `USAGE` sobre sus esquemas y `extensions` y solo DML sobre sus tablas; `search_path` fijado por rol. El dueño (`neondb_owner`) actúa como `migrator_admin`. Detalle y razones: [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
-- `apply-migrations.mjs` asigna la contraseña desde `SYMBOLINK_APP_USER_PASSWORD`; el SQL nunca contiene secretos.
+- `apply-migrations.mjs` asigna la contraseña desde `SYMBIOLINK_APP_USER_PASSWORD`; el SQL nunca contiene secretos.
 - **Claves primarias sin `id` generado, por diseño** (la clave viene de otro servicio o es compuesta): `inbox_events.event_id`, `entitlements_projections.account_id`, `account_profile_mappings.profile_id` y las claves compuestas de los rollups. Solo las columnas `id` llevan `DEFAULT extensions.gen_random_uuid()`.
 - Los índices `idx_accounts_email`, `idx_subscriptions_account` e `idx_media_hash` se eliminan: duplicaban el índice de sus restricciones `UNIQUE`.
 

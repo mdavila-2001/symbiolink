@@ -68,7 +68,7 @@ yarn --cwd infra/scripts db:apply
 yarn --cwd infra/scripts db:verify
 ```
 
-El DDL se ocupa del resto: crea `extensions`, recrea `pgcrypto` dentro de `extensions`, revoca privilegios sobre `public` y reasigna la contraseña de los roles `<servicio>_app_user` desde `SYMBOLINK_APP_USER_PASSWORD`.
+El DDL se ocupa del resto: crea `extensions`, recrea `pgcrypto` dentro de `extensions`, revoca privilegios sobre `public` y reasigna la contraseña de los roles `<servicio>_app_user` desde `SYMBIOLINK_APP_USER_PASSWORD`.
 
 ## Procedimiento MongoDB Atlas
 
