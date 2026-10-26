@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-10-16
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -68,8 +68,6 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
 - [[Catalogo-Contratos-Endpoints-REST]]: Especificación completa de los 28 endpoints HTTP expuestos en el API Gateway.
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]: Matriz de exchanges, colas, routing keys y contratos JSON de eventos.
-- [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]: Perímetro Docker expose-only, perfiles, Neon Storage como S3 principal y script de verificación.
-- [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]: Topología RabbitMQ cargada al arranque, DLQ sin ciclo y permisos del usuario de servicio.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
 

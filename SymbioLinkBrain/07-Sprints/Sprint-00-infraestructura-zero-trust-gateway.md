@@ -1,7 +1,7 @@
 ---
 title: "Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway"
 type: sprint
-status: active
+status: planned
 sprint: 0
 goal: "Establecer el perímetro de infraestructura Docker aislada, los esquemas relacionales y NoSQL validados, y el API Gateway con Rate Limiting y Proxy inverso seguro."
 start: 2026-10-19
@@ -17,7 +17,7 @@ aliases:
   - "Sprint 00"
   - "Sprint 00: Infraestructura Zero-Trust"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-10-16
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -79,10 +79,10 @@ gantt
 *Responsable Principal: **Mario*** · *Revisión: **Marcelo***
 
 #### Tarea 1.1: Docker Compose Perimetral Zero-Trust (`infra/docker/docker-compose.yml`)
-- [x] **Subtarea 1.1.1:** Configurar red puente `internal-tier` con aislamiento perimetral estricto.
-- [x] **Subtarea 1.1.2:** Declarar contenedor de RabbitMQ 3.13 (management) y contenedor Redis 7 Alpine (como fallback local para desarrollo offline, conmutable a Layerbase/Cloud mediante `REDIS_URL`) sin mapear puertos al host (`expose:` interno).
-- [x] **Subtarea 1.1.3:** Configurar exposición al host (`ports:`) exclusivamente para `api-gateway` (puerto 3000) y `web-client` (puerto 4200).
-- [x] **Subtarea 1.1.4:** Crear archivo `.env.example` centralizado para variables de infraestructura, credenciales de Neon Storage S3 y conexión Redis.
+- [ ] **Subtarea 1.1.1:** Configurar red puente `internal-tier` con aislamiento perimetral estricto.
+- [ ] **Subtarea 1.1.2:** Declarar contenedor de RabbitMQ 3.13 (management) y contenedor Redis 7 Alpine (como fallback local para desarrollo offline, conmutable a Layerbase/Cloud mediante `REDIS_URL`) sin mapear puertos al host (`expose:` interno).
+- [ ] **Subtarea 1.1.3:** Configurar exposición al host (`ports:`) exclusivamente para `api-gateway` (puerto 3000) y `web-client` (puerto 4200).
+- [ ] **Subtarea 1.1.4:** Crear archivo `.env.example` centralizado para variables de infraestructura, credenciales de Neon Storage S3 y conexión Redis.
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** el archivo `infra/docker/docker-compose.yml` y un host Docker local,
@@ -90,9 +90,9 @@ gantt
 > **Then** RabbitMQ y Redis quedan accesibles solo dentro de `internal-tier`, y ningún puerto de base de datos o broker queda expuesto al host exterior.
 
 #### Tarea 1.2: Topología Declarativa de RabbitMQ (`infra/rabbitmq/definitions.json`)
-- [x] **Subtarea 1.2.1:** Configurar Virtual Host `/symbiolink` y usuario de servicio con permisos restringidos.
-- [x] **Subtarea 1.2.2:** Declarar Topic Exchange `symbiolink.events.topic` y Dead Letter Exchange `symbiolink.events.dlx`.
-- [x] **Subtarea 1.2.3:** Declarar las 8 colas de eventos con argumentos DLX (`x-dead-letter-exchange`) y bindings de enrutamiento formalizados en [[Catalogo-Eventos-AMQP-RabbitMQ]].
+- [ ] **Subtarea 1.2.1:** Configurar Virtual Host `/symbiolink` y usuario de servicio con permisos restringidos.
+- [ ] **Subtarea 1.2.2:** Declarar Topic Exchange `symbiolink.events.topic` y Dead Letter Exchange `symbiolink.events.dlx`.
+- [ ] **Subtarea 1.2.3:** Declarar las 8 colas de eventos con argumentos DLX (`x-dead-letter-exchange`) y bindings de enrutamiento formalizados en [[Catalogo-Eventos-AMQP-RabbitMQ]].
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** el servicio RabbitMQ iniciado con el volumen montado de `definitions.json`,
@@ -100,9 +100,9 @@ gantt
 > **Then** el vhost `/symbiolink`, los exchanges topic/dlx y las 8 colas existen con sus políticas DLX sin requerir creación manual.
 
 #### Tarea 1.3: Almacenamiento de Objetos S3 Neon Storage (`infra/scripts/verify-s3-storage.sh` / `.env`)
-- [x] **Subtarea 1.3.1:** Configurar credenciales y endpoint S3 de Neon Storage (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_STORAGE_BUCKET_NAME`) en `.env` y `.env.example` (sin commitear secretos reales a git).
-- [x] **Subtarea 1.3.2:** Validar bucket `symbiolink-media` en Neon Storage, verificando políticas de lectura pública para avatares y generación de URLs prefirmadas temporales (15 min). *Verificado con `verify-s3-storage`: URL prefirmada 900 s OK; el bucket es `private` (Neon solo permite lectura pública por bucket, ver [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]).*
-- [x] **Subtarea 1.3.3:** Mantener perfil opcional `minio-offline` en `docker-compose.yml` para posibilitar desarrollo sin conexión a internet manteniendo la misma interfaz S3. *Verificado en runtime con la imagen `cgr.dev/chainguard/minio` (fijada por digest): `verify-s3-storage` pasa dentro de `internal-tier`. Ver [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].*
+- [ ] **Subtarea 1.3.1:** Configurar credenciales y endpoint S3 de Neon Storage (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_STORAGE_BUCKET_NAME`) en `.env` y `.env.example` (sin commitear secretos reales a git).
+- [ ] **Subtarea 1.3.2:** Validar bucket `symbiolink-media` en Neon Storage, verificando políticas de lectura pública para avatares y generación de URLs prefirmadas temporales (15 min).
+- [ ] **Subtarea 1.3.3:** Mantener perfil opcional `minio-offline` en `docker-compose.yml` para posibilitar desarrollo sin conexión a internet manteniendo la misma interfaz S3.
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** las credenciales de Neon Storage configuradas en `.env`,
@@ -200,7 +200,6 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 
 ## 📝 Registro Diario (Daily Log)
 - **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
-- **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
 
 ---
 
