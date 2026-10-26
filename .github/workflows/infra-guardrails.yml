@@ -1,0 +1,47 @@
+name: infra-guardrails
+
+# Se ejecuta en todo PR y en push a las ramas principales. Sin filtro "paths" a
+# proposito: un check requerido que a veces no corre deja PRs bloqueados para
+# siempre. El job tarda segundos y no usa secretos ni red.
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-guardrails-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guardrails:
+    name: plantillas, scripts y migraciones
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22 (LTS)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sintaxis de los scripts de infraestructura
+        run: |
+          shopt -s nullglob
+          scripts=(infra/scripts/*.mjs)
+          if [ ${#scripts[@]} -eq 0 ]; then
+            echo "Sin scripts de infraestructura todavia; se omite."
+            exit 0
+          fi
+          for file in "${scripts[@]}"; do
+            echo "node --check $file"
+            node --check "$file"
+          done
+
+      - name: Guardarrailes de plantillas y migraciones
+        run: node infra/scripts/check-infra-guardrails.mjs

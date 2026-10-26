@@ -217,6 +217,17 @@ npm --prefix apps/ms-analytics run build
 npm --prefix apps/api-gateway run test
 ```
 
+### 5.6. Infra guardrails (CI + local)
+```bash
+# Plantillas .env.example, endpoints versionados y migraciones declaradas.
+# No necesita red, credenciales ni base de datos: corre en segundos.
+node infra/scripts/check-infra-guardrails.mjs
+
+# Contra otro checkout (por ejemplo una rama distinta en un worktree):
+node infra/scripts/check-infra-guardrails.mjs --root ../symbiolink-otra-rama
+```
+Corre solo en CI (`.github/workflows/infra-guardrails.yml`) en cada PR y en push a `dev`/`main`.
+
 ---
 
 ## 6. QUALITY GATES FOR AI AGENTS
