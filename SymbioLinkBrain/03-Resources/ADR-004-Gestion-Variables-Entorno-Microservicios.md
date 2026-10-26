@@ -9,7 +9,7 @@ tags:
 aliases:
   - "ADR-004"
 date: 2026-10-23
-updated: 2026-10-23
+updated: 2026-10-26
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]"
@@ -38,18 +38,19 @@ Se establece una arquitectura desacoplada de configuración de variables de ento
 
 2. **`.env.example` Dedicado por Microservicio (`apps/<servicio>/.env.example`):**
    - Cada uno de los 8 servicios cuenta con su plantilla `.env.example`:
-     - `apps/symbiolink-api-gateway/.env.example`: Puerto 3000, CORS, Redis Layerbase TCP/REST, throttling, downstream routing y clave pública JWT.
-     - `apps/symbiolink-ms-identity/.env.example`: Puerto 8081, Spring Datasource para `identity_app_user`, HikariCP, Redis JTI blacklist, RabbitMQ y par de claves asimétricas RSA.
-     - `apps/symbiolink-ms-profile/.env.example`: Puerto 8082, Spring Datasource para `profile_app_user`, HikariCP, RabbitMQ y clave pública JWT.
-     - `apps/symbiolink-ms-plan/.env.example`: Puerto 8000, Django Secret Key, NeonDB para `plan_app_user`, RabbitMQ y clave pública JWT.
+     - `apps/symbiolink-api-gateway/.env.example`: Puerto 3000, CORS, Redis Layerbase TCP/REST, throttling, downstream routing y clave pública JWT (comentada hasta el Hito 3).
+     - `apps/symbiolink-ms-identity/.env.example`: Puerto 8081, Spring Datasource para `identity_app_user`, HikariCP, Redis JTI blacklist, RabbitMQ y par de claves asimétricas RSA (comentado hasta el Hito 3).
+     - `apps/symbiolink-ms-profile/.env.example`: Puerto 8082, Spring Datasource para `profile_app_user`, HikariCP, RabbitMQ y clave pública JWT (comentada hasta el Hito 3).
+     - `apps/symbiolink-ms-plan/.env.example`: Puerto 8000, Django Secret Key, NeonDB para `plan_app_user`, RabbitMQ y clave pública JWT (comentada hasta el Hito 3).
      - `apps/symbiolink-ms-media/.env.example`: Puerto 8001, Django Secret Key, NeonDB para `media_app_user`, credenciales Neon Storage S3, límites de tamaño/MIME y RabbitMQ.
-     - `apps/symbiolink-ms-template/.env.example`: Puerto 3001, URI MongoDB Atlas `symbiolink_template_db`, RabbitMQ y clave pública JWT.
-     - `apps/symbiolink-ms-analytics/.env.example`: Puerto 3002, NeonDB para `analytics_app_user`, RabbitMQ cola de ingesta y clave pública JWT.
+     - `apps/symbiolink-ms-template/.env.example`: Puerto 3001, URI MongoDB Atlas `symbiolink_template_db`, RabbitMQ y clave pública JWT (comentada hasta el Hito 3).
+     - `apps/symbiolink-ms-analytics/.env.example`: Puerto 3002, NeonDB para `analytics_app_user`, RabbitMQ cola de ingesta y clave pública JWT (comentada hasta el Hito 3).
      - `apps/symbiolink-web-client/.env.example`: Puertos 4200 (CSR) y 4000 (SSR), URL del API Gateway.
+   - **Placeholders, no endpoints reales:** las plantillas usan `<host>`, `<cluster-host>` y `<s3-endpoint-host>`. Los endpoints concretos de Neon, Atlas, Layerbase y S3 se inyectan por entorno; el repositorio no los versiona.
 
 3. **Gobernanza Git y Seguridad:**
    - La regla `.env` y `.env.*` ignora recursivamente cualquier archivo de secretos en subcarpetas.
-   - Las reglas `!.env.example` y `!**/.env.example` aseguran que las plantillas documentadas se mantengan en el repositorio sin exponer secretos reales.
+   - La negación `!.env.example` re-incluye las plantillas documentadas a cualquier profundidad. No hace falta una regla adicional: verificado con `git check-ignore -v apps/symbiolink-ms-media/.env.example`, que resuelve a `.gitignore:40:!.env.example`.
    - Cada desarrollador o pipeline de CI/CD (Coolify) inyecta las variables en el directorio de cada servicio o como Environment Variables en la plataforma.
 
 ## Consecuencias
@@ -59,6 +60,10 @@ Se establece una arquitectura desacoplada de configuración de variables de ento
   - Facilidad de ejecución local individual (ej. `./mvnw spring-boot:run` en `ms-identity` leyendo su propio `.env` local).
 - **Negativas / Compromisos:**
   - Los desarrolladores que ejecuten servicios fuera de Docker deben copiar el `.env` en los directorios de los servicios que deseen levantar localmente.
+  - Al usar placeholders, cada entorno necesita completar el endpoint real: la plantilla documenta **qué** variable existe, no **dónde** está el servidor. Los endpoints de desarrollo quedan en el `.env` local (ignorado por git) y en la configuración de Coolify.
+
+## Verificación
+- `git check-ignore` confirma que `.env` está ignorado y `.env.example` versionado en todas las profundidades.
 
 ## Navegación
 [[MOC-SymbioLink]] · [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]] · [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]] · [[Especificacion-DDL-Bases-de-Datos]]
