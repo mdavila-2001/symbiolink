@@ -2,7 +2,7 @@
 // DATABASE: symbiolink_template_db (MongoDB Atlas)
 // SERVICIO: ms-template (NestJS + TypeScript + Mongoose)
 // PATRÓN: Custom Collections con validación $jsonSchema estricta y TTL Outbox
-// EJECUCIÓN: mongosh <MONGODB_URI> --file 06_symbio_template_mongo.js
+// EJECUCIÓN: mongosh <MONGODB_URI> --file 06_symbiolink_template_mongo.js
 //            (idempotente: re-ejecutable sin errores; usa collMod y upserts)
 // REQUISITO: el usuario de la URI necesita el rol dbAdmin (collMod/createIndex)
 // ==============================================================================

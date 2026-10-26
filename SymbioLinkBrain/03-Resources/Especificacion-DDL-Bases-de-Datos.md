@@ -46,14 +46,14 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 ## 🛠️ Resumen de Migraciones SQL y NoSQL
 
-### 1. `01_symbio_identity_db.sql`
+### 1. `01_symbiolink_identity_db.sql`
 - **Tablas:**
   - `identity_core.accounts`: UUID primario nativo, email único, hash Argon2id, estado (`ACTIVE`, `SUSPENDED`, `PENDING_VERIFICATION`).
   - `identity_core.refresh_sessions`: Rotación de refresh tokens, huella de navegador, expiración y revocación.
   - `identity_infra.outbox_messages`: Registro de eventos para Transactional Outbox Relay.
   - `identity_infra.inbox_events`: Idempotencia de consumo de eventos.
 
-### 2. `02_symbio_profile_db.sql`
+### 2. `02_symbiolink_profile_db.sql`
 - **Soporte Multi-Perfil (1:N):**
   - Se eliminó la restricción `UNIQUE (account_id)` para permitir múltiples perfiles por usuario.
   - `profile_core.profiles`: Estado (`PENDING`, `ACTIVE`, `SUSPENDED`), versionado optimista `@Version BIGINT`, bandera `hide_branding`.
@@ -62,24 +62,24 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
   - `profile_core.content_blocks`: Implementación del patrón Composite GoF para contenedores y widgets.
   - `profile_core.entitlements_projections`: Proyección local para bloqueo pesimista `SELECT ... FOR UPDATE` al validar cuotas de creación de perfil.
 
-### 3. `03_symbio_plan_db.sql`
+### 3. `03_symbiolink_plan_db.sql`
 - **Tablas & Seed Inicial:**
   - `plan_core.plan_definitions`: `BASICO` ($0.00) y `PRO` ($9.99).
   - `plan_core.plan_features`: Control de `MAX_PROFILES` (1 en Básico, 10 en PRO), `MAX_ACTIVE_LINKS` (5 en Básico, ilimitado en PRO).
   - `plan_core.subscriptions`: Relación 1:1 entre cuenta y suscripción activa.
 
-### 4. `04_symbio_media_db.sql`
+### 4. `04_symbiolink_media_db.sql`
 - **Deduplicación & Integridad:**
   - `media_core.media_assets`: Hash `file_hash_sha256 UNIQUE` que evita almacenar imágenes repetidas en MinIO.
   - Restricción estricta de tipos MIME permitidos (`image/jpeg`, `image/png`, `image/webp`, `image/gif`).
 
-### 5. `05_symbio_analytics_db.sql`
+### 5. `05_symbiolink_analytics_db.sql`
 - **Arquitectura CQRS & Ingesta Asíncrona:**
   - `analytics_cqrs.account_profile_mappings`: Resuelve la relación 1:N para validar acceso a analíticas.
   - `analytics_raw.profile_visits` y `analytics_raw.link_clicks`: Tablas de append-only para ingesta no bloqueante `202 Accepted`.
   - `analytics_cqrs.daily_profile_rollups` y `analytics_cqrs.daily_link_rollups`: Rollup precalculado diario para lecturas instantáneas O(1) desde el dashboard.
 
-### 6. `06_symbio_template_mongo.js`
+### 6. `06_symbiolink_template_mongo.js`
 - **Colección `templates`:** Validación estricta `$jsonSchema` BSON para garantizar que ningún token de color corrupto rompa el renderizado de Angular SSR.
 - **Colección `template_outbox`:** Índice TTL `expireAfterSeconds: 604800` (7 días) para purga automática de disco y filtro parcial para consultas O(1) del worker relay.
 
@@ -88,7 +88,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ## 🔐 Roles y privilegios (Hito 2)
 
 - Cada DDL crea `<svc>_app_user` (`NOLOGIN`, idempotente) con `USAGE` sobre sus esquemas y `extensions` y solo DML sobre sus tablas; `search_path` fijado por rol. El dueño (`neondb_owner`) actúa como `migrator_admin`. Detalle y razones: [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
-- `apply-migrations.mjs` asigna la contraseña desde `SYMBIO_APP_USER_PASSWORD`; el SQL nunca contiene secretos.
+- `apply-migrations.mjs` asigna la contraseña desde `SYMBOLINK_APP_USER_PASSWORD`; el SQL nunca contiene secretos.
 - **Claves primarias sin `id` generado, por diseño** (la clave viene de otro servicio o es compuesta): `inbox_events.event_id`, `entitlements_projections.account_id`, `account_profile_mappings.profile_id` y las claves compuestas de los rollups. Solo las columnas `id` llevan `DEFAULT extensions.gen_random_uuid()`.
 - Los índices `idx_accounts_email`, `idx_subscriptions_account` e `idx_media_hash` se eliminan: duplicaban el índice de sus restricciones `UNIQUE`.
 

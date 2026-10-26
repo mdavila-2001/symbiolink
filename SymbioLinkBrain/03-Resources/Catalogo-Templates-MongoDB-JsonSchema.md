@@ -115,7 +115,7 @@ Cada documento en la colección `templates` define un árbol tipado de tokens vi
 
 ## 🌱 Temas fundacionales (seed idempotente)
 
-El script `06_symbio_template_mongo.js` inserta con `$setOnInsert` (no sobrescribe cambios posteriores) los 4 temas del sistema:
+El script `06_symbiolink_template_mongo.js` inserta con `$setOnInsert` (no sobrescribe cambios posteriores) los 4 temas del sistema:
 
 | `_id` | Categoría | Premium | Fondo / Texto / Acento | Fuente | Botón | Animación |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |

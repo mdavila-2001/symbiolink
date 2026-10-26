@@ -25,9 +25,10 @@ related:
 ## Decisión
 - **Un rol por servicio:** `identity_app_user`, `profile_app_user`, `plan_app_user`, `media_app_user`, `analytics_app_user`. Cada DDL lo crea `NOLOGIN` e idempotente, concede `USAGE` sobre sus esquemas y `extensions`, y solo `SELECT, INSERT, UPDATE, DELETE` sobre sus tablas (más `ALTER DEFAULT PRIVILEGES`). Ningún rol tiene privilegios en la base de otro servicio ([[05-persistencia-seguridad-db]] §1).
 - **`search_path` por rol:** `ALTER ROLE <svc>_app_user SET search_path = <esquemas>, extensions` (sin `public`, cuyo `USAGE` está revocado).
-- **Credenciales fuera del SQL:** `infra/scripts/apply-migrations.mjs` asigna `LOGIN PASSWORD` desde `SYMBIO_APP_USER_PASSWORD`. Neon exige ≥ 60 bits de entropía y no admite contraseñas ya hasheadas. En desarrollo la contraseña es compartida; en producción cada servicio usa un secreto distinto.
+- **Credenciales fuera del SQL:** `infra/scripts/apply-migrations.mjs` asigna `LOGIN PASSWORD` desde `SYMBOLINK_APP_USER_PASSWORD`. Neon exige ≥ 60 bits de entropía y no admite contraseñas ya hasheadas. En desarrollo la contraseña es compartida; en producción cada servicio usa un secreto distinto.
 - **`neondb_owner` actúa como `migrator_admin`** hasta que exista CI/CD ([[05-persistencia-seguridad-db]] §2.3).
-- **Nomenclatura:** las bases se llaman `symbiolink_<servicio>_db` (el nombre real en Neon y Atlas). Los archivos de migración conservan el prefijo `0N_symbio_*` porque son identificadores citados por la Regla 09.
+- **Nomenclatura:** las bases se llaman `symbiolink_<servicio>_db` (el nombre real en Neon y Atlas) y los archivos de migración usan el mismo prefijo (`0N_symbiolink_<servicio>_db.sql` / `.js`), consistente con la Regla 09. El prefijo corto `symbio_*` de la primera versión se retiró para no mantener dos nomenclaturas para la misma base.
+- **Variable de contraseña:** `SYMBOLINK_APP_USER_PASSWORD` (antes `SYMBIO_APP_USER_PASSWORD`). Al actualizar un `.env` local hay que renombrar la clave; los scripts `db:apply` y `db:rotate-app-password` la leen con el nombre nuevo.
 - **UUID:** se mantiene `DEFAULT extensions.gen_random_uuid()` (pgcrypto 1.3 sigue exponiéndola como envoltorio del core). Alternativa futura más simple: `DEFAULT gen_random_uuid()` del core, sin extensión.
 - **TTL del outbox Mongo:** índice sobre `publishedAt` (7 días). Un TTL sobre `createdAt` purgaría también eventos aún no publicados. Ver [[Catalogo-Templates-MongoDB-JsonSchema]].
 

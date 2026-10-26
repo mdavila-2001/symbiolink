@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const MIGRATIONS_DIR = join(ROOT_DIR, "infra", "database", "migrations");
-export const MONGO_MIGRATION = "06_symbio_template_mongo.js";
+export const MONGO_MIGRATION = "06_symbiolink_template_mongo.js";
 export const MONGO_ENV = "MONGODB_URI";
-export const APP_PASSWORD_ENV = "SYMBIO_APP_USER_PASSWORD";
+export const APP_PASSWORD_ENV = "SYMBOLINK_APP_USER_PASSWORD";
 
 const ENV_FILE = join(ROOT_DIR, ".env");
 
@@ -25,7 +25,7 @@ export const SERVICES = [
   {
     name: "identity",
     envVar: "IDENTITY_DATABASE_URL",
-    migration: "01_symbio_identity_db.sql",
+    migration: "01_symbiolink_identity_db.sql",
     tables: { identity_core: ["accounts", "refresh_sessions"], identity_infra: INFRA_TABLES },
     probeInsert: `INSERT INTO identity_core.accounts (email, password_hash)
       VALUES ('verify-probe@example.invalid', 'probe') RETURNING id`
@@ -33,7 +33,7 @@ export const SERVICES = [
   {
     name: "profile",
     envVar: "PROFILE_DATABASE_URL",
-    migration: "02_symbio_profile_db.sql",
+    migration: "02_symbiolink_profile_db.sql",
     tables: {
       profile_core: ["profiles", "links", "content_blocks", "entitlements_projections"],
       profile_infra: INFRA_TABLES
@@ -44,21 +44,21 @@ export const SERVICES = [
   {
     name: "plan",
     envVar: "PLAN_DATABASE_URL",
-    migration: "03_symbio_plan_db.sql",
+    migration: "03_symbiolink_plan_db.sql",
     tables: { plan_core: ["plan_definitions", "plan_features", "subscriptions"], plan_infra: INFRA_TABLES },
     probeInsert: outboxProbe("plan_infra")
   },
   {
     name: "media",
     envVar: "MEDIA_DATABASE_URL",
-    migration: "04_symbio_media_db.sql",
+    migration: "04_symbiolink_media_db.sql",
     tables: { media_core: ["media_assets"], media_infra: INFRA_TABLES },
     probeInsert: outboxProbe("media_infra")
   },
   {
     name: "analytics",
     envVar: "ANALYTICS_DATABASE_URL",
-    migration: "05_symbio_analytics_db.sql",
+    migration: "05_symbiolink_analytics_db.sql",
     tables: {
       analytics_raw: ["profile_visits", "link_clicks"],
       analytics_cqrs: ["account_profile_mappings", "daily_profile_rollups", "daily_link_rollups"],

@@ -59,13 +59,13 @@ Este Sprint 00 tiene como objetivo dotar al monorepo de:
 
 ### Hito 2: Aislamiento Relacional Multi-Schema y Validación BSON (Días 3-7)
 - **Tarea 2.1: Ejecución y Validación de DDLs en NeonDB PostgreSQL**
-  - Subtarea 2.1.1: Ejecutar `01_symbio_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`.
-  - Subtarea 2.1.2: Ejecutar `02_symbio_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`.
-  - Subtarea 2.1.3: Ejecutar `03_symbio_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`.
-  - Subtarea 2.1.4: Ejecutar `04_symbio_media_db.sql` verificando esquemas `media_core` e `media_infra`.
-  - Subtarea 2.1.5: Ejecutar `05_symbio_analytics_db.sql` verificando esquemas `analytics_raw` y `analytics_cqrs`.
+  - Subtarea 2.1.1: Ejecutar `01_symbiolink_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`.
+  - Subtarea 2.1.2: Ejecutar `02_symbiolink_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`.
+  - Subtarea 2.1.3: Ejecutar `03_symbiolink_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`.
+  - Subtarea 2.1.4: Ejecutar `04_symbiolink_media_db.sql` verificando esquemas `media_core` e `media_infra`.
+  - Subtarea 2.1.5: Ejecutar `05_symbiolink_analytics_db.sql` verificando esquemas `analytics_raw` y `analytics_cqrs`.
   - Subtarea 2.1.6: Validar la revocación de `CREATE` sobre el esquema `public` para el usuario de aplicación y generación nativa de UUID con `gen_random_uuid()`.
-- **Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbio_template_mongo.js`)**
+- **Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbiolink_template_mongo.js`)**
   - Subtarea 2.2.1: Aplicar validador `$jsonSchema` para la colección `templates` garantizando el tipado de `themeTokens`.
   - Subtarea 2.2.2: Configurar índice TTL de 7 días (`expireAfterSeconds: 604800`) en la colección `template_outbox`.
   - Subtarea 2.2.3: Insertar los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`).

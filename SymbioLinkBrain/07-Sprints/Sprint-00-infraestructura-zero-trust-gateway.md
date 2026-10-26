@@ -116,20 +116,20 @@ gantt
 *Responsable Principal: **Mario*** · *Validación Arquitectónica: **Marcelo***
 
 #### Tarea 2.1: Ejecución y Validación de DDLs en NeonDB PostgreSQL
-- [x] **Subtarea 2.1.1:** Ejecutar `01_symbio_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`. *Verificado en PostgreSQL 16 local con `verify-databases`.*
-- [x] **Subtarea 2.1.2:** Ejecutar `02_symbio_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`. *Ídem.*
-- [x] **Subtarea 2.1.3:** Ejecutar `03_symbio_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`. *Ídem.*
-- [x] **Subtarea 2.1.4:** Ejecutar `04_symbio_media_db.sql` verificando esquemas `media_core` e `media_infra`. *Ídem.*
-- [x] **Subtarea 2.1.5:** Ejecutar `05_symbio_analytics_db.sql` verificando esquemas `analytics_raw`, `analytics_cqrs` y `analytics_infra`. *Ídem.*
+- [x] **Subtarea 2.1.1:** Ejecutar `01_symbiolink_identity_db.sql` verificando esquemas `identity_core` e `identity_infra`. *Verificado en PostgreSQL 16 local con `verify-databases`.*
+- [x] **Subtarea 2.1.2:** Ejecutar `02_symbiolink_profile_db.sql` verificando esquemas `profile_core` e `profile_infra`. *Ídem.*
+- [x] **Subtarea 2.1.3:** Ejecutar `03_symbiolink_plan_db.sql` verificando esquemas `plan_core` e `plan_infra`. *Ídem.*
+- [x] **Subtarea 2.1.4:** Ejecutar `04_symbiolink_media_db.sql` verificando esquemas `media_core` e `media_infra`. *Ídem.*
+- [x] **Subtarea 2.1.5:** Ejecutar `05_symbiolink_analytics_db.sql` verificando esquemas `analytics_raw`, `analytics_cqrs` y `analytics_infra`. *Ídem.*
 - [x] **Subtarea 2.1.6:** Validar la revocación de `CREATE` sobre el esquema `public` para el usuario de aplicación y generación nativa de UUID con `extensions.gen_random_uuid()`. *El dueño sí puede crear en `public`; `<svc>_app_user` recibe `42501`. Ver [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].*
-- [x] **Subtarea 2.1.7:** Crear un rol DML por servicio (`<svc>_app_user`) con `GRANT`, `ALTER DEFAULT PRIVILEGES` y `search_path` por rol; la contraseña se asigna desde `SYMBIO_APP_USER_PASSWORD` con `infra/scripts/apply-migrations.mjs`.
+- [x] **Subtarea 2.1.7:** Crear un rol DML por servicio (`<svc>_app_user`) con `GRANT`, `ALTER DEFAULT PRIVILEGES` y `search_path` por rol; la contraseña se asigna desde `SYMBOLINK_APP_USER_PASSWORD` con `infra/scripts/apply-migrations.mjs`.
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** las credenciales del usuario de aplicación (`<svc>_app_user`) en cualquiera de las 5 bases relacionales,
 > **When** se intenta ejecutar `CREATE TABLE public.test (id int);`,
 > **Then** el motor PostgreSQL rechaza la operación por falta de privilegios (`42501`, `permission denied for schema public`), y el rol solo ejecuta DML sobre los esquemas de su servicio.
 
-#### Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbio_template_mongo.js`)
+#### Tarea 2.2: Validador BSON y Seed en MongoDB Atlas (`06_symbiolink_template_mongo.js`)
 - [x] **Subtarea 2.2.1:** Aplicar validador `$jsonSchema` para la colección `templates` garantizando el tipado de `tokens` (colores hexadecimales `^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$` en `global`, `card`, `button` y `avatar`; fuentes y espaciados como texto).
 - [x] **Subtarea 2.2.2:** Configurar índice TTL de 7 días (`expireAfterSeconds: 604800`) sobre `publishedAt` en la colección `template_outbox` (no sobre `createdAt`: no debe purgar eventos pendientes).
 - [x] **Subtarea 2.2.3:** Insertar los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`) de forma idempotente. *Verificado en MongoDB 8 local.*
@@ -144,8 +144,8 @@ gantt
 - [x] **Subtarea 2.3.2:** `verify-databases.mjs` (51 aserciones Given-When-Then): esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`, validador BSON, TTL y seed.
 
 #### Tarea 2.4: Ejecución contra Neon y Atlas reales
-- [x] **Subtarea 2.4.1:** Con `.env` (`SYMBIO_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
-- [x] **Subtarea 2.4.2:** Rotación de credenciales de `.env` (Neon, Atlas y `SYMBIO_APP_USER_PASSWORD`). Rotación automática completada para las 5 bases Neon (`neondb_owner` vía `db:rotate-neon-owners`) y para los 5 roles DML (`SYMBIO_APP_USER_PASSWORD` vía `db:rotate-app-password`), con suite `db:verify` 51/51 en verde. Usuario Atlas (`dmarcelo201_db_user`) rotado en consola web y `.env` actualizado; `db:apply` + `db:verify` repetidos con las credenciales nuevas: 51/51 en verde.
+- [x] **Subtarea 2.4.1:** Con `.env` (`SYMBOLINK_APP_USER_PASSWORD`, `MONGODB_URI` → `symbiolink_template_db`), `yarn --cwd infra/scripts db:apply` y `db:verify` ejecutados contra Neon (5 bases) y Atlas: **51/51 en verde**. Las bases ya contenían una versión previa distinta; se hizo reset (`DROP SCHEMA … CASCADE` y drop de `templates`/`template_outbox`) y se reaplicó el DDL. Registro en [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]].
+- [x] **Subtarea 2.4.2:** Rotación de credenciales de `.env` (Neon, Atlas y `SYMBOLINK_APP_USER_PASSWORD`). Rotación automática completada para las 5 bases Neon (`neondb_owner` vía `db:rotate-neon-owners`) y para los 5 roles DML (`SYMBOLINK_APP_USER_PASSWORD` vía `db:rotate-app-password`), con suite `db:verify` 51/51 en verde. Usuario Atlas (`dmarcelo201_db_user`) rotado en consola web y `.env` actualizado; `db:apply` + `db:verify` repetidos con las credenciales nuevas: 51/51 en verde.
 
 ---
 

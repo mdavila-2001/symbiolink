@@ -121,12 +121,12 @@ docker compose -f infra/docker/docker-compose.yml up -d
 
 ### 3. Migraciones de Base de Datos
 Aplicar los scripts ubicados en `infra/database/migrations/`:
-1. `01_symbio_identity_db.sql`
-2. `02_symbio_profile_db.sql`
-3. `03_symbio_plan_db.sql`
-4. `04_symbio_media_db.sql`
-5. `05_symbio_analytics_db.sql`
-6. `06_symbio_template_mongo.js` (en MongoDB Atlas o contenedor Mongo local)
+1. `01_symbiolink_identity_db.sql`
+2. `02_symbiolink_profile_db.sql`
+3. `03_symbiolink_plan_db.sql`
+4. `04_symbiolink_media_db.sql`
+5. `05_symbiolink_analytics_db.sql`
+6. `06_symbiolink_template_mongo.js` (en MongoDB Atlas o contenedor Mongo local)
 
 ### 4. Ejecución de Microservicios
 Consultar la sección 5 de `AGENTS.md` o el apartado 7 de [`MVP-Walking-Skeleton-Blueprint.md`](./SymbioLinkBrain/01-Projects/MVP-Walking-Skeleton-Blueprint.md) para levantar cada servicio en su puerto correspondiente.
