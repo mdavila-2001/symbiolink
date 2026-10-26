@@ -38,26 +38,45 @@ symbiolink/
 │   │   ├── 08-framework-cli-scaffolding.mdc
 │   │   └── 09-convenciones-codigo.mdc
 │   └── skills/                          # SKILLS & REFACTORING GUIDES
-│       ├── caveman/                     # Token compression in prose (source code intact)
-│       ├── clean-architecture/          # Concentric circles, ports & adapters (DDD/CQRS)
-│       ├── clean-code/                  # Robert C. Martin Clean Code fundamentals
-│       ├── code-complexity-metrics/     # Cyclomatic and cognitive complexity metrics
-│       ├── dead-code-duplication/       # Dead code and duplicate detection
-│       ├── frontend-design/             # Distinctive, intentional visual design
-│       ├── impeccable/                  # Frontend design, polish, critique & craft (out-of-distribution UI)
-│       ├── ponytail/                    # Minimal complete solution, zero overengineering (SOLID, Clean Code, maintainable)
-│       ├── ponytail-review/             # Pragmatic code review & anti-overengineering without degrading DDD
-│       ├── scrum-master/                # Scrum facilitation (backlog, sprints, review, retro) stored in the Obsidian vault
-│       ├── refactoring-safely/          # Refactoring with characterization tests
-│       ├── solid-principles/            # SOLID design principles
-│       ├── sonarqube-clean-code/        # SonarQube Rating A and zero warnings rules
-│       ├── stitch-angular-architect/    # Master UX/UI architect (3-pass workflow + Stitch)
-│       ├── obsidian-markdown/           # Obsidian syntax, wikilinks, callouts, and frontmatter
-│       ├── obsidian-cli/                # Headless Obsidian CLI operations (search, notes, vault)
-│       ├── json-canvas/                 # Spatial mind maps and graphs in JSON Canvas 1.0
-│       ├── obsidian-bases/              # Structured database views and `.base` files
-│       ├── playwright-best-practices/   # E2E/UI/API testing with Playwright (flaky tests, auth, mocking, CI)
-│       └── superpowers/                 # Disciplined engineering: TDD (minimal code to pass/YAGNI), planning & debugging
+│       ├── brainstorming/                  # Idea framing before code: companions, prompts, decision framing
+│       ├── caveman/                        # Token compression in prose (source code intact)
+│       ├── clean-architecture/             # Concentric circles, ports & adapters (DDD/CQRS)
+│       ├── clean-code/                     # Robert C. Martin Clean Code fundamentals
+│       ├── code-complexity-metrics/        # Cyclomatic and cognitive complexity metrics
+│       ├── dead-code-duplication/          # Dead code and duplicate detection
+│       ├── diagnosing-superpowers/         # Post-hoc session diagnostics: stumbles, repeated work, drift
+│       ├── dispatching-parallel-agents/    # Parallel subagent orchestration
+│       ├── executing-plans/                # Plan execution with task-level tracking
+│       ├── finishing-a-development-branch/ # Branch wrap-up: verification, merge or PR handoff
+│       ├── frontend-design/                # Distinctive, intentional visual design
+│       ├── impeccable/                     # Frontend design, polish, critique & craft (out-of-distribution UI)
+│       ├── investigate-first/              # Evidence-ranked hypotheses before editing a failing system
+│       ├── json-canvas/                    # Spatial mind maps and graphs in JSON Canvas 1.0
+│       ├── migration/                      # Reversible, compatibility-safe schema, data and API migrations
+│       ├── obsidian-bases/                 # Structured database views and `.base` files
+│       ├── obsidian-cli/                   # Headless Obsidian CLI operations (search, notes, vault)
+│       ├── obsidian-markdown/              # Obsidian syntax, wikilinks, callouts, and frontmatter
+│       ├── playwright-best-practices/      # E2E/UI/API testing with Playwright (flaky tests, auth, mocking, CI)
+│       ├── ponytail/                       # Minimal complete solution, zero overengineering (SOLID, Clean Code, maintainable)
+│       ├── ponytail-audit/                 # Whole-repo audit: bugs, risk, bloat, what to delete
+│       ├── ponytail-debt/                  # Debt ledger of every `shortcut:` comment
+│       ├── ponytail-review/                # Pragmatic code review & anti-overengineering without degrading DDD
+│       ├── receiving-code-review/          # Responding to review feedback with evidence, no defensiveness
+│       ├── refactoring-safely/             # Refactoring with characterization tests
+│       ├── requesting-code-review/         # Asking for a review that can actually be answered
+│       ├── scrum-master/                   # Scrum facilitation (backlog, sprints, review, retro) stored in the Obsidian vault
+│       ├── solid-principles/               # SOLID design principles
+│       ├── sonarqube-clean-code/           # SonarQube Rating A and zero warnings rules
+│       ├── stitch-angular-architect/       # Master UX/UI architect (3-pass workflow + Stitch)
+│       ├── subagent-driven-development/    # Implementer/reviewer subagent loop
+│       ├── systematic-debugging/           # Root cause first: trace, isolate, condition-based waiting
+│       ├── test-driven-development/        # Red-green-refactor: minimal code to pass
+│       ├── ultracave/                      # Extreme token compression on top of caveman mode
+│       ├── using-git-worktrees/            # Isolated worktrees for parallel work
+│       ├── using-superpowers/              # Index and routing of the disciplined-engineering skill set
+│       ├── verification-before-completion/ # Evidence before claiming work is done
+│       ├── writing-plans/                  # Plan authoring format
+│       └── writing-skills/                 # Authoring and testing new skills
 ├── SymbioLinkBrain/                     # SECOND BRAIN (OBSIDIAN PKM & AGENT MEMORY)
 │   ├── 00-Inbox/                        # Master MOCs (MOC-SymbioLink.md) and rapid capture
 │   ├── 01-Projects/                     # Active projects and phase deliverables
