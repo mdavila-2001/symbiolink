@@ -1,5 +1,5 @@
 -- ==============================================================================
--- DATABASE: symbio_analytics_db (NeonDB PostgreSQL 16+)
+-- DATABASE: symbiolink_analytics_db (NeonDB PostgreSQL 16+)
 -- SERVICIO: ms-analytics (NestJS 10+ + TypeScript)
 -- PATRÓN: Database-per-Service, CQRS Read Model, Ingestión asíncrona (202 Accepted)
 -- RENDIMIENTO: Tablas de Rollup diario O(1) para consultas sin agregación en caliente
@@ -11,8 +11,27 @@ CREATE SCHEMA IF NOT EXISTS analytics_raw;
 CREATE SCHEMA IF NOT EXISTS analytics_cqrs;
 CREATE SCHEMA IF NOT EXISTS analytics_infra;
 
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- Rol de aplicacion del servicio (solo DML en runtime; la password la asigna
+-- infra/scripts/apply-migrations.mjs desde el entorno, nunca en SQL)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'analytics_app_user') THEN
+        CREATE ROLE analytics_app_user NOLOGIN;
+    END IF;
+END $$;
 
 -- 2. TABLAS DE MAPEO Y CQRS (analytics_cqrs)
 
@@ -24,7 +43,7 @@ CREATE TABLE IF NOT EXISTS analytics_cqrs.account_profile_mappings (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_analytics_mappings_account 
+CREATE INDEX IF NOT EXISTS idx_analytics_mappings_account
     ON analytics_cqrs.account_profile_mappings (account_id);
 
 -- Rollup diario consolidado de visitas por perfil
@@ -93,7 +112,7 @@ CREATE TABLE IF NOT EXISTS analytics_infra.outbox_messages (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_analytics_outbox_pending ON analytics_infra.outbox_messages(created_at ASC) 
+CREATE INDEX IF NOT EXISTS idx_analytics_outbox_pending ON analytics_infra.outbox_messages(created_at ASC)
     WHERE published_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS analytics_infra.inbox_events (
@@ -101,3 +120,15 @@ CREATE TABLE IF NOT EXISTS analytics_infra.inbox_events (
     event_type VARCHAR(128) NOT NULL,
     processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==============================================================================
+-- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
+-- ==============================================================================
+GRANT USAGE ON SCHEMA analytics_raw, analytics_cqrs, analytics_infra, extensions TO analytics_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA analytics_raw TO analytics_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA analytics_cqrs TO analytics_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA analytics_infra TO analytics_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA analytics_raw GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO analytics_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA analytics_cqrs GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO analytics_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA analytics_infra GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO analytics_app_user;
+ALTER ROLE analytics_app_user SET search_path = analytics_raw, analytics_cqrs, analytics_infra, extensions;

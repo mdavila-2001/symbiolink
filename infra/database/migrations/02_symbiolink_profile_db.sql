@@ -1,5 +1,5 @@
 -- ==============================================================================
--- DATABASE: symbio_profile_db (NeonDB PostgreSQL 16+)
+-- DATABASE: symbiolink_profile_db (NeonDB PostgreSQL 16+)
 -- SERVICIO: ms-profile (Java 21 + Spring Boot 3)
 -- PATRÓN: Database-per-Service, Multi-Schema, Anti-IDOR (id, account_id)
 -- CONCURRENCIA: Bloqueo Pesimista en cuota de perfiles (SELECT ... FOR UPDATE)
@@ -10,8 +10,27 @@ CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE SCHEMA IF NOT EXISTS profile_core;
 CREATE SCHEMA IF NOT EXISTS profile_infra;
 
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- Rol de aplicacion del servicio (solo DML en runtime; la password la asigna
+-- infra/scripts/apply-migrations.mjs desde el entorno, nunca en SQL)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'profile_app_user') THEN
+        CREATE ROLE profile_app_user NOLOGIN;
+    END IF;
+END $$;
 
 -- 2. TABLAS DE DOMINIO (profile_core)
 
@@ -52,12 +71,12 @@ CREATE TABLE IF NOT EXISTS profile_core.links (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT fk_links_profile FOREIGN KEY (profile_id) 
+    CONSTRAINT fk_links_profile FOREIGN KEY (profile_id)
         REFERENCES profile_core.profiles(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_links_profile_order ON profile_core.links(profile_id, sort_order ASC);
-CREATE INDEX IF NOT EXISTS idx_links_active_schedule ON profile_core.links(profile_id, active) 
+CREATE INDEX IF NOT EXISTS idx_links_active_schedule ON profile_core.links(profile_id, active)
     WHERE schedule_start IS NOT NULL OR schedule_end IS NOT NULL;
 
 -- Árbol de bloques de contenido (Patrón Composite GoF)
@@ -72,9 +91,9 @@ CREATE TABLE IF NOT EXISTS profile_core.content_blocks (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT fk_blocks_profile FOREIGN KEY (profile_id) 
+    CONSTRAINT fk_blocks_profile FOREIGN KEY (profile_id)
         REFERENCES profile_core.profiles(id) ON DELETE CASCADE,
-    CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id) 
+    CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id)
         REFERENCES profile_core.content_blocks(id) ON DELETE CASCADE,
     CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER'))
 );
@@ -111,7 +130,7 @@ CREATE TABLE IF NOT EXISTS profile_infra.outbox_messages (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_profile_outbox_pending ON profile_infra.outbox_messages(created_at ASC) 
+CREATE INDEX IF NOT EXISTS idx_profile_outbox_pending ON profile_infra.outbox_messages(created_at ASC)
     WHERE published_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS profile_infra.inbox_events (
@@ -119,3 +138,13 @@ CREATE TABLE IF NOT EXISTS profile_infra.inbox_events (
     event_type VARCHAR(128) NOT NULL,
     processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==============================================================================
+-- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
+-- ==============================================================================
+GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO profile_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO profile_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_infra TO profile_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_core GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
+ALTER ROLE profile_app_user SET search_path = profile_core, profile_infra, extensions;

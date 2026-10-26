@@ -1,5 +1,5 @@
 -- ==============================================================================
--- DATABASE: symbio_plan_db (NeonDB PostgreSQL 16+)
+-- DATABASE: symbiolink_plan_db (NeonDB PostgreSQL 16+)
 -- SERVICIO: ms-plan (Python 3.12 + Django Clean / DRF)
 -- PATRÓN: Database-per-Service, Multi-Schema, Feature Entitlements Authority
 -- ==============================================================================
@@ -9,8 +9,27 @@ CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE SCHEMA IF NOT EXISTS plan_core;
 CREATE SCHEMA IF NOT EXISTS plan_infra;
 
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- Rol de aplicacion del servicio (solo DML en runtime; la password la asigna
+-- infra/scripts/apply-migrations.mjs desde el entorno, nunca en SQL)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'plan_app_user') THEN
+        CREATE ROLE plan_app_user NOLOGIN;
+    END IF;
+END $$;
 
 -- 2. TABLAS DE DOMINIO (plan_core)
 
@@ -38,7 +57,7 @@ CREATE TABLE IF NOT EXISTS plan_core.plan_features (
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     limit_value INT NULL, -- NULL indica ilimitado
 
-    CONSTRAINT fk_features_plan FOREIGN KEY (plan_definition_id) 
+    CONSTRAINT fk_features_plan FOREIGN KEY (plan_definition_id)
         REFERENCES plan_core.plan_definitions(id) ON DELETE CASCADE,
     CONSTRAINT uk_plan_feature UNIQUE (plan_definition_id, code),
     CONSTRAINT ck_plan_features_code CHECK (
@@ -65,12 +84,12 @@ CREATE TABLE IF NOT EXISTS plan_core.subscriptions (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uk_subscriptions_account UNIQUE (account_id),
-    CONSTRAINT fk_subscriptions_plan FOREIGN KEY (plan_definition_id) 
+    CONSTRAINT fk_subscriptions_plan FOREIGN KEY (plan_definition_id)
         REFERENCES plan_core.plan_definitions(id),
     CONSTRAINT ck_subscriptions_status CHECK (status IN ('ACTIVE', 'PAST_DUE', 'CANCELED', 'EXPIRED'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_subscriptions_account ON plan_core.subscriptions(account_id);
+DROP INDEX IF EXISTS plan_core.idx_subscriptions_account;
 
 -- 3. SEED DATA INICIAL DETERMINISTA
 INSERT INTO plan_core.plan_definitions (id, code, name, description, price, currency, is_active) VALUES
@@ -94,7 +113,7 @@ INSERT INTO plan_core.plan_features (plan_definition_id, code, enabled, limit_va
 ('22222222-2222-2222-2222-222222222222', 'REMOVE_BRANDING', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'SCHEDULED_LINKS', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'ADVANCED_ANALYTICS', TRUE, NULL)
-ON CONFLICT (plan_definition_id, code) DO UPDATE 
+ON CONFLICT (plan_definition_id, code) DO UPDATE
 SET enabled = EXCLUDED.enabled, limit_value = EXCLUDED.limit_value;
 
 -- 4. TABLAS DE INFRAESTRUCTURA (plan_infra)
@@ -110,7 +129,7 @@ CREATE TABLE IF NOT EXISTS plan_infra.outbox_messages (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_plan_outbox_pending ON plan_infra.outbox_messages(created_at ASC) 
+CREATE INDEX IF NOT EXISTS idx_plan_outbox_pending ON plan_infra.outbox_messages(created_at ASC)
     WHERE published_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS plan_infra.inbox_events (
@@ -118,3 +137,13 @@ CREATE TABLE IF NOT EXISTS plan_infra.inbox_events (
     event_type VARCHAR(128) NOT NULL,
     processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==============================================================================
+-- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
+-- ==============================================================================
+GRANT USAGE ON SCHEMA plan_core, plan_infra, extensions TO plan_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA plan_core TO plan_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA plan_infra TO plan_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA plan_core GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO plan_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA plan_infra GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO plan_app_user;
+ALTER ROLE plan_app_user SET search_path = plan_core, plan_infra, extensions;
