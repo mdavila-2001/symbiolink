@@ -92,10 +92,11 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 ---
 
 ## 🔄 3. Skills del Ecosistema Monorepo
-- **Ahorro de Tokens & Concisión:** `caveman`
-- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`
+- **Ahorro de Tokens & Concisión:** `caveman`, `ultracave`
+- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`
+- **Metodología de Ingeniería & Superpowers (TDD / YAGNI / "Lo justo y necesario"):** `using-superpowers`, `test-driven-development`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `brainstorming`
 - **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
-- **Arquitectura & Calidad:** `clean-architecture`, `sonarqube-clean-code`
+- **Arquitectura & Calidad:** `clean-architecture`, `solid-principles`, `clean-code`, `sonarqube-clean-code`, `code-complexity-metrics`, `dead-code-duplication`, `refactoring-safely`
 - **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`
 - **Gestión Ágil (Scrum):** `scrum-master`
 - **Testing & E2E:** `playwright-best-practices`
