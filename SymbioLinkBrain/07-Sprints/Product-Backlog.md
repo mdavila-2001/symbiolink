@@ -13,6 +13,7 @@ sprint_length_days: 14
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
 ---
 
 # 📋 Product Backlog de SymbioLink

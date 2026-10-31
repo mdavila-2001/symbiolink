@@ -85,6 +85,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 ### 🏃 2.6. Sprints y Product Backlog (`07-Sprints/`)
 - [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
+- [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
