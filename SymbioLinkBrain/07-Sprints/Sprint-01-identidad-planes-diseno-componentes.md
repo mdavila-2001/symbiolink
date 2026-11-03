@@ -1,7 +1,7 @@
 ---
 title: "Sprint 01: Identidad, Planes, Diseño UX/UI y Componentes Angular"
 type: sprint
-status: planned
+status: active
 sprint: 1
 goal: "Completar el diseño UX/UI de la plataforma, implementar el flujo de Registro, Autenticación (ms-identity), Aprovisionamiento de Plan (ms-plan), Alta Inicial de Perfil (ms-profile) y Catálogo de Temas (ms-template), y construir los componentes e integración en Angular 21+ (web-client)."
 start: 2026-11-02

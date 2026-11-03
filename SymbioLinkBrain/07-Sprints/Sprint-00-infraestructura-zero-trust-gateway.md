@@ -1,13 +1,13 @@
 ---
 title: "Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway"
 type: sprint
-status: active
+status: completed
 sprint: 0
 goal: "Establecer el perímetro de infraestructura Docker aislada, los esquemas relacionales y NoSQL validados, y el API Gateway con Rate Limiting y Proxy inverso seguro."
 start: 2026-10-19
 end: 2026-11-01
 committed_points: 10
-done_points: 0
+done_points: 5
 tags:
   - project/sprint-00
   - infra/zero-trust
@@ -46,8 +46,8 @@ related:
 
 | ID | Historia de Usuario / Enabler | Pts | Foco Principal | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Marcelo (Configuraciones) + Mario (Topología & Scripts) | `infra/docker`, `infra/database/migrations` | `in-sprint` |
-| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario (Desarrollo NestJS) + Marcelo (Configuraciones & Review) | `apps/symbiolink-api-gateway` | `in-sprint` |
+| **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Marcelo (Configuraciones) + Mario (Topología & Scripts) | `infra/docker`, `infra/database/migrations` | `done` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario (Desarrollo NestJS) + Marcelo (Configuraciones & Review) | `apps/symbiolink-api-gateway` | `rolled-over` |
 
 ---
 
@@ -216,16 +216,19 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 ---
 
 ## 🔍 Review
-- **Incremento:** *Pendiente de ejecución al final del sprint.*
-- **Feedback:**
-- **Cambios propuestos al backlog:**
+- **Incremento:** Infraestructura Zero-Trust en Docker, RabbitMQ con topología completa, Neon Storage S3, 5 bases de datos NeonDB PostgreSQL con esquemas aislados y roles DML (`<svc>_app_user`), MongoDB Atlas con validador BSON $jsonSchema y 4 temas base, suite automatizada con 51/51 aserciones en verde, y plantillas modulares `.env.example` por microservicio (ADR-004).
+- **Feedback:** La US-01 se cerró exitosamente con máxima garantía QA (51/51). Se transfiere la US-02 (API Gateway NestJS) al inicio del Sprint 01 para sincronizarla con la incorporación de Sebastián y Laura.
+- **Cambios propuestos al backlog:** US-02 transferida formalmente a los días 1-3 del Sprint 01.
 
 ---
 
 ## 💡 Retrospectiva
-- **Funcionó:**
-- **Dolió:**
+- **Funcionó:** Aislamiento perimetral estricto, suite automatizada verify-databases.mjs (51/51) y desacoplamiento de secretos por servicio.
+- **Dolió:** Drift en esquemas iniciales de NeonDB que requirieron reset idempotente y rotación de contraseñas.
 - **Acciones (máx. 3, con responsable):**
+  1. Integrar guardrails de CI para verificar variables de entorno y migraciones en cada PR (Mario - Completado en PR #6).
+  2. Implementar la US-02 en los días 1-3 del Sprint 01 antes de abordar Identity (Mario & Marcelo).
+  3. Establecer handoff claro de diseño en el Día 6 del Sprint 01 (Laura & Sebastián).
 
 ---
 
