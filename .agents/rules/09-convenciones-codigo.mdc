@@ -27,7 +27,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 | Kind | Pattern | Example |
 | :--- | :--- | :--- |
 | TS unit test | `<name>.<role>.spec.ts` next to the source | `auth-session.guard.spec.ts` |
-| TS E2E (Playwright) | `<flow>.e2e.spec.ts` under `apps/web-client/e2e/` | `public-profile.e2e.spec.ts` |
+| TS E2E (Playwright) | `<flow>.e2e.spec.ts` under `apps/symbiolink-web-client/e2e/` | `public-profile.e2e.spec.ts` |
 | TS Page Object / fixture | `<name>.page.ts` / `<name>.fixture.ts` | `dashboard.page.ts` |
 | Python test | `test_<module>.py` (pytest discovery) | `test_plan_quota_service.py` |
 | Java test | `<ClassUnderTest>Test.java` | `RegisterAccountUseCaseTest.java` |

@@ -1,12 +1,12 @@
 ---
 description: Frontend Architecture Rules for Angular 21+ (SSR/CSR, Signals, Smart/Dumb Components, SEO)
-globs: ["apps/web-client/**/*"]
+globs: ["apps/symbiolink-web-client/**/*"]
 alwaysApply: false
 ---
 
 # FRONTEND RULES: ANGULAR 21+ (SSR / CSR & SMART/DUMB PATTERN)
 
-Applies strictly to all code within `apps/web-client`. This rule governs component architecture, reactivity with Signals, decoupling, SEO, and client-side performance.
+Applies strictly to all code within `apps/symbiolink-web-client`. This rule governs component architecture, reactivity with Signals, decoupling, SEO, and client-side performance.
 
 ---
 
