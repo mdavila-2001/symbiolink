@@ -135,3 +135,4 @@ Feature: Máquina de Estados Exhaustiva en Frontend
 4. **Manejo de Errores RFC 9457:** Todas las excepciones transformadas a `ProblemDetails`.
 5. **Testing F.I.R.S.T.:** Pruebas unitarias en verde (JUnit 5 en Java, pytest en Python, Vitest en Node/Angular).
 6. **Seguridad Zero-Trust & Anti-IDOR:** Toda lectura y mutación valida la tupla `(id, accountId)`.
+
