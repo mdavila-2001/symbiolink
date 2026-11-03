@@ -71,6 +71,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]: Perímetro Docker expose-only, perfiles, Neon Storage como S3 principal y script de verificación.
 - [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]: Topología RabbitMQ cargada al arranque, DLQ sin ciclo y permisos del usuario de servicio.
 - [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]: Rol DML por servicio (`<svc>_app_user`), `search_path` por rol y nomenclatura `symbiolink_*_db`.
+- [[ADR-004-Gestion-Variables-Entorno-Microservicios]]: Gestión modular de variables de entorno por microservicio, mínimo privilegio y preparación para Coolify.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
@@ -91,10 +92,11 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 ---
 
 ## 🔄 3. Skills del Ecosistema Monorepo
-- **Ahorro de Tokens & Concisión:** `caveman`
-- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`
+- **Ahorro de Tokens & Concisión:** `caveman`, `ultracave`
+- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`
+- **Metodología de Ingeniería & Superpowers (TDD / YAGNI / "Lo justo y necesario"):** `using-superpowers`, `test-driven-development`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `brainstorming`
 - **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
-- **Arquitectura & Calidad:** `clean-architecture`, `sonarqube-clean-code`
+- **Arquitectura & Calidad:** `clean-architecture`, `solid-principles`, `clean-code`, `sonarqube-clean-code`, `code-complexity-metrics`, `dead-code-duplication`, `refactoring-safely`
 - **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`
 - **Gestión Ágil (Scrum):** `scrum-master`
 - **Testing & E2E:** `playwright-best-practices`
