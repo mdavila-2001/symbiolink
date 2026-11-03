@@ -99,3 +99,54 @@ Este Sprint 00 tuvo como objetivo dotar al monorepo de:
 2. **Persistencia Aislada y Segura:** 5 bases PostgreSQL NeonDB con roles DML independientes, esquemas cerrados, MongoDB Atlas con validación `$jsonSchema` BSON y suite de 51 aserciones en verde.
 3. **Gobernanza y CI Guardrails:** Integración en GitHub Actions (`.github/workflows/infra-guardrails.yml`) y plantillas modulares `.env.example` por microservicio (ADR-004).
 4. **Decisión de Transición:** La US-02 (API Gateway con NestJS) se transfiere formalmente a los primeros 3 días del Sprint 01, coincidiendo con la incorporación de Sebastián y Laura para el trabajo en paralelo.
+
+---
+
+## 5. Anexo Histórico: Criterios de Aceptación (Given - When - Then)
+
+```gherkin
+Feature: Perímetro de Red Zero-Trust
+  Scenario: Aislamiento estricto de puertos en Docker Compose
+    Given el archivo docker-compose.yml y el runtime Docker
+    When se levanta la infraestructura con docker compose up -d
+    Then únicamente los puertos 3000 (API Gateway) y 4200 (Web Client) están mapeados al host
+    And los servicios internos, RabbitMQ, Redis y MinIO residen únicamente en la red internal-tier con directiva expose.
+
+Feature: Rate Limiting en API Gateway
+  Scenario: Bloqueo de ráfagas que superen 60 peticiones por minuto
+    Given una dirección IP cliente realizando peticiones HTTP hacia el API Gateway
+    When la IP envía más de 60 peticiones dentro de una ventana de 60 segundos
+    Then a partir de la petición 61 el Gateway responde HTTP 429 Too Many Requests
+    And la respuesta contiene la cabecera Retry-After sin reenviar la petición a los microservicios downstream.
+
+Feature: Revocación de Tokens y Lista Negra JTI
+  Scenario: Rechazo de token revocado en Redis
+    Given un token JWT firmado pero con identificador jti presente en la blacklist de Redis
+    When el cliente invoca una ruta protegida del API Gateway
+    Then el JwtAuthGuard rechaza la petición con HTTP 401 Unauthorized y detalle RFC 9457.
+
+Feature: Seguridad en Bases de Datos Relacionales
+  Scenario: Bloqueo de creación de tablas en esquema public
+    Given una conexión de aplicación con el usuario de NeonDB
+    When se ejecuta una sentencia CREATE TABLE public.test_table (id serial)
+    Then la base de datos aborta la transacción con error de permisos insuficientes sobre el esquema public.
+
+Feature: Validador de Plantillas MongoDB Atlas
+  Scenario: Rechazo de documento con formato de color inválido
+    Given la colección templates con el validador $jsonSchema configurado
+    When se intenta insertar un template con un color primario no hexadecimal (ej. "rojo_brillante")
+    Then el motor de MongoDB rechaza la inserción indicando fallo de validación del esquema BSON.
+```
+
+---
+
+## 6. Anexo Histórico: Definition of Done (DoD) de Sprint
+
+Una tarea o historia de usuario se considera **Done** únicamente cuando:
+1. **Longitud y Complejidad:** Métodos y funciones tienen un máximo de 20 líneas de código y complejidad cognitiva $\le 8$.
+2. **Tipado Estricto:** Cero `any` implícitos en TypeScript, tipado estricto habilitado en `tsconfig.json`.
+3. **Control de Parámetros:** Máximo 3 argumentos por función, prohibidos los flag arguments booleanos.
+4. **Liberación de Recursos:** Conexiones y streams liberados determinísticamente (`try...finally`, context managers).
+5. **Calidad de Código:** Cero warnings en Linters y SonarQube Rating 'A'. Sin cadenas mágicas repetidas (S1192).
+6. **Validación F.I.R.S.T.:** Pruebas unitarias ejecutadas y aprobadas en verde.
+7. **Persistencia en Segundo Cerebro:** Estado reflejado en `SymbioLinkBrain/07-Sprints/Sprint-00-infraestructura-zero-trust-gateway.md` y notas satélite actualizadas.

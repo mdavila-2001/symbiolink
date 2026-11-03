@@ -12,14 +12,14 @@ SymbioLink is a decentralized enterprise personal link and digital presence plat
 
 | Service | Path | Tech Stack | Local Port | Persistence / Storage | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **web-client** | `apps/web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
-| **api-gateway** | `apps/api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
-| **ms-identity** | `apps/ms-identity` | Java 21 + Spring Boot 3 | 8081 | NeonDB (`symbiolink_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
-| **ms-profile** | `apps/ms-profile` | Java 21 + Spring Boot 3 | 8082 | NeonDB (`symbiolink_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
-| **ms-plan** | `apps/ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbiolink_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
-| **ms-media** | `apps/ms-media` | Python 3.12 + Django Clean | 8001 | Local MinIO (S3 API) | Magic number validation, SHA-256 deduplication, WebP conversion. |
-| **ms-template** | `apps/ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbiolink_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
-| **ms-analytics** | `apps/ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbiolink_analytics_db`) | Non-blocking `202 Accepted` ingestion and CQRS queries with daily rollup. |
+| **web-client** | `apps/symbiolink-web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
+| **api-gateway** | `apps/symbiolink-api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
+| **ms-identity** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x | 8081 | NeonDB (`symbiolink_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
+| **ms-profile** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | 8082 | NeonDB (`symbiolink_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
+| **ms-plan** | `apps/symbiolink-ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbiolink_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
+| **ms-media** | `apps/symbiolink-ms-media` | Python 3.12 + Django Clean | 8001 | Local MinIO (S3 API) | Magic number validation, SHA-256 deduplication, WebP conversion. |
+| **ms-template** | `apps/symbiolink-ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbiolink_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
+| **ms-analytics** | `apps/symbiolink-ms-analytics` | NestJS + PostgreSQL | 3002 | NeonDB (`symbiolink_analytics_db`) | Non-blocking `202 Accepted` ingestion and CQRS queries with daily rollup. |
 
 ---
 
@@ -89,14 +89,14 @@ symbiolink/
 │   ├── 06-Bases/                        # Structured database views and tabular registries (.base)
 │   └── 07-Sprints/                      # Scrum records: Product Backlog and one note per sprint
 ├── apps/                                # APPLICATIONS AND MICROSERVICES
-│   ├── api-gateway/                     # NestJS Inbound API Gateway
-│   ├── ms-analytics/                    # NestJS CQRS Analytics Service
-│   ├── ms-identity/                     # Java Spring Boot Identity Service
-│   ├── ms-media/                        # Python Django MinIO Media Service
-│   ├── ms-plan/                         # Python Django Subscription & Quota Service
-│   ├── ms-profile/                      # Java Spring Boot Profile Service
-│   ├── ms-template/                     # NestJS MongoDB Theme Service
-│   └── web-client/                      # Angular 21+ SSR/CSR Frontend Client
+│   ├── symbiolink-api-gateway/          # NestJS Inbound API Gateway
+│   ├── symbiolink-ms-analytics/         # NestJS CQRS Analytics Service
+│   ├── symbiolink-ms-identity/          # Java Spring Boot Identity Service
+│   ├── symbiolink-ms-media/             # Python Django MinIO Media Service
+│   ├── symbiolink-ms-plan/              # Python Django Subscription & Quota Service
+│   ├── symbiolink-ms-profile/           # Java Spring Boot Profile Service
+│   ├── symbiolink-ms-template/          # NestJS MongoDB Theme Service
+│   └── symbiolink-web-client/           # Angular 21+ SSR/CSR Frontend Client
 ├── packages/                            # SHARED CONTRACTS AND PACKAGES
 │   ├── contracts/                       # OpenAPI / AsyncAPI formal specifications
 │   └── shared-types/                    # Shared TypeScript DTOs and type definitions
@@ -117,10 +117,10 @@ Before making changes to any file, consult the specific rule governing that cont
 | Rule | Rule File | Scope | Key Directives |
 | :--- | :--- | :--- | :--- |
 | **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 9457 (obsoletes RFC 7807), anti-overengineering (KISS/YAGNI). |
-| **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
-| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/ms-identity/**/*`, `apps/ms-profile/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
-| **03** | `03-python-django-clean.mdc` | `apps/ms-plan/**/*`, `apps/ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` without `models.Model`, Magic Numbers validation, SHA-256 deduplication, WebP with Pillow, MinIO S3 presigned URLs. |
-| **04** | `04-node-nestjs-gateway-eda.mdc` | `apps/api-gateway/**/*`, `apps/ms-template/**/*`, `apps/ms-analytics/**/*` | Strict NestJS, Gateway without RabbitMQ, CORS whitelist, Redis rate limiting & JTI blacklist, MongoDB multi-doc transactions with `session.endSession()`, `$jsonSchema`, analytics `202 Accepted` and daily rollup. |
+| **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/symbiolink-web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
+| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/symbiolink-ms-identity/**/*`, `apps/symbiolink-ms-profile/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
+| **03** | `03-python-django-clean.mdc` | `apps/symbiolink-ms-plan/**/*`, `apps/symbiolink-ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` without `models.Model`, Magic Numbers validation, SHA-256 deduplication, WebP with Pillow, MinIO S3 presigned URLs. |
+| **04** | `04-node-nestjs-gateway-eda.mdc` | `apps/symbiolink-api-gateway/**/*`, `apps/symbiolink-ms-template/**/*`, `apps/symbiolink-ms-analytics/**/*` | Strict NestJS, Gateway without RabbitMQ, CORS whitelist, Redis rate limiting & JTI blacklist, MongoDB multi-doc transactions with `session.endSession()`, `$jsonSchema`, analytics `202 Accepted` and daily rollup. |
 | **05** | `05-persistencia-seguridad-db.mdc` | `**/*.sql`, `infra/**/*` | Database-per-Service, `public` schema forbidden, `*_core`, `*_infra`, `extensions` schemas, app user restricted to DML, native `gen_random_uuid()`. |
 | **06** | `06-calidad-sonarqube-zero-warnings.mdc` | Global (`alwaysApply: true`) | SonarQube Rating 'A'; zero warnings; repeated strings extraction (S1192); zero magic numbers; deterministic cleanup (S2095/S2115); Error instances on promise rejection (S6544); cryptosecure generators (`SecureRandom`, `crypto.randomUUID()`). |
 | **07** | `07-obsidian-segundo-cerebro.mdc` | `**/*.md`, `vault/**/*`, `docs/**/*` | Second Brain (PKM Zettelkasten + PARA), atomic notes, normalized YAML frontmatter, bidirectional `[[wikilinks]]`, zero orphan notes, semantic callouts (`> [!NOTE]`), `.canvas` diagrams, and structured `.base` views. |
@@ -158,7 +158,7 @@ Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
 
 | Ecosystem | Extension | File Case | Examples |
 | :--- | :--- | :--- | :--- |
-| Java 21 | `.java` | `PascalCase` (= public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
+| Java 27 | `.java` | `PascalCase` (= public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
 | Python 3.12 | `.py` | `snake_case` | `media_processor.py`, `plan_quota_service.py` |
 | SQL | `.sql` | `snake_case` | `v1_create_identity_schema.sql` |
 | TypeScript (Angular 21 & NestJS) | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
@@ -167,7 +167,7 @@ Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `
 
 ### 4.4. Polyglot Style Matrix
 
-| Concern | Java 21 | Python 3.12 | TypeScript | SQL |
+| Concern | Java 27 | Python 3.12 | TypeScript | SQL |
 | :--- | :--- | :--- | :--- | :--- |
 | Types / classes | `PascalCase` | `PascalCase` | `PascalCase` | n/a |
 | Methods / functions | `camelCase` | `snake_case` | `camelCase` | `snake_case` |
@@ -196,45 +196,45 @@ docker compose -f infra/docker/docker-compose.yml up -d
 ### 5.2. Frontend (Angular 21+)
 ```bash
 # CSR development server
-npm --prefix apps/web-client run start
+npm --prefix apps/symbiolink-web-client run start
 
 # SSR production-like server
-npm --prefix apps/web-client run serve:ssr
+npm --prefix apps/symbiolink-web-client run serve:ssr
 
 # Unit tests
-npm --prefix apps/web-client run test -- --watch=false
+npm --prefix apps/symbiolink-web-client run test -- --watch=false
 ```
 
 ### 5.3. Java Spring Boot Microservices (`ms-identity`, `ms-profile`)
 ```bash
 # Compile and execute architectural and unit tests
-./apps/ms-identity/mvnw -f apps/ms-identity/pom.xml clean test
-./apps/ms-profile/mvnw -f apps/ms-profile/pom.xml clean test
+./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml clean test
+./apps/symbiolink-ms-profile/mvnw -f apps/symbiolink-ms-profile/pom.xml clean test
 
 # Local execution
-./apps/ms-identity/mvnw -f apps/ms-identity/pom.xml spring-boot:run
+./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml spring-boot:run
 ```
 
 ### 5.4. Python Django Microservices (`ms-plan`, `ms-media`)
 ```bash
 # Strict type checking with mypy
-mypy --strict apps/ms-plan/
-mypy --strict apps/ms-media/
+mypy --strict apps/symbiolink-ms-plan/
+mypy --strict apps/symbiolink-ms-media/
 
 # Unit tests with pytest
-pytest apps/ms-plan/
-pytest apps/ms-media/
+pytest apps/symbiolink-ms-plan/
+pytest apps/symbiolink-ms-media/
 ```
 
 ### 5.5. Node NestJS Microservices (`api-gateway`, `ms-template`, `ms-analytics`)
 ```bash
 # Build and strict type check
-npm --prefix apps/api-gateway run build
-npm --prefix apps/ms-template run build
-npm --prefix apps/ms-analytics run build
+npm --prefix apps/symbiolink-api-gateway run build
+npm --prefix apps/symbiolink-ms-template run build
+npm --prefix apps/symbiolink-ms-analytics run build
 
 # Unit tests
-npm --prefix apps/api-gateway run test
+npm --prefix apps/symbiolink-api-gateway run test
 ```
 
 ### 5.6. Infra guardrails (CI + local)

@@ -47,10 +47,10 @@ related:
   - *Semana 2 (Backend `ms-profile` — Fase 1):* Consumer idempotente de `profile.user-registered.queue` (proyección de cuotas `max_profiles=1`, `max_active_links=5`), `CreateProfileUseCase` con bloqueo pesimista y `ClaimUsernameUseCase` con validación anti-IDOR.
 - **Marcelo:**
   - *Semana 1 (Backend `ms-plan` & Seguridad):* Par de claves RSA para JWT, validación Redis Layerbase y desarrollo de **US-04** en `ms-plan` (Python 3.12 / Django: dominio inmutable, Strategy Pattern e Idempotent Inbox Consumer para suscripción `BASICO`).
-  - *Semana 2 (Frontend `web-client` — Creación de Componentes):* **Tras recibir el diseño de Laura y Sebastián en el Día 6, Marcelo construye todos los componentes de Angular 21+:** tokens CSS, componentes de los 5 estados, Dumb Components `OnPush` con Signals (`input.required()`, `output()`) y Smart Containers de Auth y Dashboard.
+  - *Semana 2 (Frontend `symbiolink-web-client` — Creación de Componentes):* **Tras recibir el diseño de Laura y Sebastián en el Día 6, Marcelo construye todos los componentes de Angular 21+:** tokens CSS, componentes de los 5 estados, Dumb Components `OnPush` con Signals (`input.required()`, `output()`) y Smart Containers de Auth y Dashboard.
 - **Mario:**
-  - *Semana 1 y mitad de Semana 2 (Backend `api-gateway` & `ms-identity`):* Cierre de **US-02** en `api-gateway` (CORS, Redis Rate Limiter, Reverse Proxy Express v5) y desarrollo de **US-03** en `ms-identity` (Java 21: Registro Argon2id, Login/Logout JWT + JTI Blacklist en Redis y Outbox Relay a RabbitMQ).
-  - *Semana 2 (Frontend `web-client` — Estado e Infraestructura HTTP):* Routing híbrido (Zona A SSR vs Zona B CSR), `AuthStateService` con Signals, `jwtAuthInterceptor`, `rfc9457ErrorInterceptor` y `authSessionGuard` conectados a los componentes creados por Marcelo.
+  - *Semana 1 y mitad de Semana 2 (Backend `symbiolink-api-gateway` & `symbiolink-ms-identity`):* Cierre de **US-02** en `symbiolink-api-gateway` (CORS, Redis Rate Limiter, Reverse Proxy Express v5) y desarrollo de **US-03** en `symbiolink-ms-identity` (Java 27: Registro Argon2id, Login/Logout JWT + JTI Blacklist en Redis y Outbox Relay a RabbitMQ).
+  - *Semana 2 (Frontend `symbiolink-web-client` — Estado e Infraestructura HTTP):* Routing híbrido (Zona A SSR vs Zona B CSR), `AuthStateService` con Signals, `jwtAuthInterceptor`, `rfc9457ErrorInterceptor` y `authSessionGuard` conectados a los componentes creados por Marcelo.
 
 ---
 
@@ -61,7 +61,7 @@ related:
 | **US-02** | *(Arrastre cierre)* API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario + Marcelo | `apps/symbiolink-api-gateway` | `planned` |
 | **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `planned` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `planned` |
-| **US-05 (Fase 1)** | Diseño UX/UI, Catálogo de Temas (`ms-template`), Alta Inicial (`ms-profile`) y Componentes Angular (`web-client`) | 5 | Laura, Sebastián, Marcelo y Mario | `ms-template`, `ms-profile`, `web-client` | `planned` |
+| **US-05 (Fase 1)** | Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular (`symbiolink-web-client`) | 5 | Laura, Sebastián, Marcelo y Mario | `symbiolink-ms-template`, `symbiolink-ms-profile`, `symbiolink-web-client` | `planned` |
 
 ---
 
@@ -77,7 +77,7 @@ related:
 - [ ] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián.
 - [ ] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
 - [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`).
-- [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `web-client`.
+- [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.

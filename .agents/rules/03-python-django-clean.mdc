@@ -1,12 +1,12 @@
 ---
 description: Clean Architecture Rules for Python Django (ms-plan, ms-media) with Strict Typing and MinIO
-globs: ["apps/ms-plan/**/*", "apps/ms-media/**/*"]
+globs: ["apps/symbiolink-ms-plan/**/*", "apps/symbiolink-ms-media/**/*"]
 alwaysApply: false
 ---
 
 # PYTHON DJANGO RULES: CLEAN ARCHITECTURE & MULTIMEDIA PIPELINE
 
-Applies strictly to `apps/ms-plan` and `apps/ms-media`. Establishes strict typing standards with `mypy`, Django framework isolation, and secure multimedia processing.
+Applies strictly to `apps/symbiolink-ms-plan` and `apps/symbiolink-ms-media`. Establishes strict typing standards with `mypy`, Django framework isolation, and secure multimedia processing.
 
 ---
 
