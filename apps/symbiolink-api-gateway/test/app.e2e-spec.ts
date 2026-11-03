@@ -4,10 +4,14 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
+const ALLOWED_ORIGIN = 'http://localhost:4200';
+const EVIL_ORIGIN = 'http://evil.test';
+
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    process.env.CORS_ALLOWED_ORIGINS = ALLOWED_ORIGIN;
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -21,6 +25,19 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  it('rejects an untrusted origin with an RFC 9457 problem', async () => {
+    const response = await request(app.getHttpServer()).get('/').set('Origin', EVIL_ORIGIN).expect(403);
+
+    expect(response.headers['content-type']).toContain('application/problem+json');
+    expect(response.body).toMatchObject({ status: 403, title: 'Forbidden', instance: '/' });
+  });
+
+  it('answers a whitelisted preflight with 204 and CORS headers', async () => {
+    const response = await request(app.getHttpServer()).options('/').set('Origin', ALLOWED_ORIGIN).expect(204);
+
+    expect(response.headers['access-control-allow-origin']).toBe(ALLOWED_ORIGIN);
   });
 
   afterEach(async () => {
