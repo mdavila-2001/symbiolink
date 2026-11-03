@@ -24,6 +24,7 @@ export interface GatewayConfig {
   readonly rateLimit: number;
   readonly rateLimitWindowSeconds: number;
   readonly redisUrl: string;
+  readonly jwtPublicKeyPath?: string;
 }
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -66,5 +67,6 @@ export function loadGatewayConfig(
       DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
     ),
     redisUrl: env.REDIS_URL ?? DEFAULT_REDIS_URL,
+    jwtPublicKeyPath: env.JWT_PUBLIC_KEY_PATH || undefined,
   };
 }

@@ -68,3 +68,15 @@ describe('loadGatewayConfig services', () => {
     expect(config.services.identity).toBe('http://ms-identity:8081');
   });
 });
+
+describe('loadGatewayConfig jwt', () => {
+  it('reads JWT_PUBLIC_KEY_PATH and leaves it undefined when blank', () => {
+    expect(
+      loadGatewayConfig({ JWT_PUBLIC_KEY_PATH: '../../keys/public.key' })
+        .jwtPublicKeyPath,
+    ).toBe('../../keys/public.key');
+    expect(
+      loadGatewayConfig({ JWT_PUBLIC_KEY_PATH: '' }).jwtPublicKeyPath,
+    ).toBeUndefined();
+  });
+});

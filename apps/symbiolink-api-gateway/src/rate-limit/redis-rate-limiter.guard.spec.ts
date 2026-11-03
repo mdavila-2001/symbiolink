@@ -8,7 +8,10 @@ const CLIENT_IP = '203.0.113.9';
 function buildContext(ip: string | undefined) {
   const response = { setHeader: vi.fn() };
   const context = {
-    switchToHttp: () => ({ getRequest: () => ({ ip }), getResponse: () => response }),
+    switchToHttp: () => ({
+      getRequest: () => ({ ip }),
+      getResponse: () => response,
+    }),
   } as unknown as ExecutionContext;
   return { context, response };
 }
@@ -24,17 +27,27 @@ describe('RedisRateLimiterGuard', () => {
   it('allows the request number 60 of the window', async () => {
     const { context } = buildContext(CLIENT_IP);
 
-    await expect(new RedisRateLimiterGuard(buildCounter(LIMIT).counter, config).canActivate(context)).resolves.toBe(true);
+    await expect(
+      new RedisRateLimiterGuard(
+        buildCounter(LIMIT).counter,
+        config,
+      ).canActivate(context),
+    ).resolves.toBe(true);
   });
 
   it('blocks request 61 with 429 and Retry-After', async () => {
     const { context, response } = buildContext(CLIENT_IP);
-    const guard = new RedisRateLimiterGuard(buildCounter(LIMIT + 1, 17).counter, config);
+    const guard = new RedisRateLimiterGuard(
+      buildCounter(LIMIT + 1, 17).counter,
+      config,
+    );
 
     const attempt = guard.canActivate(context);
 
     await expect(attempt).rejects.toBeInstanceOf(HttpException);
-    await expect(attempt).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+    await expect(attempt).rejects.toMatchObject({
+      status: HttpStatus.TOO_MANY_REQUESTS,
+    });
     expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '17');
   });
 

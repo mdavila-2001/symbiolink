@@ -1,12 +1,24 @@
-import { ArgumentsHost, ForbiddenException, HttpStatus, NotFoundException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  ForbiddenException,
+  HttpStatus,
+  NotFoundException,
+} from '@nestjs/common';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
 
 const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
 function buildHost(path: string) {
-  const response = { status: vi.fn().mockReturnThis(), type: vi.fn().mockReturnThis(), json: vi.fn() };
+  const response = {
+    status: vi.fn().mockReturnThis(),
+    type: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
   const host = {
-    switchToHttp: () => ({ getResponse: () => response, getRequest: () => ({ originalUrl: path }) }),
+    switchToHttp: () => ({
+      getResponse: () => response,
+      getRequest: () => ({ originalUrl: path }),
+    }),
   } as unknown as ArgumentsHost;
   return { host, response };
 }
@@ -36,7 +48,10 @@ describe('ProblemDetailsFilter', () => {
     filter.catch(new NotFoundException(), host);
 
     expect(response.json).toHaveBeenCalledWith(
-      expect.objectContaining({ status: HttpStatus.NOT_FOUND, title: 'Not Found' }),
+      expect.objectContaining({
+        status: HttpStatus.NOT_FOUND,
+        title: 'Not Found',
+      }),
     );
   });
 
@@ -45,7 +60,9 @@ describe('ProblemDetailsFilter', () => {
 
     filter.catch(new Error('database password is hunter2'), host);
 
-    expect(response.status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(response.status).toHaveBeenCalledWith(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
     const body = response.json.mock.calls[0][0];
     expect(body.detail).toBe('Unexpected error');
     expect(JSON.stringify(body)).not.toContain('hunter2');
