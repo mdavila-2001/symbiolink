@@ -28,6 +28,21 @@ interface HeaderTarget {
   setHeader(name: string, value: string | string[]): unknown;
 }
 
+function isForwardable(
+  name: string,
+  value: string | string[] | undefined,
+): value is string | string[] {
+  return (
+    value !== undefined && !HOP_BY_HOP.has(name) && !INTERNAL_HEADERS.has(name)
+  );
+}
+
+function applyIdentity(headers: Headers, identity: Identity | undefined): void {
+  if (!identity) return;
+  headers.set(ACCOUNT_ID_HEADER, identity.accountId);
+  headers.set(USER_ROLE_HEADER, identity.role);
+}
+
 export function buildUpstreamHeaders(
   incoming: IncomingHttpHeaders,
   clientIp: string,
@@ -35,19 +50,11 @@ export function buildUpstreamHeaders(
 ): Headers {
   const headers = new Headers();
   for (const [name, value] of Object.entries(incoming)) {
-    if (
-      value === undefined ||
-      HOP_BY_HOP.has(name) ||
-      INTERNAL_HEADERS.has(name)
-    )
-      continue;
-    headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+    if (isForwardable(name, value))
+      headers.set(name, [value].flat().join(', '));
   }
   headers.set(CLIENT_IP_HEADER, clientIp);
-  if (identity) {
-    headers.set(ACCOUNT_ID_HEADER, identity.accountId);
-    headers.set(USER_ROLE_HEADER, identity.role);
-  }
+  applyIdentity(headers, identity);
   return headers;
 }
 
