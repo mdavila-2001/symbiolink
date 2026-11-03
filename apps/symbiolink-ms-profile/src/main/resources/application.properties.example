@@ -48,3 +48,4 @@ rabbitmq.queue.user-registered=${RABBITMQ_QUEUE_USER_REGISTERED:profile.user-reg
 rabbitmq.queue.user-moderation=${RABBITMQ_QUEUE_USER_MODERATION:profile.user-moderation.queue}
 rabbitmq.queue.entitlements-changed=${RABBITMQ_QUEUE_ENTITLEMENTS_CHANGED:profile.entitlements-changed.queue}
 rabbitmq.queue.template-policy=${RABBITMQ_QUEUE_TEMPLATE_POLICY:profile.template-policy.queue}
+
