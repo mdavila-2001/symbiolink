@@ -20,7 +20,9 @@ function buildResponse() {
 }
 
 describe('CorsWhitelistMiddleware', () => {
-  const middleware = new CorsWhitelistMiddleware({ corsAllowedOrigins: [ALLOWED_ORIGIN] });
+  const middleware = new CorsWhitelistMiddleware({
+    corsAllowedOrigins: [ALLOWED_ORIGIN],
+  });
   let next: NextFunction;
 
   beforeEach(() => {
@@ -41,13 +43,16 @@ describe('CorsWhitelistMiddleware', () => {
 
     middleware.use(buildRequest('GET', ALLOWED_ORIGIN), response, next);
 
-    expect(response.headers['Access-Control-Allow-Origin']).toBe(ALLOWED_ORIGIN);
+    expect(response.headers['Access-Control-Allow-Origin']).toBe(
+      ALLOWED_ORIGIN,
+    );
     expect(response.headers['Vary']).toBe('Origin');
     expect(next).toHaveBeenCalledOnce();
   });
 
   it('rejects an untrusted origin with 403 and never reaches next', () => {
-    const attempt = () => middleware.use(buildRequest('GET', EVIL_ORIGIN), buildResponse(), next);
+    const attempt = () =>
+      middleware.use(buildRequest('GET', EVIL_ORIGIN), buildResponse(), next);
 
     expect(attempt).toThrow(ForbiddenException);
     expect(next).not.toHaveBeenCalled();

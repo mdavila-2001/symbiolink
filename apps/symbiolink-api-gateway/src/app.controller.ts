@@ -9,4 +9,10 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  // Liveness only: it must not depend on Redis or any downstream service.
+  @Get('health')
+  health(): { status: string } {
+    return { status: 'up' };
+  }
 }

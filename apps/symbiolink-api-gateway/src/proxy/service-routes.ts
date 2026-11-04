@@ -1,0 +1,35 @@
+import type { ServiceName } from '../config/gateway-config.js';
+import { hasDotSegments } from './path-safety.js';
+
+const API_PREFIX = ['api', 'v1'] as const;
+
+const ROUTES: ReadonlyArray<readonly [readonly string[], ServiceName]> = [
+  [['auth'], 'identity'],
+  [['admin', 'users'], 'identity'],
+  [['admin', 'plans'], 'plan'],
+  [['admin', 'templates'], 'template'],
+  [['profiles'], 'profile'],
+  [['public', 'profiles'], 'profile'],
+  [['plans'], 'plan'],
+  [['media'], 'media'],
+  [['templates'], 'template'],
+  [['analytics'], 'analytics'],
+];
+
+function startsWith(
+  segments: readonly string[],
+  prefix: readonly string[],
+): boolean {
+  return prefix.every((part, index) => segments[index] === part);
+}
+
+export function resolveService(path: string): ServiceName | undefined {
+  const [pathname] = path.split('?');
+  if (hasDotSegments(pathname)) return undefined;
+  const segments = pathname.split('/');
+  const afterRoot = segments.slice(1);
+  if (segments[0] !== '' || !startsWith(afterRoot, API_PREFIX))
+    return undefined;
+  const rest = afterRoot.slice(API_PREFIX.length);
+  return ROUTES.find(([prefix]) => startsWith(rest, prefix))?.[1];
+}
