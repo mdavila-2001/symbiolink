@@ -22,7 +22,7 @@ related:
 Este catálogo documenta la totalidad de los contratos HTTP expuestos a través del **API Gateway** (puerto 3000 / 8080) hacia el cliente web y aplicaciones externas, organizados por fase del ciclo de vida.
 
 > [!NOTE]
-> Todo endpoint privado requiere cabecera `Authorization: Bearer <JWT>`. El API Gateway valida el token, verifica que el `jti` no esté en la lista negra de Redis, e inyecta las cabeceras internas de confianza `X-Account-Id` y `X-Account-Role` antes de remitir la petición al microservicio correspondiente.
+> Todo endpoint privado requiere cabecera `Authorization: Bearer <JWT>`. El API Gateway valida el token, verifica que el `jti` no esté en la lista negra de Redis, e inyecta las cabeceras internas de confianza `X-Account-Id` y `X-User-Role` antes de remitir la petición al microservicio correspondiente.
 
 ---
 
