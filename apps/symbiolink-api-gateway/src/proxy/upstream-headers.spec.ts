@@ -52,10 +52,23 @@ describe('buildUpstreamHeaders', () => {
     expect(headers.get('x-client-ip')).toBe(CLIENT_IP);
   });
 
+  it('injects the verified identity headers, overriding anything the client sent', () => {
+    const headers = buildUpstreamHeaders(
+      { 'x-account-id': 'attacker' },
+      CLIENT_IP,
+      { accountId: 'acc-1', role: 'ROLE_USER', jti: 'j' },
+    );
+
+    expect(headers.get('x-account-id')).toBe('acc-1');
+    expect(headers.get('x-user-role')).toBe('ROLE_USER');
+  });
+
   it('joins repeated header values', () => {
     expect(
-      buildUpstreamHeaders({ accept: ['a/b', 'c/d'] }, CLIENT_IP).get('accept'),
-    ).toBe('a/b, c/d');
+      buildUpstreamHeaders({ 'set-cookie': ['a=1', 'b=2'] }, CLIENT_IP).get(
+        'set-cookie',
+      ),
+    ).toBe('a=1, b=2');
   });
 });
 

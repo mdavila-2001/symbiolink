@@ -9,7 +9,8 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '../auth/identity.js';
 import {
   GATEWAY_CONFIG,
   type GatewayConfig,
@@ -28,7 +29,7 @@ const UNKNOWN_IP = 'unknown';
 type UpstreamResponse = Awaited<ReturnType<typeof fetch>>;
 type UpstreamInit = NonNullable<Parameters<typeof fetch>[1]>;
 
-function carriesBody(request: Request): boolean {
+function carriesBody(request: AuthenticatedRequest): boolean {
   const length = request.headers['content-length'];
   return (
     (length !== undefined && length !== '0') ||
@@ -45,7 +46,7 @@ export class ReverseProxyController {
 
   @All('*path')
   async forward(
-    @Req() request: Request,
+    @Req() request: AuthenticatedRequest,
     @Res() response: Response,
   ): Promise<void> {
     const upstream = await this.send(request);
@@ -53,7 +54,7 @@ export class ReverseProxyController {
     this.relay(upstream, response);
   }
 
-  private async send(request: Request): Promise<UpstreamResponse> {
+  private async send(request: AuthenticatedRequest): Promise<UpstreamResponse> {
     const baseUrl = this.targetOf(request.originalUrl);
     try {
       return await fetch(
@@ -73,10 +74,14 @@ export class ReverseProxyController {
     return this.config.services[service];
   }
 
-  private buildInit(request: Request): UpstreamInit {
+  private buildInit(request: AuthenticatedRequest): UpstreamInit {
     const init: UpstreamInit & { duplex?: 'half' } = {
       method: request.method,
-      headers: buildUpstreamHeaders(request.headers, request.ip ?? UNKNOWN_IP),
+      headers: buildUpstreamHeaders(
+        request.headers,
+        request.ip ?? UNKNOWN_IP,
+        request.identity,
+      ),
       redirect: 'manual',
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     };

@@ -1,4 +1,5 @@
 import type { ServiceName } from '../config/gateway-config.js';
+import { hasDotSegments } from './path-safety.js';
 
 const API_PREFIX = ['api', 'v1'] as const;
 
@@ -24,6 +25,7 @@ function startsWith(
 
 export function resolveService(path: string): ServiceName | undefined {
   const [pathname] = path.split('?');
+  if (hasDotSegments(pathname)) return undefined;
   const segments = pathname.split('/');
   const afterRoot = segments.slice(1);
   if (segments[0] !== '' || !startsWith(afterRoot, API_PREFIX))

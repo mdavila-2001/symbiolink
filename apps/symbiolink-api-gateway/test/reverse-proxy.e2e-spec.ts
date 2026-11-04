@@ -5,6 +5,9 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { TOKEN_BLACKLIST } from './../src/auth/token-blacklist.js';
+import { TOKEN_VERIFIER } from './../src/auth/token-verifier.js';
+import { createTestAuth } from './support/auth.js';
 import { RATE_LIMIT_COUNTER } from './../src/rate-limit/redis-rate-limit-counter.js';
 
 interface Seen {
@@ -54,10 +57,14 @@ function listen(
 
 describe('ReverseProxyController (e2e)', () => {
   let app: INestApplication<App>;
+  let auth: Awaited<ReturnType<typeof createTestAuth>>;
+  let bearer: string;
   let identity: Awaited<ReturnType<typeof listen>>;
   let profile: Awaited<ReturnType<typeof listen>>;
 
   beforeEach(async () => {
+    auth = await createTestAuth();
+    bearer = `Bearer ${await auth.tokenFor('ROLE_USER', 'acc-1')}`;
     identity = await listen((seen, reply) => {
       if (seen.url?.includes('problem'))
         return reply(409, PROBLEM_JSON, '{"status":409,"title":"Conflict"}');
@@ -74,6 +81,10 @@ describe('ReverseProxyController (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(RATE_LIMIT_COUNTER)
       .useValue({ hit: async () => ({ count: 1, retryAfterSeconds: 1 }) })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue(auth.verifier)
+      .overrideProvider(TOKEN_BLACKLIST)
+      .useValue(auth.blacklist)
       .compile();
     app = moduleRef.createNestApplication({ bodyParser: false });
     await app.init();
@@ -104,23 +115,79 @@ describe('ReverseProxyController (e2e)', () => {
   it('routes by prefix to the matching microservice', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/profiles/7')
+      .set('Authorization', bearer)
       .expect(200);
 
     expect(response.body).toEqual({ service: 'profile' });
     expect(identity.state.last).toBeUndefined();
   });
 
+  it('injects the verified X-Account-Id and X-User-Role, ignoring spoofed values', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/profiles/7')
+      .set('Authorization', bearer)
+      .set('X-Account-Id', 'attacker')
+      .set('X-User-Role', 'ROLE_ADMIN')
+      .expect(200);
+
+    expect(profile.state.last?.headers['x-account-id']).toBe('acc-1');
+    expect(profile.state.last?.headers['x-user-role']).toBe('ROLE_USER');
+  });
+
+  it('forwards public routes without a token and without identity headers', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ email: 'a@b.co' })
+      .expect(201);
+
+    expect(identity.state.last?.headers['x-account-id']).toBeUndefined();
+  });
+
+  it('answers 401 for an unknown route without token instead of revealing which routes exist', async () => {
+    await request(app.getHttpServer()).get('/api/v1/unknown').expect(401);
+  });
+
+  it('answers 401 problem+json on a private route without token and never reaches the service', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/profiles/7')
+      .expect(401);
+
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON);
+    expect(profile.state.last).toBeUndefined();
+  });
+
+  it('answers 401 for a revoked token', async () => {
+    const token = await auth.tokenFor('ROLE_USER', 'acc-1', 'jti-revoked');
+    auth.revoke('jti-revoked');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/profiles/7')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    expect(profile.state.last).toBeUndefined();
+  });
+
+  it('does not let a public prefix reach a private route through dot segments', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/public/profiles/%2e%2e/%2e%2e/profiles/7')
+      .expect(401);
+
+    expect(profile.state.last).toBeUndefined();
+  });
+
   it('sets X-Client-Ip and drops spoofed internal headers', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/me')
+      .set('Authorization', bearer)
       .set('X-Account-Id', 'attacker')
       .set('X-User-Role', 'ROLE_ADMIN')
       .set('X-Client-Ip', '6.6.6.6')
       .expect(201);
 
     const headers = identity.state.last?.headers ?? {};
-    expect(headers['x-account-id']).toBeUndefined();
-    expect(headers['x-user-role']).toBeUndefined();
+    expect(headers['x-account-id']).not.toBe('attacker');
+    expect(headers['x-user-role']).not.toBe('ROLE_ADMIN');
     expect(headers['x-client-ip']).not.toBe('6.6.6.6');
     expect(headers['x-client-ip']).toBeTruthy();
   });
@@ -128,6 +195,7 @@ describe('ReverseProxyController (e2e)', () => {
   it('passes downstream problem+json errors through untouched', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/auth/problem')
+      .set('Authorization', bearer)
       .expect(409);
 
     expect(response.headers['content-type']).toContain(PROBLEM_JSON);
@@ -137,6 +205,7 @@ describe('ReverseProxyController (e2e)', () => {
   it('normalizes non-problem downstream errors to RFC 9457 without leaking the body', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/auth/plain')
+      .set('Authorization', bearer)
       .expect(500);
 
     expect(response.headers['content-type']).toContain(PROBLEM_JSON);
@@ -150,6 +219,7 @@ describe('ReverseProxyController (e2e)', () => {
   it('answers 502 problem+json when the microservice is unreachable', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/plans/upgrade')
+      .set('Authorization', bearer)
       .expect(502);
 
     expect(response.body).toMatchObject({ status: 502, title: 'Bad Gateway' });
@@ -160,7 +230,10 @@ describe('ReverseProxyController (e2e)', () => {
     '/api/v2/auth/login',
     '//evil.test/api/v1/auth/login',
   ])('answers 404 problem+json for %s', async (path) => {
-    const response = await request(app.getHttpServer()).get(path).expect(404);
+    const response = await request(app.getHttpServer())
+      .get(path)
+      .set('Authorization', bearer)
+      .expect(404);
 
     expect(response.headers['content-type']).toContain(PROBLEM_JSON);
   });
