@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   Inject,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { AuthenticatedRequest, Identity } from './identity.js';
@@ -35,9 +36,20 @@ export class JwtAuthGuard implements CanActivate {
   private async authenticate(token: string | undefined): Promise<Identity> {
     if (!token) throw new UnauthorizedException('Missing bearer token');
     const identity = await this.verify(token);
-    if (await this.blacklist.isRevoked(identity.jti))
+    if (await this.isRevoked(identity.jti))
       throw new UnauthorizedException('Token revoked');
     return identity;
+  }
+
+  // Without the blacklist a revoked token would be accepted: fail closed.
+  private async isRevoked(jti: string): Promise<boolean> {
+    try {
+      return await this.blacklist.isRevoked(jti);
+    } catch (cause) {
+      throw new ServiceUnavailableException('Session store unavailable', {
+        cause,
+      });
+    }
   }
 
   private async verify(token: string): Promise<Identity> {

@@ -65,8 +65,10 @@ describe('buildUpstreamHeaders', () => {
 
   it('joins repeated header values', () => {
     expect(
-      buildUpstreamHeaders({ accept: ['a/b', 'c/d'] }, CLIENT_IP).get('accept'),
-    ).toBe('a/b, c/d');
+      buildUpstreamHeaders({ 'set-cookie': ['a=1', 'b=2'] }, CLIENT_IP).get(
+        'set-cookie',
+      ),
+    ).toBe('a=1, b=2');
   });
 });
 

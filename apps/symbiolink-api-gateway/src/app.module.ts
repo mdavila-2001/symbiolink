@@ -21,7 +21,7 @@ import {
   RedisRateLimitCounter,
 } from './rate-limit/redis-rate-limit-counter.js';
 import { RedisRateLimiterGuard } from './rate-limit/redis-rate-limiter.guard.js';
-import { REDIS_CLIENT } from './redis/redis-client.js';
+import { createRedisClient, REDIS_CLIENT } from './redis/redis-client.js';
 import { CorsWhitelistMiddleware } from './security/cors-whitelist.middleware.js';
 
 @Module({
@@ -32,8 +32,7 @@ import { CorsWhitelistMiddleware } from './security/cors-whitelist.middleware.js
     {
       provide: REDIS_CLIENT,
       inject: [GATEWAY_CONFIG],
-      useFactory: (config: GatewayConfig) =>
-        new Redis(config.redisUrl, { lazyConnect: true }),
+      useFactory: (config: GatewayConfig) => createRedisClient(config.redisUrl),
     },
     {
       provide: RATE_LIMIT_COUNTER,

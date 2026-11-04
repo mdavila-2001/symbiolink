@@ -5,8 +5,10 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { isHealthCheck } from '../auth/public-routes.js';
 import {
   GATEWAY_CONFIG,
   type GatewayConfig,
@@ -14,6 +16,7 @@ import {
 import {
   RATE_LIMIT_COUNTER,
   type RateLimitCounter,
+  type RateLimitHit,
 } from './redis-rate-limit-counter.js';
 
 const UNKNOWN_IDENTITY = 'unknown';
@@ -33,10 +36,10 @@ export class RedisRateLimiterGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
-    const identity = http.getRequest<Request>().ip ?? UNKNOWN_IDENTITY;
-    const { count, retryAfterSeconds } = await this.counter.hit(
-      identity,
-      this.config.rateLimitWindowSeconds,
+    const request = http.getRequest<Request>();
+    if (isHealthCheck(request.method, request.originalUrl)) return true;
+    const { count, retryAfterSeconds } = await this.countHit(
+      request.ip ?? UNKNOWN_IDENTITY,
     );
     if (count <= this.config.rateLimit) return true;
     http
@@ -46,5 +49,20 @@ export class RedisRateLimiterGuard implements CanActivate {
       LIMIT_EXCEEDED_DETAIL,
       HttpStatus.TOO_MANY_REQUESTS,
     );
+  }
+
+  // Fails closed, like the token blacklist: without the counter the limit
+  // cannot be enforced, so answer 503 right away instead of hanging.
+  private async countHit(identity: string): Promise<RateLimitHit> {
+    try {
+      return await this.counter.hit(
+        identity,
+        this.config.rateLimitWindowSeconds,
+      );
+    } catch (cause) {
+      throw new ServiceUnavailableException('Rate limiter unavailable', {
+        cause,
+      });
+    }
   }
 }

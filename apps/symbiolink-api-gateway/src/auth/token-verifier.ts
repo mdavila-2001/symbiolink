@@ -23,6 +23,7 @@ export class JoseTokenVerifier implements TokenVerifier {
   async verify(token: string): Promise<Identity> {
     const { payload } = await jwtVerify(token, this.publicKey, {
       algorithms: ['RS256'],
+      requiredClaims: ['exp'],
     });
     return toIdentity(payload);
   }

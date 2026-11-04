@@ -20,20 +20,33 @@ function inMemoryCounter(): RateLimitCounter {
   return { hit: async () => ({ count: ++count, retryAfterSeconds: 42 }) };
 }
 
+function unreachableCounter(): RateLimitCounter {
+  return {
+    hit: async () => {
+      throw new Error('redis down');
+    },
+  };
+}
+
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
   let auth: Awaited<ReturnType<typeof createTestAuth>>;
   let token: string;
+  let counter: RateLimitCounter;
 
   beforeEach(async () => {
     process.env.CORS_ALLOWED_ORIGINS = ALLOWED_ORIGIN;
     auth = await createTestAuth();
     token = await auth.tokenFor();
+    counter = inMemoryCounter();
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(RATE_LIMIT_COUNTER)
-      .useValue(inMemoryCounter())
+      .useValue({
+        hit: (...args: Parameters<RateLimitCounter['hit']>) =>
+          counter.hit(...args),
+      })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue(auth.verifier)
       .overrideProvider(TOKEN_BLACKLIST)
@@ -98,6 +111,32 @@ describe('AppController (e2e)', () => {
     expect(response.body).toMatchObject({
       status: 429,
       title: 'Too Many Requests',
+    });
+  });
+
+  it('/health (GET) is public and answers without a token', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/health')
+      .expect(200);
+
+    expect(response.body).toEqual({ status: 'up' });
+  });
+
+  it('keeps /health alive while the rate limiter fails closed with 503', async () => {
+    counter = unreachableCounter();
+
+    await request(app.getHttpServer()).get('/health').expect(200);
+    const response = await request(app.getHttpServer())
+      .get('/')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(503);
+
+    expect(response.headers['content-type']).toContain(
+      'application/problem+json',
+    );
+    expect(response.body).toMatchObject({
+      status: 503,
+      title: 'Service Unavailable',
     });
   });
 

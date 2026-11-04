@@ -1,1 +1,28 @@
+import { Logger } from '@nestjs/common';
+import { Redis } from 'ioredis';
+
 export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
+
+const COMMAND_TIMEOUT_MS = 1_000;
+const MAX_RETRIES_PER_REQUEST = 1;
+
+// Fail fast: with the ioredis defaults a stopped Redis keeps every request
+// waiting 30-45 s and a frozen one keeps it waiting forever.
+// rediss:// needs an explicit SNI: the Layerbase proxy drops the connection
+// right after the handshake when the client does not send the server name.
+export function tlsOptionsFor(url: string): { servername: string } | undefined {
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'rediss:' ? { servername: hostname } : undefined;
+}
+
+export function createRedisClient(url: string): Redis {
+  const logger = new Logger('Redis');
+  const client = new Redis(url, {
+    lazyConnect: true,
+    maxRetriesPerRequest: MAX_RETRIES_PER_REQUEST,
+    commandTimeout: COMMAND_TIMEOUT_MS,
+    tls: tlsOptionsFor(url),
+  });
+  client.on('error', (error) => logger.warn(error.message));
+  return client;
+}

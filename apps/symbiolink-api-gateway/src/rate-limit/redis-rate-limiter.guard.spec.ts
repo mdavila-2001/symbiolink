@@ -1,15 +1,20 @@
-import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { RedisRateLimiterGuard } from './redis-rate-limiter.guard.js';
 import type { RateLimitCounter } from './redis-rate-limit-counter.js';
 
 const LIMIT = 60;
 const CLIENT_IP = '203.0.113.9';
 
-function buildContext(ip: string | undefined) {
+function buildContext(ip: string | undefined, url = '/api/v1/profiles/7') {
   const response = { setHeader: vi.fn() };
   const context = {
     switchToHttp: () => ({
-      getRequest: () => ({ ip }),
+      getRequest: () => ({ ip, method: 'GET', originalUrl: url }),
       getResponse: () => response,
     }),
   } as unknown as ExecutionContext;
@@ -67,5 +72,24 @@ describe('RedisRateLimiterGuard', () => {
     await new RedisRateLimiterGuard(counter, config).canActivate(context);
 
     expect(hit).toHaveBeenCalledWith('unknown', 60);
+  });
+
+  it('fails closed with 503 when Redis is unavailable', async () => {
+    const { context } = buildContext(CLIENT_IP);
+    const counter = { hit: vi.fn().mockRejectedValue(new Error('Redis down')) };
+
+    await expect(
+      new RedisRateLimiterGuard(counter, config).canActivate(context),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('does not count or block the health check, even when Redis is down', async () => {
+    const { context } = buildContext(CLIENT_IP, '/health');
+    const counter = { hit: vi.fn().mockRejectedValue(new Error('Redis down')) };
+
+    await expect(
+      new RedisRateLimiterGuard(counter, config).canActivate(context),
+    ).resolves.toBe(true);
+    expect(counter.hit).not.toHaveBeenCalled();
   });
 });

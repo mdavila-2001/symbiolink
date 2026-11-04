@@ -1,4 +1,8 @@
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import type { TokenBlacklist } from './token-blacklist.js';
 import type { TokenVerifier } from './token-verifier.js';
@@ -17,12 +21,17 @@ function buildContext(method: string, url: string, authorization?: string) {
   return { context, request };
 }
 
-function buildGuard(options: { verifies?: boolean; revoked?: boolean } = {}) {
+function buildGuard(
+  options: { verifies?: boolean; revoked?: boolean; storeDown?: boolean } = {},
+) {
   const verify = vi.fn(async () => {
     if (options.verifies === false) throw new Error('bad token');
     return IDENTITY;
   });
-  const isRevoked = vi.fn(async () => options.revoked ?? false);
+  const isRevoked = vi.fn(async () => {
+    if (options.storeDown) throw new Error('Redis down');
+    return options.revoked ?? false;
+  });
   const verifier = { verify } satisfies TokenVerifier;
   const blacklist = { isRevoked } satisfies TokenBlacklist;
   return { guard: new JwtAuthGuard(verifier, blacklist), verify, isRevoked };
@@ -82,5 +91,15 @@ describe('JwtAuthGuard', () => {
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(request.identity).toEqual(IDENTITY);
+  });
+
+  it('fails closed with 503 when the blacklist is unreachable', async () => {
+    const { guard } = buildGuard({ storeDown: true });
+
+    await expect(
+      guard.canActivate(
+        buildContext('GET', '/api/v1/profiles/7', 'Bearer x').context,
+      ),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });

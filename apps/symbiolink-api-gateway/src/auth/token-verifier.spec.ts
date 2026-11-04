@@ -55,6 +55,18 @@ describe('JoseTokenVerifier', () => {
     await expect(verifier.verify(token)).rejects.toThrow();
   });
 
+  it('rejects a token without exp, so it could never expire', async () => {
+    const { verifier } = await setup();
+    const { privateKey } = await generateKeyPair('RS256');
+    const forever = await new SignJWT({ role: 'ROLE_USER' })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setSubject(SUBJECT)
+      .setJti(JTI)
+      .sign(privateKey);
+
+    await expect(verifier.verify(forever)).rejects.toThrow();
+  });
+
   it('rejects a token without jti, so it could never be revoked', async () => {
     const { verifier, sign } = await setup();
     const token = await sign({ role: 'ROLE_USER' }, (jwt) =>
