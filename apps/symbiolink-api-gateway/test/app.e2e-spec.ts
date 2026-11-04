@@ -3,9 +3,16 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { RATE_LIMIT_COUNTER, type RateLimitCounter } from './../src/rate-limit/redis-rate-limit-counter.js';
 
 const ALLOWED_ORIGIN = 'http://localhost:4200';
 const EVIL_ORIGIN = 'http://evil.test';
+const RATE_LIMIT = 60;
+
+function inMemoryCounter(): RateLimitCounter {
+  let count = 0;
+  return { hit: async () => ({ count: ++count, retryAfterSeconds: 42 }) };
+}
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -14,7 +21,10 @@ describe('AppController (e2e)', () => {
     process.env.CORS_ALLOWED_ORIGINS = ALLOWED_ORIGIN;
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(RATE_LIMIT_COUNTER)
+      .useValue(inMemoryCounter())
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -38,6 +48,16 @@ describe('AppController (e2e)', () => {
     const response = await request(app.getHttpServer()).options('/').set('Origin', ALLOWED_ORIGIN).expect(204);
 
     expect(response.headers['access-control-allow-origin']).toBe(ALLOWED_ORIGIN);
+  });
+
+  it('answers request 61 with 429 and Retry-After without reaching the controller', async () => {
+    for (let i = 0; i < RATE_LIMIT; i++) await request(app.getHttpServer()).get('/').expect(200);
+
+    const response = await request(app.getHttpServer()).get('/').expect(429);
+
+    expect(response.headers['retry-after']).toBe('42');
+    expect(response.headers['content-type']).toContain('application/problem+json');
+    expect(response.body).toMatchObject({ status: 429, title: 'Too Many Requests' });
   });
 
   afterEach(async () => {

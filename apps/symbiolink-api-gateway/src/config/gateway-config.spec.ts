@@ -19,3 +19,18 @@ describe('loadGatewayConfig', () => {
     expect(config.corsAllowedOrigins).toEqual(['http://a.test']);
   });
 });
+
+describe('loadGatewayConfig rate limit and redis', () => {
+  it('defaults to 60 requests per 60 seconds', () => {
+    const config = loadGatewayConfig({});
+
+    expect(config.rateLimit).toBe(60);
+    expect(config.rateLimitWindowSeconds).toBe(60);
+  });
+
+  it('reads THROTTLE_LIMIT, THROTTLE_TTL and REDIS_URL', () => {
+    const config = loadGatewayConfig({ THROTTLE_LIMIT: '5', THROTTLE_TTL: '10', REDIS_URL: 'redis://x:6379/0' });
+
+    expect(config).toMatchObject({ rateLimit: 5, rateLimitWindowSeconds: 10, redisUrl: 'redis://x:6379/0' });
+  });
+});
