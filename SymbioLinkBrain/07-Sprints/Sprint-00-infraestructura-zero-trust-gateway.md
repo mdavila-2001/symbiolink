@@ -17,7 +17,7 @@ aliases:
   - "Sprint 00"
   - "Sprint 00: Infraestructura Zero-Trust"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-11-04
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -153,10 +153,10 @@ gantt
 *Responsable Principal: **Marcelo*** · *Soporte & Pruebas: **Mario***
 
 #### Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)
-- [ ] **Subtarea 3.1.1:** `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS` y bloquear orígenes no confiables con error semántico.
-- [ ] **Subtarea 3.1.2:** `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 9457 `429 Too Many Requests`.
-- [ ] **Subtarea 3.1.3:** `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra de revocación `jti` en Redis.
-- [ ] **Subtarea 3.1.4:** Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`), eliminando cualquier header spoofed previo.
+- [x] **Subtarea 3.1.1:** `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS` y bloquear orígenes no confiables con error semántico. *PR #12: whitelist con 403 RFC 9457 y preflight 204.*
+- [x] **Subtarea 3.1.2:** `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con cabeceras `Retry-After` y código RFC 9457 `429 Too Many Requests`. *PR #13: ventana fija de 60/min; la petición 61 recibe 429 con `Retry-After`.*
+- [x] **Subtarea 3.1.3:** `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra de revocación `jti` en Redis. *PR #15: solo RS256, exige `sub`/`jti`/`role` y consulta `jwt:blacklist:<jti>`.*
+- [x] **Subtarea 3.1.4:** Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`), eliminando cualquier header spoofed previo. *PR #15: el Gateway descarta lo que envíe el cliente y fija las tres cabeceras.*
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** una IP cliente que realiza 60 peticiones en 60 segundos,
@@ -164,10 +164,10 @@ gantt
 > **Then** el API Gateway responde inmediatamente con `429 Too Many Requests` sin delegar tráfico a microservicios downstream.
 
 #### Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)
-- [ ] **Subtarea 3.2.1:** Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
-- [ ] **Subtarea 3.2.2:** Mapear enrutamiento transparente hacia los 6 microservicios internos (`/api/v1/auth/*`, `/api/v1/profiles/*`, `/api/v1/plans/*`, etc.).
-- [ ] **Subtarea 3.2.3:** Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails` (sucesor oficial de RFC 7807).
-- [ ] **Subtarea 3.2.4:** Auditoría de dependencias: Validar que el Gateway tenga CERO importaciones o dependencias de RabbitMQ.
+- [x] **Subtarea 3.2.1:** Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`). *PR #14: `@All('*path')` con `fetch` nativo, sin dependencias nuevas.*
+- [x] **Subtarea 3.2.2:** Mapear enrutamiento transparente hacia los 6 microservicios internos (`/api/v1/auth/*`, `/api/v1/profiles/*`, `/api/v1/plans/*`, etc.). *PR #14: tabla de prefijos `/api/v1/...` a los 6 servicios.*
+- [x] **Subtarea 3.2.3:** Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails` (sucesor oficial de RFC 7807). *PR #12 (filtro) y PR #14 (errores downstream normalizados).*
+- [x] **Subtarea 3.2.4:** Auditoría de dependencias: Validar que el Gateway tenga CERO importaciones o dependencias de RabbitMQ. *PR #14: prueba automática sin dependencias `amqp`/`rabbit`.*
 
 > **Criterio de Aceptación (Gherkin):**
 > **Given** el API Gateway activo y un microservicio downstream de destino,
@@ -180,13 +180,13 @@ gantt
 *Responsables: **Marcelo & Mario (Pair Programming)***
 
 #### Tarea 4.1: Suite de Pruebas Unitarias y Smoke Tests Perimetrales
-- [ ] **Subtarea 4.1.1:** Pruebas unitarias F.I.R.S.T. en Vitest para `CorsWhitelistMiddleware`, `RedisRateLimiterGuard` y `JwtAuthGuard` con mocks de Redis.
-- [ ] **Subtarea 4.1.2:** Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1` / `verify-health.sh` que comprueba conectividad con RabbitMQ, Redis, MinIO y bases de datos.
+- [x] **Subtarea 4.1.1:** Pruebas unitarias F.I.R.S.T. en Vitest para `CorsWhitelistMiddleware`, `RedisRateLimiterGuard` y `JwtAuthGuard` con mocks de Redis. *PR #12, #13 y #15: Vitest de CORS, rate limiter y JWT guard con mocks de Redis.*
+- [x] **Subtarea 4.1.2:** Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1` / `verify-health.sh` que comprueba conectividad con RabbitMQ, Redis, MinIO y bases de datos. *PR #16: `verify-health.mjs` con envoltorios `.sh` y `.ps1` (solo alcanzabilidad TCP).*
 
 #### Tarea 4.2: Control de Calidad y Definition of Done
-- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'.
-- [ ] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8.
-- [ ] **Subtarea 4.2.3:** Actualización de notas de arquitectura en Obsidian [[SymbioLinkBrain]].
+- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'. *Pendiente: `yarn lint` (oxlint) y las reglas `sonarjs` de complejidad cognitiva, cadenas duplicadas (umbral 3) y funciones idénticas dan 0 hallazgos, pero falta el análisis en un servidor SonarQube para el Rating.*
+- [x] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8. *Medido con `oxlint` (funciones ≤ 20 líneas, ≤ 3 parámetros, complejidad ciclomática ≤ 8, sin contar specs). Complejidad cognitiva medida el 2026-11-04 con `eslint-plugin-sonarjs` (`sonarjs/cognitive-complexity` en 8, la misma regla de SonarQube): 0 hallazgos en los 19 archivos de producción del Gateway en `dev`; la regla se comprobó con una función de prueba (16).*
+- [x] **Subtarea 4.2.3:** Actualización de notas de arquitectura en Obsidian [[SymbioLinkBrain]]. *Esta nota.*
 
 ---
 
@@ -212,6 +212,8 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 - **2026-10-19:** Planificación del sprint completada. Asignación de tareas entre Marcelo y Mario.
 - **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
 - **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Ejecutado en Neon/Atlas tras un reset (51/51). Hallazgo: `pgcrypto` estaba instalada en `public` en `identity`; el DDL ahora la recrea en `extensions`. Credenciales rotadas y re-verificadas (2.4.2).
+- **2026-11-03 (US-02):** Gateway implementado en 4 PRs encadenados (#12 a #15) y script de salud (#16). Pruebas: 81 unitarias y 19 e2e en verde, lint sin avisos. Pendiente: aprobación de Marcelo, medición con SonarQube (4.2.1) y decidir si `done_points` pasa a 10.
+- **2026-11-04 (US-02):** #13, #14, #15 y #18 mergeados en `dev`. #15 incorpora la revisión de Redis: el limiter y la lista negra de `jti` fallan cerrados (503 RFC 9457 en ~1 s), `exp` obligatorio en el JWT, `GET /health` público, contador atómico (`MULTI` + `EXPIRE NX`, verificado en Layerbase Redis 7.2.15) y SNI explícito para `rediss://`. Verificado sobre `dev`: 89 unitarias y 21 e2e en verde, lint, build y `tsc` limpios. Pendiente: análisis en SonarQube (4.2.1) y `done_points`.
 
 ---
 
