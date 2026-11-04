@@ -4,8 +4,23 @@ const DEFAULT_RATE_LIMIT = 60;
 const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60;
 const DEFAULT_REDIS_URL = 'redis://localhost:6379/0';
 
+export type ServiceName =
+  'identity' | 'profile' | 'plan' | 'media' | 'template' | 'analytics';
+export type ServiceUrls = Readonly<Record<ServiceName, string>>;
+
+const SERVICE_SETTINGS: ReadonlyArray<readonly [ServiceName, string, string]> =
+  [
+    ['identity', 'MS_IDENTITY_URL', 'http://localhost:8081'],
+    ['profile', 'MS_PROFILE_URL', 'http://localhost:8082'],
+    ['plan', 'MS_PLAN_URL', 'http://localhost:8000'],
+    ['media', 'MS_MEDIA_URL', 'http://localhost:8001'],
+    ['template', 'MS_TEMPLATE_URL', 'http://localhost:3001'],
+    ['analytics', 'MS_ANALYTICS_URL', 'http://localhost:3002'],
+  ];
+
 export interface GatewayConfig {
   readonly corsAllowedOrigins: readonly string[];
+  readonly services: ServiceUrls;
   readonly rateLimit: number;
   readonly rateLimitWindowSeconds: number;
   readonly redisUrl: string;
@@ -25,11 +40,31 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
   return Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
-export function loadGatewayConfig(env: Environment = process.env): GatewayConfig {
+function stripTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
+function loadServices(env: Environment): ServiceUrls {
+  const entries = SERVICE_SETTINGS.map(([name, variable, fallback]) => [
+    name,
+    stripTrailingSlashes(env[variable] ?? fallback),
+  ]);
+  return Object.fromEntries(entries) as ServiceUrls;
+}
+
+export function loadGatewayConfig(
+  env: Environment = process.env,
+): GatewayConfig {
   return {
     corsAllowedOrigins: parseOrigins(env.CORS_ALLOWED_ORIGINS),
+    services: loadServices(env),
     rateLimit: parsePositiveInt(env.THROTTLE_LIMIT, DEFAULT_RATE_LIMIT),
-    rateLimitWindowSeconds: parsePositiveInt(env.THROTTLE_TTL, DEFAULT_RATE_LIMIT_WINDOW_SECONDS),
+    rateLimitWindowSeconds: parsePositiveInt(
+      env.THROTTLE_TTL,
+      DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+    ),
     redisUrl: env.REDIS_URL ?? DEFAULT_REDIS_URL,
   };
 }
