@@ -17,7 +17,7 @@ aliases:
   - "Sprint 00"
   - "Sprint 00: Infraestructura Zero-Trust"
 date: 2026-10-16
-updated: 2026-11-03
+updated: 2026-11-04
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -184,8 +184,8 @@ gantt
 - [x] **Subtarea 4.1.2:** Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1` / `verify-health.sh` que comprueba conectividad con RabbitMQ, Redis, MinIO y bases de datos. *PR #16: `verify-health.mjs` con envoltorios `.sh` y `.ps1` (solo alcanzabilidad TCP).*
 
 #### Tarea 4.2: Control de Calidad y Definition of Done
-- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'.
-- [x] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8. *Medido con `oxlint` (funciones ≤ 20 líneas, ≤ 3 parámetros, complejidad ciclomática ≤ 8, sin contar specs). La complejidad cognitiva no se midió.*
+- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'. *Pendiente: `yarn lint` (oxlint) y las reglas `sonarjs` de complejidad cognitiva, cadenas duplicadas (umbral 3) y funciones idénticas dan 0 hallazgos, pero falta el análisis en un servidor SonarQube para el Rating.*
+- [x] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8. *Medido con `oxlint` (funciones ≤ 20 líneas, ≤ 3 parámetros, complejidad ciclomática ≤ 8, sin contar specs). Complejidad cognitiva medida el 2026-11-04 con `eslint-plugin-sonarjs` (`sonarjs/cognitive-complexity` en 8, la misma regla de SonarQube): 0 hallazgos en los 19 archivos de producción del Gateway en `dev`; la regla se comprobó con una función de prueba (16).*
 - [x] **Subtarea 4.2.3:** Actualización de notas de arquitectura en Obsidian [[SymbioLinkBrain]]. *Esta nota.*
 
 ---
@@ -213,6 +213,7 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 - **2026-10-20:** Hito 1 entregado en PR (compose Zero-Trust, `definitions.json` con 9 colas y verificación S3 contra Neon). Siguiente: Hito 2 (DDLs en NeonDB y validador Mongo). Impedimentos: los nombres reales de las bases son `symbiolink_*_db` y las migraciones usan `symbio_*_db`.
 - **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Ejecutado en Neon/Atlas tras un reset (51/51). Hallazgo: `pgcrypto` estaba instalada en `public` en `identity`; el DDL ahora la recrea en `extensions`. Credenciales rotadas y re-verificadas (2.4.2).
 - **2026-11-03 (US-02):** Gateway implementado en 4 PRs encadenados (#12 a #15) y script de salud (#16). Pruebas: 81 unitarias y 19 e2e en verde, lint sin avisos. Pendiente: aprobación de Marcelo, medición con SonarQube (4.2.1) y decidir si `done_points` pasa a 10.
+- **2026-11-04 (US-02):** #13, #14, #15 y #18 mergeados en `dev`. #15 incorpora la revisión de Redis: el limiter y la lista negra de `jti` fallan cerrados (503 RFC 9457 en ~1 s), `exp` obligatorio en el JWT, `GET /health` público, contador atómico (`MULTI` + `EXPIRE NX`, verificado en Layerbase Redis 7.2.15) y SNI explícito para `rediss://`. Verificado sobre `dev`: 89 unitarias y 21 e2e en verde, lint, build y `tsc` limpios. Pendiente: análisis en SonarQube (4.2.1) y `done_points`.
 
 ---
 
