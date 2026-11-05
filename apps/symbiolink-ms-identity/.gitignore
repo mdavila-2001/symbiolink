@@ -44,4 +44,3 @@ build/
 
 ### Local overrides ###
 application-local.properties
-application-*.local.properties
