@@ -52,6 +52,7 @@ symbiolink/
 │       ├── impeccable/                     # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── investigate-first/              # Evidence-ranked hypotheses before editing a failing system
 │       ├── json-canvas/                    # Spatial mind maps and graphs in JSON Canvas 1.0
+│       ├── karpathy-guidelines/            # Behavioral guidelines to reduce LLM coding mistakes (simplicity, surgical changes)
 │       ├── migration/                      # Reversible, compatibility-safe schema, data and API migrations
 │       ├── obsidian-bases/                 # Structured database views and `.base` files
 │       ├── obsidian-cli/                   # Headless Obsidian CLI operations (search, notes, vault)
@@ -313,6 +314,7 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | | `ponytail-review` | Pragmatic, plain-language code review assessing correctness, safety, load resilience, and bloat. |
 | | `ponytail-audit` | Whole-repository audit identifying real bugs, risk, performance bottlenecks, and bloat to eliminate. |
 | | `ponytail-debt` | Generating a debt ledger of all deferred `shortcut:` / `ponytail:` comments across the repo. |
+| | `karpathy-guidelines` | Behavioral guidelines to reduce LLM coding mistakes: think before coding, simplicity first (KISS), surgical changes, and verifiable goal-driven execution. |
 | **UX/UI & Frontend Design** | `stitch-angular-architect` | Master frontend workflow for Angular 21+ SSR/CSR: 3-pass workflow orchestrating Stitch, `impeccable`, and `frontend-design`. |
 | | `impeccable` | Crafting, auditing, critiquing, and polishing UI: hierarchy, spacing, typography, contrast, motion, and accessibility. |
 | | `frontend-design` | Defining distinctive, intentional visual design, color palettes, typography, and styling outside default templates. |

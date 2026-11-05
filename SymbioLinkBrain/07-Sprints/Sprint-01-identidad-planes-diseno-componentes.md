@@ -20,8 +20,9 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-04
+updated: 2026-11-05
 related:
+  - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
@@ -67,21 +68,37 @@ related:
 
 ## 🛠️ Desglose de Tareas por Hito
 
+> [!NOTE]
+> La columna **Depende de** es una inferencia de facilitación a partir de las descripciones de las tareas y de [[Catalogo-Eventos-AMQP-RabbitMQ]], no un acuerdo del equipo (salvo el handoff del Día 6, que es compromiso del sprint). **Duro** = no se puede cerrar sin el bloqueador; **blando** = se puede avanzar con datos simulados, claves de desarrollo o mensajes de prueba, y solo la integración espera. Confirmar o corregir en el daily.
+
 ### 📍 Hito 1 (Días 1-6): Diseño UX/UI + Núcleo Backend (Identity y Plan)
-- [ ] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`).
-- [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
-- [ ] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
-- [ ] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`.
+
+| Tarea | Desarrollador | Descripción | Depende de | Estado |
+| :--- | :--- | :--- | :--- | :---: |
+| **1.1a** | Laura | Design tokens CSS compatibles con `$jsonSchema` (4 temas base), Onboarding (Módulo 1), Catálogo de Temas (Módulo 5) y los 5 estados visuales (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`). | n/a | `[ ]` |
+| **1.1b** | Sebastián | Selector Multi-Perfil (Módulo 2), Editor de Enlaces (3), Previsualizador Móvil en Vivo (4) y Fachada Pública `/:username` (8). Handoff comprometido el Día 6. | n/a | `[ ]` |
+| **1.2** | Mario y Marcelo | Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway\|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.* | n/a | `[x]` |
+| **1.3** | Mario | `RegisterAccountUseCase` (Argon2id), `LoginUseCase`, `LogoutUseCase` (revocación del JTI en Redis) y `OutboxRelay` en `symbiolink-ms-identity`. | 1.4a (blando: puede usar claves de desarrollo) | `[ ]` |
+| **1.4a** | Marcelo | Par de claves RSA para JWT. | n/a | `[ ]` |
+| **1.4b** | Marcelo | `BasicPlanStrategy`, `UserRegisteredInboxConsumer` idempotente y `GET /api/v1/plans/me` en `symbiolink-ms-plan`. | 1.3 (blando: evento simulado hasta el E2E) | `[ ]` |
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
-- [ ] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián.
-- [ ] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
-- [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`).
-- [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
+
+| Tarea | Desarrollador | Descripción | Depende de | Estado |
+| :--- | :--- | :--- | :--- | :---: |
+| **2.1** | Marcelo | Componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers de Auth y Dashboard en `symbiolink-web-client`, basados en el diseño de Laura y Sebastián. | 1.1a y 1.1b (duro, handoff del Día 6); 2.4 (blando, para el Catálogo de Temas) | `[ ]` |
+| **2.2** | Mario | `AuthStateService` con Signals, `jwtAuthInterceptor`, `rfc9457ErrorInterceptor`, `authSessionGuard` y routing híbrido (Zona A SSR, Zona B CSR), conectados a los componentes de Marcelo. | 2.1 (duro para conectar; el servicio y los interceptores se pueden escribir antes); 1.3 (blando: tokens reales) | `[ ]` |
+| **2.3** | Sebastián | En `symbiolink-ms-profile`: consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). | 1.3 (blando: evento simulado hasta el E2E) | `[ ]` |
+| **2.4** | Laura | En `symbiolink-ms-template`: `GET /api/v1/templates` y `GET /api/v1/templates/:code` sobre MongoDB Atlas. Después, validar fidelidad visual de los componentes en `symbiolink-web-client`. | Catálogo: n/a. Revisión visual: 2.1 (duro) | `[ ]` |
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
-- [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
-- [ ] **Tarea 3.2 (Equipo completo):** Verificación de Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%).
+
+| Tarea | Desarrollador | Descripción | Depende de | Estado |
+| :--- | :--- | :--- | :--- | :---: |
+| **3.1** | Equipo completo | E2E: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*. | 1.3, 1.4b, 2.1, 2.2, 2.3 y 2.4 (duro) | `[ ]` |
+| **3.2** | Equipo completo | Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%). | 3.1 (blando: las pruebas unitarias de cada tarea corren antes) | `[ ]` |
+
+**Ruta crítica:** 1.1a y 1.1b → 2.1 → 2.2 → 3.1. **Cadena de eventos:** 1.3 → 1.4b y 2.3 → 3.1.
 
 ---
 
