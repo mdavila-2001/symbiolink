@@ -9,6 +9,7 @@ import { TOKEN_BLACKLIST } from './../src/auth/token-blacklist.js';
 import { TOKEN_VERIFIER } from './../src/auth/token-verifier.js';
 import { createTestAuth } from './support/auth.js';
 import { RATE_LIMIT_COUNTER } from './../src/rate-limit/redis-rate-limit-counter.js';
+import { REDIS_CLIENT } from './../src/redis/redis-client.js';
 
 interface Seen {
   method?: string;
@@ -79,6 +80,8 @@ describe('ReverseProxyController (e2e)', () => {
     process.env.MS_PROFILE_URL = profile.url;
     process.env.MS_PLAN_URL = 'http://127.0.0.1:1';
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(REDIS_CLIENT)
+      .useValue({})
       .overrideProvider(RATE_LIMIT_COUNTER)
       .useValue({ hit: async () => ({ count: 1, retryAfterSeconds: 1 }) })
       .overrideProvider(TOKEN_VERIFIER)

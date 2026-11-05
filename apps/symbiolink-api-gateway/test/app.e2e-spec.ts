@@ -10,6 +10,7 @@ import {
   RATE_LIMIT_COUNTER,
   type RateLimitCounter,
 } from './../src/rate-limit/redis-rate-limit-counter.js';
+import { REDIS_CLIENT } from './../src/redis/redis-client.js';
 
 const ALLOWED_ORIGIN = 'http://localhost:4200';
 const EVIL_ORIGIN = 'http://evil.test';
@@ -42,6 +43,8 @@ describe('AppController (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(REDIS_CLIENT)
+      .useValue({})
       .overrideProvider(RATE_LIMIT_COUNTER)
       .useValue({
         hit: (...args: Parameters<RateLimitCounter['hit']>) =>
