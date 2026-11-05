@@ -42,5 +42,5 @@ build/
 ### VS Code ###
 .vscode/
 
-### Environment ###
-application.properties
+### Environment Variables ###
+application-local.properties
