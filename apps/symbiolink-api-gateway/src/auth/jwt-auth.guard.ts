@@ -30,7 +30,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (isPublicRoute(request.method, request.originalUrl)) return true;
     request.identity = await this.authenticate(bearerTokenOf(request));
-    return true;
+    return request.identity !== undefined;
   }
 
   private async authenticate(token: string | undefined): Promise<Identity> {

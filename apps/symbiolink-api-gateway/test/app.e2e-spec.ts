@@ -60,12 +60,13 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
+  it('/ (GET)', async () => {
+    const response = await request(app.getHttpServer())
       .get('/')
       .set('Authorization', `Bearer ${token}`)
-      .expect(200)
-      .expect('Hello World!');
+      .expect(200);
+
+    expect(response.text).toBe('Hello World!');
   });
 
   it('rejects an untrusted origin with an RFC 9457 problem', async () => {
