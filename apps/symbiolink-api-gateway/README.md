@@ -119,6 +119,19 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 - Website - [https://nestjs.com](https://nestjs.com/)
 - Twitter - [@nestframework](https://twitter.com/nestframework)
 
+## Análisis SonarQube local
+
+No hay servidor SonarQube en el compose (solo el gateway y el web-client publican puertos). Se levanta aparte y se analiza con el scanner por `npx`:
+
+```bash
+docker run -d --name symbiolink-sonarqube -p 9000:9000 sonarqube:community
+yarn vitest run --coverage
+yarn vitest run --config ./vitest.config.e2e.ts --coverage
+SONAR_HOST_URL=http://localhost:9000 SONAR_TOKEN=<token> npx -y @sonar/scan@5.0.2
+```
+
+El host y el token van por entorno, nunca en `sonar-project.properties`. Los umbrales están en `.agents/rules/06-calidad-sonarqube-zero-warnings.mdc`.
+
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
