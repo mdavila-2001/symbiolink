@@ -4,7 +4,7 @@
 >
 > **Periodo:** 2026-11-02 al 2026-11-15 (14 días / 2 semanas)  
 > **Capacidad / Equipo:** 4 Desarrolladores: Marcelo, Mario, Sebastián y Laura  
-> **Puntos Comprometidos:** 23 Story Points  
+> **Puntos Comprometidos:** 18 Story Points (la US-02, 5 pts, se cerró en el Sprint 00 el 2026-11-04)  
 > **Estado:** `active` / `in-sprint`
 
 ---
@@ -13,7 +13,7 @@
 
 Tras el establecimiento exitoso de la infraestructura Zero-Trust, el broker RabbitMQ y las bases de datos en el Sprint 00, el **Sprint 01** pone en marcha la **Oleada 1 del Walking Skeleton** conectando de extremo a extremo el flujo de identidad y presencia:
 
-1. **Cierre Perimetral del API Gateway (US-02):** Implementación de la cadena de responsabilidad con CORS Whitelist, Rate Limiter Redis (60 req/min), autenticación JWT con blacklist JTI y Reverse Proxy Express v5 (`/*path`) con errores RFC 9457.
+1. **Cierre Perimetral del API Gateway (US-02, completado en el Sprint 00 el 2026-11-04):** Implementación de la cadena de responsabilidad con CORS Whitelist, Rate Limiter Redis (60 req/min), autenticación JWT con blacklist JTI y Reverse Proxy Express v5 (`/*path`) con errores RFC 9457.
 2. **Núcleo de Identidad y Autenticación (US-03):** Registro atómico en `symbiolink-ms-identity` con hash criptoseguro Argon2id, Transactional Outbox, emisión de tokens JWT asimétricos (RSA) y worker de publicación a RabbitMQ.
 3. **Aprovisionamiento Asíncrono de Planes (US-04):** Consumo idempotente de `plan.user-registered.queue` en `symbiolink-ms-plan`, creación de suscripción `BASICO` ($0.00) y patrón Strategy para cuotas.
 4. **Diseño UX/UI Integral y Handoff (Fase 1 de US-05):** Creación del sistema de diseño en Figma/Stitch con 4 temas base (tokens BSON Mongo), los 8 módulos de interfaz y especificación de los 5 estados de pantalla.
@@ -30,7 +30,7 @@ El equipo de 4 desarrolladores se organiza de forma secuenciada y cruzada para e
 | **Laura** | **Diseño UX/UI (Figma / Stitch):** Tokens de diseño (compatibles con MongoDB Atlas), pantallas de Auth, Dashboard Shell y los 5 estados visuales (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`). | **Backend (`symbiolink-ms-template`) & QA Visual:** Implementación de endpoints de catálogo de temas (`GET /api/v1/templates`) y validación de fidelidad visual en `symbiolink-web-client`. |
 | **Sebastián** | **Diseño UX/UI (Figma / Stitch):** Flujos de interacción: Selector Multi-Perfil, Editor de Enlaces, Live Mobile Preview y Fachada Pública `/:username`. | **Backend (`symbiolink-ms-profile` Fase 1):** Consumer `profile.user-registered.queue` (cuotas `max_profiles=1`, `max_links=5`), `CreateProfileUseCase` con bloqueo pesimista y `ClaimUsernameUseCase` (anti-IDOR). |
 | **Marcelo** | **Backend (`symbiolink-ms-plan` & Infra):** Generación de par de claves RSA para JWT, validación Redis Layerbase y desarrollo de **US-04** en `symbiolink-ms-plan` (Python/Django: Strategy Pattern e Idempotent Inbox Consumer). | **Frontend — Creación de Componentes (`symbiolink-web-client`):** Tras recibir el diseño en el Día 6, **Marcelo crea todos los componentes en Angular 21+** (Dumb `OnPush` con Signals, componentes de 5 estados y Smart Containers). |
-| **Mario** | **Backend (`symbiolink-api-gateway` & `symbiolink-ms-identity`):** Cierre de **US-02** en Gateway e inicio de **US-03** en `symbiolink-ms-identity` (Java 27: Registro Argon2id, Login/Logout JWT y Outbox Relay hacia RabbitMQ). | **Frontend (`symbiolink-web-client` Infra & Estado):** Implementación de routing híbrido (SSR/CSR), `AuthStateService` con Signals, interceptores (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y `authSessionGuard` conectados a los componentes de Marcelo. |
+| **Mario** | **Backend (`symbiolink-ms-identity`):** Inicio de **US-03** en `symbiolink-ms-identity` (Java 27: Registro Argon2id, Login/Logout JWT y Outbox Relay hacia RabbitMQ). | **Frontend (`symbiolink-web-client` Infra & Estado):** Implementación de routing híbrido (SSR/CSR), `AuthStateService` con Signals, interceptores (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y `authSessionGuard` conectados a los componentes de Marcelo. |
 
 ---
 
@@ -38,7 +38,7 @@ El equipo de 4 desarrolladores se organiza de forma secuenciada y cruzada para e
 
 | ID | Historia de Usuario / Alcance | Pts | Responsables | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :---: |
-| **US-02** | *(Arrastre)* API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario + Marcelo | `apps/symbiolink-api-gateway` | `in-sprint` |
+| ~~**US-02**~~ | *(Cerrada en el Sprint 00 el 2026-11-04; no suma a los 18 pts)* API Gateway con Cadena de Responsabilidad y Proxy | (5) | Mario + Marcelo | `apps/symbiolink-api-gateway` | `done` |
 | **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `symbiolink-ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `in-sprint` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `symbiolink-ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `in-sprint` |
 | **US-05 (F1)**| Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular | 5 | Laura, Sebastián, Marcelo y Mario | `apps/symbiolink-ms-template`, `apps/symbiolink-ms-profile`, `apps/symbiolink-web-client` | `in-sprint` |
@@ -47,12 +47,12 @@ El equipo de 4 desarrolladores se organiza de forma secuenciada y cruzada para e
 
 ## 4. Hitos y Desglose de Tareas
 
-### Hito 1 (Días 1 - 6): Diseño UX/UI + Núcleo Backend (Gateway, Identity, Plan)
+### Hito 1 (Días 1 - 6): Diseño UX/UI + Núcleo Backend (Identity, Plan)
 - **Tarea 1.1: Diseño UX/UI Completo (Laura & Sebastián)**
   - Definición de Design Tokens compatibles con BSON MongoDB Atlas (`MINIMAL`, `DARK`, `CREATOR`, `PROFESSIONAL`).
   - Diseño de los 8 módulos de interfaz contemplando los 5 estados de pantalla.
   - Handoff documentado con especificación de inputs y outputs para el Día 6.
-- **Tarea 1.2: Cierre Perimetral del API Gateway (Mario & Marcelo)**
+- **Tarea 1.2: Cierre Perimetral del API Gateway (Mario & Marcelo)** — *hecha el 2026-11-04 dentro del Sprint 00 (PR #12 a #15, #18 y #20)*
   - `CorsWhitelistMiddleware` y `RedisRateLimiterGuard` (60 req/min por IP en Layerbase Redis).
   - `JwtAuthGuard` con validación asimétrica y chequeo de `jti` en lista negra.
   - `ReverseProxyController` Express v5 (`/*path`) y formateador RFC 9457 `ProblemDetails`.

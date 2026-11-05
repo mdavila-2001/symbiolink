@@ -6,7 +6,7 @@ sprint: 1
 goal: "Completar el diseño UX/UI de la plataforma, implementar el flujo de Registro, Autenticación (ms-identity), Aprovisionamiento de Plan (ms-plan), Alta Inicial de Perfil (ms-profile) y Catálogo de Temas (ms-template), y construir los componentes e integración en Angular 21+ (web-client)."
 start: 2026-11-02
 end: 2026-11-15
-committed_points: 23
+committed_points: 18
 done_points: 0
 tags:
   - project/sprint-01
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-10-30
+updated: 2026-11-04
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -46,10 +46,10 @@ related:
   - *Semana 1 (Diseño UX/UI):* Diseño de flujos del Dashboard: Selector Multi-Perfil (Módulo 2), Editor de Enlaces (Módulo 3), Previsualizador Móvil en Vivo (Módulo 4) y Fachada Pública Mobile-First `/:username` (Módulo 8).
   - *Semana 2 (Backend `ms-profile` — Fase 1):* Consumer idempotente de `profile.user-registered.queue` (proyección de cuotas `max_profiles=1`, `max_active_links=5`), `CreateProfileUseCase` con bloqueo pesimista y `ClaimUsernameUseCase` con validación anti-IDOR.
 - **Marcelo:**
-  - *Semana 1 (Backend `ms-plan` & Seguridad):* Par de claves RSA para JWT, validación Redis Layerbase y desarrollo de **US-04** en `ms-plan` (Python 3.12 / Django: dominio inmutable, Strategy Pattern e Idempotent Inbox Consumer para suscripción `BASICO`).
+  - *Semana 1 (Backend `ms-plan` & Seguridad):* Par de claves RSA para JWT (la validación de Redis Layerbase quedó hecha en el cierre de US-02, ver [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]) y desarrollo de **US-04** en `ms-plan` (Python 3.12 / Django: dominio inmutable, Strategy Pattern e Idempotent Inbox Consumer para suscripción `BASICO`).
   - *Semana 2 (Frontend `symbiolink-web-client` — Creación de Componentes):* **Tras recibir el diseño de Laura y Sebastián en el Día 6, Marcelo construye todos los componentes de Angular 21+:** tokens CSS, componentes de los 5 estados, Dumb Components `OnPush` con Signals (`input.required()`, `output()`) y Smart Containers de Auth y Dashboard.
 - **Mario:**
-  - *Semana 1 y mitad de Semana 2 (Backend `symbiolink-api-gateway` & `symbiolink-ms-identity`):* Cierre de **US-02** en `symbiolink-api-gateway` (CORS, Redis Rate Limiter, Reverse Proxy Express v5) y desarrollo de **US-03** en `symbiolink-ms-identity` (Java 27: Registro Argon2id, Login/Logout JWT + JTI Blacklist en Redis y Outbox Relay a RabbitMQ).
+  - *Semana 1 y mitad de Semana 2 (Backend `symbiolink-ms-identity`; el gateway ya quedó cerrado en el Sprint 00):* desarrollo de **US-03** en `symbiolink-ms-identity` (Java 27: Registro Argon2id, Login/Logout JWT + JTI Blacklist en Redis y Outbox Relay a RabbitMQ).
   - *Semana 2 (Frontend `symbiolink-web-client` — Estado e Infraestructura HTTP):* Routing híbrido (Zona A SSR vs Zona B CSR), `AuthStateService` con Signals, `jwtAuthInterceptor`, `rfc9457ErrorInterceptor` y `authSessionGuard` conectados a los componentes creados por Marcelo.
 
 ---
@@ -58,7 +58,7 @@ related:
 
 | ID | Historia de Usuario / Alcance | Pts | Responsables | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **US-02** | *(Arrastre cierre)* API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario + Marcelo | `apps/symbiolink-api-gateway` | `planned` |
+| ~~**US-02**~~ | *(Cerrada en [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] el 2026-11-04; no suma a los 18 pts)* API Gateway con Cadena de Responsabilidad y Proxy | (5) | Mario + Marcelo | `apps/symbiolink-api-gateway` | `done` |
 | **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `planned` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `planned` |
 | **US-05 (Fase 1)** | Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular (`symbiolink-web-client`) | 5 | Laura, Sebastián, Marcelo y Mario | `symbiolink-ms-template`, `symbiolink-ms-profile`, `symbiolink-web-client` | `planned` |
@@ -67,9 +67,9 @@ related:
 
 ## 🛠️ Desglose de Tareas por Hito
 
-### 📍 Hito 1 (Días 1-6): Diseño UX/UI + Núcleo Backend (Gateway, Identity y Plan)
+### 📍 Hito 1 (Días 1-6): Diseño UX/UI + Núcleo Backend (Identity y Plan)
 - [ ] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`).
-- [ ] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457).
+- [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
 - [ ] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
 - [ ] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`.
 

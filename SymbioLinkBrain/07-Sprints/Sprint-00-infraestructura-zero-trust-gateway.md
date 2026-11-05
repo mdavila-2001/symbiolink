@@ -7,7 +7,7 @@ goal: "Establecer el perímetro de infraestructura Docker aislada, los esquemas 
 start: 2026-10-19
 end: 2026-11-01
 committed_points: 10
-done_points: 5
+done_points: 10
 tags:
   - project/sprint-00
   - infra/zero-trust
@@ -24,6 +24,8 @@ related:
   - "[[Fase-0-Infraestructura-Zero-Trust]]"
   - "[[MVP-Walking-Skeleton-Blueprint]]"
   - "[[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]"
+  - "[[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
 ---
 
 # 🛡️ Sprint 00: Infraestructura Zero-Trust, DDLs y Perímetro API Gateway
@@ -47,7 +49,7 @@ related:
 | ID | Historia de Usuario / Enabler | Pts | Foco Principal | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **US-01** | Infraestructura Zero-Trust, DDLs y Validador MongoDB | 5 | Marcelo (Configuraciones) + Mario (Topología & Scripts) | `infra/docker`, `infra/database/migrations` | `done` |
-| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario (Desarrollo NestJS) + Marcelo (Configuraciones & Review) | `apps/symbiolink-api-gateway` | `rolled-over` |
+| **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | 5 | Mario (Desarrollo NestJS) + Marcelo (Configuraciones & Review) | `apps/symbiolink-api-gateway` | `done` |
 
 ---
 
@@ -184,7 +186,7 @@ gantt
 - [x] **Subtarea 4.1.2:** Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1` / `verify-health.sh` que comprueba conectividad con RabbitMQ, Redis, MinIO y bases de datos. *PR #16: `verify-health.mjs` con envoltorios `.sh` y `.ps1` (solo alcanzabilidad TCP).*
 
 #### Tarea 4.2: Control de Calidad y Definition of Done
-- [ ] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'. *Pendiente: `yarn lint` (oxlint) y las reglas `sonarjs` de complejidad cognitiva, cadenas duplicadas (umbral 3) y funciones idénticas dan 0 hallazgos, pero falta el análisis en un servidor SonarQube para el Rating.*
+- [x] **Subtarea 4.2.1:** Análisis estático de código: 0 warnings en linter y SonarQube Rating 'A'. *Verificado el 2026-11-04 con SonarQube Community 26.10.0.133078 local (contenedor `sonarqube:community`, scanner `@sonar/scan` 5.0.2) sobre `dev` + 2 correcciones (commits `08b4909`, `5013fc5`), 724 líneas de código: `reliability_rating` 1.0 (A) con 0 bugs; `security_rating` 1.0 (A) con 0 vulnerabilidades; `sqale_rating` 1.0 (A), `sqale_debt_ratio` 0.0 y 0 code smells; 0 Security Hotspots (`security_review_rating` 1.0); `duplicated_lines_density` 0.0; cobertura 92.5 % (unit + e2e); Quality Gate `OK`. El primer análisis halló 2 code smells Blocker (S3516 en `JwtAuthGuard.canActivate` y S2699 en el e2e de `/`); se corrigieron y el segundo análisis dio 0 issues abiertos. Criterios: regla 06 §1.*
 - [x] **Subtarea 4.2.2:** Verificación de funciones <= 20 líneas y complejidad cognitiva <= 8. *Medido con `oxlint` (funciones ≤ 20 líneas, ≤ 3 parámetros, complejidad ciclomática ≤ 8, sin contar specs). Complejidad cognitiva medida el 2026-11-04 con `eslint-plugin-sonarjs` (`sonarjs/cognitive-complexity` en 8, la misma regla de SonarQube): 0 hallazgos en los 19 archivos de producción del Gateway en `dev`; la regla se comprobó con una función de prueba (16).*
 - [x] **Subtarea 4.2.3:** Actualización de notas de arquitectura en Obsidian [[SymbioLinkBrain]]. *Esta nota.*
 
@@ -214,13 +216,14 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 - **2026-10-20 (Hito 2):** Rol DML por servicio, validador BSON endurecido, seed de los 4 temas y suite `verify-databases` (51/51 en PostgreSQL 16 + MongoDB 8 locales). Impedimento resuelto: se adopta `symbiolink_*_db` ([[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Ejecutado en Neon/Atlas tras un reset (51/51). Hallazgo: `pgcrypto` estaba instalada en `public` en `identity`; el DDL ahora la recrea en `extensions`. Credenciales rotadas y re-verificadas (2.4.2).
 - **2026-11-03 (US-02):** Gateway implementado en 4 PRs encadenados (#12 a #15) y script de salud (#16). Pruebas: 81 unitarias y 19 e2e en verde, lint sin avisos. Pendiente: aprobación de Marcelo, medición con SonarQube (4.2.1) y decidir si `done_points` pasa a 10.
 - **2026-11-04 (US-02):** #13, #14, #15 y #18 mergeados en `dev`. #15 incorpora la revisión de Redis: el limiter y la lista negra de `jti` fallan cerrados (503 RFC 9457 en ~1 s), `exp` obligatorio en el JWT, `GET /health` público, contador atómico (`MULTI` + `EXPIRE NX`, verificado en Layerbase Redis 7.2.15) y SNI explícito para `rediss://`. Verificado sobre `dev`: 89 unitarias y 21 e2e en verde, lint, build y `tsc` limpios. Pendiente: análisis en SonarQube (4.2.1) y `done_points`.
+- **2026-11-04 (cierre US-02):** #20 mergeado en `dev`: el gateway se conecta a Redis al arrancar, porque contra Layerbase (~180 ms de ida y vuelta) el handshake TCP+TLS de la primera petición superaba el timeout de 1 s y daba 503. Prueba de punta a punta contra Layerbase 7.2.15: `/health` 200, privada sin token 401, token válido 200 con cabeceras sanitizadas, `jti` revocado 401, petición 61 con 429 y `Retry-After`. SonarQube local: Rating A en los cinco pilares y 0 issues (ver 4.2.1). `done_points` pasa a 10. El CI de GitHub no corre por un problema de facturación de la cuenta, no por el código; los guardrails de infra pasan en local.
 
 ---
 
 ## 🔍 Review
-- **Incremento:** Infraestructura Zero-Trust en Docker, RabbitMQ con topología completa, Neon Storage S3, 5 bases de datos NeonDB PostgreSQL con esquemas aislados y roles DML (`<svc>_app_user`), MongoDB Atlas con validador BSON $jsonSchema y 4 temas base, suite automatizada con 51/51 aserciones en verde, y plantillas modulares `.env.example` por microservicio (ADR-004).
-- **Feedback:** La US-01 se cerró exitosamente con máxima garantía QA (51/51). Se transfiere la US-02 (API Gateway NestJS) al inicio del Sprint 01 para sincronizarla con la incorporación de Sebastián y Laura.
-- **Cambios propuestos al backlog:** US-02 transferida formalmente a los días 1-3 del Sprint 01.
+- **Incremento:** API Gateway NestJS completo (CORS whitelist, rate limiter Redis de 60/min, `JwtAuthGuard` con lista negra de `jti`, reverse proxy Express v5 a los 6 servicios y errores RFC 9457; Redis falla cerrado, ver [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]), con SonarQube Rating A. Infraestructura Zero-Trust en Docker, RabbitMQ con topología completa, Neon Storage S3, 5 bases de datos NeonDB PostgreSQL con esquemas aislados y roles DML (`<svc>_app_user`), MongoDB Atlas con validador BSON $jsonSchema y 4 temas base, suite automatizada con 51/51 aserciones en verde, y plantillas modulares `.env.example` por microservicio (ADR-004).
+- **Feedback:** La US-01 se cerró exitosamente con máxima garantía QA (51/51). La US-02 (API Gateway NestJS) no llegó a cerrarse el 2026-11-01: se terminó el 2026-11-04, ya iniciado el [[Sprint-01-identidad-planes-diseno-componentes|Sprint 01]], con 89 pruebas unitarias y 21 e2e en verde y SonarQube Rating A. El sprint pasa a 10/10 puntos.
+- **Cambios propuestos al backlog:** US-02 cerrada en el Sprint 00; sale de los puntos comprometidos del Sprint 01 (23 → 18).
 
 ---
 
@@ -229,7 +232,7 @@ Para dar por finalizado el Sprint 00, cada historia y tarea debe cumplir estrict
 - **Dolió:** Drift en esquemas iniciales de NeonDB que requirieron reset idempotente y rotación de contraseñas.
 - **Acciones (máx. 3, con responsable):**
   1. Integrar guardrails de CI para verificar variables de entorno y migraciones en cada PR (Mario - Completado en PR #6).
-  2. Implementar la US-02 en los días 1-3 del Sprint 01 antes de abordar Identity (Mario & Marcelo).
+  2. Implementar la US-02 antes de abordar Identity (Mario & Marcelo). Completado el 2026-11-04 (PR #12 a #15, #18 y #20).
   3. Establecer handoff claro de diseño en el Día 6 del Sprint 01 (Laura & Sebastián).
 
 ---

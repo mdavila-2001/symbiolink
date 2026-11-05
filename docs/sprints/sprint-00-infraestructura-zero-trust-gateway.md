@@ -5,8 +5,8 @@
 > **Periodo:** 2026-10-19 al 2026-11-01 (14 días / 2 semanas)  
 > **Capacidad / Equipo:** 2 Desarrolladores: Marcelo (*Lead Arquitectura, Gateway y Backend*) y Mario (*Lead Infraestructura, Datos y Broker*)  
 > **Puntos Comprometidos:** 10 Story Points (US-01 y US-02)  
-> **Puntos Completados:** 5 Story Points (US-01: 100% completada y mergeada)  
-> **Puntos Transferidos:** 5 Story Points (US-02: transferida al arranque del Sprint 01)  
+> **Puntos Completados:** 10 Story Points (US-01 el 2026-11-01; US-02 el 2026-11-04, PR #12 a #15, #18 y #20)  
+> **Puntos Transferidos:** 0 (la US-02 se cerró el 2026-11-04, ya iniciado el Sprint 01)  
 > **Estado:** `completed` / `closed`
 
 ---
@@ -35,7 +35,7 @@ Este Sprint 00 tuvo como objetivo dotar al monorepo de:
 | **Neon Storage S3 & Redis Layerbase (Setup)** | **Marcelo** | Mario | **DONE** |
 | **Topología RabbitMQ & Docker Compose** | **Mario** | Marcelo | **DONE** |
 | **DDLs NeonDB & Validador Mongo Atlas** | **Mario** | Marcelo | **DONE** |
-| **API Gateway NestJS (Cadena & Proxy)** | **Mario** | Marcelo | *Rolado a Sprint 01* |
+| **API Gateway NestJS (Cadena & Proxy)** | **Mario** | Marcelo | *Completado el 2026-11-04* |
 
 ---
 
@@ -73,23 +73,23 @@ Este Sprint 00 tuvo como objetivo dotar al monorepo de:
   - [x] Ejecución de `verify-databases.mjs` con **51/51 aserciones en verde** en local y cloud.
   - [x] Rotación exitosa de contraseñas de dueños Neon y roles de aplicación.
 
-### ⏳ Hito 3: API Gateway - Cadena de Responsabilidad y Proxy Inverso (Transferido al Sprint 01)
-- [ ] **Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)**
-  - Subtarea 3.1.1: `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS`.
-  - Subtarea 3.1.2: `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con RFC 9457 `429`.
-  - Subtarea 3.1.3: `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra `jti` en Redis.
-  - Subtarea 3.1.4: Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`).
-- [ ] **Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)**
-  - Subtarea 3.2.1: Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
-  - Subtarea 3.2.2: Mapear enrutamiento transparente hacia los 6 microservicios internos.
-  - Subtarea 3.2.3: Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails`.
+### ✅ Hito 3: API Gateway - Cadena de Responsabilidad y Proxy Inverso (completado el 2026-11-04)
+- [x] **Tarea 3.1: Cadena de Responsabilidad (Middlewares y Guards)**
+  - [x] Subtarea 3.1.1: `CorsWhitelistMiddleware`: Leer orígenes permitidos desde `CORS_ALLOWED_ORIGINS`.
+  - [x] Subtarea 3.1.2: `RedisRateLimiterGuard`: Ventana fija en Redis de 60 peticiones/minuto por IP con RFC 9457 `429`.
+  - [x] Subtarea 3.1.3: `JwtAuthGuard`: Validación de tokens JWT y verificación contra lista negra `jti` en Redis.
+  - [x] Subtarea 3.1.4: Sanitización e inyección de cabeceras downstream seguras (`X-Account-Id`, `X-User-Role`, `X-Client-Ip`).
+- [x] **Tarea 3.2: Reverse Proxy Controller Dinámico (Express v5)**
+  - [x] Subtarea 3.2.1: Implementar controlador proxy usando sintaxis nominal de rutas comodín de Express v5 (`/*path`).
+  - [x] Subtarea 3.2.2: Mapear enrutamiento transparente hacia los 6 microservicios internos.
+  - [x] Subtarea 3.2.3: Formateador de excepciones downstream bajo el estándar RFC 9457 `ProblemDetails`.
 
-### ⏳ Hito 4: Integración, Pruebas Automatizadas y Cierre (Transferido al Sprint 01)
-- [ ] **Tarea 4.1: Suite de Pruebas Unitarias y Smoke Tests Perimetrales**
-  - Subtarea 4.1.1: Pruebas unitarias F.I.R.S.T. en Vitest para Guards y Middlewares.
-  - Subtarea 4.1.2: Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1`.
-- [ ] **Tarea 4.2: Control de Calidad y Definition of Done**
-  - Subtarea 4.2.1: 0 warnings en linter y SonarQube Rating 'A'.
+### ✅ Hito 4: Integración, Pruebas Automatizadas y Cierre (completado el 2026-11-04)
+- [x] **Tarea 4.1: Suite de Pruebas Unitarias y Smoke Tests Perimetrales**
+  - [x] Subtarea 4.1.1: Pruebas unitarias F.I.R.S.T. en Vitest para Guards y Middlewares.
+  - [x] Subtarea 4.1.2: Script de comprobación de salud perimetral `infra/scripts/verify-health.ps1`.
+- [x] **Tarea 4.2: Control de Calidad y Definition of Done**
+  - [x] Subtarea 4.2.1: 0 warnings en linter y SonarQube Rating 'A'. *SonarQube Community 26.10 local: Rating A en confiabilidad, seguridad y mantenibilidad, 0 issues, 0 hotspots, 0 % de duplicación y 92,5 % de cobertura.*
 
 ---
 
@@ -98,7 +98,7 @@ Este Sprint 00 tuvo como objetivo dotar al monorepo de:
 1. **Infraestructura Zero-Trust 100% Operativa:** Contenedores aislados en `internal-tier`, RabbitMQ con topología completa, S3 en Neon Storage.
 2. **Persistencia Aislada y Segura:** 5 bases PostgreSQL NeonDB con roles DML independientes, esquemas cerrados, MongoDB Atlas con validación `$jsonSchema` BSON y suite de 51 aserciones en verde.
 3. **Gobernanza y CI Guardrails:** Integración en GitHub Actions (`.github/workflows/infra-guardrails.yml`) y plantillas modulares `.env.example` por microservicio (ADR-004).
-4. **Decisión de Transición:** La US-02 (API Gateway con NestJS) se transfiere formalmente a los primeros 3 días del Sprint 01, coincidiendo con la incorporación de Sebastián y Laura para el trabajo en paralelo.
+4. **API Gateway (US-02) cerrado:** no se terminó el 2026-11-01; se completó el 2026-11-04, ya iniciado el Sprint 01, con 89 pruebas unitarias y 21 e2e en verde y SonarQube Rating A. El Sprint 00 queda en 10/10 puntos y el Sprint 01 en 18. Ver ADR-005 (Redis fail-closed).
 
 ---
 
