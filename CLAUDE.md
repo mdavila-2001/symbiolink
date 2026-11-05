@@ -285,39 +285,58 @@ To prevent context drift between sessions or dependency on ephemeral chat memory
 
 ---
 
+---
+
 ## 8. SKILL LOADING PROTOCOL (`.agents/skills/`)
 
-Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code does not discover them automatically. The index below replaces that discovery:
+Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code and terminal agents do not discover them automatically. Every Claude assistant, coding agent, or automated worker **MUST** follow this protocol to access and execute skills:
 
-- **Trigger:** When a task matches a row, `Read` `.agents/skills/<skill>/SKILL.md` **before** acting and follow it. Open its `references/`, `rules/`, or `scripts/` only when the `SKILL.md` points to them.
-- **Slash commands:** `/<skill>` for a skill in this table means "load it" — read its `SKILL.md`; do not call the `Skill` tool for it.
-- **Economy:** Never preload skills. Load at most the 1–2 most specific skills per task.
-- **Precedence:** `.agents/rules/*.mdc` and this file override any skill when they conflict.
+- **Trigger:** When a task matches a row, `Read` `.agents/skills/<skill>/SKILL.md` **before** acting and follow its instructions strictly. Open its `references/`, `rules/`, or `scripts/` only when the `SKILL.md` points to them.
+- **Slash commands & Prompts:** An invocation like `/<skill>` or prompts requesting specific capabilities (e.g., "act?a como Project Manager", "refinemos el backlog", "dise?a un plan", "revisa el c?digo") mean "load it" ? read its `SKILL.md`; do not call the built-in `Skill` tool for project skills.
+- **Economy:** Never preload all skills. Load at most the 1?2 most specific skills per task.
+- **Precedence:** `.agents/rules/*.mdc` and this manual override any skill when they conflict.
 - **Maintenance:** Adding or removing a folder in `.agents/skills/` requires updating this table in the same change.
 
-| Skill | Load when |
-| :--- | :--- |
-| `stitch-angular-architect` | Designing or coding any SymbioLink view/component (master UI flow; orchestrates `impeccable` + `frontend-design`). |
-| `impeccable` | Designing, critiquing, auditing, or polishing a frontend interface. |
-| `frontend-design` | Choosing visual direction, typography, or aesthetics for new UI. |
-| `clean-architecture` | Layers, dependency rule, ports & adapters, where business logic belongs. |
-| `clean-code` | Writing, reviewing, or refactoring production code (naming, functions, errors). |
-| `solid-principles` | Designing a class/module or judging an inheritance tree or fat interface. |
-| `sonarqube-clean-code` | Meeting SonarQube 'A' / zero warnings (required by rule 06). |
-| `code-complexity-metrics` | Measuring cyclomatic/cognitive complexity, function length, nesting, coupling. |
-| `dead-code-duplication` | Removing unused code, exports, dependencies, duplication, or circular imports. |
-| `refactoring-safely` | Large or legacy refactors needing characterization tests and strangler fig. |
-| `investigate-first` | Unknown cause, intermittent failure, or performance regression — diagnose before editing. |
-| `migration` | Schema, data, API, config, or dependency migrations needing rollback. |
-| `ponytail` | Any coding task where the smallest complete change is wanted ("simplest", "yagni", "ponytail"). |
-| `ponytail-review` | Reviewing a change or diff. |
-| `ponytail-audit` | Auditing the whole repository (read-only, ranked report). |
-| `scrum-master` | Planning, refining or reviewing work as Scrum: backlog, user stories, sprint planning/daily/review/retro, velocity (notes in `SymbioLinkBrain/07-Sprints/`). |
-| `ponytail-debt` | Listing deferred `shortcut:` / `ponytail:` comments. |
-| `caveman` | `/caveman`, "be brief", "less tokens": terse voice until "stop caveman". |
-| `ultracave` | `/ultracave` or `/caveman ultra` only: maximum compression until "stop caveman". |
-| `obsidian-markdown` | Writing or editing notes in `SymbioLinkBrain/` (required by rule 07). |
-| `obsidian-cli` | Searching or managing the vault through the Obsidian CLI. |
-| `json-canvas` | Creating or editing `.canvas` diagrams in `SymbioLinkBrain/05-Canvas/`. |
-| `obsidian-bases` | Creating or editing `.base` views in `SymbioLinkBrain/06-Bases/`. |
-| `playwright-best-practices` | Writing, debugging or stabilizing Playwright E2E/UI/API tests (flaky tests, auth, mocking, CI). |
+### 8.1. Available Skills Catalog
+
+| Category | Skill | Load When (Triggers & Responsibilities) |
+| :--- | :--- | :--- |
+| **Project Management & Planning** | `scrum-master` | **Project Manager / Scrum Master:** Facilitating Scrum in `SymbioLinkBrain/07-Sprints/` ? backlog refinement, user stories (Given/When/Then, INVEST), sprint planning with Sprint Goal, daily check-ins, sprint review, retro, and velocity tracking. |
+| | `writing-plans` | Creating structured, multi-step technical implementation plans with specs and testing steps before touching code. |
+| | `executing-plans` | Inline execution of implementation plans with task-by-task tracking, verification, and checkpoints. |
+| | `brainstorming` | Creative framing, requirements elicitation, design exploration, or deciding between architectural alternatives before building. |
+| **Architecture & Code Quality** | `clean-architecture` | Structuring code by layers (concentric circles), Dependency Rule, ports & adapters (Hexagonal), isolating business rules from frameworks/DB. |
+| | `clean-code` | Applying Robert C. Martin Clean Code fundamentals (naming, single responsibility functions <= 20 lines, zero nulls, error handling). |
+| | `solid-principles` | Designing or refactoring classes and modules according to SRP, OCP, LSP, ISP, and DIP. |
+| | `sonarqube-clean-code` | Meeting SonarQube Rating 'A', zero warnings/smells/bugs, resource cleanup, crypto-security (Rule 06). |
+| | `code-complexity-metrics` | Measuring and lowering cyclomatic/cognitive complexity (<= 8), nesting depth, function length, and coupling. |
+| | `dead-code-duplication` | Detecting and removing dead code, unused exports/dependencies, circular imports, and duplicated logic. |
+| | `refactoring-safely` | Legacy or large-scale refactoring with characterization tests and Strangler Fig pattern without breaking behavior. |
+| | `migration` | Reversible, compatibility-safe migrations (database schema, data, API contracts, protocols, configuration). |
+| | `ponytail` | Pragmatic senior dev mode: simplest complete solution, YAGNI, zero overengineering, minimal code footprint. |
+| | `ponytail-review` | Pragmatic, plain-language code review assessing correctness, safety, load resilience, and bloat. |
+| | `ponytail-audit` | Whole-repository audit identifying real bugs, risk, performance bottlenecks, and bloat to eliminate. |
+| | `ponytail-debt` | Generating a debt ledger of all deferred `shortcut:` / `ponytail:` comments across the repo. |
+| **UX/UI & Frontend Design** | `stitch-angular-architect` | Master frontend workflow for Angular 21+ SSR/CSR: 3-pass workflow orchestrating Stitch, `impeccable`, and `frontend-design`. |
+| | `impeccable` | Crafting, auditing, critiquing, and polishing UI: hierarchy, spacing, typography, contrast, motion, and accessibility. |
+| | `frontend-design` | Defining distinctive, intentional visual design, color palettes, typography, and styling outside default templates. |
+| **Testing & Debugging** | `test-driven-development` | Writing tests before implementation (TDD Red-Green-Refactor) with minimal passing code. |
+| | `systematic-debugging` | Investigating bugs or test failures: trace, isolate root cause, formulate hypotheses before attempting fixes. |
+| | `investigate-first` | Diagnosing ambiguous failures, intermittent errors, or performance regressions before editing. |
+| | `playwright-best-practices` | Writing, fixing, and maintaining Playwright E2E/UI/API tests (auth flows, mocks, CI stability, timeouts). |
+| | `verification-before-completion` | Mandatory verification: running test suites and CI checks to obtain evidence before claiming work is done. |
+| **Workflows, Multi-Agent & Git** | `subagent-driven-development` | Orchestrating implementer/reviewer loops using subagents for plan execution. |
+| | `dispatching-parallel-agents` | Spawning concurrent, independent subagents for orthogonal tasks without shared state. |
+| | `using-git-worktrees` | Creating isolated git worktrees for parallel branches or experimental work without dirtying the working directory. |
+| | `finishing-a-development-branch` | Branch wrap-up, final validation, squash/rebase decisions, and PR creation. |
+| | `requesting-code-review` | Authoring rigorous, context-rich code review requests with verification evidence. |
+| | `receiving-code-review` | Evaluating and addressing code review feedback with technical rigor and verification. |
+| **Obsidian Second Brain & PKM** | `obsidian-markdown` | Formatting notes with YAML frontmatter, `[[wikilinks]]`, callouts, and embeds in `SymbioLinkBrain/` (Rule 07). |
+| | `obsidian-cli` | Operating headlessly on the Obsidian vault via CLI (searching, property management, note indexing). |
+| | `json-canvas` | Creating and editing `.canvas` mind maps and system topology graphs in `SymbioLinkBrain/05-Canvas/`. |
+| | `obsidian-bases` | Designing and querying structured database views (`.base` files) in `SymbioLinkBrain/06-Bases/`. |
+| **Meta & Utility** | `using-superpowers` | Central routing and discovery guide for disciplined engineering skills. |
+| | `writing-skills` | Authoring, testing, and documenting new agent skills. |
+| | `diagnosing-superpowers` | Diagnosing failed agent sessions, repeated work, or skill execution drift. |
+| | `caveman` | Terse communication mode (`/caveman`): concise answers retaining all technical substance. |
+| | `ultracave` | Maximum token compression mode (`/ultracave`). |
