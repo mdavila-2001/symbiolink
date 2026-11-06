@@ -85,7 +85,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** los adaptadores JPA implementan los puertos contra el DDL real y el mapeo valida contra él.
 **Criterio de aceptación del hito:** *Given* el contenedor con `02_symbiolink_profile_db.sql` *When* arranca el contexto con `ddl-auto=validate` *Then* no hay errores de mapeo y `JpaRepositoryAdaptersTest` pasa.
 
-- [ ] **C.1 Entidades JPA + mapper** · `ProfileJpaEntity`, `EntitlementsProjectionJpaEntity`, `InboxEventJpaEntity`, `ProfilePersistenceMapper`
+- [x] **C.1 Entidades JPA + mapper** · `ProfileJpaEntity`, `EntitlementsProjectionJpaEntity`, `InboxEventJpaEntity`, `ProfilePersistenceMapper`
   - **DoD:** `@Table(schema = "profile_core" | "profile_infra")` explícito; `ProfileJpaEntity` con `@Version Long version`; mapper puro (sin MapStruct si no hace falta) dominio ⇄ JPA, incluido `Optional<Username>` ⇄ columna nullable; `created_at`/`updated_at` gestionados.
   - **Criterio de aceptación:** *Given* un `Profile` de dominio *When* se mapea a JPA y de vuelta *Then* es igual en id, accountId, username, displayName y status.
 - [ ] **C.2 Repositorios Spring Data** · `ProfileJpaRepository`, `EntitlementsProjectionJpaRepository`, `InboxEventJpaRepository`
