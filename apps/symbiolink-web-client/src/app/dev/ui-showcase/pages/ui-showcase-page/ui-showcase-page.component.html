@@ -561,6 +561,33 @@
     </section>
   }
 
+  @if (isVisible('link-create-form')) {
+    <section id="link-create-form" class="showcase__section">
+      <h2>Link create form</h2>
+      <div class="stage">
+        @for (quota of quotaSamples; track quota) {
+          <p class="showcase__caption">remainingLinksQuota: {{ quota }}</p>
+          <app-link-create-form [remainingLinksQuota]="quota" />
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('link-item-card')) {
+    <section id="link-item-card" class="showcase__section">
+      <h2>Link item card</h2>
+      <div class="stage">
+        @for (node of facade.nodes(); track node.id; let i = $index; let count = $count) {
+          <app-link-item-card [node]="node" [isFirst]="i === 0" [isLast]="i === count - 1" />
+        }
+        @if (pausedLink(); as paused) {
+          <p class="showcase__caption">enlace pausado</p>
+          <app-link-item-card [node]="paused" />
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

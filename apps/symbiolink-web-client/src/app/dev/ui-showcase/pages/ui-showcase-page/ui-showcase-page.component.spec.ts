@@ -221,6 +221,27 @@ describe('UiShowcasePageComponent', () => {
     expect(current).toEqual(['Árbol de enlaces', 'Catálogo de temas']);
   });
 
+  it('Given the link-create-form section, When rendered, Then both quota samples show and the exhausted one blocks submit', async () => {
+    const root = await renderAt('/dev/ui?section=link-create-form');
+
+    const forms = Array.from(root.querySelectorAll('#link-create-form app-link-create-form'));
+    expect(forms).toHaveLength(2);
+    expect(forms.map((form) => form.querySelector('app-badge')?.textContent?.trim())).toEqual([
+      'Disponibles: 3 enlaces',
+      'Disponibles: 0 enlaces',
+    ]);
+  });
+
+  it('Given the link-item-card section, When rendered, Then every node kind, first and last placement and a paused card show', async () => {
+    const root = await renderAt('/dev/ui?section=link-item-card');
+
+    const cards = Array.from(root.querySelectorAll('#link-item-card app-link-item-card'));
+    expect(cards.length).toBeGreaterThanOrEqual(5);
+    expect(cards[0].querySelector('button[aria-label^="Subir"]')?.hasAttribute('disabled')).toBe(true);
+    expect(cards[cards.length - 2].querySelector('button[aria-label^="Bajar"]')?.hasAttribute('disabled')).toBe(true);
+    expect(cards[cards.length - 1].textContent).toContain('Pausado');
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 

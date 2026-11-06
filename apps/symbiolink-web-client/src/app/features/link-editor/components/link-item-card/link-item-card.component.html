@@ -1,0 +1,38 @@
+<article class="card">
+  <div class="card__body">
+    <div class="card__heading">
+      <h3 class="card__title">{{ node().title }}</h3>
+      <app-chip [label]="visibility().label" [tone]="visibility().tone" />
+      @if (scheduleLabel(); as schedule) {
+        <app-chip tone="accent" [label]="schedule" />
+      }
+    </div>
+
+    <p class="card__meta">
+      @if (standardLink(); as link) {
+        {{ link.subtitle }} · Redirección {{ link.redirectSlug }} ·
+        <span class="card__count">{{ link.clicksCount }} clics registrados</span>
+      } @else if (mediaEmbed(); as media) {
+        {{ media.episodeLabel }} · {{ media.durationLabel }}
+      } @else if (socialGroup(); as social) {
+        Grupo de canales verificados ({{ social.channels.length }} destinos activos)
+      } @else {
+        Divisor de sección temática en la fachada pública
+      }
+    </p>
+  </div>
+
+  <div class="card__actions">
+    <app-reorder-handle
+      [itemLabel]="node().title"
+      [isFirst]="isFirst()"
+      [isLast]="isLast()"
+      (moveUp)="requestMoveUp()"
+      (moveDown)="requestMoveDown()"
+    />
+    <app-button variant="secondary" size="sm" (pressed)="requestToggle()">{{ toggleLabel() }}</app-button>
+    <app-button variant="danger" size="sm" [ariaLabel]="'Eliminar ' + node().title" (pressed)="requestDelete()"
+      >Eliminar</app-button
+    >
+  </div>
+</article>
