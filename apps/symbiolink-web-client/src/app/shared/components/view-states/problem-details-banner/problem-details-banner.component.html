@@ -1,9 +1,0 @@
-<app-panel tone="danger" [title]="problem().title">
-  <div panelActions class="problem-chips">
-    <app-chip tone="danger" [label]="'HTTP ' + problem().status" />
-    <app-chip [label]="'Código ' + problem().code" />
-  </div>
-  <p class="problem-detail">{{ problem().detail }}</p>
-  <p class="problem-trace">Instancia {{ problem().instance }} · Trace ID {{ problem().traceId }}</p>
-  <app-button panelFooter variant="secondary" (pressed)="requestRetry()">Restablecer vista y reintentar</app-button>
-</app-panel>

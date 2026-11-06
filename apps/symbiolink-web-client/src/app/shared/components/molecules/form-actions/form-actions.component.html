@@ -1,7 +1,0 @@
-<div class="form-actions">
-  <app-button variant="primary" type="submit" [state]="primaryState()">{{ primaryLabel() }}</app-button>
-  @if (secondaryLabel()) {
-    <app-button variant="secondary" (pressed)="secondaryPressed.emit()">{{ secondaryLabel() }}</app-button>
-  }
-</div>
-

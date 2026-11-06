@@ -81,18 +81,6 @@ export interface SocialGroupNode {
 
 export type BioLinkNode = SectionDividerNode | StandardLinkNode | MediaEmbedNode | SocialGroupNode;
 
-export function asStandardLink(node: BioLinkNode): StandardLinkNode | undefined {
-  return node.kind === 'LINK' ? node : undefined;
-}
-
-export function asMediaEmbed(node: BioLinkNode): MediaEmbedNode | undefined {
-  return node.kind === 'MEDIA_EMBED' ? node : undefined;
-}
-
-export function asSocialGroup(node: BioLinkNode): SocialGroupNode | undefined {
-  return node.kind === 'SOCIAL_GROUP' ? node : undefined;
-}
-
 export interface PublicProfileReadModel {
   readonly profile: UserProfileSummary;
   readonly nodes: readonly BioLinkNode[];

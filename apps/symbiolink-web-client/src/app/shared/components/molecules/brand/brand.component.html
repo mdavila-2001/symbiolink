@@ -1,8 +1,0 @@
-<div class="brand">
-  <span class="brand__mark" aria-hidden="true">{{ initial() }}</span>
-  @if (homeLink()) {
-    <a class="brand__name" [routerLink]="homeLink()">{{ name() }}</a>
-  } @else {
-    <span class="brand__name">{{ name() }}</span>
-  }
-</div>

@@ -1,7 +1,0 @@
-<app-panel tone="warning" [title]="quotaContext().title" [description]="quotaContext().detail">
-  <app-chip panelActions tone="warning" [label]="'Plan ' + quotaContext().currentPlan" />
-  <p class="quota-usage">Uso registrado: {{ quotaContext().currentUsageLabel }}</p>
-  <p class="quota-benefit">{{ quotaContext().proBenefitLabel }}</p>
-  <app-button panelFooter (pressed)="requestPlanUpgrade()">{{ upgradeLabel }}</app-button>
-  <app-button panelFooter variant="secondary" (pressed)="dismissNotice()">Continuar con Plan Básico</app-button>
-</app-panel>

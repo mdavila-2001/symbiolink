@@ -15,7 +15,6 @@ related:
   - "[[MOC-SymbioLink]]"
   - "[[01-frontend-angular-ssr-csr]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
-  - "[[Catalogo-Componentes-Web-Client]]"
 ---
 
 # 🎨 Módulos de Interfaz UI/UX: Google Stitch y Arquitectura Angular
