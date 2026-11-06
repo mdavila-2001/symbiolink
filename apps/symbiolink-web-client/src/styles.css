@@ -14,6 +14,7 @@
   --sl-color-surface: #ffffff;
   --sl-color-surface-subtle: #f7f8fa;
   --sl-color-surface-muted: #e9edf3;
+  --sl-color-surface-disabled: #eef0f4;
 
   /* ---- Color: tinta tipográfica (todas cumplen WCAG AA 4.5:1 sobre surface y canvas) ---- */
   --sl-color-ink: #14181f;
@@ -25,6 +26,8 @@
   --sl-color-border: #dce0e8;
   --sl-color-border-subtle: #e5e8ee;
   --sl-color-border-focus: #2546f0;
+  --sl-color-border-strong: #7f8a9d; /* borde de controles en reposo (3:1 sobre surface) */
+  --sl-color-border-hover: #626b7d;
 
   /* ---- Color: escalera de acento primario (Cobalt Precision) ---- */
   --sl-color-primary: #2546f0;
@@ -44,6 +47,11 @@
   --sl-color-danger: #b91c1c;
   --sl-color-danger-surface: #fef2f2;
   --sl-color-danger-border: #fecaca;
+  --sl-color-danger-hover: #991b1b;
+
+  /* ---- Color: capa modal y elevación (el dialog es el único sitio con sombra) ---- */
+  --sl-color-overlay: #14181f7a;
+  --sl-shadow-dialog: 0 12px 32px -8px #14181f3d;
 
   /* ---- Tipografía: familias (máximo 2) ---- */
   --sl-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -105,12 +113,24 @@
   --sl-radius-xl: 16px;
   --sl-radius-pill: 9999px;
 
+  /* ---- Bordes y anillo de foco ---- */
+  --sl-border-width: 1px;
+  --sl-border-width-strong: 2px;
+  --sl-focus-ring-width: 2px;
+  --sl-focus-ring-offset: 2px;
+
   /* ---- Alturas mínimas de control ---- */
   --sl-control-xs: 32px;
   --sl-control-sm: 36px;
   --sl-control-md: 38px;
   --sl-control-lg: 40px;
   --sl-touch-target: 44px;
+  --sl-chip-height-sm: 24px;
+  --sl-choice-size: 20px;
+  --sl-switch-track-width: 40px;
+  --sl-switch-track-height: 24px;
+  --sl-thumbnail-size: 96px;
+  --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */
   --sl-sidebar-width: 244px;
@@ -183,8 +203,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--sl-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
 }
 
 .sl-tabular {
