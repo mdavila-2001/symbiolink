@@ -10,6 +10,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
+import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
@@ -47,7 +49,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'atoms',
     label: 'Átomos',
-    sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
+    sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'link-button', 'avatar'],
   },
   { level: 'molecules', label: 'Moléculas', sections: ['form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
   {
@@ -199,6 +201,8 @@ const PLACEMENT_CELLS = [
 /** Un estado por tema del catálogo (minimal, dark, creator, professional). */
 const AVAILABILITY_SAMPLES: readonly TemplateAvailability[] = ['active', 'available', 'locked', 'locked'];
 
+const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
+
 const PLAN_OPTIONS: readonly SelectOption[] = [
   { value: 'basic', label: 'Básico' },
   { value: 'pro', label: 'Pro' },
@@ -235,6 +239,8 @@ const BADGE_SAMPLES = [
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
     FormActionsComponent,
+    LinkButtonComponent,
+    AvatarComponent,
     PasswordFieldComponent,
     PasswordStrengthMeterComponent,
     ReorderHandleComponent,
@@ -258,6 +264,16 @@ export class UiShowcasePageComponent {
   protected readonly placementCells = PLACEMENT_CELLS;
   protected readonly availabilitySamples = AVAILABILITY_SAMPLES;
   protected readonly themes = this.themeEngine.catalog;
+  protected readonly linkColumns = BUTTON_COLUMNS.filter((column) => column.state === 'idle');
+  protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
+  /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */
+  protected readonly themeStages = computed(() =>
+    this.themeEngine.catalog().map((theme) => ({
+      id: theme.id,
+      name: theme.name,
+      variables: this.themeEngine.toCssVariablesMap(theme.tokens),
+    })),
+  );
   protected readonly passwordCells = PASSWORD_CELLS;
   protected readonly quotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly tones = TONES;

@@ -131,6 +131,8 @@
   --sl-switch-track-height: 24px;
   --sl-thumbnail-size: 96px;
   --sl-list-row-height: 63px;
+  --sl-avatar-size-sm: 52px;
+  --sl-avatar-size-lg: 88px;
   --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */

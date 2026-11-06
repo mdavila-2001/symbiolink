@@ -321,6 +321,61 @@
     </section>
   }
 
+  @if (isVisible('link-button')) {
+    <section id="link-button" class="showcase__section">
+      <h2>Link button</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">variante</th>
+            @for (column of linkColumns; track column.label) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (variant of buttonVariants; track variant) {
+            <tr>
+              <th scope="row">{{ variant }}</th>
+              @for (column of linkColumns; track column.label) {
+                <td>
+                  <app-link-button
+                    routerLink="/dev/ui"
+                    [variant]="variant"
+                    [attr.data-preview]="column.preview ?? null"
+                    >Ir al estudio</app-link-button
+                  >
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="showcase__caption">layout block dentro de una columna del ancho del sidebar</p>
+      <div class="stage--sidebar">
+        <app-link-button routerLink="/dev/ui" layout="block">Ver fachada SSR pública</app-link-button>
+        <app-link-button routerLink="/dev/ui" layout="block" size="sm">Cambiar cuenta</app-link-button>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('avatar')) {
+    <section id="avatar" class="showcase__section">
+      <h2>Avatar</h2>
+      <div class="row">
+        @for (stage of themeStages(); track stage.id) {
+          <div class="stage--theme" [style]="stage.variables">
+            <p class="showcase__caption">{{ stage.name }}</p>
+            <div class="row">
+              <app-avatar [src]="sampleAvatarUrl" alt="Retrato de Valeria Montes" size="sm" />
+              <app-avatar [src]="sampleAvatarUrl" alt="Retrato de Valeria Montes" size="lg" />
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('form-actions')) {
     <section id="form-actions" class="showcase__section">
       <h2>Form actions</h2>

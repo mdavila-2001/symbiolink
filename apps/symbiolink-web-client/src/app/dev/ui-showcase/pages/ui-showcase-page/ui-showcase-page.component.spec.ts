@@ -143,6 +143,23 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelector('h1')?.textContent).toContain('Design system SymbioLink');
   });
 
+  it('Given the link-button section, When rendered, Then every variant has real anchors and a block layout is shown', async () => {
+    const root = await renderAt('/dev/ui?section=link-button');
+
+    expect(root.querySelectorAll('#link-button tbody tr')).toHaveLength(4);
+    expect(root.querySelectorAll('#link-button tbody a[href="/dev/ui"]')).toHaveLength(12);
+    expect(root.querySelectorAll('#link-button app-link-button[layout="block"]')).toHaveLength(2);
+    expect(root.querySelectorAll('#link-button app-link-button[data-preview="focus"]')).toHaveLength(4);
+  });
+
+  it('Given the avatar section, When rendered, Then each theme stage shows a small and a large portrait', async () => {
+    const root = await renderAt('/dev/ui?section=avatar');
+
+    expect(root.querySelectorAll('#avatar .stage--theme')).toHaveLength(4);
+    expect(root.querySelectorAll('#avatar img.avatar--sm')).toHaveLength(4);
+    expect(root.querySelectorAll('#avatar img.avatar--lg')).toHaveLength(4);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 
