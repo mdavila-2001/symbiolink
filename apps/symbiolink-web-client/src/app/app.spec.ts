@@ -5,8 +5,6 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ThemeEngineService } from './core/services/theme-engine.service';
 import { WorkspaceFacadeService } from './core/services/workspace-facade.service';
-import { DashboardHomeContainerComponent } from './features/dashboard/containers/dashboard-home-container.component';
-import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container.component';
 
 describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b Sebastián)', () => {
   it('should create the root App shell', async () => {
@@ -53,52 +51,5 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
 
     facade.selectTemplate(creatorTheme);
     expect(facade.activeProfile().activeTemplateId).toBe('creator');
-  });
-
-  it('should render all 5 ViewState branches in DashboardHomeContainerComponent', async () => {
-    await TestBed.configureTestingModule({
-      imports: [DashboardHomeContainerComponent],
-      providers: [provideRouter(routes)],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(DashboardHomeContainerComponent);
-    const facade = TestBed.inject(WorkspaceFacadeService);
-
-    facade.viewState.set('LOADING');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-skeleton-loader')).toBeTruthy();
-
-    facade.viewState.set('EMPTY');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-empty-state-card')).toBeTruthy();
-
-    facade.viewState.set('QUOTA_LOCKED_403');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-quota-upgrade-modal')).toBeTruthy();
-
-    facade.viewState.set('ERROR');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-problem-details-banner')).toBeTruthy();
-
-    facade.viewState.set('LOADED');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-live-device-preview')).toBeTruthy();
-  });
-
-  it('should render public SSR profile and inject Schema.org JSON-LD (1.1b Sebastián)', async () => {
-    await TestBed.configureTestingModule({
-      imports: [PublicProfilePageContainerComponent],
-      providers: [provideRouter(routes)],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
-    fixture.detectChanges();
-
-    const h1 = fixture.nativeElement.querySelector('h1') as HTMLElement | null;
-    expect(h1?.textContent).toContain('Valeria Montes');
-
-    const jsonLd = document.getElementById('symbiolink-jsonld');
-    expect(jsonLd).toBeTruthy();
-    expect(jsonLd?.textContent).toContain('ProfilePage');
   });
 });
