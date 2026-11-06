@@ -34,7 +34,7 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
-import { ViewState } from '../../../../core/models/view-state.model';
+import { PlanCode, ViewState } from '../../../../core/models/view-state.model';
 import { TemplateAvailability } from '../../../../core/models/theme-template.model';
 import { asStandardLink } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
@@ -42,6 +42,8 @@ import { ThemeEngineService } from '../../../../core/services/theme-engine.servi
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
+import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
+import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
@@ -68,7 +70,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -230,6 +232,9 @@ const NAVBAR_TABS: readonly StudioSectionTab[] = ['LINKS', 'THEMES'];
 /** Cuotas de ejemplo: con cupo y agotada. */
 const QUOTA_SAMPLES: readonly number[] = [3, 0];
 
+/** Planes con los que se muestra el selector de temas. */
+const PLAN_SAMPLES: readonly PlanCode[] = ['BASICO', 'PRO'];
+
 const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
 
 const PLAN_OPTIONS: readonly SelectOption[] = [
@@ -272,6 +277,8 @@ const BADGE_SAMPLES = [
     DashboardNavbarComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
+    ProfileSwitcherDropdownComponent,
+    TemplateSelectorComponent,
     ViewStateInspectorComponent,
     PanelComponent,
     PageHeaderComponent,
@@ -309,6 +316,12 @@ export class UiShowcasePageComponent {
   protected readonly formStates = FORM_STATES;
   protected readonly navbarTabs = NAVBAR_TABS;
   protected readonly quotaSamples = QUOTA_SAMPLES;
+  protected readonly planSamples = PLAN_SAMPLES;
+  /** Dos perfiles: el activo y uno más, para ver el selector desplegable. */
+  protected readonly twoProfiles = computed(() => {
+    const first = this.facade.activeProfile();
+    return [first, { ...first, id: 'prf-2', username: 'valeria.labs', displayName: 'Valeria Labs' }];
+  });
   /** El primer enlace de demostración, pausado, para ver el estado "Pausado". */
   protected readonly pausedLink = computed(() => {
     const link = this.facade.nodes().map(asStandardLink).find((node) => node !== undefined);

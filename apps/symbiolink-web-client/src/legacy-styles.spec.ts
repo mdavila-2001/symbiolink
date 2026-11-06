@@ -21,7 +21,6 @@ const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually
 const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-btn', 'sl-btn-danger', 'sl-btn-primary', 'sl-btn-secondary',
   'sl-chip', 'sl-chip-accent', 'sl-chip-neutral', 'sl-chip-success', 'sl-chip-warning',
-  'sl-field-group', 'sl-field-hint', 'sl-field-label', 'sl-input',
   'sl-kpi-caption', 'sl-kpi-label', 'sl-kpi-strip', 'sl-kpi-tile', 'sl-kpi-value',
   'sl-motion-delay-1', 'sl-motion-delay-2', 'sl-motion-delay-3',
   'sl-panel', 'sl-panel-description', 'sl-panel-header', 'sl-panel-title',

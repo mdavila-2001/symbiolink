@@ -6,6 +6,18 @@ export type TemplateCategory = 'MINIMAL' | 'DARK' | 'CREATOR' | 'PROFESSIONAL';
 
 export type TemplateCategoryFilter = 'ALL' | TemplateCategory;
 
+export const TEMPLATE_CATEGORY_TABS: readonly { readonly id: TemplateCategoryFilter; readonly label: string }[] = [
+  { id: 'ALL', label: 'Todos los temas' },
+  { id: 'MINIMAL', label: 'Minimal' },
+  { id: 'DARK', label: 'Dark' },
+  { id: 'CREATOR', label: 'Creator' },
+  { id: 'PROFESSIONAL', label: 'Professional' },
+];
+
+export function isTemplateCategoryFilter(value: string): value is TemplateCategoryFilter {
+  return TEMPLATE_CATEGORY_TABS.some((tab) => tab.id === value);
+}
+
 /** Estado de un tema para la cuenta actual: aplicado, aplicable o bloqueado por el plan. */
 export type TemplateAvailability = 'active' | 'available' | 'locked';
 

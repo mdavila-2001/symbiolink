@@ -34,6 +34,8 @@
 }
 
 .showcase__links {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sl-space-3);

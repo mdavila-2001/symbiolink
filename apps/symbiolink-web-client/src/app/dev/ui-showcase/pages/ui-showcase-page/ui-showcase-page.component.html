@@ -588,6 +588,51 @@
     </section>
   }
 
+  @if (isVisible('profile-switcher-dropdown')) {
+    <section id="profile-switcher-dropdown" class="showcase__section">
+      <h2>Profile switcher</h2>
+      <div class="stage--split">
+        <div class="cell-field">
+          <p class="showcase__caption">un perfil</p>
+          <div class="stage--sidebar">
+            <app-profile-switcher-dropdown
+              [profiles]="[facade.activeProfile()]"
+              [activeProfile]="facade.activeProfile()"
+              [quota]="facade.quota()"
+            />
+          </div>
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">dos perfiles</p>
+          <div class="stage--sidebar">
+            <app-profile-switcher-dropdown
+              [profiles]="twoProfiles()"
+              [activeProfile]="facade.activeProfile()"
+              [quota]="facade.quota()"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('template-selector')) {
+    <section id="template-selector" class="showcase__section">
+      <h2>Template selector</h2>
+      <div class="stage">
+        @for (plan of planSamples; track plan) {
+          <p class="showcase__caption">plan: {{ plan }}</p>
+          <app-template-selector
+            [templates]="themes()"
+            activeTemplateId="minimal"
+            activeCategory="ALL"
+            [currentPlan]="plan"
+          />
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

@@ -6,7 +6,7 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
-import { ProfileSwitcherDropdownComponent } from '../../../profiles/components/profile-switcher-dropdown.component';
+import { ProfileSwitcherDropdownComponent } from '../../../profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 
 interface NavItem {
   readonly id: StudioSectionTab;

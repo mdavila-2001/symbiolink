@@ -419,44 +419,6 @@ textarea {
   color: var(--sl-color-primary);
 }
 
-/* Formularios */
-.sl-field-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sl-space-1-5);
-}
-
-.sl-field-group + .sl-field-group {
-  margin-top: var(--sl-space-4);
-}
-
-.sl-field-label {
-  font-size: var(--sl-text-md);
-  font-weight: var(--sl-weight-medium);
-  color: var(--sl-color-ink);
-}
-
-.sl-field-hint {
-  font-size: var(--sl-text-sm);
-  color: var(--sl-color-ink-secondary);
-}
-
-.sl-input {
-  width: 100%;
-  min-height: var(--sl-control-lg);
-  padding: var(--sl-space-2) var(--sl-space-3);
-  border-radius: var(--sl-radius-sm);
-  border: 2px solid var(--sl-color-border);
-  background-color: var(--sl-color-surface);
-  color: var(--sl-color-ink);
-  font-size: var(--sl-text-md);
-}
-
-.sl-input:focus {
-  border-color: var(--sl-color-border-focus);
-  outline: none;
-}
-
 /* ==========================================================================
    ZONA A: FACHADA PÚBLICA /:username (The Quiet Instrument · SSR)
    ========================================================================== */

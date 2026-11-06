@@ -242,6 +242,25 @@ describe('UiShowcasePageComponent', () => {
     expect(cards[cards.length - 1].textContent).toContain('Pausado');
   });
 
+  it('Given the profile-switcher section, When rendered, Then only the two-profile variant offers a select', async () => {
+    const root = await renderAt('/dev/ui?section=profile-switcher-dropdown');
+
+    expect(root.querySelectorAll('#profile-switcher-dropdown app-profile-switcher-dropdown')).toHaveLength(2);
+    expect(root.querySelectorAll('#profile-switcher-dropdown select')).toHaveLength(1);
+  });
+
+  it('Given the template-selector section, When rendered, Then the basic plan locks premium themes and the pro plan does not', async () => {
+    const root = await renderAt('/dev/ui?section=template-selector');
+
+    const selectors = Array.from(root.querySelectorAll('#template-selector app-template-selector'));
+    const locked = selectors.map((selector) =>
+      Array.from(selector.querySelectorAll('app-template-card button')).filter((button) =>
+        button.textContent?.includes('Activar con Pro'),
+      ).length,
+    );
+    expect(locked).toEqual([2, 0]);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 
