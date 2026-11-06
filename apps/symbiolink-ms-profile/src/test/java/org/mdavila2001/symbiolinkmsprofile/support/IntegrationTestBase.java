@@ -1,17 +1,24 @@
 package org.mdavila2001.symbiolinkmsprofile.support;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.FanoutExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -39,13 +46,40 @@ public abstract class IntegrationTestBase {
             "infra/database/migrations/02_symbiolink_profile_db.sql";
     private static final String MODULE_DDL_PATH =
             "../../infra/database/migrations/02_symbiolink_profile_db.sql";
+    private static final String DATASOURCE_URL_KEY = "SPRING_DATASOURCE_URL";
+    private static final String DATASOURCE_USER_KEY = "SPRING_DATASOURCE_USERNAME";
+    private static final String DATASOURCE_PASS_KEY = "SPRING_DATASOURCE_PASSWORD";
 
-    protected static final PostgreSQLContainer POSTGRES = createPostgresContainer();
+    private static final Map<String, String> DOTENV = loadDotEnv();
+    protected static final PostgreSQLContainer POSTGRES = initPostgresIfNeeded();
     protected static final RabbitMQContainer RABBITMQ = new RabbitMQContainer(RABBIT_IMAGE);
 
     static {
-        POSTGRES.start();
         RABBITMQ.start();
+    }
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @AfterEach
+    void cleanDatabaseTables() {
+        jdbcTemplate.execute("DELETE FROM profile_core.profiles");
+        jdbcTemplate.execute("DELETE FROM profile_core.entitlements_projections");
+        jdbcTemplate.execute("DELETE FROM profile_infra.inbox_events");
+    }
+
+    private static PostgreSQLContainer initPostgresIfNeeded() {
+        if (hasExternalDatasource()) {
+            return null;
+        }
+        PostgreSQLContainer container = createPostgresContainer();
+        container.start();
+        return container;
+    }
+
+    private static boolean hasExternalDatasource() {
+        String url = resolveEnvValue(DATASOURCE_URL_KEY);
+        return !url.isBlank() && !url.contains("<host>");
     }
 
     private static PostgreSQLContainer createPostgresContainer() {
@@ -63,15 +97,64 @@ public abstract class IntegrationTestBase {
         return Path.of(MODULE_DDL_PATH).toAbsolutePath().normalize();
     }
 
+    private static Map<String, String> loadDotEnv() {
+        List<Path> candidates = List.of(
+                Path.of("apps/symbiolink-ms-profile/.env"),
+                Path.of(".env"));
+        for (Path candidate : candidates) {
+            if (Files.exists(candidate)) {
+                return parseEnvFile(candidate);
+            }
+        }
+        return Map.of();
+    }
+
+    private static Map<String, String> parseEnvFile(Path path) {
+        Map<String, String> values = new HashMap<>();
+        try {
+            for (String line : Files.readAllLines(path)) {
+                putEnvLine(values, line.trim());
+            }
+        } catch (IOException ignored) {
+            return Map.of();
+        }
+        return Map.copyOf(values);
+    }
+
+    private static void putEnvLine(Map<String, String> values, String trimmed) {
+        int sep = trimmed.indexOf('=');
+        if (!trimmed.isEmpty() && !trimmed.startsWith("#") && sep > 0) {
+            values.put(trimmed.substring(0, sep).trim(), trimmed.substring(sep + 1).trim());
+        }
+    }
+
+    private static String resolveEnvValue(String key) {
+        String fromEnv = System.getenv(key);
+        if (fromEnv != null && !fromEnv.isBlank()) {
+            return fromEnv;
+        }
+        return DOTENV.getOrDefault(key, "");
+    }
+
     @DynamicPropertySource
     static void registerContainerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registerDatasourceProperties(registry);
         registry.add("spring.rabbitmq.host", RABBITMQ::getHost);
         registry.add("spring.rabbitmq.port", RABBITMQ::getAmqpPort);
         registry.add("spring.rabbitmq.username", RABBITMQ::getAdminUsername);
         registry.add("spring.rabbitmq.password", RABBITMQ::getAdminPassword);
+    }
+
+    private static void registerDatasourceProperties(DynamicPropertyRegistry registry) {
+        if (hasExternalDatasource()) {
+            registry.add("spring.datasource.url", () -> resolveEnvValue(DATASOURCE_URL_KEY));
+            registry.add("spring.datasource.username", () -> resolveEnvValue(DATASOURCE_USER_KEY));
+            registry.add("spring.datasource.password", () -> resolveEnvValue(DATASOURCE_PASS_KEY));
+            return;
+        }
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
 
     @TestConfiguration(proxyBeanMethods = false)
