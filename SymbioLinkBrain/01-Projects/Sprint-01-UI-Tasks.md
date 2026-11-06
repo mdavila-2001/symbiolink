@@ -1,3 +1,25 @@
+---
+title: "Tasks: UI Design System y Componentes Angular del Sprint 01"
+type: project
+status: active
+tags:
+  - project/sprint-01
+  - frontend/angular
+  - design/stitch
+aliases:
+  - "Tasks UI Sprint 01"
+date: 2026-11-05
+updated: 2026-11-05
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Sprint-01-UI-Spec]]"
+  - "[[Sprint-01-UI-Plan]]"
+---
+
+> [!NOTE] Origen
+> Movida desde `specs/sprint-01-ui/tasks.md` (PR #23). Navegación: [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[MOC-SymbioLink]].
+
 # Tasks: Sprint 01 UI Design System & Angular 21+ Components (1.1a Laura + 1.1b Sebastián)
 
 **Input**: `specs/sprint-01-ui/spec.md`, `specs/sprint-01-ui/plan.md`, `apps/symbiolink-web-client/DESIGN.md`

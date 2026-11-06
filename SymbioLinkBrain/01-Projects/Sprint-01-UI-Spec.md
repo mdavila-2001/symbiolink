@@ -1,3 +1,28 @@
+---
+title: "Spec: UI Design System y Componentes Angular del Sprint 01"
+type: project
+status: active
+tags:
+  - project/sprint-01
+  - frontend/angular
+  - design/stitch
+aliases:
+  - "Spec UI Sprint 01"
+date: 2026-11-05
+updated: 2026-11-05
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Sprint-01-UI-Plan]]"
+  - "[[Sprint-01-UI-Tasks]]"
+  - "[[Modulos-UI-Stitch-Angular]]"
+  - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
+  - "[[01-frontend-angular-ssr-csr]]"
+---
+
+> [!NOTE] Origen
+> Movida desde `specs/sprint-01-ui/spec.md` (PR #23). Es el spec de las sub-tareas 1.1a y 1.1b del [[Sprint-01-identidad-planes-diseno-componentes|Sprint 01]]. Navegación: [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]] · [[MOC-SymbioLink]].
+
 # Feature Specification: Sprint 01 UI Design System & Angular 21+ Components (Sub-tareas 1.1a Laura & 1.1b Sebastián)
 
 **Feature Branch**: `feat/sprint-01-ui-design-system`  

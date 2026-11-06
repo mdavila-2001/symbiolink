@@ -120,6 +120,7 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
+  private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
   readonly profiles = signal<readonly UserProfileSummary[]>([INITIAL_PROFILE]);
@@ -193,22 +194,7 @@ export class WorkspaceFacadeService {
       this.openQuotaLockForLinks();
       return;
     }
-    const nextPosition = this.nodes().length + 1;
-    const newNode: BioLinkNode = {
-      id: `lnk-${nextPosition}`,
-      kind: 'LINK',
-      title: command.title,
-      subtitle: command.subtitle,
-      targetUrl: command.targetUrl,
-      redirectSlug: `/go/node-${nextPosition}`,
-      actionLabel: 'Abrir recurso',
-      position: nextPosition,
-      isActive: true,
-      isQuotaLocked: false,
-      clicksCount: 0,
-      scheduleLabel: undefined,
-    };
-    this.nodes.update((items) => [...items, newNode]);
+    this.nodes.update((items) => [...items, this.buildLinkNode(command, items.length + 1)]);
     this.recalculateLinkQuota();
   }
 
@@ -273,6 +259,24 @@ export class WorkspaceFacadeService {
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
     this.viewState.set('LOADED');
+  }
+
+  private buildLinkNode(command: CreateLinkCommand, position: number): BioLinkNode {
+    this.linkSequence += 1;
+    return {
+      id: `lnk-${this.linkSequence}`,
+      kind: 'LINK',
+      title: command.title,
+      subtitle: command.subtitle,
+      targetUrl: command.targetUrl,
+      redirectSlug: `/go/node-${this.linkSequence}`,
+      actionLabel: 'Abrir recurso',
+      position,
+      isActive: true,
+      isQuotaLocked: false,
+      clicksCount: 0,
+      scheduleLabel: undefined,
+    };
   }
 
   private applyTemplateId(templateId: TemplateId): void {
