@@ -1,0 +1,68 @@
+package org.mdavila2001.symbiolinkmsprofile.infrastructure.config;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private static final String HEALTH_ENDPOINT = "/actuator/health";
+    private static final String HEALTH_SUBPATHS = "/actuator/health/**";
+    private static final String UNAUTHENTICATED_PROBLEM_TEMPLATE = """
+            {"type":"https://errors.symbiolink.io/v1/unauthenticated",\
+            "title":"Unauthenticated",\
+            "status":401,\
+            "detail":"Missing or invalid X-Account-Id gateway header.",\
+            "instance":"%s",\
+            "code":"ERR_UNAUTHENTICATED_401"}""";
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .csrf(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HEALTH_ENDPOINT, HEALTH_SUBPATHS).permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(problemEntryPoint()))
+                .addFilterBefore(new GatewayIdentityFilter(), UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+
+    private AuthenticationEntryPoint problemEntryPoint() {
+        return (request, response, authException) -> writeUnauthorizedProblem(request, response);
+    }
+
+    private void writeUnauthorizedProblem(
+            HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        String instance = sanitizeJson(request.getRequestURI());
+        response.getWriter().write(UNAUTHENTICATED_PROBLEM_TEMPLATE.formatted(instance));
+    }
+
+    private String sanitizeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+}

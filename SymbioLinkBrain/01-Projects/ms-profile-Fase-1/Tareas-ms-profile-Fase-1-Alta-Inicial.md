@@ -57,7 +57,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **A.2 Esqueleto hexagonal + ArchUnit** · `ArchitectureTest.java`
   - **DoD:** paquetes `domain`, `application`, `infrastructure`, `presentation` creados; reglas: `domain` no depende de `org.springframework..`, `jakarta.persistence..` ni de otras capas; `application` no depende de `infrastructure` ni `presentation`.
   - **Criterio de aceptación:** *Given* una clase de prueba en `domain` que importe `org.springframework` *When* corre `ArchitectureTest` *Then* falla (se comprueba una vez y se retira la clase).
-- [ ] **A.3 Identidad por cabecera del Gateway** · `SecurityConfig.java`, `GatewayIdentityFilter.java`, `AuthenticatedAccount.java`, `GatewayIdentityFilterTest.java`
+- [x] **A.3 Identidad por cabecera del Gateway** · `SecurityConfig.java`, `GatewayIdentityFilter.java`, `AuthenticatedAccount.java`, `GatewayIdentityFilterTest.java`
   - **DoD:** cadena stateless, CSRF desactivado, `/actuator/health` público, `/api/v1/profiles/**` autenticado; el filtro valida `X-Account-Id` como UUID y `X-User-Role` (por defecto `ROLE_USER`); 401 sale como `application/problem+json`. Decisión registrada en [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]].
   - **Criterio de aceptación:** *Given* una petición sin `X-Account-Id` o con `X-Account-Id: abc` *When* llega a `/api/v1/profiles` *Then* `401` con `code = ERR_UNAUTHENTICATED_401`; *Given* un UUID válido *Then* el principal `AuthenticatedAccount` está disponible; *Given* `GET /actuator/health` sin cabeceras *Then* `200`.
 - [ ] **A.4 Manejador RFC 9457 base** · `GlobalExceptionHandler.java`, `ProblemCode.java`
