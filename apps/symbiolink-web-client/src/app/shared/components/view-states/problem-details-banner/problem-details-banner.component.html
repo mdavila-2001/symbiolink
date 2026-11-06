@@ -1,0 +1,23 @@
+<section class="sl-panel problem-banner" role="alert">
+  <div class="sl-panel-header">
+    <div>
+      <app-chip class="problem-badge" tone="danger" [label]="'Error RFC 9457 · HTTP ' + problem().status" />
+      <h2 class="sl-panel-title problem-title">
+        {{ problem().title }}
+      </h2>
+    </div>
+    <span class="sl-chip sl-chip-neutral sl-tabular">Código: {{ problem().code }}</span>
+  </div>
+
+  <p class="problem-detail">
+    {{ problem().detail }}
+  </p>
+
+  <div class="problem-metadata">
+    <p class="sl-tabular">Instancia: {{ problem().instance }} · Trace ID: {{ problem().traceId }}</p>
+  </div>
+
+  <button type="button" class="sl-btn sl-btn-secondary" (click)="requestRetry()">
+    Restablecer vista y reintentar
+  </button>
+</section>

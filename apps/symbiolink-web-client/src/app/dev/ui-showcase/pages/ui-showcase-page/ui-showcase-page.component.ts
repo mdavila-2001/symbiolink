@@ -26,10 +26,31 @@ import { SelectComponent } from '../../../../shared/components/atoms/select/sele
 import { TextareaComponent } from '../../../../shared/components/atoms/textarea/textarea.component';
 import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
 import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/spinner.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../../shared/components/view-states';
+import { SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS } from '../../showcase-fixtures.model';
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'] as const;
+const SHOWCASE_GROUPS = [
+  {
+    level: 'atoms',
+    label: 'Átomos',
+    sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
+  },
+  { level: 'molecules', label: 'Moléculas', sections: [] },
+  {
+    level: 'organisms',
+    label: 'Organismos',
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'],
+  },
+] as const;
+// Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
+const SHOWCASE_SECTIONS = SHOWCASE_GROUPS.flatMap((group) => group.sections);
 
 /** Fecha fija para que las capturas del calendario sean reproducibles. */
 const SHOWCASE_TODAY = '2026-11-06';
@@ -38,7 +59,7 @@ const SAMPLE_IMAGE_NAME = 'retrato.svg';
 const SAMPLE_IMAGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2546f0"/><circle cx="48" cy="38" r="16" fill="#fff"/><path d="M16 88c4-20 20-28 32-28s28 8 32 28z" fill="#fff"/></svg>';
 
-type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
+type ShowcaseSection = (typeof SHOWCASE_GROUPS)[number]['sections'][number];
 type PreviewState = 'hover' | 'focus' | undefined;
 
 interface StateColumn {
@@ -169,6 +190,10 @@ const BADGE_SAMPLES = [
     FileInputComponent,
     DateInputComponent,
     PhoneInputComponent,
+    SkeletonLoaderComponent,
+    EmptyStateCardComponent,
+    ProblemDetailsBannerComponent,
+    QuotaUpgradeModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -179,7 +204,9 @@ export class UiShowcasePageComponent {
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
-  protected readonly sections = SHOWCASE_SECTIONS;
+  protected readonly groups = SHOWCASE_GROUPS;
+  protected readonly sampleProblem = SAMPLE_PROBLEM;
+  protected readonly quotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly tones = TONES;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;

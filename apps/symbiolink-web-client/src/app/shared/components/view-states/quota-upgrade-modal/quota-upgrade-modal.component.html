@@ -1,0 +1,38 @@
+<section
+  class="sl-panel quota-modal"
+  role="dialog"
+  aria-modal="false"
+  [attr.aria-label]="quotaContext().title"
+>
+  <div class="sl-panel-header">
+    <div>
+      <span class="sl-chip sl-chip-warning">Restricción de cuota · HTTP 403</span>
+      <h2 class="sl-panel-title quota-title">
+        {{ quotaContext().title }}
+      </h2>
+    </div>
+    <span class="sl-chip sl-chip-neutral">Plan actual: {{ quotaContext().currentPlan }}</span>
+  </div>
+
+  <p class="quota-detail">
+    {{ quotaContext().detail }}
+  </p>
+
+  <div class="quota-usage-box">
+    <p class="quota-usage-label">
+      Uso registrado: {{ quotaContext().currentUsageLabel }}
+    </p>
+    <p class="quota-benefit-label">
+      {{ quotaContext().proBenefitLabel }}
+    </p>
+  </div>
+
+  <div class="quota-actions">
+    <button type="button" class="sl-btn sl-btn-primary" (click)="requestPlanUpgrade()">
+      Actualizar a Plan Pro ($6.99/mes)
+    </button>
+    <button type="button" class="sl-btn sl-btn-secondary" (click)="dismissNotice()">
+      Continuar con Plan Básico
+    </button>
+  </div>
+</section>

@@ -7,10 +7,12 @@ import {
 } from '../../../core/models/bio-link.model';
 import { ViewState } from '../../../core/models/view-state.model';
 import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
-import { EmptyStateCardComponent } from '../../../shared/components/view-states/empty-state-card.component';
-import { ProblemDetailsBannerComponent } from '../../../shared/components/view-states/problem-details-banner.component';
-import { QuotaUpgradeModalComponent } from '../../../shared/components/view-states/quota-upgrade-modal.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/view-states/skeleton-loader.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../shared/components/view-states';
 import { LoginFormComponent } from '../components/login-form.component';
 import { RegisterFormComponent } from '../components/register-form.component';
 

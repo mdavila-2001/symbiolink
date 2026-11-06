@@ -112,6 +112,37 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelector('dialog[open]')).toBeNull();
   });
 
+  it.each(['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'])(
+    'Given ?section=%s, When rendered, Then only that organism section is present',
+    async (section) => {
+      const root = await renderAt(`/dev/ui?section=${section}`);
+
+      expect(root.querySelector(`#${section} app-${section}`)).not.toBeNull();
+      expect(root.querySelector('#button')).toBeNull();
+    },
+  );
+
+  it('Given the quota-upgrade-modal section, When rendered, Then both lock reasons are shown', async () => {
+    const root = await renderAt('/dev/ui?section=quota-upgrade-modal');
+
+    expect(root.querySelectorAll('#quota-upgrade-modal app-quota-upgrade-modal')).toHaveLength(2);
+    expect(root.querySelector('#quota-upgrade-modal')?.textContent).toContain('El tema Creator requiere Plan Pro');
+  });
+
+  it('Given the problem-details-banner section, When rendered, Then the banner is announced as an alert', async () => {
+    const root = await renderAt('/dev/ui?section=problem-details-banner');
+
+    expect(root.querySelector('#problem-details-banner [role="alert"]')).not.toBeNull();
+  });
+
+  it('Given the page, When rendered, Then the nav groups atoms and organisms and hides the empty molecules group', async () => {
+    const root = await renderAt('/dev/ui');
+
+    const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((label) => label.textContent?.trim());
+    expect(labels).toEqual(['Átomos', 'Organismos']);
+    expect(root.querySelector('h1')?.textContent).toContain('Design system SymbioLink');
+  });
+
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
     const root = await renderAt('/dev/ui?section=tab-list');
 

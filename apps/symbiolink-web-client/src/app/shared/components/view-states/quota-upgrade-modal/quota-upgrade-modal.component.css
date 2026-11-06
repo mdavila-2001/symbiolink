@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.quota-modal {
+  background-color: var(--sl-color-warning-surface);
+  padding: var(--sl-space-6);
+}
+
+.quota-title {
+  margin-top: var(--sl-space-2-5);
+  font-size: var(--sl-text-2xl);
+}
+
+.quota-detail {
+  font-size: var(--sl-text-base);
+  color: var(--sl-color-ink);
+  margin-bottom: var(--sl-space-4);
+}
+
+.quota-usage-box {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-sm);
+  padding: var(--sl-space-4);
+  margin-bottom: var(--sl-space-5);
+}
+
+.quota-usage-label {
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink);
+}
+
+.quota-benefit-label {
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
+  margin-top: var(--sl-space-1-5);
+}
+
+.quota-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+}

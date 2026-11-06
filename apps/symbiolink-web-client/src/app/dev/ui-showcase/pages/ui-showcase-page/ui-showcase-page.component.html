@@ -1,8 +1,17 @@
 <main class="showcase">
-  <h1 class="showcase__title">Átomos SymbioLink</h1>
+  <h1 class="showcase__title">Design system SymbioLink</h1>
   <nav class="showcase__nav" aria-label="Secciones">
-    @for (section of sections; track section) {
-      <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+    @for (group of groups; track group.level) {
+      @if (group.sections.length > 0) {
+        <div class="showcase__group">
+          <p class="showcase__group-label">{{ group.label }}</p>
+          <div class="showcase__links">
+            @for (section of group.sections; track section) {
+              <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+            }
+          </div>
+        </div>
+      }
     }
   </nav>
 
@@ -307,6 +316,48 @@
               [error]="cell.error"
             />
           </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('skeleton-loader')) {
+    <section id="skeleton-loader" class="showcase__section">
+      <h2>Skeleton loader</h2>
+      <div class="stage">
+        <app-skeleton-loader [rows]="3" ariaLabel="Sincronizando nodos y catálogo de temas" />
+      </div>
+    </section>
+  }
+
+  @if (isVisible('empty-state-card')) {
+    <section id="empty-state-card" class="showcase__section">
+      <h2>Empty state card</h2>
+      <div class="stage">
+        <app-empty-state-card
+          title="Tu árbol de enlaces no tiene nodos publicados"
+          description="Restaura los recursos de ejemplo o agrega tu primer enlace verificado para publicarlo en tu fachada."
+          actionLabel="Restaurar árbol de enlaces inicial"
+        />
+      </div>
+    </section>
+  }
+
+  @if (isVisible('problem-details-banner')) {
+    <section id="problem-details-banner" class="showcase__section">
+      <h2>Problem details banner</h2>
+      <div class="stage">
+        <app-problem-details-banner [problem]="sampleProblem" />
+      </div>
+    </section>
+  }
+
+  @if (isVisible('quota-upgrade-modal')) {
+    <section id="quota-upgrade-modal" class="showcase__section">
+      <h2>Quota upgrade modal</h2>
+      <div class="stage">
+        @for (context of quotaLocks; track context.reason) {
+          <app-quota-upgrade-modal [quotaContext]="context" />
         }
       </div>
     </section>
