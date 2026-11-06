@@ -91,7 +91,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **C.2 Repositorios Spring Data** · `ProfileJpaRepository`, `EntitlementsProjectionJpaRepository`, `InboxEventJpaRepository`
   - **DoD:** `findByIdAndAccountId`, `countByAccountId`, `existsByUsername`; `@Lock(LockModeType.PESSIMISTIC_WRITE)` en `findByAccountIdForUpdate`; inserción idempotente de proyección con `INSERT ... ON CONFLICT (account_id) DO NOTHING` (consulta nativa con esquema explícito).
   - **Criterio de aceptación:** *Given* un perfil de la cuenta A *When* se busca con `(idPerfil, cuentaB)` *Then* `Optional.empty()`.
-- [ ] **C.3 Adaptadores + test de integración** · `JpaProfileRepositoryAdapter`, `JpaEntitlementsRepositoryAdapter`, `JpaProcessedEventRepositoryAdapter`, `ProcessedEventRepository` (puerto de application), `JpaRepositoryAdaptersTest`
+- [x] **C.3 Adaptadores + test de integración** · `JpaProfileRepositoryAdapter`, `JpaEntitlementsRepositoryAdapter`, `JpaProcessedEventRepositoryAdapter`, `ProcessedEventRepository` (puerto de application), `JpaRepositoryAdaptersTest`
   - **DoD:** adaptadores `@Component` que implementan los puertos; `DataIntegrityViolationException` sobre `uk_profiles_username` se traduce a `UsernameAlreadyTakenException` en el adaptador; test contra Testcontainers.
   - **Criterio de aceptación:** *Given* dos perfiles *When* el segundo guarda un username ya usado *Then* `UsernameAlreadyTakenException`; *Given* `createIfAbsent` dos veces para la misma cuenta *Then* 1 fila.
 
