@@ -1,0 +1,70 @@
+<main class="auth">
+  <app-brand class="auth__brand" />
+
+  <app-page-header
+    title="Onboarding y reclamo de identificador público"
+    subtitle="Registra tu cuenta con Argon2id y activa tu fachada pública en menos de un minuto."
+  >
+    <app-link-button [routerLink]="publicRoute">Ver fachada pública</app-link-button>
+    <app-link-button routerLink="/dashboard">Ir al estudio</app-link-button>
+  </app-page-header>
+
+  @switch (state()) {
+    @case ('LOADING') {
+      <app-skeleton-loader [rows]="3" title="Verificando sesión y preparando formulario" />
+    }
+    @case ('EMPTY') {
+      <app-empty-state-card
+        title="Sin cuentas activas en esta sesión"
+        description="Inicia el registro para crear tu cuenta y aprovisionar el Plan Básico."
+        actionLabel="Abrir formulario de registro"
+        (actionTriggered)="openRegisterForm()"
+      />
+    }
+    @case ('QUOTA_LOCKED_403') {
+      <app-quota-upgrade-modal
+        [quotaContext]="facade.quotaLockContext()"
+        (upgradeRequested)="facade.upgradeToProPlan()"
+        (dismissed)="showLoadedState()"
+      />
+    }
+    @case ('ERROR') {
+      <app-problem-details-banner
+        [problem]="facade.lastProblemDetails()"
+        (retryRequested)="showLoadedState()"
+      />
+    }
+    @case ('LOADED') {
+      <div class="auth__grid">
+        <div>
+          @if (mode() === 'REGISTER') {
+            <app-register-form
+              (registerSubmitted)="handleRegistration($event)"
+              (switchToLoginRequested)="showLogin()"
+            />
+          } @else {
+            <app-login-form
+              (loginSubmitted)="handleLogin()"
+              (switchToRegisterRequested)="showRegister()"
+            />
+          }
+        </div>
+
+        <app-panel
+          title="Aprovisionamiento transaccional"
+          description="Al confirmar el alta, tres microservicios coordinan tus derechos iniciales:"
+          data-ui="auth-pipeline-preview"
+        >
+          <ol class="auth__steps">
+            @for (step of pipelineSteps; track step.title) {
+              <li>
+                <strong>{{ step.title }}</strong>
+                <span>{{ step.detail }}</span>
+              </li>
+            }
+          </ol>
+        </app-panel>
+      </div>
+    }
+  }
+</main>

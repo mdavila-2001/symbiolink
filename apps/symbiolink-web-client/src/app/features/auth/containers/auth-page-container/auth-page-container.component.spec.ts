@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { ViewState } from '../../../core/models/view-state.model';
+import { ViewState } from '../../../../core/models/view-state.model';
 import { AuthPageContainerComponent } from './auth-page-container.component';
 
 const STATE_SELECTORS: readonly (readonly [ViewState, string])[] = [
@@ -72,6 +72,49 @@ describe('AuthPageContainerComponent (characterization)', () => {
     const headings = root.querySelectorAll('h1');
     expect(headings).toHaveLength(1);
     expect(headings[0].textContent).toContain('Onboarding');
+  });
+
+  it('Given the EMPTY state, When its action is pressed, Then the registration form is shown', async () => {
+    const { show, press, root } = await render();
+    show('EMPTY');
+
+    press('Abrir formulario de registro');
+
+    expect(root.querySelector('app-register-form')).not.toBeNull();
+  });
+
+  it.each(['QUOTA_LOCKED_403', 'ERROR'] as const)(
+    'Given the %s state, When it is dismissed or retried, Then the page returns to LOADED',
+    async (state) => {
+      const { fixture, show, press } = await render();
+      show(state);
+
+      press(state === 'ERROR' ? 'Restablecer vista y reintentar' : 'Continuar con Plan Básico');
+
+      expect(fixture.componentInstance.state()).toBe('LOADED');
+    },
+  );
+
+  it('Given the header, When rendered, Then it links to the public profile and to the studio', async () => {
+    const { root } = await render();
+
+    const hrefs = Array.from(root.querySelectorAll('app-page-header a')).map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/valeria.arch', '/dashboard']);
+  });
+
+  it('Given the brand, When rendered, Then it appears once above the title as plain text', async () => {
+    const { root } = await render();
+
+    expect(root.querySelectorAll('app-brand')).toHaveLength(1);
+    expect(root.querySelector('app-brand a')).toBeNull();
+  });
+
+  it('Given a login, When it is submitted, Then the user is sent to the dashboard', async () => {
+    const { fixture, navigate } = await render();
+
+    fixture.componentInstance.handleLogin();
+
+    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
   it('Given a successful registration, When it is submitted, Then the user is sent to the dashboard', async () => {
