@@ -88,7 +88,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **C.1 Entidades JPA + mapper** · `ProfileJpaEntity`, `EntitlementsProjectionJpaEntity`, `InboxEventJpaEntity`, `ProfilePersistenceMapper`
   - **DoD:** `@Table(schema = "profile_core" | "profile_infra")` explícito; `ProfileJpaEntity` con `@Version Long version`; mapper puro (sin MapStruct si no hace falta) dominio ⇄ JPA, incluido `Optional<Username>` ⇄ columna nullable; `created_at`/`updated_at` gestionados.
   - **Criterio de aceptación:** *Given* un `Profile` de dominio *When* se mapea a JPA y de vuelta *Then* es igual en id, accountId, username, displayName y status.
-- [ ] **C.2 Repositorios Spring Data** · `ProfileJpaRepository`, `EntitlementsProjectionJpaRepository`, `InboxEventJpaRepository`
+- [x] **C.2 Repositorios Spring Data** · `ProfileJpaRepository`, `EntitlementsProjectionJpaRepository`, `InboxEventJpaRepository`
   - **DoD:** `findByIdAndAccountId`, `countByAccountId`, `existsByUsername`; `@Lock(LockModeType.PESSIMISTIC_WRITE)` en `findByAccountIdForUpdate`; inserción idempotente de proyección con `INSERT ... ON CONFLICT (account_id) DO NOTHING` (consulta nativa con esquema explícito).
   - **Criterio de aceptación:** *Given* un perfil de la cuenta A *When* se busca con `(idPerfil, cuentaB)` *Then* `Optional.empty()`.
 - [ ] **C.3 Adaptadores + test de integración** · `JpaProfileRepositoryAdapter`, `JpaEntitlementsRepositoryAdapter`, `JpaProcessedEventRepositoryAdapter`, `ProcessedEventRepository` (puerto de application), `JpaRepositoryAdaptersTest`
