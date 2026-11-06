@@ -99,7 +99,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** un evento `identity.user.registered` deja la proyección `BASICO` exactamente una vez; los mensajes malos van a la DLQ.
 **Criterio de aceptación del hito:** cumple AC-P1.1 a AC-P1.4 de [[Spec-ms-profile-Fase-1-Alta-Inicial]].
 
-- [ ] **D.1 Contrato del evento + conversor** · `UserRegisteredEvent`, `AmqpConfig`
+- [x] **D.1 Contrato del evento + conversor** · `UserRegisteredEvent`, `AmqpConfig`
   - **DoD:** `record` con `eventId`, `eventType`, `occurredAt` y `payload.accountId` según [[Catalogo-Eventos-AMQP-RabbitMQ]]; `Jackson2JsonMessageConverter` ignorando campos desconocidos; **no** se declaran colas, exchanges ni bindings en código.
   - **Criterio de aceptación:** *Given* el JSON de ejemplo del catálogo *When* se deserializa *Then* `eventId` y `accountId` son UUID válidos.
 - [ ] **D.2 `ProvisionEntitlementsUseCase`** · `ProvisionEntitlementsUseCase`, `ProvisionEntitlementsUseCaseTest`
