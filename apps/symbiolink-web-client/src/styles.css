@@ -1,1 +1,601 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  /* Superficies y Plano Base (Open Plane · Zona B) */
+  --sl-color-canvas: #f2f4f7;
+  --sl-color-surface: #ffffff;
+  --sl-color-surface-subtle: #f7f8fa;
+  --sl-color-surface-muted: #e9edf3;
+
+  /* Tinta Tipográfica */
+  --sl-color-ink: #14181f;
+  --sl-color-ink-secondary: #525b6c;
+  --sl-color-ink-tertiary: #6e788c;
+  --sl-color-ink-inverse: #ffffff;
+
+  /* Bordes Estructurales */
+  --sl-color-border: #dce0e8;
+  --sl-color-border-subtle: #e5e8ee;
+  --sl-color-border-focus: #2546f0;
+
+  /* Escalera de Acento Primario (Cobalt Precision) */
+  --sl-color-primary: #2546f0;
+  --sl-color-primary-hover: #1d37c7;
+  --sl-color-primary-subtle: #eef2ff;
+  --sl-color-primary-border: #c7d2fe;
+
+  /* Estados Semánticos */
+  --sl-color-success: #047857;
+  --sl-color-success-surface: #ecfdf5;
+  --sl-color-success-border: #a7f3d0;
+
+  --sl-color-warning: #b45309;
+  --sl-color-warning-surface: #fffbeb;
+  --sl-color-warning-border: #fde68a;
+
+  --sl-color-danger: #b91c1c;
+  --sl-color-danger-surface: #fef2f2;
+  --sl-color-danger-border: #fecaca;
+
+  /* Tipografía (Máximo 2 familias) */
+  --sl-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sl-font-serif: 'Merriweather', Georgia, serif;
+
+  /* Radios y Dimensiones */
+  --sl-radius-sm: 6px;
+  --sl-radius-md: 8px;
+  --sl-radius-lg: 12px;
+  --sl-radius-pill: 9999px;
+  --sl-sidebar-width: 244px;
+  --sl-touch-target: 44px;
+
+  /* Tokens por Defecto para Zona A (Tema minimal) */
+  --theme-bg: #ffffff;
+  --theme-ink: #111827;
+  --theme-accent: #2563eb;
+  --theme-font: var(--sl-font-sans);
+  --theme-card-bg: #f3f4f6;
+  --theme-card-ink: #111827;
+  --theme-card-radius: 8px;
+  --theme-btn-bg: #111827;
+  --theme-btn-ink: #ffffff;
+  --theme-btn-hover-bg: #1f2937;
+  --theme-btn-hover-ink: #ffffff;
+  --theme-btn-radius: 8px;
+  --theme-avatar-radius: 9999px;
+  --theme-avatar-border: #e5e7eb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
+  font-family: var(--sl-font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sl-color-border-focus);
+  outline-offset: 2px;
+}
+
+.sl-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   ZONA B: ESTUDIO DEL CREADOR (App Screen · Open Plane + Accent Ladder)
+   ========================================================================== */
+
+.sl-studio-shell {
+  display: grid;
+  grid-template-columns: var(--sl-sidebar-width) minmax(0, 1fr);
+  min-height: 100dvh;
+  background-color: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
+}
+
+.sl-studio-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 16px;
+  background-color: var(--sl-color-surface-subtle);
+}
+
+.sl-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 20px;
+}
+
+.sl-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.sl-brand-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sl-color-ink);
+  text-decoration: none;
+}
+
+.sl-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.sl-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--sl-radius-sm);
+  background: transparent;
+  color: var(--sl-color-ink-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sl-nav-btn:hover {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink);
+}
+
+.sl-nav-btn[aria-current='page'] {
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
+  font-weight: 600;
+}
+
+.sl-studio-main {
+  padding: 32px 40px 64px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sl-studio-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.sl-studio-title {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sl-color-ink);
+}
+
+.sl-studio-subtitle {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.sl-kpi-tile {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-md);
+  padding: 16px;
+}
+
+.sl-kpi-label {
+  font-size: 0.875rem;
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-kpi-value {
+  margin-top: 8px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--sl-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-kpi-caption {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--sl-color-ink-tertiary);
+}
+
+.sl-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 28px;
+  align-items: start;
+}
+
+.sl-panel {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-md);
+  padding: 20px;
+}
+
+.sl-panel + .sl-panel {
+  margin-top: 20px;
+}
+
+.sl-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sl-panel-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--sl-color-ink);
+}
+
+.sl-panel-description {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--sl-color-ink-secondary);
+}
+
+/* Controles y Botones */
+.sl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: var(--sl-radius-sm);
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.sl-btn:active {
+  transform: scale(0.99);
+}
+
+.sl-btn-primary {
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+}
+
+.sl-btn-primary:hover:not(:disabled) {
+  background-color: var(--sl-color-primary-hover);
+}
+
+.sl-btn-secondary {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink);
+}
+
+.sl-btn-secondary:hover:not(:disabled) {
+  background-color: var(--sl-color-border);
+}
+
+.sl-btn-danger {
+  background-color: var(--sl-color-danger-surface);
+  color: var(--sl-color-danger);
+}
+
+.sl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sl-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--sl-radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.sl-chip-neutral {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-chip-success {
+  background-color: var(--sl-color-success-surface);
+  color: var(--sl-color-success);
+}
+
+.sl-chip-warning {
+  background-color: var(--sl-color-warning-surface);
+  color: var(--sl-color-warning);
+}
+
+.sl-chip-accent {
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
+}
+
+/* Formularios */
+.sl-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sl-field-group + .sl-field-group {
+  margin-top: 16px;
+}
+
+.sl-field-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sl-color-ink);
+}
+
+.sl-field-hint {
+  font-size: 0.8125rem;
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--sl-radius-sm);
+  border: 2px solid var(--sl-color-border);
+  background-color: var(--sl-color-surface);
+  color: var(--sl-color-ink);
+  font-size: 0.875rem;
+}
+
+.sl-input:focus {
+  border-color: var(--sl-color-border-focus);
+  outline: none;
+}
+
+/* ==========================================================================
+   ZONA A: FACHADA PÚBLICA /:username (The Quiet Instrument · SSR)
+   ========================================================================== */
+
+.sl-public-stage {
+  min-height: 100dvh;
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+  padding: 80px 24px 72px;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.sl-public-column {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.sl-public-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.sl-public-avatar {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--theme-avatar-radius);
+  border: 2px solid var(--theme-avatar-border);
+  display: block;
+}
+
+.sl-public-h1 {
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--theme-ink);
+}
+
+.sl-public-bio {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--theme-ink);
+  max-width: 60ch;
+}
+
+.sl-public-section {
+  margin-top: 96px;
+}
+
+.sl-public-section-heading {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--theme-ink);
+  margin-bottom: 20px;
+}
+
+.sl-public-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sl-public-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 16px 20px;
+  border-radius: var(--theme-card-radius);
+  background-color: var(--theme-card-bg);
+  color: var(--theme-card-ink);
+  text-decoration: none;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.sl-public-link-row:hover {
+  transform: translateY(-2px);
+}
+
+.sl-public-link-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-card-ink);
+}
+
+.sl-public-link-meta {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--theme-card-ink);
+  opacity: 0.82;
+}
+
+.sl-public-link-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--theme-btn-radius);
+  background-color: var(--theme-btn-bg);
+  color: var(--theme-btn-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sl-public-footer {
+  margin-top: 120px;
+  padding-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.875rem;
+  color: var(--theme-ink);
+}
+
+/* Animaciones de Entrada Escaladas (Step 9 Motion) */
+@keyframes slRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sl-motion-item {
+  animation: slRiseIn 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sl-motion-delay-1 {
+  animation-delay: 60ms;
+}
+
+.sl-motion-delay-2 {
+  animation-delay: 120ms;
+}
+
+.sl-motion-delay-3 {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-motion-item {
+    animation: none;
+  }
+  .sl-public-link-row,
+  .sl-btn {
+    transition: none;
+  }
+}
+
+/* Responsividad (768px y 390px) */
+@media (max-width: 1024px) {
+  .sl-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .sl-studio-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-studio-sidebar {
+    padding: 16px;
+  }
+  .sl-studio-main {
+    padding: 20px 16px 48px;
+  }
+  .sl-public-stage {
+    padding: 48px 16px 56px;
+  }
+  .sl-public-section {
+    margin-top: 72px;
+  }
+}
