@@ -130,10 +130,10 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **F.1 Caso de uso** · `ClaimUsernameCommand`, `ClaimUsernameUseCase`, `ClaimUsernameUseCaseTest`
   - **DoD:** `@Transactional`; `Username.of` → `findByIdAndAccountId` (vacío → `ProfileAccessDeniedException`) → `existsByUsername` (sí → `UsernameAlreadyTakenException`) → `profile.claimUsername` → `save` (la carrera la cubre el `UNIQUE` vía C.3).
   - **Criterio de aceptación:** *Given* un perfil de otra cuenta *Then* `ProfileAccessDeniedException` y nada cambia en BD; *Given* username tomado *Then* `UsernameAlreadyTakenException`.
-- [ ] **F.2 Endpoint REST** · `ProfileController`, `ClaimUsernameRequest`, `GlobalExceptionHandler` (mapeos)
+- [x] **F.2 Endpoint REST** · `ProfileController`, `ClaimUsernameRequest`, `GlobalExceptionHandler` (mapeos)
   - **DoD:** `POST /api/v1/profiles/{id}/claim-username` con `{username}` `@NotBlank`; `{id}` no UUID → `403 ERR_PROFILE_ACCESS_DENIED_403` (misma respuesta que inexistente); mapeos `409 ERR_USERNAME_TAKEN_409`, `409 ERR_INVALID_STATE_409`, `422 ERR_USERNAME_INVALID_422`.
   - **Criterio de aceptación:** *Given* un perfil `PENDING` propio *When* reclama `Seba_Dev` *Then* `200` con `username = seba_dev` y `status = ACTIVE`.
-- [ ] **F.3 Pruebas anti-IDOR y de carrera** · `ProfileControllerTest`
+- [x] **F.3 Pruebas anti-IDOR y de carrera** · `ProfileControllerTest`
   - **DoD:** casos: perfil ajeno, id inexistente, id mal formado (las tres respuestas idénticas), reclamo repetido, dos cuentas reclamando el mismo username en paralelo.
   - **Criterio de aceptación:** *Given* la cuenta B *When* reclama sobre el perfil de A *Then* `403` y el perfil de A sigue `PENDING`; *Given* dos reclamos paralelos del mismo username *Then* uno `200` y otro `409`.
 

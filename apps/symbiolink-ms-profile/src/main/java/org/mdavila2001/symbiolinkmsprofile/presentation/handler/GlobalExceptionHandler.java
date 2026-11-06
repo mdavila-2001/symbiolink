@@ -5,7 +5,11 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileLimitReachedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.UsernameAlreadyTakenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -32,9 +36,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleProfileQuotaReached(
             ProfileLimitReachedException ex,
             HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(
-                ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
-        return toResponse(ProblemCode.PROFILE_QUOTA_REACHED, problem);
+        return buildAndWrap(ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ProfileAccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleProfileAccessDenied(
+            ProfileAccessDeniedException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.PROFILE_ACCESS_DENIED, ex.getMessage(), request);
     }
 
     @ExceptionHandler(EntitlementsNotReadyException.class)
@@ -49,22 +58,39 @@ public class GlobalExceptionHandler {
                 .body(problem);
     }
 
+    @ExceptionHandler(UsernameAlreadyTakenException.class)
+    public ResponseEntity<ProblemDetail> handleUsernameAlreadyTaken(
+            UsernameAlreadyTakenException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.USERNAME_TAKEN, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidStateTransitionException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidStateTransition(
+            InvalidStateTransitionException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.INVALID_STATE, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidUsernameException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidUsername(
+            InvalidUsernameException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.USERNAME_INVALID, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidation(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
-        String detail = formatFieldErrors(ex);
-        ProblemDetail problem = buildProblem(ProblemCode.VALIDATION_ERROR, detail, request);
-        return toResponse(ProblemCode.VALIDATION_ERROR, problem);
+        return buildAndWrap(ProblemCode.VALIDATION_ERROR, formatFieldErrors(ex), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProblemDetail> handleUnreadablePayload(
             HttpMessageNotReadableException ex,
             HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(
-                ProblemCode.VALIDATION_ERROR, MALFORMED_PAYLOAD_DETAIL, request);
-        return toResponse(ProblemCode.VALIDATION_ERROR, problem);
+        return buildAndWrap(ProblemCode.VALIDATION_ERROR, MALFORMED_PAYLOAD_DETAIL, request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -72,9 +98,17 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request) {
         LOGGER.error("Unhandled exception on {}", request.getRequestURI(), ex);
-        ProblemDetail problem = buildProblem(
-                ProblemCode.INTERNAL_ERROR, GENERIC_INTERNAL_DETAIL, request);
-        return toResponse(ProblemCode.INTERNAL_ERROR, problem);
+        return buildAndWrap(ProblemCode.INTERNAL_ERROR, GENERIC_INTERNAL_DETAIL, request);
+    }
+
+    private ResponseEntity<ProblemDetail> buildAndWrap(
+            ProblemCode problemCode,
+            String detail,
+            HttpServletRequest request) {
+        ProblemDetail problem = buildProblem(problemCode, detail, request);
+        return ResponseEntity.status(problemCode.status())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
     }
 
     protected ProblemDetail buildProblem(
@@ -88,14 +122,6 @@ public class GlobalExceptionHandler {
         problem.setProperty(CODE_PROPERTY, problemCode.code());
         problem.setProperty(TIMESTAMP_PROPERTY, Instant.now().toString());
         return problem;
-    }
-
-    protected ResponseEntity<ProblemDetail> toResponse(
-            ProblemCode problemCode,
-            ProblemDetail problem) {
-        return ResponseEntity.status(problemCode.status())
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(problem);
     }
 
     private String formatFieldErrors(MethodArgumentNotValidException ex) {

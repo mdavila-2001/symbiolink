@@ -1,5 +1,6 @@
 package org.mdavila2001.symbiolinkmsprofile.presentation.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -9,17 +10,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.mdavila2001.symbiolinkmsprofile.support.IntegrationTestBase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -27,12 +40,17 @@ class ProfileControllerTest extends IntegrationTestBase {
 
     private static final String PROFILES_PATH = "/api/v1/profiles";
     private static final String ACCOUNT_ID_HEADER = "X-Account-Id";
+    private static final String ACCESS_DENIED_DETAIL =
+            "Access denied: profile does not exist or does not belong to the authenticated account.";
 
     @Autowired
     private WebApplicationContext context;
 
     @Autowired
     private EntitlementsRepository entitlementsRepository;
+
+    @Autowired
+    private ProfileRepository profileRepository;
 
     private MockMvc mockMvc;
 
@@ -104,5 +122,148 @@ class ProfileControllerTest extends IntegrationTestBase {
                                 .content("{\"displayName\":\"" + longName + "\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+    }
+
+    @Test
+    void claimsNormalizedUsernameOnOwnPendingProfileAndReturns200Active() throws Exception {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile profile = profileRepository.save(
+                Profile.createPending(accountId, DisplayName.defaultName()));
+
+        mockMvc.perform(
+                        post(claimPath(profile.id().value().toString()))
+                                .header(ACCOUNT_ID_HEADER, accountId.value().toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"  Seba_Dev \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(profile.id().value().toString()))
+                .andExpect(jsonPath("$.username").value("seba_dev"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void returnsIdentical403ForForeignProfileNonExistentIdAndMalformedId() throws Exception {
+        AccountId accountA = new AccountId(UUID.randomUUID());
+        AccountId accountB = new AccountId(UUID.randomUUID());
+        Profile profileA = profileRepository.save(
+                Profile.createPending(accountA, DisplayName.defaultName()));
+
+        assertAccessDenied403(claimPath(profileA.id().value().toString()), accountB.value());
+        assertAccessDenied403(claimPath(UUID.randomUUID().toString()), accountB.value());
+        assertAccessDenied403(claimPath("not-a-uuid"), accountB.value());
+
+        Profile unchanged = profileRepository
+                .findByIdAndAccountId(profileA.id(), accountA)
+                .orElseThrow();
+        assertThat(unchanged.status()).isEqualTo(ProfileStatus.PENDING);
+        assertThat(unchanged.username()).isEmpty();
+    }
+
+    @Test
+    void returns409InvalidStateWhenClaimingOnAlreadyActiveProfile() throws Exception {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile profile = profileRepository.save(
+                Profile.createPending(accountId, DisplayName.defaultName()));
+        String path = claimPath(profile.id().value().toString());
+
+        mockMvc.perform(
+                        post(path)
+                                .header(ACCOUNT_ID_HEADER, accountId.value().toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"first_slug\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                        post(path)
+                                .header(ACCOUNT_ID_HEADER, accountId.value().toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"second_slug\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ERR_INVALID_STATE_409"));
+    }
+
+    @Test
+    void returns422WhenClaimingInvalidUsernameFormat() throws Exception {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile profile = profileRepository.save(
+                Profile.createPending(accountId, DisplayName.defaultName()));
+
+        mockMvc.perform(
+                        post(claimPath(profile.id().value().toString()))
+                                .header(ACCOUNT_ID_HEADER, accountId.value().toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"ab\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("ERR_USERNAME_INVALID_422"));
+    }
+
+    @Test
+    void allowsOnlyOne200AndRejectsOtherWith409WhenTwoAccountsClaimSameUsernameInParallel()
+            throws Exception {
+        AccountId accountA = new AccountId(UUID.randomUUID());
+        AccountId accountB = new AccountId(UUID.randomUUID());
+        Profile profileA = profileRepository.save(
+                Profile.createPending(accountA, DisplayName.defaultName()));
+        Profile profileB = profileRepository.save(
+                Profile.createPending(accountB, DisplayName.defaultName()));
+        String contestedSlug = "race_" + UUID.randomUUID().toString().substring(0, 8);
+
+        List<Integer> statuses = executeParallelClaim(
+                profileA, profileB, contestedSlug);
+
+        assertThat(statuses).containsExactlyInAnyOrder(
+                HttpStatus.OK.value(),
+                HttpStatus.CONFLICT.value());
+    }
+
+    private void assertAccessDenied403(String path, UUID callerAccountId) throws Exception {
+        mockMvc.perform(
+                        post(path)
+                                .header(ACCOUNT_ID_HEADER, callerAccountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"valid_slug\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("ERR_PROFILE_ACCESS_DENIED_403"))
+                .andExpect(jsonPath("$.title").value("Profile Access Denied"))
+                .andExpect(jsonPath("$.detail").value(ACCESS_DENIED_DETAIL));
+    }
+
+    private record LatchPair(CountDownLatch ready, CountDownLatch start) {
+    }
+
+    private List<Integer> executeParallelClaim(
+            Profile profileA,
+            Profile profileB,
+            String slug) throws Exception {
+        LatchPair latches = new LatchPair(new CountDownLatch(2), new CountDownLatch(1));
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<Integer> first = executor.submit(claimTask(profileA, slug, latches));
+            Future<Integer> second = executor.submit(claimTask(profileB, slug, latches));
+            latches.ready().await();
+            latches.start().countDown();
+            return List.of(first.get(), second.get());
+        }
+    }
+
+    private Callable<Integer> claimTask(
+            Profile profile,
+            String slug,
+            LatchPair latches) {
+        return () -> {
+            latches.ready().countDown();
+            latches.start().await();
+            MvcResult result = mockMvc.perform(
+                            post(claimPath(profile.id().value().toString()))
+                                    .header(ACCOUNT_ID_HEADER, profile.accountId().value().toString())
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"username\":\"" + slug + "\"}"))
+                    .andReturn();
+            return result.getResponse().getStatus();
+        };
+    }
+
+    private String claimPath(String rawId) {
+        return PROFILES_PATH + "/" + rawId + "/claim-username";
     }
 }
