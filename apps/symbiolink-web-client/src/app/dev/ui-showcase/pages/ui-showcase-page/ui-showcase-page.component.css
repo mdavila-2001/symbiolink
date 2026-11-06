@@ -70,3 +70,8 @@
   background-color: var(--sl-color-primary);
   color: var(--sl-color-ink-inverse);
 }
+
+.showcase__caption {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-secondary);
+}

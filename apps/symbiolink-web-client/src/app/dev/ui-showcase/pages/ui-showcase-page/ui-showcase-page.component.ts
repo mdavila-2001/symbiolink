@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
-import { InteractiveState } from '../../../../shared/components/atoms/atoms.model';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
+import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
+import { InteractiveState, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
 import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/spinner.component';
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner'] as const;
+const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list'] as const;
 
 type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
 type PreviewState = 'hover' | 'focus' | undefined;
@@ -29,10 +32,42 @@ const BUTTON_COLUMNS: readonly StateColumn[] = [
 
 const BUTTON_VARIANTS: readonly ButtonVariant[] = ['primary', 'secondary', 'tertiary', 'danger'];
 
+const TONES: readonly Tone[] = ['neutral', 'accent', 'success', 'warning', 'danger'];
+
+interface ChipColumn extends StateColumn {
+  readonly selectable: boolean;
+  readonly selected: boolean;
+  readonly removable: boolean;
+}
+
+const CHIP_COLUMNS: readonly ChipColumn[] = [
+  { label: 'estático', state: 'idle', preview: undefined, selectable: false, selected: false, removable: false },
+  { label: 'seleccionable', state: 'idle', preview: undefined, selectable: true, selected: false, removable: false },
+  { label: 'hover', state: 'idle', preview: 'hover', selectable: true, selected: false, removable: false },
+  { label: 'focus', state: 'idle', preview: 'focus', selectable: true, selected: false, removable: false },
+  { label: 'seleccionado', state: 'idle', preview: undefined, selectable: true, selected: true, removable: false },
+  { label: 'removible', state: 'idle', preview: undefined, selectable: false, selected: false, removable: true },
+  { label: 'loading', state: 'loading', preview: undefined, selectable: true, selected: false, removable: false },
+  { label: 'disabled', state: 'disabled', preview: undefined, selectable: true, selected: false, removable: false },
+];
+
+const SAMPLE_TABS: readonly TabItem[] = [
+  { id: 'links', label: 'Enlaces' },
+  { id: 'themes', label: 'Temas' },
+  { id: 'stats', label: 'Métricas' },
+  { id: 'billing', label: 'Plan', disabled: true },
+];
+
+const BADGE_SAMPLES = [
+  { label: 'conteo', count: 3, text: '' },
+  { label: 'desborde', count: 120, text: '' },
+  { label: 'texto', count: undefined, text: 'Nuevo' },
+] as const;
+
 @Component({
   selector: 'app-ui-showcase-page',
   standalone: true,
-  imports: [ButtonComponent, SpinnerComponent],
+  imports: [ButtonComponent, SpinnerComponent, BadgeComponent, ChipComponent, TabListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
   styleUrl: './ui-showcase-page.component.css',
@@ -43,6 +78,11 @@ export class UiShowcasePageComponent {
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
   protected readonly sections = SHOWCASE_SECTIONS;
+  protected readonly tones = TONES;
+  protected readonly chipColumns = CHIP_COLUMNS;
+  protected readonly badgeSamples = BADGE_SAMPLES;
+  protected readonly sampleTabs = SAMPLE_TABS;
+  protected readonly activeTab = signal<string>(SAMPLE_TABS[0].id);
 
   private readonly requested = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get(SECTION_PARAM) ?? ALL_SECTIONS)),

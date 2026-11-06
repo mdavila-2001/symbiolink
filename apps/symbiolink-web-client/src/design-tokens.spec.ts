@@ -69,6 +69,7 @@ describe('Design tokens (:root de src/styles.css)', () => {
     ['ink-inverse', '--sl-color-danger'],
     ['ink-inverse', '--sl-color-success'],
     ['ink-inverse', '--sl-color-warning'],
+    ['ink-inverse', '--sl-color-ink-secondary'],
     ['ink-secondary', '--sl-color-surface-disabled'],
   ])('Given text token %s, When placed on %s, Then it meets WCAG AA 4.5:1', (ink, surface) => {
     const defined = definedTokens();

@@ -66,4 +66,77 @@
       </div>
     </section>
   }
+  @if (isVisible('badge')) {
+    <section id="badge" class="showcase__section">
+      <h2>Badge</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">tono</th>
+            @for (sample of badgeSamples; track sample.label) {
+              <th scope="col">{{ sample.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (tone of tones; track tone) {
+            <tr>
+              <th scope="row">{{ tone }}</th>
+              @for (sample of badgeSamples; track sample.label) {
+                <td><app-badge [tone]="tone" [count]="sample.count" [label]="sample.text" /></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('chip')) {
+    <section id="chip" class="showcase__section">
+      <h2>Chip</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">tono</th>
+            @for (column of chipColumns; track column.label) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (tone of tones; track tone) {
+            <tr>
+              <th scope="row">{{ tone }}</th>
+              @for (column of chipColumns; track column.label) {
+                <td>
+                  <app-chip
+                    label="Diseño"
+                    [tone]="tone"
+                    [state]="column.state"
+                    [selectable]="column.selectable"
+                    [selected]="column.selected"
+                    [removable]="column.removable"
+                    [attr.data-preview]="column.preview ?? null"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('tab-list')) {
+    <section id="tab-list" class="showcase__section">
+      <h2>Tabs</h2>
+      <p class="showcase__caption">normal</p>
+      <app-tab-list [tabs]="sampleTabs" [activeId]="activeTab()" (tabSelected)="activeTab.set($event)" />
+      <p class="showcase__caption">hover (sobre una pestaña no activa)</p>
+      <app-tab-list data-preview="hover" [tabs]="sampleTabs" [activeId]="activeTab()" (tabSelected)="activeTab.set($event)" />
+      <p class="showcase__caption">focus (sobre la pestaña activa)</p>
+      <app-tab-list data-preview="focus" [tabs]="sampleTabs" [activeId]="activeTab()" (tabSelected)="activeTab.set($event)" />
+    </section>
+  }
 </main>

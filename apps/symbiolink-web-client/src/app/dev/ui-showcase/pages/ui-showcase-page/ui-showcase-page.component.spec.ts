@@ -45,4 +45,29 @@ describe('UiShowcasePageComponent', () => {
     }
     expect(root.querySelectorAll('#button app-button[data-preview="hover"]').length).toBeGreaterThan(0);
   });
+
+  it('Given the badge section, When rendered, Then each tone shows a count, an overflow and a label', async () => {
+    const root = await renderAt('/dev/ui?section=badge');
+
+    const texts = Array.from(root.querySelectorAll('#badge app-badge')).map((b) => b.textContent?.trim());
+    expect(texts.filter((text) => text === '99+')).toHaveLength(5);
+    expect(texts.filter((text) => text === 'Nuevo')).toHaveLength(5);
+  });
+
+  it('Given the chip section, When rendered, Then every tone covers static, selected, removable, loading and disabled', async () => {
+    const root = await renderAt('/dev/ui?section=chip');
+
+    const rows = root.querySelectorAll('#chip tbody tr');
+    expect(rows).toHaveLength(5);
+    expect(root.querySelectorAll('#chip button[aria-pressed="true"]').length).toBeGreaterThanOrEqual(5);
+    expect(root.querySelectorAll('#chip .chip__remove').length).toBeGreaterThanOrEqual(5);
+    expect(root.querySelectorAll('#chip [aria-busy="true"]').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
+    const root = await renderAt('/dev/ui?section=tab-list');
+
+    expect(root.querySelectorAll('#tab-list [role="tablist"]')).toHaveLength(3);
+    expect(root.querySelectorAll('#tab-list app-tab-list[data-preview="focus"]')).toHaveLength(1);
+  });
 });
