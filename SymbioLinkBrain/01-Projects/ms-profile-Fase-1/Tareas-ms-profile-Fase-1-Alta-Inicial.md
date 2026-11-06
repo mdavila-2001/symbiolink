@@ -51,7 +51,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** el servicio arranca en tests contra PostgreSQL y RabbitMQ reales, rechaza peticiones sin identidad con RFC 9457 y el build falla si el dominio importa Spring/JPA.
 **Criterio de aceptación del hito:** *Given* Docker activo *When* `mvnw clean test` *Then* pasan `contextLoads`, `ArchitectureTest` y `GatewayIdentityFilterTest`.
 
-- [ ] **A.1 Testcontainers y base de integración** · `pom.xml`, `support/IntegrationTestBase.java`, `application-test.properties`, `SymbiolinkMsProfileApplicationTests.java`
+- [x] **A.1 Testcontainers y base de integración** · `pom.xml`, `support/IntegrationTestBase.java`, `application-test.properties`, `SymbiolinkMsProfileApplicationTests.java`
   - **DoD:** dependencias de test declaradas sin versión (BOM de Boot 4.1.1) y coordenadas confirmadas; `IntegrationTestBase` levanta `postgres:16` montando `infra/database/migrations/02_symbiolink_profile_db.sql` como init script y `rabbitmq:4-management`, y declara en test el exchange `symbiolink.events.topic`, la cola `profile.user-registered.queue` (con `x-dead-letter-exchange`) y la DLQ; perfil `test` con `ddl-auto=validate`; Docker verificado en la máquina.
   - **Criterio de aceptación:** *Given* Docker activo *When* corre `SymbiolinkMsProfileApplicationTests` *Then* el contexto arranca y las tablas `profile_core.profiles`, `profile_core.entitlements_projections` y `profile_infra.inbox_events` existen.
 - [ ] **A.2 Esqueleto hexagonal + ArchUnit** · `ArchitectureTest.java`
