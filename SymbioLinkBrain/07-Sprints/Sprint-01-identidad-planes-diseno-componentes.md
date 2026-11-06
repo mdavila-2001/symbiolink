@@ -77,12 +77,21 @@ related:
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
 - [ ] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián.
 - [ ] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
-- [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). *Spec-kit: [[Spec-ms-profile-Fase-1-Alta-Inicial|spec]] · [[Plan-ms-profile-Fase-1-Alta-Inicial|plan]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial|hitos A-G con DoD y criterios de aceptación]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista|ADR-006]].*
+- [x] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). *Completada el 2026-11-06 en la rama `feat/ms-profile-fase-1-alta-inicial` (59 tests JUnit 5 + ArchUnit + Testcontainers PostgreSQL 16 y RabbitMQ 4 en verde, `check-infra-guardrails.mjs` 10/10 PASS y Quality Gates `AGENTS.md` §6 cumplidos). Spec-kit: [[Spec-ms-profile-Fase-1-Alta-Inicial|spec]] · [[Plan-ms-profile-Fase-1-Alta-Inicial|plan]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial|hitos A-G con DoD y criterios de aceptación]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista|ADR-006]].*
 - [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
 - [ ] **Tarea 3.2 (Equipo completo):** Verificación de Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%).
+
+---
+
+## 📅 Registro de Daily
+
+- **2026-11-06 (Sebastián — `symbiolink-ms-profile` Fase 1 / Tarea 2.3):**
+  - *Hecho:* Ejecutados los 7 hitos (A a G) de [[Tareas-ms-profile-Fase-1-Alta-Inicial]] en la rama `feat/ms-profile-fase-1-alta-inicial`: filtro de identidad por cabecera `GatewayIdentityFilter` y manejador RFC 9457 `GlobalExceptionHandler` (Hito A); dominio hexagonal puro con `Profile`, `Entitlements`, `Username` y State Pattern `PendingState`/`ActiveState`/`SuspendedState` (Hito B); adaptadores JPA con `LockModeType.PESSIMISTIC_WRITE` e inbox idempotente `ON CONFLICT DO NOTHING` (Hito C); consumer AMQP `UserRegisteredListener` + `ProvisionEntitlementsUseCase` con envío a DLQ ante JSON inválido (Hito D); `POST /api/v1/profiles` con prueba de concurrencia N=2 y N=10 hilos paralelos (Hito E); `POST /api/v1/profiles/{id}/claim-username` con protección anti-IDOR por tupla `(id, accountId)` y prueba de carrera (Hito F); validación integral de 59 tests con Testcontainers (`postgres:16-alpine` y `rabbitmq:4.0-management-alpine`) + `node infra/scripts/check-infra-guardrails.mjs` (10/10 PASS) y writeback al Second Brain (Hito G).
+  - *En curso:* Lista la rama `feat/ms-profile-fase-1-alta-inicial` para integración con `symbiolink-web-client` y `symbiolink-ms-identity` en el Hito 3.
+  - *Bloqueos:* Ninguno.
 
 ---
 

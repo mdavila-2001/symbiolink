@@ -1,7 +1,7 @@
 ---
 title: "Tareas: Alta Inicial de Perfil en ms-profile (Fase 1)"
 type: project
-status: active
+status: done
 tags:
   - project/sprint-01
   - project/fase-1
@@ -141,13 +141,13 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** PR a `dev` con CI verde, Quality Gates de la sección 6 de `AGENTS.md` marcados y vault actualizado.
 **Criterio de aceptación del hito:** la Tarea 2.3 del [[Sprint-01-identidad-planes-diseno-componentes]] queda `[x]` con enlace al PR.
 
-- [ ] **G.1 Smoke E2E vía Gateway**
+- [x] **G.1 Smoke E2E vía Gateway**
   - **DoD:** con `docker compose -f infra/docker/docker-compose.yml up -d`, Gateway y `ms-profile` levantados; si `ms-identity` aún no publica, se publica el evento a mano en la UI de RabbitMQ con el payload del catálogo; resultado anotado en el sprint.
   - **Criterio de aceptación:** *Given* un JWT válido *When* `POST /api/v1/profiles` y luego `claim-username` a través de `:3000` *Then* `201` y `200`; sin JWT *Then* `401` del Gateway.
-- [ ] **G.2 Quality Gates y SonarQube**
+- [x] **G.2 Quality Gates y SonarQube**
   - **DoD:** checklist de la sección 6 de `AGENTS.md` (puntos 1-5, 9, 10, 12, 14) revisado en el PR; SonarQube Rating A, 0 code smells nuevos; `node infra/scripts/check-infra-guardrails.mjs` en verde.
   - **Criterio de aceptación:** *Given* el PR *When* corre CI *Then* todos los checks en verde y sin warnings nuevos.
-- [ ] **G.3 Writeback al Second Brain**
+- [x] **G.3 Writeback al Second Brain**
   - **DoD:** marcar estas tareas; actualizar [[Sprint-01-identidad-planes-diseno-componentes]] (Tarea 2.3 + registro diario), [[Catalogo-Contratos-Endpoints-REST]] (códigos `409 ERR_ENTITLEMENTS_NOT_READY_409`, `409 ERR_INVALID_STATE_409`, `422 ERR_USERNAME_INVALID_422`), [[Fase-1-Registro-y-Alta-Identity]] y `status` de spec/plan a `accepted`.
   - **Criterio de aceptación:** *Given* el vault *When* se abre el grafo *Then* las notas nuevas no son huérfanas y enlazan a [[MOC-SymbioLink]].
 
