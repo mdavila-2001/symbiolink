@@ -51,6 +51,7 @@ symbiolink/
 │       ├── executing-plans/                # Plan execution with task-level tracking
 │       ├── finishing-a-development-branch/ # Branch wrap-up: verification, merge or PR handoff
 │       ├── frontend-design/                # Distinctive, intentional visual design
+│       ├── git-flow/                       # Standard Git Flow: dev base, feat/fix naming, own remote, PRs
 │       ├── impeccable/                     # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── investigate-first/              # Evidence-ranked hypotheses before editing a failing system
 │       ├── json-canvas/                    # Spatial mind maps and graphs in JSON Canvas 1.0
@@ -149,10 +150,15 @@ Examples:
 - `fix(auth): enforce jti blacklist verification on session guard`
 - `refactor(media): migrate image conversion to pillow webp pipeline`
 
-### 4.2. Branch Conventions
-- `feat/<service>-<kebab-case-summary>`
-- `fix/<service>-<kebab-case-summary>`
-- `refactor/<service>-<kebab-case-summary>`
+### 4.2. Branch Conventions & Git Flow
+- **Base Branch:** All feature and bugfix branches MUST be created from `dev` (`git checkout dev && git pull origin dev`). Direct commits or pushes to `dev` or `main` are **STRICTLY FORBIDDEN**.
+- **Branch Naming Nomenclature:**
+  - `feat/<nombre-de-la-feature>` (for new features or capabilities, e.g., `feat/profile-blocks-tree`, `feat/ms-identity-jwt-auth`)
+  - `fix/<nombre-de-la-feature>` (for bug fixes or security patches, e.g., `fix/token-jti-blacklist`)
+  - Always lowercase `kebab-case`.
+- **Dedicated Remote Branch ("Remoto Propio"):**
+  - Every branch must have its own remote tracking branch published on origin (`git push -u origin <branch-name>`).
+- **Integration Flow:** Integration into `dev` is performed exclusively via Pull Request after green CI and local verification. Reference skill: `git-flow`.
 
 ### 4.3. File Naming Matrix
 Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
@@ -327,7 +333,8 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | | `investigate-first` | Diagnosing ambiguous failures, intermittent errors, or performance regressions before editing. |
 | | `playwright-best-practices` | Writing, fixing, and maintaining Playwright E2E/UI/API tests (auth flows, mocks, CI stability, timeouts). |
 | | `verification-before-completion` | Mandatory verification: running test suites and CI checks to obtain evidence before claiming work is done. |
-| **Workflows, Multi-Agent & Git** | `subagent-driven-development` | Orchestrating implementer/reviewer loops using subagents for plan execution. |
+| **Workflows, Multi-Agent & Git** | `git-flow` | Standard Git Flow: base `dev`, naming `feat/<nombre-de-la-feature>` or `fix/<nombre-de-la-feature>`, dedicated remote tracking (`git push -u origin`), PR integration to `dev`. |
+| | `subagent-driven-development` | Orchestrating implementer/reviewer loops using subagents for plan execution. |
 | | `dispatching-parallel-agents` | Spawning concurrent, independent subagents for orthogonal tasks without shared state. |
 | | `using-git-worktrees` | Creating isolated git worktrees for parallel branches or experimental work without dirtying the working directory. |
 | | `finishing-a-development-branch` | Branch wrap-up, final validation, squash/rebase decisions, and PR creation. |
