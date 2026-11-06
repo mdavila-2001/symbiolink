@@ -4,9 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileLimitReachedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.UsernameAlreadyTakenException;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 
 class EntitlementsTest {
 
@@ -46,5 +52,17 @@ class EntitlementsTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Entitlements(accountId, 1, 0))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void enforcesAntiIdorPortContractAndDomainExceptionMessages() {
+        assertThat(Arrays.stream(ProfileRepository.class.getDeclaredMethods())
+                .map(Method::getName))
+                .containsExactlyInAnyOrder(
+                        "save", "findByIdAndAccountId", "countByAccountId", "existsByUsername");
+        assertThat(new EntitlementsNotReadyException().getMessage()).contains("not ready");
+        assertThat(new ProfileAccessDeniedException().getMessage()).contains("Access denied");
+        assertThat(new UsernameAlreadyTakenException(Username.of("seba")).getMessage())
+                .isEqualTo("Username '@seba' is already taken.");
     }
 }

@@ -77,7 +77,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **B.3 Cuota `Entitlements`** · `Entitlements`, `ProfileLimitReachedException`, `EntitlementsTest`
   - **DoD:** `record Entitlements(AccountId, int maxProfiles, int maxActiveLinks)` con `basicFor(accountId)` = (1, 5) usando constantes con nombre; `ensureCanCreateProfile(long currentProfiles)` lanza `ProfileLimitReachedException(maxProfiles)`.
   - **Criterio de aceptación:** *Given* `maxProfiles = 1` *When* `currentProfiles = 0` *Then* no lanza; *When* `currentProfiles = 1` *Then* `ProfileLimitReachedException` con el límite en el mensaje.
-- [ ] **B.4 Puertos y excepciones restantes** · `ProfileRepository`, `EntitlementsRepository`, `ProfileDomainException`, `EntitlementsNotReadyException`, `ProfileAccessDeniedException`, `UsernameAlreadyTakenException`
+- [x] **B.4 Puertos y excepciones restantes** · `ProfileRepository`, `EntitlementsRepository`, `ProfileDomainException`, `EntitlementsNotReadyException`, `ProfileAccessDeniedException`, `UsernameAlreadyTakenException`
   - **DoD:** `ProfileRepository` expone solo `save`, `findByIdAndAccountId`, `countByAccountId`, `existsByUsername` (**ningún** método por id solo); `EntitlementsRepository` expone `findForUpdate(accountId): Optional<Entitlements>` y `createIfAbsent(Entitlements)`; todas las excepciones heredan de `ProfileDomainException` (unchecked, con mensaje).
   - **Criterio de aceptación:** *Given* la interfaz `ProfileRepository` *When* se revisa en el PR *Then* toda lectura recibe `ProfileId` **y** `AccountId`.
 
