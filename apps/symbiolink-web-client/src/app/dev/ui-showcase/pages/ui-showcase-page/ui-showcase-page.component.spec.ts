@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -196,6 +197,20 @@ describe('UiShowcasePageComponent', () => {
       expect(submits.filter((button) => button.disabled).length).toBeGreaterThanOrEqual(2);
     },
   );
+
+  it('Given the view-state-inspector section, When rendered, Then ERROR is pressed and pressing another chip moves it', async () => {
+    const root = await renderAt('/dev/ui?section=view-state-inspector');
+    const pressed = (): string[] =>
+      Array.from(root.querySelectorAll('#view-state-inspector button[aria-pressed="true"]')).map(
+        (chip) => chip.textContent?.trim() ?? '',
+      );
+    expect(pressed()).toEqual(['ERROR']);
+
+    (root.querySelectorAll('#view-state-inspector button.chip__body')[1] as HTMLButtonElement).click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(pressed()).toEqual(['LOADING']);
+  });
 
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');

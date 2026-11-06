@@ -1,0 +1,13 @@
+<fieldset class="inspector">
+  <legend class="inspector__title">Inspector de 5 estados</legend>
+  <div class="inspector__chips">
+    @for (state of states; track state) {
+      <app-chip
+        [label]="state"
+        [selectable]="true"
+        [selected]="state === current()"
+        (toggleRequested)="stateSelected.emit(state)"
+      />
+    }
+  </div>
+</fieldset>

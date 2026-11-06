@@ -529,6 +529,15 @@
     </section>
   }
 
+  @if (isVisible('view-state-inspector')) {
+    <section id="view-state-inspector" class="showcase__section">
+      <h2>View state inspector</h2>
+      <div class="stage--sidebar">
+        <app-view-state-inspector [current]="inspectorState()" (stateSelected)="inspectorState.set($event)" />
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

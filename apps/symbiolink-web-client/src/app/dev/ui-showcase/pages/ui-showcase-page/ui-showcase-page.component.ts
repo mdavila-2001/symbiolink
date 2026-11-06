@@ -34,6 +34,7 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
+import { ViewState } from '../../../../core/models/view-state.model';
 import { TemplateAvailability } from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
@@ -43,6 +44,7 @@ import { LoginFormComponent } from '../../../../features/auth/components/login-f
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
+import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
@@ -56,7 +58,7 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'link-button', 'avatar'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
+  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card', 'view-state-inspector'] },
   {
     level: 'organisms',
     label: 'Organismos',
@@ -256,6 +258,7 @@ const BADGE_SAMPLES = [
     QuotaUpgradeModalComponent,
     LoginFormComponent,
     RegisterFormComponent,
+    ViewStateInspectorComponent,
     PanelComponent,
     PageHeaderComponent,
     BrandComponent,
@@ -289,6 +292,7 @@ export class UiShowcasePageComponent {
   protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
   protected readonly panelTones = PANEL_TONES;
   protected readonly formStates = FORM_STATES;
+  protected readonly inspectorState = signal<ViewState>('ERROR');
   protected readonly brandCells = BRAND_CELLS;
   /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */
   protected readonly themeStages = computed(() =>
