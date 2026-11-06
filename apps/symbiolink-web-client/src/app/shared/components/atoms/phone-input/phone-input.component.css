@@ -12,8 +12,11 @@
   outline-offset: var(--sl-focus-ring-offset);
 }
 
-.phone[data-invalid='true'] {
+.phone[data-invalid='true'],
+.phone[data-invalid='true']:focus-within,
+:host([data-preview='focus']) .phone[data-invalid='true'] {
   border-color: var(--sl-color-danger);
+  outline-color: var(--sl-color-danger);
 }
 
 .phone--disabled {

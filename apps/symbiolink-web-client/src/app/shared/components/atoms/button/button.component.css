@@ -6,6 +6,7 @@
   --btn-bg: var(--sl-color-primary);
   --btn-bg-hover: var(--sl-color-primary-hover);
   --btn-ink: var(--sl-color-ink-inverse);
+  --btn-focus: var(--sl-color-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,6 +29,7 @@
   --btn-bg: var(--sl-color-surface-muted);
   --btn-bg-hover: var(--sl-color-border);
   --btn-ink: var(--sl-color-ink);
+  --btn-focus: var(--sl-color-ink-secondary);
 }
 
 .btn--tertiary {
@@ -40,6 +42,7 @@
   --btn-bg: var(--sl-color-danger);
   --btn-bg-hover: var(--sl-color-danger-hover);
   --btn-ink: var(--sl-color-ink-inverse);
+  --btn-focus: var(--sl-color-danger);
 }
 
 .btn--sm {
@@ -59,7 +62,7 @@
 
 .btn:focus-visible,
 :host([data-preview='focus']) .btn {
-  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline: var(--sl-focus-ring-width) solid var(--btn-focus);
   outline-offset: var(--sl-focus-ring-offset);
 }
 

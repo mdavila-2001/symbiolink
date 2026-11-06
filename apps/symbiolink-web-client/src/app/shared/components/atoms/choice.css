@@ -57,6 +57,11 @@
   border-color: var(--sl-color-danger);
 }
 
+.choice__input[aria-invalid='true']:focus-visible,
+:host([data-preview='focus']) .choice__input[aria-invalid='true'] {
+  outline-color: var(--sl-color-danger);
+}
+
 .choice__input:disabled {
   background-color: var(--sl-color-surface-disabled);
   cursor: not-allowed;

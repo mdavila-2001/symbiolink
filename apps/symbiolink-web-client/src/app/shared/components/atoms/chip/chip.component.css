@@ -98,7 +98,7 @@ button.chip__body[aria-busy='true'] {
 
 .chip:has(button.chip__body:focus-visible),
 :host([data-preview='focus']) .chip {
-  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline: var(--sl-focus-ring-width) solid var(--chip-solid);
   outline-offset: var(--sl-focus-ring-offset);
 }
 
@@ -133,7 +133,7 @@ button.chip__body:focus-visible {
 }
 
 .chip__remove:focus-visible {
-  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline: var(--sl-focus-ring-width) solid var(--chip-solid);
 }
 
 @media (max-width: 768px) {

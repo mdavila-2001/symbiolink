@@ -42,6 +42,13 @@
   border-color: var(--sl-color-danger);
 }
 
+/* En error, el foco conserva el color de la variante (danger) en vez de volver al azul. */
+.control[aria-invalid='true']:focus-visible,
+:host([data-preview='focus']) .control[aria-invalid='true'] {
+  border-color: var(--sl-color-danger);
+  outline-color: var(--sl-color-danger);
+}
+
 .control:disabled {
   background-color: var(--sl-color-surface-disabled);
   color: var(--sl-color-ink-secondary);

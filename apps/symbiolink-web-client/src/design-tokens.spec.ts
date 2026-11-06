@@ -83,6 +83,11 @@ describe('Design tokens (:root de src/styles.css)', () => {
     ['border-strong', '--sl-color-surface'],
     ['border-hover', '--sl-color-surface'],
     ['border-focus', '--sl-color-surface'],
+    ['primary', '--sl-color-surface'],
+    ['ink-secondary', '--sl-color-surface'],
+    ['danger', '--sl-color-surface'],
+    ['success', '--sl-color-surface'],
+    ['warning', '--sl-color-surface'],
   ])('Given control edge %s, When placed on %s, Then it meets WCAG 1.4.11 3:1', (edge, surface) => {
     const defined = definedTokens();
 
