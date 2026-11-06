@@ -18,6 +18,14 @@
   gap: var(--sl-space-2);
 }
 
+.switcher__identity > div {
+  min-width: 0;
+}
+
+.switcher__identity app-chip {
+  flex: none;
+}
+
 .switcher__name {
   font-size: var(--sl-text-md);
   font-weight: var(--sl-weight-semibold);
@@ -25,6 +33,7 @@
 }
 
 .switcher__url {
+  overflow-wrap: anywhere;
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
 }

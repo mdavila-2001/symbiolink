@@ -18,7 +18,7 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     loadComponent: () =>
-      import('./features/dashboard/containers/dashboard-home-container.component').then(
+      import('./features/dashboard/containers/dashboard-home-container/dashboard-home-container.component').then(
         (m) => m.DashboardHomeContainerComponent,
       ),
   },
