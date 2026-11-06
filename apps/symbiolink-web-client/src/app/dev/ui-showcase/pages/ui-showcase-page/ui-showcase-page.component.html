@@ -376,6 +376,54 @@
     </section>
   }
 
+  @if (isVisible('panel')) {
+    <section id="panel" class="showcase__section">
+      <h2>Panel</h2>
+      <div class="stage">
+        @for (tone of panelTones; track tone) {
+          <app-panel [tone]="tone" title="Nodos ordenados en el perfil activo" description="Comandos explícitos de ordenamiento y visibilidad.">
+            <app-chip panelActions label="6 nodos" />
+            <p>Contenido del panel con tono {{ tone }}.</p>
+            <app-button panelFooter>Guardar</app-button>
+            <app-button panelFooter variant="secondary">Cancelar</app-button>
+          </app-panel>
+        }
+        <app-panel>
+          <p>Panel sin cabecera: solo cuerpo.</p>
+        </app-panel>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('page-header')) {
+    <section id="page-header" class="showcase__section">
+      <h2>Page header</h2>
+      <div class="stage">
+        <app-page-header title="Estudio de presencia digital" subtitle="Gestiona tu árbol de enlaces y temas.">
+          <app-link-button routerLink="/dev/ui">Ver fachada pública</app-link-button>
+          <app-link-button routerLink="/dev/ui">Ir al estudio</app-link-button>
+        </app-page-header>
+        <app-page-header title="Solo título">
+          <app-chip tone="accent" label="Plan BASICO ($0.00 / mes)" />
+        </app-page-header>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('brand')) {
+    <section id="brand" class="showcase__section">
+      <h2>Brand</h2>
+      <div class="row">
+        @for (cell of brandCells; track cell.label) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-brand name="SymbioLink Studio" [homeLink]="cell.homeLink" [attr.data-preview]="cell.preview ?? null" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('form-actions')) {
     <section id="form-actions" class="showcase__section">
       <h2>Form actions</h2>

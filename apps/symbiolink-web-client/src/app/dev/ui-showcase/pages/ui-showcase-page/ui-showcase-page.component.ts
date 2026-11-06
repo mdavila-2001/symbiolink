@@ -39,6 +39,9 @@ import { ThemeEngineService } from '../../../../core/services/theme-engine.servi
 import { PasswordStrengthMeterComponent } from '../../../../features/auth/components/password-strength-meter/password-strength-meter.component';
 import { ReorderHandleComponent } from '../../../../features/link-editor/components/reorder-handle/reorder-handle.component';
 import { TemplateCardComponent } from '../../../../features/themes/components/template-card/template-card.component';
+import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
+import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
+import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { SAMPLE_PASSWORD, SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS } from '../../showcase-fixtures.model';
@@ -51,7 +54,7 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'link-button', 'avatar'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: ['form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
+  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
   {
     level: 'organisms',
     label: 'Organismos',
@@ -201,6 +204,15 @@ const PLACEMENT_CELLS = [
 /** Un estado por tema del catálogo (minimal, dark, creator, professional). */
 const AVAILABILITY_SAMPLES: readonly TemplateAvailability[] = ['active', 'available', 'locked', 'locked'];
 
+const PANEL_TONES: readonly PanelTone[] = ['default', 'subtle', 'warning', 'danger'];
+
+const BRAND_CELLS = [
+  { label: 'estático', homeLink: '', preview: undefined },
+  { label: 'enlace', homeLink: '/dashboard', preview: undefined },
+  { label: 'hover', homeLink: '/dashboard', preview: 'hover' },
+  { label: 'focus', homeLink: '/dashboard', preview: 'focus' },
+] as const;
+
 const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
 
 const PLAN_OPTIONS: readonly SelectOption[] = [
@@ -238,6 +250,9 @@ const BADGE_SAMPLES = [
     EmptyStateCardComponent,
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
+    PanelComponent,
+    PageHeaderComponent,
+    BrandComponent,
     FormActionsComponent,
     LinkButtonComponent,
     AvatarComponent,
@@ -266,6 +281,8 @@ export class UiShowcasePageComponent {
   protected readonly themes = this.themeEngine.catalog;
   protected readonly linkColumns = BUTTON_COLUMNS.filter((column) => column.state === 'idle');
   protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
+  protected readonly panelTones = PANEL_TONES;
+  protected readonly brandCells = BRAND_CELLS;
   /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */
   protected readonly themeStages = computed(() =>
     this.themeEngine.catalog().map((theme) => ({

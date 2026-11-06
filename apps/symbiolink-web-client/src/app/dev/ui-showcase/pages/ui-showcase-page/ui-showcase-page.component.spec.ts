@@ -160,6 +160,31 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#avatar img.avatar--lg')).toHaveLength(4);
   });
 
+  it('Given the panel section, When rendered, Then four tones and a headerless panel are shown', async () => {
+    const root = await renderAt('/dev/ui?section=panel');
+
+    for (const tone of ['subtle', 'warning', 'danger']) {
+      expect(root.querySelectorAll(`#panel .panel--${tone}`), tone).toHaveLength(1);
+    }
+    expect(root.querySelectorAll('#panel .panel')).toHaveLength(5);
+    expect(root.querySelectorAll('#panel .panel__header')).toHaveLength(4);
+  });
+
+  it('Given the page-header section, When rendered, Then two headers each carry one h1', async () => {
+    const root = await renderAt('/dev/ui?section=page-header');
+
+    expect(root.querySelectorAll('#page-header app-page-header')).toHaveLength(2);
+    expect(root.querySelectorAll('#page-header h1')).toHaveLength(2);
+  });
+
+  it('Given the brand section, When rendered, Then one static brand and three linked ones are shown', async () => {
+    const root = await renderAt('/dev/ui?section=brand');
+
+    expect(root.querySelectorAll('#brand app-brand')).toHaveLength(4);
+    expect(root.querySelectorAll('#brand a.brand__name')).toHaveLength(3);
+    expect(root.querySelectorAll('#brand app-brand[data-preview="focus"]')).toHaveLength(1);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 
