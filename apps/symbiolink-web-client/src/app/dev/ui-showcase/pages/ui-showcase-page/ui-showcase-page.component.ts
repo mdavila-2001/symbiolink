@@ -44,6 +44,8 @@ import { LinkCreateFormComponent } from '../../../../features/link-editor/compon
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
 import { CompositeBlockRendererComponent } from '../../../../features/public-profile/components/composite-block-renderer/composite-block-renderer.component';
+import { PublicProfileHeaderComponent } from '../../../../features/public-profile/components/public-profile-header/public-profile-header.component';
+import { SuspendedProfileNoticeComponent } from '../../../../features/public-profile/components/suspended-profile-notice/suspended-profile-notice.component';
 import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
@@ -73,7 +75,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview', 'composite-block-renderer'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -284,6 +286,8 @@ const BADGE_SAMPLES = [
     TemplateSelectorComponent,
     LiveDevicePreviewComponent,
     CompositeBlockRendererComponent,
+    PublicProfileHeaderComponent,
+    SuspendedProfileNoticeComponent,
     ViewStateInspectorComponent,
     PublicLinkButtonComponent,
     PanelComponent,

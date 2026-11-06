@@ -291,6 +291,22 @@ describe('UiShowcasePageComponent', { timeout: SLOW_PAGE_TIMEOUT_MS }, () => {
     expect(stages.every((stage) => stage.querySelectorAll('a.row--compact').length === 3)).toBe(true);
   });
 
+  it('Given the public-profile-header section, When rendered, Then each theme stage has exactly one h1', async () => {
+    const root = await renderAt('/dev/ui?section=public-profile-header');
+
+    const stages = Array.from(root.querySelectorAll('#public-profile-header .stage--public'));
+    expect(stages).toHaveLength(4);
+    expect(stages.every((stage) => stage.querySelectorAll('h1').length === 1)).toBe(true);
+  });
+
+  it('Given the suspended-profile-notice section, When rendered, Then each theme stage offers two links', async () => {
+    const root = await renderAt('/dev/ui?section=suspended-profile-notice');
+
+    const stages = Array.from(root.querySelectorAll('#suspended-profile-notice .stage--public'));
+    expect(stages).toHaveLength(4);
+    expect(stages.every((stage) => stage.querySelectorAll('a').length === 2)).toBe(true);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 

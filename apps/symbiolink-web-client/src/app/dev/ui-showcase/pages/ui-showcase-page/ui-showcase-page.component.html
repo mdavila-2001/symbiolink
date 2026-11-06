@@ -706,6 +706,34 @@
     </section>
   }
 
+  @if (isVisible('public-profile-header')) {
+    <section id="public-profile-header" class="showcase__section">
+      <h2>Public profile header</h2>
+      <div class="row">
+        @for (stage of themeStages(); track stage.id) {
+          <div class="stage--theme stage--public" [style]="stage.variables">
+            <p class="showcase__caption">{{ stage.name }}</p>
+            <app-public-profile-header [profile]="facade.activeProfile()" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('suspended-profile-notice')) {
+    <section id="suspended-profile-notice" class="showcase__section">
+      <h2>Suspended profile notice</h2>
+      <div class="row">
+        @for (stage of themeStages(); track stage.id) {
+          <div class="stage--theme stage--public" [style]="stage.variables">
+            <p class="showcase__caption">{{ stage.name }}</p>
+            <app-suspended-profile-notice username="spam-account" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

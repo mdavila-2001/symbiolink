@@ -26,8 +26,8 @@ import {
   SkeletonLoaderComponent,
 } from '../../../shared/components/view-states';
 import { CompositeBlockRendererComponent } from '../components/composite-block-renderer/composite-block-renderer.component';
-import { PublicProfileHeaderComponent } from '../components/public-profile-header.component';
-import { SuspendedProfileNoticeComponent } from '../components/suspended-profile-notice.component';
+import { PublicProfileHeaderComponent } from '../components/public-profile-header/public-profile-header.component';
+import { SuspendedProfileNoticeComponent } from '../components/suspended-profile-notice/suspended-profile-notice.component';
 
 @Component({
   selector: 'app-public-profile-page-container',
@@ -79,12 +79,7 @@ import { SuspendedProfileNoticeComponent } from '../components/suspended-profile
             @if (profileModel().profile.status === 'SUSPENDED') {
               <app-suspended-profile-notice [username]="profileModel().profile.username" />
             } @else {
-              <app-public-profile-header
-                [profile]="profileModel().profile"
-                [availableThemes]="themeEngine.catalog()"
-                [activeThemeId]="selectedThemeId()"
-                (themeChangeRequested)="applyLiveTheme($event)"
-              />
+              <app-public-profile-header [profile]="profileModel().profile" />
 
               <div class="sl-public-links-list" style="margin-top: 40px;">
                 @for (node of visibleNodes(); track node.id; let index = $index) {
@@ -146,10 +141,6 @@ export class PublicProfilePageContainerComponent implements OnInit {
     const currentProfile = this.profileModel().profile;
     this.selectedThemeId.set(currentProfile.activeTemplateId);
     this.configureSeoMetadata(currentProfile);
-  }
-
-  applyLiveTheme(templateId: TemplateId): void {
-    this.selectedThemeId.set(templateId);
   }
 
   restorePublicView(): void {
