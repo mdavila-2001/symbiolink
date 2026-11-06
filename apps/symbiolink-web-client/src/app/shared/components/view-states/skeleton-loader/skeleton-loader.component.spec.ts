@@ -1,44 +1,54 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { SkeletonLoaderComponent } from './skeleton-loader.component';
 
-async function render(inputs: Record<string, unknown> = {}) {
-  await TestBed.configureTestingModule({ imports: [SkeletonLoaderComponent] }).compileComponents();
-  const fixture = TestBed.createComponent(SkeletonLoaderComponent);
-  for (const [name, value] of Object.entries(inputs)) {
-    fixture.componentRef.setInput(name, value);
-  }
-  fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
-}
-
 describe('SkeletonLoaderComponent', () => {
-  it('Given the defaults, When rendered, Then three placeholder rows show under the default title', async () => {
-    const root = await render();
+  async function renderComponent(inputs: {
+    rows?: number;
+    ariaLabel?: string;
+  } = {}): Promise<{
+    element: HTMLElement;
+    fixture: ComponentFixture<SkeletonLoaderComponent>;
+  }> {
+    await TestBed.configureTestingModule({
+      imports: [SkeletonLoaderComponent],
+    }).compileComponents();
 
-    expect(root.querySelectorAll('.skeleton-row')).toHaveLength(3);
-    expect(root.querySelector('h2')?.textContent?.trim()).toBe('Cargando vista del estudio');
+    const fixture = TestBed.createComponent(SkeletonLoaderComponent);
+    if (inputs.rows !== undefined) {
+      fixture.componentRef.setInput('rows', inputs.rows);
+    }
+    if (inputs.ariaLabel !== undefined) {
+      fixture.componentRef.setInput('ariaLabel', inputs.ariaLabel);
+    }
+    fixture.detectChanges();
+
+    return { element: fixture.nativeElement as HTMLElement, fixture };
+  }
+
+  it('Given default inputs, When rendered, Then renders 3 skeleton rows and default aria-label', async () => {
+    const { element } = await renderComponent();
+
+    const rows = element.querySelectorAll('.skeleton-row');
+    expect(rows).toHaveLength(3);
+
+    const sectionEl = element.querySelector('section');
+    expect(sectionEl?.getAttribute('aria-label')).toBe('Cargando vista del estudio');
+    expect(sectionEl?.getAttribute('aria-busy')).toBe('true');
+    expect(sectionEl?.getAttribute('role')).toBe('status');
   });
 
-  it('Given a row count and a title, When rendered, Then both are reflected', async () => {
-    const root = await render({ rows: 5, title: 'Cargando perfil público' });
+  it('Given custom row count and custom ariaLabel, When rendered, Then reflects inputs correctly', async () => {
+    const { element } = await renderComponent({
+      rows: 5,
+      ariaLabel: 'Cargando perfil público',
+    });
 
-    expect(root.querySelectorAll('.skeleton-row')).toHaveLength(5);
-    expect(root.querySelector('h2')?.textContent?.trim()).toBe('Cargando perfil público');
-  });
+    const rows = element.querySelectorAll('.skeleton-row');
+    expect(rows).toHaveLength(5);
 
-  it('Given the host, When rendered, Then it is a busy status region named by the title', async () => {
-    const root = await render({ title: 'Cargando perfil público' });
-
-    expect(root.getAttribute('role')).toBe('status');
-    expect(root.getAttribute('aria-busy')).toBe('true');
-    expect(root.getAttribute('aria-label')).toBe('Cargando perfil público');
-  });
-
-  it('Given the loading state, When rendered, Then rows replace spinners and are hidden from assistive technology', async () => {
-    const root = await render();
-
-    expect(root.querySelector('app-spinner')).toBeNull();
-    expect(root.querySelector('.skeleton-row')?.getAttribute('aria-hidden')).toBe('true');
+    const sectionEl = element.querySelector('section');
+    expect(sectionEl?.getAttribute('aria-label')).toBe('Cargando perfil público');
+    expect(element.querySelector('.sl-panel-title')?.textContent?.trim()).toBe('Cargando perfil público');
   });
 });

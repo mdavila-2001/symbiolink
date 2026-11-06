@@ -1,9 +1,25 @@
-<app-panel tone="danger" [title]="problem().title">
-  <div panelActions class="problem-chips">
-    <app-chip tone="danger" [label]="'HTTP ' + problem().status" />
-    <app-chip [label]="'Código ' + problem().code" />
+<section class="sl-panel problem-banner" role="alert">
+  <div class="sl-panel-header">
+    <div>
+      <span class="sl-chip sl-chip-danger problem-badge">
+        Error RFC 9457 · HTTP {{ problem().status }}
+      </span>
+      <h2 class="sl-panel-title problem-title">
+        {{ problem().title }}
+      </h2>
+    </div>
+    <span class="sl-chip sl-chip-neutral sl-tabular">Código: {{ problem().code }}</span>
   </div>
-  <p class="problem-detail">{{ problem().detail }}</p>
-  <p class="problem-trace">Instancia {{ problem().instance }} · Trace ID {{ problem().traceId }}</p>
-  <app-button panelFooter variant="secondary" (pressed)="requestRetry()">Restablecer vista y reintentar</app-button>
-</app-panel>
+
+  <p class="problem-detail">
+    {{ problem().detail }}
+  </p>
+
+  <div class="problem-metadata">
+    <p class="sl-tabular">Instancia: {{ problem().instance }} · Trace ID: {{ problem().traceId }}</p>
+  </div>
+
+  <button type="button" class="sl-btn sl-btn-secondary" (click)="requestRetry()">
+    Restablecer vista y reintentar
+  </button>
+</section>

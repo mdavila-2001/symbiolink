@@ -8,9 +8,9 @@
   [class.btn--md]="size() === 'md'"
   [type]="type()"
   [disabled]="isDisabled()"
-  [attr.aria-label]="ariaLabel() || undefined"
-  [attr.aria-busy]="isLoading() ? 'true' : undefined"
-  [attr.aria-disabled]="isLoading() ? 'true' : undefined"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-busy]="isLoading() ? 'true' : null"
+  [attr.aria-disabled]="isLoading() ? 'true' : null"
   (click)="handleClick($event)"
 >
   @if (isLoading()) {

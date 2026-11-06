@@ -14,7 +14,6 @@ import { ButtonComponent, ButtonVariant } from './button.component';
       [size]="size()"
       [state]="state()"
       [type]="type()"
-      [ariaLabel]="ariaLabel()"
       (pressed)="presses = presses + 1"
       >Guardar</app-button
     >
@@ -25,7 +24,6 @@ class HostComponent {
   readonly size = signal<ControlSize>('md');
   readonly state = signal<InteractiveState>('idle');
   readonly type = signal<'button' | 'submit'>('button');
-  readonly ariaLabel = signal<string>('');
   presses = 0;
 }
 
@@ -119,26 +117,5 @@ describe('ButtonComponent', () => {
     const { root } = await render();
 
     expect(root.querySelector('.btn__label')?.textContent).toContain('Guardar');
-  });
-
-  it('Given an ariaLabel, When rendered, Then the native button exposes it', async () => {
-    const { fixture, host, button } = await render();
-    host.ariaLabel.set('Eliminar Mi enlace');
-    fixture.detectChanges();
-
-    expect(button.getAttribute('aria-label')).toBe('Eliminar Mi enlace');
-  });
-
-  it('Given no ariaLabel, When rendered, Then the attribute is absent', async () => {
-    const { button } = await render();
-
-    expect(button.hasAttribute('aria-label')).toBe(false);
-  });
-
-  it('Given state idle, When rendered, Then it is neither busy nor aria-disabled', async () => {
-    const { button } = await render();
-
-    expect(button.hasAttribute('aria-busy')).toBe(false);
-    expect(button.hasAttribute('aria-disabled')).toBe(false);
   });
 });

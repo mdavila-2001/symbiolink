@@ -34,30 +34,13 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
-import { PlanCode, ViewState } from '../../../../core/models/view-state.model';
 import { TemplateAvailability } from '../../../../core/models/theme-template.model';
-import { asStandardLink } from '../../../../core/models/bio-link.model';
-import { StudioSectionTab } from '../../../../core/models/studio.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
-import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
-import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
-import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
-import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
-import { CompositeBlockRendererComponent } from '../../../../features/public-profile/components/composite-block-renderer/composite-block-renderer.component';
-import { PublicProfileHeaderComponent } from '../../../../features/public-profile/components/public-profile-header/public-profile-header.component';
-import { SuspendedProfileNoticeComponent } from '../../../../features/public-profile/components/suspended-profile-notice/suspended-profile-notice.component';
-import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
-import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
-import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
-import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
-import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
-import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
-import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
-import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
+import { PasswordStrengthMeterComponent } from '../../../../features/auth/components/password-strength-meter/password-strength-meter.component';
+import { ReorderHandleComponent } from '../../../../features/link-editor/components/reorder-handle/reorder-handle.component';
+import { TemplateCardComponent } from '../../../../features/themes/components/template-card/template-card.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
-import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
-import { PublicLinkButtonComponent } from '../../../../shared/components/molecules/public-link-button/public-link-button.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
@@ -71,11 +54,11 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'link-button', 'avatar'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card', 'view-state-inspector', 'public-link-button'] },
+  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -230,16 +213,6 @@ const BRAND_CELLS = [
   { label: 'focus', homeLink: '/dashboard', preview: 'focus' },
 ] as const;
 
-const FORM_STATES: readonly InteractiveState[] = ['idle', 'loading', 'disabled'];
-
-const NAVBAR_TABS: readonly StudioSectionTab[] = ['LINKS', 'THEMES'];
-
-/** Cuotas de ejemplo: con cupo y agotada. */
-const QUOTA_SAMPLES: readonly number[] = [3, 0];
-
-/** Planes con los que se muestra el selector de temas. */
-const PLAN_SAMPLES: readonly PlanCode[] = ['BASICO', 'PRO'];
-
 const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
 
 const PLAN_OPTIONS: readonly SelectOption[] = [
@@ -277,22 +250,6 @@ const BADGE_SAMPLES = [
     EmptyStateCardComponent,
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
-    LoginFormComponent,
-    RegisterFormComponent,
-    DashboardNavbarComponent,
-    LinkCreateFormComponent,
-    LinkItemCardComponent,
-    ProfileSwitcherDropdownComponent,
-    TemplateSelectorComponent,
-    LiveDevicePreviewComponent,
-    CompositeBlockRendererComponent,
-    PublicProfileHeaderComponent,
-    SuspendedProfileNoticeComponent,
-    ViewStateInspectorComponent,
-    PublicLinkButtonComponent,
-    PanelComponent,
-    PageHeaderComponent,
-    BrandComponent,
     FormActionsComponent,
     LinkButtonComponent,
     AvatarComponent,
@@ -308,7 +265,6 @@ const BADGE_SAMPLES = [
 export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly themeEngine = inject(ThemeEngineService);
-  protected readonly facade = inject(WorkspaceFacadeService);
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
@@ -323,28 +279,6 @@ export class UiShowcasePageComponent {
   protected readonly linkColumns = BUTTON_COLUMNS.filter((column) => column.state === 'idle');
   protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
   protected readonly panelTones = PANEL_TONES;
-  protected readonly formStates = FORM_STATES;
-  protected readonly navbarTabs = NAVBAR_TABS;
-  protected readonly quotaSamples = QUOTA_SAMPLES;
-  protected readonly planSamples = PLAN_SAMPLES;
-  /** El espejo móvil con los dos primeros temas del catálogo (minimal y dark). */
-  protected readonly previewStages = computed(() =>
-    this.themeEngine
-      .catalog()
-      .slice(0, 2)
-      .map((theme) => ({ theme, variables: this.themeEngine.toCssVariablesMap(theme.tokens) })),
-  );
-  /** Dos perfiles: el activo y uno más, para ver el selector desplegable. */
-  protected readonly twoProfiles = computed(() => {
-    const first = this.facade.activeProfile();
-    return [first, { ...first, id: 'prf-2', username: 'valeria.labs', displayName: 'Valeria Labs' }];
-  });
-  /** El primer enlace de demostración, pausado, para ver el estado "Pausado". */
-  protected readonly pausedLink = computed(() => {
-    const link = this.facade.nodes().map(asStandardLink).find((node) => node !== undefined);
-    return link === undefined ? undefined : { ...link, isActive: false };
-  });
-  protected readonly inspectorState = signal<ViewState>('ERROR');
   protected readonly brandCells = BRAND_CELLS;
   /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */
   protected readonly themeStages = computed(() =>

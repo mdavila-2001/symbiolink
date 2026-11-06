@@ -130,13 +130,6 @@
   --sl-switch-track-width: 40px;
   --sl-switch-track-height: 24px;
   --sl-thumbnail-size: 96px;
-  --sl-list-row-height: 63px;
-  --sl-avatar-size-sm: 52px;
-  --sl-avatar-size-lg: 88px;
-  --sl-brand-mark-size: 28px;
-  --sl-public-row-height: 56px;
-  --sl-preview-min-height: 540px;
-  --sl-channel-min-width: 220px;
   --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */
@@ -230,6 +223,434 @@ textarea {
   white-space: nowrap;
 }
 
+
+/* ==========================================================================
+   ZONA B: ESTUDIO DEL CREADOR (App Screen · Open Plane + Accent Ladder)
+   ========================================================================== */
+
+.sl-studio-shell {
+  display: grid;
+  grid-template-columns: var(--sl-sidebar-width) minmax(0, 1fr);
+  min-height: 100dvh;
+  background-color: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
+}
+
+.sl-studio-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--sl-space-6) var(--sl-space-4);
+  background-color: var(--sl-color-surface-subtle);
+}
+
+.sl-brand-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2-5);
+  padding: var(--sl-space-1) var(--sl-space-2) var(--sl-space-5);
+}
+
+.sl-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+  font-weight: var(--sl-weight-bold);
+  font-size: var(--sl-text-md);
+}
+
+.sl-brand-name {
+  font-size: var(--sl-text-lg);
+  font-weight: var(--sl-weight-bold);
+  color: var(--sl-color-ink);
+  text-decoration: none;
+}
+
+.sl-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+  list-style: none;
+  margin: var(--sl-space-4) 0 0;
+  padding: 0;
+}
+
+.sl-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--sl-control-sm);
+  padding: var(--sl-space-1-5) var(--sl-space-3);
+  border: 0;
+  border-radius: var(--sl-radius-sm);
+  background: transparent;
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sl-duration-base) var(--sl-ease-standard), color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.sl-nav-btn:hover {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink);
+}
+
+.sl-nav-btn[aria-current='page'] {
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
+  font-weight: var(--sl-weight-semibold);
+}
+
+.sl-studio-main {
+  padding: var(--sl-space-8) var(--sl-space-10) var(--sl-space-16);
+  max-width: var(--sl-content-max-width);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sl-studio-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sl-space-4);
+  margin-bottom: var(--sl-space-7);
+}
+
+.sl-studio-title {
+  font-size: var(--sl-text-5xl);
+  line-height: var(--sl-leading-tight);
+  font-weight: var(--sl-weight-bold);
+  letter-spacing: var(--sl-tracking-tight);
+  color: var(--sl-color-ink);
+}
+
+.sl-studio-subtitle {
+  margin-top: var(--sl-space-1-5);
+  font-size: var(--sl-text-base);
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sl-space-4);
+  margin-bottom: var(--sl-space-7);
+}
+
+.sl-kpi-tile {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-md);
+  padding: var(--sl-space-4);
+}
+
+.sl-kpi-label {
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-kpi-value {
+  margin-top: var(--sl-space-2);
+  font-size: var(--sl-text-4xl);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-kpi-caption {
+  margin-top: var(--sl-space-1-5);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-tertiary);
+}
+
+.sl-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sl-aside-width);
+  gap: var(--sl-space-7);
+  align-items: start;
+}
+
+.sl-panel {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-md);
+  padding: var(--sl-space-5);
+}
+
+.sl-panel + .sl-panel {
+  margin-top: var(--sl-space-5);
+}
+
+.sl-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-3);
+  margin-bottom: var(--sl-space-4);
+}
+
+.sl-panel-title {
+  font-size: var(--sl-text-xl);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink);
+}
+
+.sl-panel-description {
+  margin-top: var(--sl-space-1);
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
+}
+
+/* Controles y Botones */
+.sl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sl-space-2);
+  min-height: var(--sl-control-md);
+  padding: var(--sl-space-2) var(--sl-space-4);
+  border-radius: var(--sl-radius-sm);
+  border: 0;
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--sl-duration-base) var(--sl-ease-standard), color var(--sl-duration-base) var(--sl-ease-standard), transform var(--sl-duration-fast) var(--sl-ease-standard);
+}
+
+.sl-btn:active {
+  transform: scale(0.99);
+}
+
+.sl-btn-primary {
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+}
+
+.sl-btn-primary:hover:not(:disabled) {
+  background-color: var(--sl-color-primary-hover);
+}
+
+.sl-btn-secondary {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink);
+}
+
+.sl-btn-secondary:hover:not(:disabled) {
+  background-color: var(--sl-color-border);
+}
+
+.sl-btn-danger {
+  background-color: var(--sl-color-danger-surface);
+  color: var(--sl-color-danger);
+}
+
+.sl-btn:disabled {
+  opacity: var(--sl-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.sl-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: var(--sl-space-0-5) var(--sl-space-2-5);
+  border-radius: var(--sl-radius-pill);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
+}
+
+.sl-chip-neutral {
+  background-color: var(--sl-color-surface-muted);
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-chip-success {
+  background-color: var(--sl-color-success-surface);
+  color: var(--sl-color-success);
+}
+
+.sl-chip-warning {
+  background-color: var(--sl-color-warning-surface);
+  color: var(--sl-color-warning);
+}
+
+.sl-chip-accent {
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
+}
+
+/* Formularios */
+.sl-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1-5);
+}
+
+.sl-field-group + .sl-field-group {
+  margin-top: var(--sl-space-4);
+}
+
+.sl-field-label {
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-medium);
+  color: var(--sl-color-ink);
+}
+
+.sl-field-hint {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-secondary);
+}
+
+.sl-input {
+  width: 100%;
+  min-height: var(--sl-control-lg);
+  padding: var(--sl-space-2) var(--sl-space-3);
+  border-radius: var(--sl-radius-sm);
+  border: 2px solid var(--sl-color-border);
+  background-color: var(--sl-color-surface);
+  color: var(--sl-color-ink);
+  font-size: var(--sl-text-md);
+}
+
+.sl-input:focus {
+  border-color: var(--sl-color-border-focus);
+  outline: none;
+}
+
+/* ==========================================================================
+   ZONA A: FACHADA PÚBLICA /:username (The Quiet Instrument · SSR)
+   ========================================================================== */
+
+.sl-public-stage {
+  min-height: 100dvh;
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+  padding: var(--sl-space-20) var(--sl-space-6) var(--sl-space-18);
+  transition: background-color var(--sl-duration-slow) var(--sl-ease-standard), color var(--sl-duration-slow) var(--sl-ease-standard);
+}
+
+.sl-public-column {
+  max-width: var(--sl-public-column-width);
+  margin: 0 auto;
+}
+
+.sl-public-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sl-space-5);
+}
+
+.sl-public-avatar {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--theme-avatar-radius);
+  border: 2px solid var(--theme-avatar-border);
+  display: block;
+}
+
+.sl-public-h1 {
+  font-size: var(--sl-text-display);
+  line-height: var(--sl-leading-display);
+  letter-spacing: var(--sl-tracking-tighter);
+  font-weight: var(--sl-weight-bold);
+  color: var(--theme-ink);
+}
+
+.sl-public-bio {
+  font-size: var(--sl-text-xl);
+  line-height: var(--sl-leading-relaxed);
+  color: var(--theme-ink);
+  max-width: 60ch;
+}
+
+.sl-public-section {
+  margin-top: var(--sl-space-24);
+}
+
+.sl-public-section-heading {
+  font-size: var(--sl-text-3xl);
+  line-height: var(--sl-leading-tight);
+  letter-spacing: var(--sl-tracking-tight);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--theme-ink);
+  margin-bottom: var(--sl-space-5);
+}
+
+.sl-public-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-3);
+}
+
+.sl-public-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-4);
+  min-height: 56px;
+  padding: var(--sl-space-4) var(--sl-space-5);
+  border-radius: var(--theme-card-radius);
+  background-color: var(--theme-card-bg);
+  color: var(--theme-card-ink);
+  text-decoration: none;
+  transition: transform var(--sl-duration-base) var(--sl-ease-standard), background-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.sl-public-link-row:hover {
+  transform: translateY(-2px);
+}
+
+.sl-public-link-title {
+  font-size: var(--sl-text-lg);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--theme-card-ink);
+}
+
+.sl-public-link-meta {
+  margin-top: var(--sl-space-1);
+  font-size: var(--sl-text-md);
+  color: var(--theme-card-ink);
+  opacity: var(--sl-opacity-muted);
+}
+
+.sl-public-link-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--sl-control-sm);
+  padding: var(--sl-space-1-5) var(--sl-space-3-5);
+  border-radius: var(--theme-btn-radius);
+  background-color: var(--theme-btn-bg);
+  color: var(--theme-btn-ink);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  white-space: nowrap;
+}
+
+.sl-public-footer {
+  margin-top: var(--sl-space-30);
+  padding-top: var(--sl-space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-4);
+  font-size: var(--sl-text-md);
+  color: var(--theme-ink);
+}
+
 /* Animaciones de Entrada Escaladas (Step 9 Motion) */
 @keyframes slRiseIn {
   from {
@@ -246,8 +667,52 @@ textarea {
   animation: slRiseIn var(--sl-duration-enter) var(--sl-ease-out) both;
 }
 
+.sl-motion-delay-1 {
+  animation-delay: calc(var(--sl-stagger-step) * 1);
+}
+
+.sl-motion-delay-2 {
+  animation-delay: calc(var(--sl-stagger-step) * 2);
+}
+
+.sl-motion-delay-3 {
+  animation-delay: calc(var(--sl-stagger-step) * 3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sl-motion-item {
     animation: none;
+  }
+  .sl-public-link-row,
+  .sl-btn {
+    transition: none;
+  }
+}
+
+/* Responsividad (768px y 390px) */
+@media (max-width: 1024px) {
+  .sl-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .sl-studio-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-studio-sidebar {
+    padding: var(--sl-space-4);
+  }
+  .sl-studio-main {
+    padding: var(--sl-space-5) var(--sl-space-4) var(--sl-space-12);
+  }
+  .sl-public-stage {
+    padding: var(--sl-space-12) var(--sl-space-4) var(--sl-space-14);
+  }
+  .sl-public-section {
+    margin-top: var(--sl-space-18);
   }
 }

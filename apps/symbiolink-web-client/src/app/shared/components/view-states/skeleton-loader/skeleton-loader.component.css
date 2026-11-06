@@ -5,47 +5,30 @@
 .skeleton-list {
   display: flex;
   flex-direction: column;
-  gap: var(--sl-space-2-5);
+  gap: 10px;
 }
 
 .skeleton-row {
-  height: var(--sl-list-row-height);
+  height: 63px;
   border-radius: var(--sl-radius-sm);
-  background-color: var(--sl-color-surface-subtle);
-  padding: var(--sl-space-3) var(--sl-space-4);
+  background-color: var(--sl-color-surface-muted);
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--sl-space-2);
-  animation: skeleton-pulse calc(var(--sl-duration-enter) * 3) var(--sl-ease-standard) infinite alternate;
+  gap: 8px;
 }
 
 .skeleton-bar-top {
   width: 45%;
-  height: var(--sl-space-3);
-  border-radius: var(--sl-radius-xs);
+  height: 12px;
+  border-radius: 4px;
   background-color: var(--sl-color-border);
 }
 
 .skeleton-bar-bottom {
   width: 72%;
-  height: var(--sl-space-2-5);
-  border-radius: var(--sl-radius-xs);
+  height: 10px;
+  border-radius: 4px;
   background-color: var(--sl-color-border-subtle);
-}
-
-@keyframes skeleton-pulse {
-  from {
-    background-color: var(--sl-color-surface-disabled);
-  }
-
-  to {
-    background-color: var(--sl-color-surface-subtle);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-row {
-    animation: none;
-  }
 }

@@ -1,31 +1,123 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
-  asMediaEmbed,
-  asSocialGroup,
-  asStandardLink,
   BioLinkNode,
   LinkId,
-} from '../../../../core/models/bio-link.model';
-import { Tone } from '../../../../shared/components/atoms/atoms.model';
-import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
-import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
-import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
-
-interface VisibilityChip {
-  readonly label: string;
-  readonly tone: Tone;
-}
-
-const VISIBLE: VisibilityChip = { label: 'Visible', tone: 'success' };
-const PAUSED: VisibilityChip = { label: 'Pausado', tone: 'warning' };
+  MediaEmbedNode,
+  SocialGroupNode,
+  StandardLinkNode,
+} from '../../../core/models/bio-link.model';
 
 @Component({
   selector: 'app-link-item-card',
   standalone: true,
-  imports: [ButtonComponent, ChipComponent, ReorderHandleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './link-item-card.component.html',
-  styleUrl: './link-item-card.component.css',
+  template: `
+    <article
+      style="
+        min-height: 63px;
+        padding: 14px 16px;
+        border-radius: var(--sl-radius-sm);
+        background-color: var(--sl-color-surface-subtle);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      "
+    >
+      <div style="flex: 1 1 280px;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <h3 style="font-size: 0.9375rem; font-weight: 600; color: var(--sl-color-ink);">
+            {{ node().title }}
+          </h3>
+          @if (node().isActive) {
+            <span class="sl-chip sl-chip-success">Visible</span>
+          } @else {
+            <span class="sl-chip sl-chip-warning">Pausado</span>
+          }
+          @if (scheduleBadge(); as badgeText) {
+            <span class="sl-chip sl-chip-accent">{{ badgeText }}</span>
+          }
+        </div>
+
+        @if (standardLink(); as linkItem) {
+          <p style="font-size: 0.8125rem; color: var(--sl-color-ink-secondary); margin-top: 4px;">
+            {{ linkItem.subtitle }} · Redirección {{ linkItem.redirectSlug }} ·
+            <span class="sl-tabular">{{ linkItem.clicksCount }} clics registrados</span>
+          </p>
+        }
+
+        @if (node().kind === 'SECTION') {
+          <p style="font-size: 0.8125rem; color: var(--sl-color-ink-secondary); margin-top: 4px;">
+            Divisor de sección temática en la fachada pública
+          </p>
+        }
+
+        @if (mediaEmbed(); as mediaItem) {
+          <p style="font-size: 0.8125rem; color: var(--sl-color-ink-secondary); margin-top: 4px;">
+            {{ mediaItem.episodeLabel }} · {{ mediaItem.durationLabel }}
+          </p>
+        }
+
+        @if (socialGroup(); as socialItem) {
+          <p style="font-size: 0.8125rem; color: var(--sl-color-ink-secondary); margin-top: 4px;">
+            Grupo de canales verificados ({{ socialItem.channels.length }} destinos activos)
+          </p>
+        }
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+        <button
+          type="button"
+          class="sl-btn sl-btn-secondary"
+          style="min-height: 32px; padding: 4px 10px;"
+          [disabled]="isFirst()"
+          [attr.aria-label]="'Subir posición de ' + node().title"
+          (click)="requestMoveUp()"
+        >
+          Subir
+        </button>
+        <button
+          type="button"
+          class="sl-btn sl-btn-secondary"
+          style="min-height: 32px; padding: 4px 10px;"
+          [disabled]="isLast()"
+          [attr.aria-label]="'Bajar posición de ' + node().title"
+          (click)="requestMoveDown()"
+        >
+          Bajar
+        </button>
+        @if (node().isActive) {
+          <button
+            type="button"
+            class="sl-btn sl-btn-secondary"
+            style="min-height: 32px; padding: 4px 10px;"
+            (click)="requestDeactivation()"
+          >
+            Pausar
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="sl-btn sl-btn-secondary"
+            style="min-height: 32px; padding: 4px 10px;"
+            (click)="requestActivation()"
+          >
+            Activar
+          </button>
+        }
+        <button
+          type="button"
+          class="sl-btn sl-btn-danger"
+          style="min-height: 32px; padding: 4px 10px;"
+          [attr.aria-label]="'Eliminar ' + node().title"
+          (click)="requestDelete()"
+        >
+          Eliminar
+        </button>
+      </div>
+    </article>
+  `,
 })
 export class LinkItemCardComponent {
   readonly node = input.required<BioLinkNode>();
@@ -38,31 +130,40 @@ export class LinkItemCardComponent {
   readonly deactivationRequested = output<LinkId>();
   readonly deleteRequested = output<LinkId>();
 
-  protected readonly standardLink = computed(() => asStandardLink(this.node()));
-  protected readonly mediaEmbed = computed(() => asMediaEmbed(this.node()));
-  protected readonly socialGroup = computed(() => asSocialGroup(this.node()));
-  protected readonly scheduleLabel = computed(() => this.standardLink()?.scheduleLabel);
-  protected readonly visibility = computed(() => (this.node().isActive ? VISIBLE : PAUSED));
-  protected readonly toggleLabel = computed(() => (this.node().isActive ? 'Pausar' : 'Activar'));
+  readonly standardLink = computed<StandardLinkNode | undefined>(() => {
+    const current = this.node();
+    return current.kind === 'LINK' ? current : undefined;
+  });
 
-  protected requestMoveUp(): void {
+  readonly scheduleBadge = computed<string | undefined>(() => this.standardLink()?.scheduleLabel);
+
+  readonly mediaEmbed = computed<MediaEmbedNode | undefined>(() => {
+    const current = this.node();
+    return current.kind === 'MEDIA_EMBED' ? current : undefined;
+  });
+
+  readonly socialGroup = computed<SocialGroupNode | undefined>(() => {
+    const current = this.node();
+    return current.kind === 'SOCIAL_GROUP' ? current : undefined;
+  });
+
+  requestMoveUp(): void {
     this.moveUpRequested.emit(this.node().id);
   }
 
-  protected requestMoveDown(): void {
+  requestMoveDown(): void {
     this.moveDownRequested.emit(this.node().id);
   }
 
-  protected requestToggle(): void {
-    const id = this.node().id;
-    if (this.node().isActive) {
-      this.deactivationRequested.emit(id);
-    } else {
-      this.activationRequested.emit(id);
-    }
+  requestActivation(): void {
+    this.activationRequested.emit(this.node().id);
   }
 
-  protected requestDelete(): void {
+  requestDeactivation(): void {
+    this.deactivationRequested.emit(this.node().id);
+  }
+
+  requestDelete(): void {
     this.deleteRequested.emit(this.node().id);
   }
 }

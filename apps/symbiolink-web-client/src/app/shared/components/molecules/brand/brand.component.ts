@@ -1,18 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component } from '@angular/core';
 
-/** Marca del estudio: cuadro con la inicial y nombre, que enlaza al inicio solo si hay `homeLink`. */
 @Component({
+  imports: [],
   selector: 'app-brand',
-  standalone: true,
-  imports: [RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './brand.component.html',
   styleUrl: './brand.component.css',
+  templateUrl: './brand.component.html',
 })
-export class BrandComponent {
-  readonly name = input<string>('SymbioLink');
-  readonly homeLink = input<string>('');
-
-  protected readonly initial = computed(() => this.name().charAt(0));
-}
+export class BrandComponent {}

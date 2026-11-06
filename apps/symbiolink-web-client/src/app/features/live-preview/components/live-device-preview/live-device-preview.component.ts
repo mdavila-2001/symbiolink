@@ -1,75 +1,147 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import {
-  asMediaEmbed,
-  asSocialGroup,
-  asStandardLink,
-  BioLinkNode,
-  UserProfileSummary,
-} from '../../../../core/models/bio-link.model';
-import { publicProfileLabel } from '../../../../core/models/public-site.model';
-import { ThemeTemplate } from '../../../../core/models/theme-template.model';
-import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
-import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
-import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
-import { PublicLinkButtonComponent } from '../../../../shared/components/molecules/public-link-button/public-link-button.component';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BioLinkNode, UserProfileSummary } from '../../../core/models/bio-link.model';
+import { ThemeTemplate } from '../../../core/models/theme-template.model';
+import { ThemeEngineService } from '../../../core/services/theme-engine.service';
 
-export type PreviewRow =
-  | { readonly kind: 'heading'; readonly title: string }
-  | { readonly kind: 'link'; readonly href: string; readonly title: string; readonly actionLabel: string };
-
-const MEDIA_ACTION = 'Escuchar';
-const SOCIAL_ACTION = 'Abrir';
-
-function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
-  const link = asStandardLink(node);
-  if (link !== undefined) {
-    return [{ kind: 'link', href: link.redirectSlug, title: link.title, actionLabel: link.actionLabel }];
-  }
-  const media = asMediaEmbed(node);
-  if (media !== undefined) {
-    return [{ kind: 'link', href: media.redirectSlug, title: media.title, actionLabel: MEDIA_ACTION }];
-  }
-  const social = asSocialGroup(node);
-  if (social !== undefined) {
-    return social.channels.map((channel) => ({
-      kind: 'link' as const,
-      href: channel.redirectSlug,
-      title: channel.platformName.trim(),
-      actionLabel: SOCIAL_ACTION,
-    }));
-  }
-  return [{ kind: 'heading', title: node.title }];
-}
-
-/** Filas del espejo móvil: solo los nodos activos; un grupo social aporta una fila por canal. */
-export function toPreviewRows(nodes: readonly BioLinkNode[]): readonly PreviewRow[] {
-  return nodes.filter((node) => node.isActive).flatMap(rowsFor);
-}
-
-/** Espejo solo visual de la fachada: las filas tienen `href` real, así que el visor es `inert` y no navega. */
 @Component({
   selector: 'app-live-device-preview',
   standalone: true,
-  imports: [AvatarComponent, LinkButtonComponent, PanelComponent, PublicLinkButtonComponent],
-  host: {
-    role: 'complementary',
-    'aria-label': 'Previsualizador móvil en tiempo real',
-    'data-ui': 'live-mobile-device-preview',
-  },
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './live-device-preview.component.html',
-  styleUrl: './live-device-preview.component.css',
+  template: `
+    <aside
+      class="sl-panel"
+      data-ui="live-mobile-device-preview"
+      aria-label="Previsualizador móvil en tiempo real"
+      style="position: sticky; top: 24px;"
+    >
+      <div class="sl-panel-header" style="margin-bottom: 12px;">
+        <div>
+          <h2 class="sl-panel-title">Espejo móvil en vivo</h2>
+          <p class="sl-panel-description">
+            Tema: {{ theme().name }} ({{ theme().studioAlias }})
+          </p>
+        </div>
+        <a
+          class="sl-btn sl-btn-secondary"
+          style="min-height: 30px; padding: 4px 10px; font-size: 0.8125rem;"
+          [routerLink]="['/', profile().username]"
+        >
+          Abrir ruta SSR
+        </a>
+      </div>
+
+      <div
+        data-ui="phone-viewport"
+        [style]="cssVariablesStyle()"
+        style="
+          border-radius: 16px;
+          border: 2px solid var(--sl-color-border);
+          background-color: var(--theme-bg);
+          color: var(--theme-ink);
+          font-family: var(--theme-font);
+          padding: 24px 18px;
+          min-height: 540px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 20px;
+        "
+      >
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+            <img
+              [src]="profile().avatarUrl"
+              [alt]="'Retrato de ' + profile().displayName"
+              width="52"
+              height="52"
+              style="
+                width: 52px;
+                height: 52px;
+                object-fit: cover;
+                border-radius: var(--theme-avatar-radius);
+                border: 2px solid var(--theme-avatar-border);
+              "
+            />
+            <div>
+              <h3 style="font-size: 1.0625rem; font-weight: 700; color: var(--theme-ink);">
+                {{ profile().displayName }}
+              </h3>
+              <p style="font-size: 0.8125rem; color: var(--theme-ink); opacity: 0.82;">
+                symbiolink.io/{{ profile().username }}
+              </p>
+            </div>
+          </div>
+
+          <p style="font-size: 0.875rem; line-height: 1.45; color: var(--theme-ink); margin-bottom: 18px;">
+            {{ profile().bio }}
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            @for (node of activeNodes(); track node.id) {
+              @if (node.kind === 'SECTION') {
+                <h4
+                  style="
+                    font-size: 0.875rem;
+                    font-weight: 600;
+                    color: var(--theme-ink);
+                    margin-top: 10px;
+                  "
+                >
+                  {{ node.title }}
+                </h4>
+              } @else {
+                <div
+                  style="
+                    padding: 12px 14px;
+                    border-radius: var(--theme-card-radius);
+                    background-color: var(--theme-card-bg);
+                    color: var(--theme-card-ink);
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                  "
+                >
+                  <span style="font-size: 0.8125rem; font-weight: 600;">{{ node.title }}</span>
+                  <span
+                    style="
+                      padding: 4px 10px;
+                      border-radius: var(--theme-btn-radius);
+                      background-color: var(--theme-btn-bg);
+                      color: var(--theme-btn-ink);
+                      font-size: 0.75rem;
+                      font-weight: 600;
+                    "
+                  >
+                    Ir
+                  </span>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <footer style="font-size: 0.75rem; color: var(--theme-ink); opacity: 0.78;">
+          Sincronizado con {{ activeNodes().length }} nodos activos
+        </footer>
+      </div>
+    </aside>
+  `,
 })
 export class LiveDevicePreviewComponent {
+  private readonly themeEngine = inject(ThemeEngineService);
+
   readonly profile = input.required<UserProfileSummary>();
   readonly nodes = input.required<readonly BioLinkNode[]>();
   readonly theme = input.required<ThemeTemplate>();
-  /** Variables `--theme-*` ya proyectadas por quien conoce el motor de temas (el contenedor). */
-  readonly themeVariables = input.required<Readonly<Record<string, string>>>();
 
-  protected readonly rows = computed(() => toPreviewRows(this.nodes()));
-  protected readonly activeCount = computed(() => this.nodes().filter((node) => node.isActive).length);
-  protected readonly themeDescription = computed(() => `Tema: ${this.theme().name} (${this.theme().studioAlias})`);
-  protected readonly publicAddress = computed(() => publicProfileLabel(this.profile().username));
-  protected readonly profileRoute = computed(() => ['/', this.profile().username]);
+  readonly activeNodes = computed<readonly BioLinkNode[]>(() =>
+    this.nodes().filter((item) => item.isActive),
+  );
+
+  readonly cssVariablesStyle = computed<Readonly<Record<string, string>>>(() =>
+    this.themeEngine.toCssVariablesMap(this.theme().tokens),
+  );
 }

@@ -2,14 +2,43 @@
   display: block;
 }
 
-.quota-usage {
-  font-size: var(--sl-text-md);
-  font-weight: var(--sl-weight-semibold);
+.quota-modal {
+  background-color: var(--sl-color-warning-surface);
+  padding: 24px;
+}
+
+.quota-title {
+  margin-top: 10px;
+  font-size: 1.25rem;
+}
+
+.quota-detail {
+  font-size: 0.9375rem;
+  color: var(--sl-color-ink);
+  margin-bottom: 16px;
+}
+
+.quota-usage-box {
+  background-color: var(--sl-color-surface);
+  border-radius: var(--sl-radius-sm);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.quota-usage-label {
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--sl-color-ink);
 }
 
-.quota-benefit {
-  margin-top: var(--sl-space-1-5);
-  font-size: var(--sl-text-md);
+.quota-benefit-label {
+  font-size: 0.875rem;
   color: var(--sl-color-ink-secondary);
+  margin-top: 6px;
+}
+
+.quota-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
