@@ -68,7 +68,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** todo el modelo vive en `domain/` sin frameworks, cubierto por tests unitarios que no levantan Spring.
 **Criterio de aceptación del hito:** *Given* `ArchitectureTest` y los tests de `domain/**` *When* corren *Then* todos pasan en < 1 s sin contexto Spring.
 
-- [ ] **B.1 Value Objects** · `ProfileId`, `AccountId`, `Username`, `DisplayName`, `UsernameTest`
+- [x] **B.1 Value Objects** · `ProfileId`, `AccountId`, `Username`, `DisplayName`, `UsernameTest`
   - **DoD:** `record` inmutables con validación en el constructor compacto; `Username.of(raw)` hace `trim` + `toLowerCase(Locale.ROOT)` y valida `^[a-z0-9_-]{3,30}$` (mismo regex que el `CHECK` del DDL) lanzando `InvalidUsernameException`; `DisplayName` 1..128, `DisplayName.defaultName()` = `Nuevo Perfil`; `ProfileId.newId()` usa `UUID.randomUUID()`.
   - **Criterio de aceptación:** *Given* `"  Seba_01 "` *Then* `seba_01`; *Given* `"ab"`, `"a b c"`, `"ñandú"` o 31 caracteres *Then* `InvalidUsernameException`.
 - [ ] **B.2 Agregado `Profile` + State Pattern** · `Profile`, `ProfileStatus`, `ProfileState`, `PendingState`, `ActiveState`, `SuspendedState`, `InvalidStateTransitionException`, `ProfileTest`
