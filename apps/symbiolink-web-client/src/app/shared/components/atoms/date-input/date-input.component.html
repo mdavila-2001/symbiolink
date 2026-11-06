@@ -1,0 +1,32 @@
+<app-field-shell [fieldId]="fieldId()" [label]="label()" [hint]="hint()" [error]="error()" [required]="required()">
+  <button
+    type="button"
+    class="control control--trigger"
+    [id]="fieldId()"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="pickerOpen()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    [disabled]="disabled()"
+    (click)="openPicker()"
+  >
+    <span class="trigger__text" [class.trigger__text--empty]="displayText() === ''">
+      {{ displayText() || placeholder() }}
+    </span>
+    <svg class="trigger__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path
+        d="M5 2v2M15 2v2M3 7h14M4 4h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+    </svg>
+  </button>
+  <app-date-picker-dialog
+    [value]="value()"
+    [today]="today()"
+    (dateSelected)="onDateSelected($event)"
+    (dismissed)="pickerOpen.set(false)"
+  />
+</app-field-shell>
