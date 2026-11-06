@@ -9,6 +9,19 @@ function linkCommand(title: string): CreateLinkCommand {
   return { title, subtitle: '', targetUrl: 'https://symbiolink.io/articles/test' };
 }
 
+describe('WorkspaceFacadeService initial quota', () => {
+  it('should report as many active links as the initial tree really has', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    const activeLinks = facade
+      .nodes()
+      .filter((node) => node.isActive && node.kind !== 'SECTION').length;
+
+    expect(facade.quota().usedActiveLinks).toBe(activeLinks);
+  });
+});
+
 describe('WorkspaceFacadeService link creation', () => {
   it('should keep node ids and redirect slugs unique after removing and adding links', () => {
     TestBed.configureTestingModule({});

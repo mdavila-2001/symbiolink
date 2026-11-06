@@ -117,6 +117,10 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
   },
 ];
 
+function countActiveLinks(nodes: readonly BioLinkNode[]): number {
+  return nodes.filter((item) => item.isActive && item.kind !== 'SECTION').length;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
@@ -130,7 +134,7 @@ export class WorkspaceFacadeService {
     planCode: 'BASICO',
     usedProfiles: 1,
     maxProfiles: 1,
-    usedActiveLinks: 4,
+    usedActiveLinks: countActiveLinks(INITIAL_NODES),
     maxActiveLinks: 5,
     monthlyPriceLabel: '$0.00 / mes',
   });
@@ -139,7 +143,7 @@ export class WorkspaceFacadeService {
     currentPlan: 'BASICO',
     title: 'Límite de cuota alcanzado en Plan Básico',
     detail: 'Tu suscripción actual permite 1 perfil activo y hasta 5 enlaces públicos simultáneos.',
-    currentUsageLabel: '1 de 1 perfiles utilizados · 4 de 5 enlaces activos',
+    currentUsageLabel: '1 de 1 perfiles utilizados · 5 de 5 enlaces activos',
     proBenefitLabel: 'El Plan Pro ($6.99/mes) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.',
   });
   readonly lastProblemDetails = signal<ProblemDetails>({
@@ -333,7 +337,7 @@ export class WorkspaceFacadeService {
   }
 
   private recalculateLinkQuota(): void {
-    const activeCount = this.nodes().filter((item) => item.isActive && item.kind !== 'SECTION').length;
+    const activeCount = countActiveLinks(this.nodes());
     this.quota.update((q) => ({ ...q, usedActiveLinks: activeCount }));
   }
 }
