@@ -123,6 +123,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
   },
 ];
 
+const QUOTA_LOCKED_STATE: ViewState = 'QUOTA_LOCKED_403';
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
@@ -195,7 +197,7 @@ export class WorkspaceFacadeService {
         currentUsageLabel: '1 de 1 perfiles activos en esta cuenta',
         proBenefitLabel: 'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
       });
-      this.viewState.set('QUOTA_LOCKED_403');
+      this.viewState.set(QUOTA_LOCKED_STATE);
     }
   }
 
@@ -304,7 +306,7 @@ export class WorkspaceFacadeService {
       currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
       proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private openQuotaLockForLinks(): void {
@@ -316,7 +318,7 @@ export class WorkspaceFacadeService {
       currentUsageLabel: `${this.quota().usedActiveLinks} de ${this.quota().maxActiveLinks} enlaces activos`,
       proBenefitLabel: 'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private swapNodeByOffset(nodeId: LinkId, offset: -1 | 1): void {
