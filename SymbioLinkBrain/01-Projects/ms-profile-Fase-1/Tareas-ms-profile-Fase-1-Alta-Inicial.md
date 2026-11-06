@@ -127,7 +127,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** un perfil propio `PENDING` pasa a `ACTIVE` con un username único; perfiles ajenos son inaccesibles.
 **Criterio de aceptación del hito:** cumple AC-P3.1 a AC-P3.5 de la spec.
 
-- [ ] **F.1 Caso de uso** · `ClaimUsernameCommand`, `ClaimUsernameUseCase`, `ClaimUsernameUseCaseTest`
+- [x] **F.1 Caso de uso** · `ClaimUsernameCommand`, `ClaimUsernameUseCase`, `ClaimUsernameUseCaseTest`
   - **DoD:** `@Transactional`; `Username.of` → `findByIdAndAccountId` (vacío → `ProfileAccessDeniedException`) → `existsByUsername` (sí → `UsernameAlreadyTakenException`) → `profile.claimUsername` → `save` (la carrera la cubre el `UNIQUE` vía C.3).
   - **Criterio de aceptación:** *Given* un perfil de otra cuenta *Then* `ProfileAccessDeniedException` y nada cambia en BD; *Given* username tomado *Then* `UsernameAlreadyTakenException`.
 - [ ] **F.2 Endpoint REST** · `ProfileController`, `ClaimUsernameRequest`, `GlobalExceptionHandler` (mapeos)
