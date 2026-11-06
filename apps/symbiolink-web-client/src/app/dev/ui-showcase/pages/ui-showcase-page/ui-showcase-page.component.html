@@ -424,6 +424,47 @@
     </section>
   }
 
+  @if (isVisible('public-link-button')) {
+    <section id="public-link-button" class="showcase__section">
+      <h2>Public link button</h2>
+      <div class="row">
+        @for (stage of themeStages(); track stage.id) {
+          <div class="stage--theme stage--public" [style]="stage.variables">
+            <p class="showcase__caption">{{ stage.name }}</p>
+            <app-public-link-button
+              href="/dev/ui"
+              title="Arquitectura Hexagonal en Java 27"
+              subtitle="Guía práctica de puertos y adaptadores"
+              actionLabel="Leer guía"
+            />
+            <app-public-link-button
+              href="/dev/ui"
+              title="Workshop en vivo: Outbox Pattern"
+              subtitle="Entrega garantizada con RabbitMQ"
+              meta="Disponible el 24 nov, 18:00 CET"
+              actionLabel="Reservar"
+            />
+            <app-public-link-button
+              data-preview="hover"
+              href="/dev/ui"
+              title="Estado hover"
+              subtitle="La fila se eleva"
+              actionLabel="Abrir"
+            />
+            <app-public-link-button
+              data-preview="focus"
+              href="/dev/ui"
+              title="Estado focus"
+              subtitle="Anillo con el acento del tema"
+              actionLabel="Abrir"
+            />
+            <app-public-link-button density="compact" href="/dev/ui" title="GitHub" subtitle="@valeria" actionLabel="Abrir" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('form-actions')) {
     <section id="form-actions" class="showcase__section">
       <h2>Form actions</h2>

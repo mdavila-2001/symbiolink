@@ -151,3 +151,8 @@
   gap: var(--sl-space-6);
   align-items: start;
 }
+
+.stage--public {
+  width: var(--sl-public-column-width);
+  max-width: 100%;
+}

@@ -261,6 +261,15 @@ describe('UiShowcasePageComponent', () => {
     expect(locked).toEqual([2, 0]);
   });
 
+  it('Given the public-link-button section, When rendered, Then each theme stage shows five rows with hover and focus previews', async () => {
+    const root = await renderAt('/dev/ui?section=public-link-button');
+
+    expect(root.querySelectorAll('#public-link-button .stage--public')).toHaveLength(4);
+    expect(root.querySelectorAll('#public-link-button a.row')).toHaveLength(20);
+    expect(root.querySelectorAll('#public-link-button app-public-link-button[data-preview="hover"]')).toHaveLength(4);
+    expect(root.querySelectorAll('#public-link-button a.row--compact')).toHaveLength(4);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 

@@ -53,6 +53,7 @@ import { RegisterFormComponent } from '../../../../features/auth/components/regi
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
+import { PublicLinkButtonComponent } from '../../../../shared/components/molecules/public-link-button/public-link-button.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
@@ -66,7 +67,7 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'link-button', 'avatar'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card', 'view-state-inspector'] },
+  { level: 'molecules', label: 'Moléculas', sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card', 'view-state-inspector', 'public-link-button'] },
   {
     level: 'organisms',
     label: 'Organismos',
@@ -280,6 +281,7 @@ const BADGE_SAMPLES = [
     ProfileSwitcherDropdownComponent,
     TemplateSelectorComponent,
     ViewStateInspectorComponent,
+    PublicLinkButtonComponent,
     PanelComponent,
     PageHeaderComponent,
     BrandComponent,

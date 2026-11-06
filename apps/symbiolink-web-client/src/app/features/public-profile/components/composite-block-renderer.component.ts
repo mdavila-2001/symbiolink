@@ -6,7 +6,7 @@ import {
   SocialGroupNode,
   StandardLinkNode,
 } from '../../../core/models/bio-link.model';
-import { PublicLinkButtonComponent } from './public-link-button.component';
+import { PublicLinkButtonComponent } from '../../../shared/components/molecules/public-link-button/public-link-button.component';
 
 @Component({
   selector: 'app-composite-block-renderer',
@@ -22,8 +22,12 @@ import { PublicLinkButtonComponent } from './public-link-button.component';
 
     @if (linkNode(); as linkItem) {
       <app-public-link-button
-        [link]="linkItem"
-        (linkClicked)="linkActivated.emit($event)"
+        class="sl-motion-item sl-motion-delay-1"
+        [href]="linkItem.redirectSlug"
+        [title]="linkItem.title"
+        [subtitle]="linkItem.subtitle"
+        [meta]="linkItem.scheduleLabel ?? ''"
+        [actionLabel]="linkItem.actionLabel"
       />
     }
 
