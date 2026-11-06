@@ -73,6 +73,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]: Rol DML por servicio (`<svc>_app_user`), `search_path` por rol y nomenclatura `symbiolink_*_db`.
 - [[ADR-004-Gestion-Variables-Entorno-Microservicios]]: Gestión modular de variables de entorno por microservicio, mínimo privilegio y preparación para Coolify.
 - [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]: Gateway con Redis como dependencia dura (503 RFC 9457 si cae), `/health` fuera de los guards, contador atómico y Layerbase 7.2.15 con SNI explícito.
+- [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]: Moléculas en `shared`, organismos por feature, fachada pública SSR sin controles de dueño y `styles.css` reducido a tokens y utilidades.
+- [[Catalogo-Componentes-Web-Client]]: Átomos, moléculas, organismos y containers de `web-client` con selector, carpeta y zona.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.

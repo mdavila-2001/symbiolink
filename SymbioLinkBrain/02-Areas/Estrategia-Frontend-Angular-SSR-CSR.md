@@ -66,6 +66,8 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
 ---
 
 ## 🔗 Referencias Cruzadas
+- [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]
+- [[Catalogo-Componentes-Web-Client]]
 - [[MOC-SymbioLink]]
 - [[01-frontend-angular-ssr-csr]]
 - [[Modulos-UI-Stitch-Angular]]
