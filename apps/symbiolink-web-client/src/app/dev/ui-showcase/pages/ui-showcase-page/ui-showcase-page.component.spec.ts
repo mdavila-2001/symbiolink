@@ -282,6 +282,15 @@ describe('UiShowcasePageComponent', { timeout: SLOW_PAGE_TIMEOUT_MS }, () => {
     expect(viewports.map((viewport) => viewport.getAttribute('style'))[0]).not.toBe(viewports[1].getAttribute('style'));
   });
 
+  it('Given the composite-block-renderer section, When rendered, Then every theme stage renders each node kind', async () => {
+    const root = await renderAt('/dev/ui?section=composite-block-renderer');
+
+    const stages = Array.from(root.querySelectorAll('#composite-block-renderer .stage--public'));
+    expect(stages).toHaveLength(4);
+    expect(stages.every((stage) => stage.querySelectorAll('h2').length >= 3)).toBe(true);
+    expect(stages.every((stage) => stage.querySelectorAll('a.row--compact').length === 3)).toBe(true);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 

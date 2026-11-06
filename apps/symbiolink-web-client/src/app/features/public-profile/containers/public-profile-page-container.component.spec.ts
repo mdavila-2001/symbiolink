@@ -59,15 +59,16 @@ describe('PublicProfilePageContainerComponent (characterization)', () => {
     expect(script?.textContent).toContain('ProfilePage');
   });
 
-  it('Given the demo nodes, When rendered, Then every public link and social channel is a real redirect anchor', async () => {
+  it('Given the demo nodes, When rendered, Then every public link, media row and social channel is a real redirect anchor', async () => {
     const { root } = await renderAt('/valeria.arch');
     const model = TestBed.inject(WorkspaceFacadeService).resolvePublicProfileByUsername('valeria.arch');
     const active = model.nodes.filter((node) => node.isActive);
     const links = active.filter((node) => node.kind === 'LINK').length;
     const channels = active.flatMap((node) => (node.kind === 'SOCIAL_GROUP' ? node.channels : [])).length;
+    const media = active.filter((node) => node.kind === 'MEDIA_EMBED').length;
 
-    expect(links + channels).toBeGreaterThan(0);
-    expect(root.querySelectorAll("a[href^='/go/']")).toHaveLength(links + channels);
+    expect(links + channels + media).toBeGreaterThan(0);
+    expect(root.querySelectorAll("a[href^='/go/']")).toHaveLength(links + channels + media);
   });
 
   it('Given a suspended profile, When it is visited, Then the notice replaces the profile and robots blocks indexing', async () => {

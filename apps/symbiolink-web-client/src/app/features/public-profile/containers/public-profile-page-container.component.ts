@@ -11,7 +11,6 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   BioLinkNode,
-  LinkId,
   PublicProfileReadModel,
   UserProfileSummary,
 } from '../../../core/models/bio-link.model';
@@ -26,7 +25,7 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../shared/components/view-states';
-import { CompositeBlockRendererComponent } from '../components/composite-block-renderer.component';
+import { CompositeBlockRendererComponent } from '../components/composite-block-renderer/composite-block-renderer.component';
 import { PublicProfileHeaderComponent } from '../components/public-profile-header.component';
 import { SuspendedProfileNoticeComponent } from '../components/suspended-profile-notice.component';
 
@@ -88,29 +87,11 @@ import { SuspendedProfileNoticeComponent } from '../components/suspended-profile
               />
 
               <div class="sl-public-links-list" style="margin-top: 40px;">
-                @for (node of visibleNodes(); track node.id) {
-                  <app-composite-block-renderer
-                    [node]="node"
-                    (linkActivated)="recordTelemetryRedirect($event)"
-                  />
+                @for (node of visibleNodes(); track node.id; let index = $index) {
+                  <app-composite-block-renderer [node]="node" [index]="index" />
                 }
               </div>
 
-              @if (lastRedirectFeedback(); as feedbackText) {
-                <p
-                  role="status"
-                  style="
-                    margin-top: 24px;
-                    padding: 12px 16px;
-                    border-radius: var(--theme-card-radius);
-                    background-color: var(--theme-card-bg);
-                    color: var(--theme-card-ink);
-                    font-size: 0.9375rem;
-                  "
-                >
-                  {{ feedbackText }}
-                </p>
-              }
             }
           }
         }
@@ -139,7 +120,6 @@ export class PublicProfilePageContainerComponent implements OnInit {
   readonly state = signal<ViewState>('LOADED');
   readonly requestedUsername = signal<string>(DEFAULT_PUBLIC_USERNAME);
   readonly selectedThemeId = signal<TemplateId>(DEFAULT_TEMPLATE_ID);
-  readonly lastRedirectFeedback = signal<string | undefined>(undefined);
 
   readonly profileModel = computed<PublicProfileReadModel>(() =>
     this.facade.resolvePublicProfileByUsername(this.requestedUsername()),
@@ -170,12 +150,6 @@ export class PublicProfilePageContainerComponent implements OnInit {
 
   applyLiveTheme(templateId: TemplateId): void {
     this.selectedThemeId.set(templateId);
-  }
-
-  recordTelemetryRedirect(linkId: LinkId): void {
-    this.lastRedirectFeedback.set(
-      `Redirección temporal HTTP 302 verificada hacia el nodo ${linkId}. Evento de clic registrado.`,
-    );
   }
 
   restorePublicView(): void {

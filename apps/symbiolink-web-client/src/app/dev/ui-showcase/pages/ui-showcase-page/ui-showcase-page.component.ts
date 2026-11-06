@@ -43,6 +43,7 @@ import { WorkspaceFacadeService } from '../../../../core/services/workspace-faca
 import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
+import { CompositeBlockRendererComponent } from '../../../../features/public-profile/components/composite-block-renderer/composite-block-renderer.component';
 import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
@@ -72,7 +73,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview', 'composite-block-renderer'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -282,6 +283,7 @@ const BADGE_SAMPLES = [
     ProfileSwitcherDropdownComponent,
     TemplateSelectorComponent,
     LiveDevicePreviewComponent,
+    CompositeBlockRendererComponent,
     ViewStateInspectorComponent,
     PublicLinkButtonComponent,
     PanelComponent,

@@ -690,6 +690,22 @@
     </section>
   }
 
+  @if (isVisible('composite-block-renderer')) {
+    <section id="composite-block-renderer" class="showcase__section">
+      <h2>Composite block renderer</h2>
+      <div class="row">
+        @for (stage of themeStages(); track stage.id) {
+          <div class="stage--theme stage--public" [style]="stage.variables">
+            <p class="showcase__caption">{{ stage.name }}</p>
+            @for (node of facade.nodes(); track node.id; let index = $index) {
+              <app-composite-block-renderer [node]="node" [index]="index" />
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

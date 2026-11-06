@@ -19,11 +19,8 @@ const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually
  * nombres cuyo último consumidor desaparece; cuando la lista queda vacía este spec fija las utilidades.
  */
 const LEGACY_STILL_ALLOWED: readonly string[] = [
-  'sl-motion-delay-1', 'sl-motion-delay-2', 'sl-motion-delay-3',
   'sl-public-avatar', 'sl-public-bio', 'sl-public-column', 'sl-public-footer', 'sl-public-h1',
-  'sl-public-hero', 'sl-public-link-cta', 'sl-public-link-meta', 'sl-public-link-row',
-  'sl-public-link-title', 'sl-public-links-list', 'sl-public-section', 'sl-public-section-heading',
-  'sl-public-stage',
+  'sl-public-hero', 'sl-public-link-cta', 'sl-public-link-row', 'sl-public-links-list', 'sl-public-stage',
 ];
 
 function unique(names: readonly string[]): readonly string[] {
