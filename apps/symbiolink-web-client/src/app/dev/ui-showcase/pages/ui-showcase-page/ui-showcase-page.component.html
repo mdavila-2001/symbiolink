@@ -194,4 +194,45 @@
       </div>
     </section>
   }
+  @if (isVisible('checkbox')) {
+    <section id="checkbox" class="showcase__section">
+      <h2>checkbox</h2>
+      <div class="fields">
+        @for (cell of checkboxCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-checkbox [fieldId]="'cb-' + i" label="Acepto los términos" [checked]="cell.checked" [error]="cell.error" [disabled]="cell.state === 'disabled'" [attr.data-preview]="cell.preview ?? null" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('radio-group')) {
+    <section id="radio-group" class="showcase__section">
+      <h2>radio-group</h2>
+      <div class="fields">
+        @for (cell of radioCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-radio-group [fieldId]="'rg-' + i" label="Plan" hint="Puedes cambiarlo luego" [options]="planOptions" [value]="cell.checked ? 'pro' : ''" [error]="cell.error" [disabled]="cell.state === 'disabled'" [attr.data-preview]="cell.preview ?? null" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('switch')) {
+    <section id="switch" class="showcase__section">
+      <h2>switch</h2>
+      <div class="fields">
+        @for (cell of switchCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-switch [fieldId]="'sw-' + i" label="Perfil público" [checked]="cell.checked" [state]="cell.state" [attr.data-preview]="cell.preview ?? null" />
+          </div>
+        }
+      </div>
+    </section>
+  }
 </main>

@@ -76,6 +76,19 @@ describe('UiShowcasePageComponent', () => {
     },
   );
 
+  it.each([
+    ['checkbox', 7],
+    ['radio-group', 5],
+    ['switch', 7],
+  ])('Given the %s section, When rendered, Then %i state cells exist with one invalid or busy and one focus preview', async (section, cells) => {
+    const root = await renderAt(`/dev/ui?section=${section}`);
+
+    expect(root.querySelectorAll(`#${section} .cell-field`)).toHaveLength(cells);
+    expect(root.querySelectorAll(`#${section} [data-preview="focus"]`)).toHaveLength(1);
+    const flagged = root.querySelectorAll(`#${section} [aria-invalid="true"], #${section} [aria-busy="true"]`);
+    expect(flagged.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
     const root = await renderAt('/dev/ui?section=tab-list');
 

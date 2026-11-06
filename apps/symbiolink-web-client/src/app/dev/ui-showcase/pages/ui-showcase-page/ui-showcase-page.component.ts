@@ -7,6 +7,9 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
 import { InteractiveState, SelectOption, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
+import { CheckboxComponent } from '../../../../shared/components/atoms/checkbox/checkbox.component';
+import { RadioGroupComponent } from '../../../../shared/components/atoms/radio-group/radio-group.component';
+import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
 import { NumberInputComponent } from '../../../../shared/components/atoms/number-input/number-input.component';
 import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
 import { TextareaComponent } from '../../../../shared/components/atoms/textarea/textarea.component';
@@ -15,7 +18,7 @@ import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/sp
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select'] as const;
+const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch'] as const;
 
 type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
 type PreviewState = 'hover' | 'focus' | undefined;
@@ -81,6 +84,42 @@ const FIELD_CELLS: readonly FieldCell[] = [
   { label: 'disabled', filled: false, error: '', disabled: true, preview: undefined },
 ];
 
+interface ChoiceCell {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly error: string;
+  readonly state: InteractiveState;
+  readonly preview: PreviewState;
+}
+
+const CHECKBOX_CELLS: readonly ChoiceCell[] = [
+  { label: 'off', checked: false, error: '', state: 'idle', preview: undefined },
+  { label: 'on', checked: true, error: '', state: 'idle', preview: undefined },
+  { label: 'hover', checked: false, error: '', state: 'idle', preview: 'hover' },
+  { label: 'focus', checked: false, error: '', state: 'idle', preview: 'focus' },
+  { label: 'invalid', checked: false, error: FIELD_ERROR, state: 'idle', preview: undefined },
+  { label: 'disabled · off', checked: false, error: '', state: 'disabled', preview: undefined },
+  { label: 'disabled · on', checked: true, error: '', state: 'disabled', preview: undefined },
+];
+
+const SWITCH_CELLS: readonly ChoiceCell[] = [
+  { label: 'off', checked: false, error: '', state: 'idle', preview: undefined },
+  { label: 'on', checked: true, error: '', state: 'idle', preview: undefined },
+  { label: 'hover', checked: false, error: '', state: 'idle', preview: 'hover' },
+  { label: 'focus', checked: false, error: '', state: 'idle', preview: 'focus' },
+  { label: 'loading', checked: true, error: '', state: 'loading', preview: undefined },
+  { label: 'disabled · off', checked: false, error: '', state: 'disabled', preview: undefined },
+  { label: 'disabled · on', checked: true, error: '', state: 'disabled', preview: undefined },
+];
+
+const RADIO_CELLS: readonly ChoiceCell[] = [
+  { label: 'normal', checked: true, error: '', state: 'idle', preview: undefined },
+  { label: 'hover', checked: true, error: '', state: 'idle', preview: 'hover' },
+  { label: 'focus', checked: true, error: '', state: 'idle', preview: 'focus' },
+  { label: 'invalid', checked: false, error: FIELD_ERROR, state: 'idle', preview: undefined },
+  { label: 'disabled', checked: true, error: '', state: 'disabled', preview: undefined },
+];
+
 const PLAN_OPTIONS: readonly SelectOption[] = [
   { value: 'basic', label: 'Básico' },
   { value: 'pro', label: 'Pro' },
@@ -106,6 +145,9 @@ const BADGE_SAMPLES = [
     NumberInputComponent,
     TextareaComponent,
     SelectComponent,
+    CheckboxComponent,
+    RadioGroupComponent,
+    SwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -123,6 +165,9 @@ export class UiShowcasePageComponent {
   protected readonly sampleTabs = SAMPLE_TABS;
   protected readonly fieldCells = FIELD_CELLS;
   protected readonly planOptions = PLAN_OPTIONS;
+  protected readonly checkboxCells = CHECKBOX_CELLS;
+  protected readonly switchCells = SWITCH_CELLS;
+  protected readonly radioCells = RADIO_CELLS;
   protected readonly activeTab = signal<string>(SAMPLE_TABS[0].id);
 
   private readonly requested = toSignal(
