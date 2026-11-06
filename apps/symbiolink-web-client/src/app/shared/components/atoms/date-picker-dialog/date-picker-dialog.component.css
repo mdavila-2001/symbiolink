@@ -30,6 +30,18 @@
   gap: var(--sl-space-2);
 }
 
+.picker__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+}
+
+.picker__field-label {
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
+}
+
 .picker__month,
 .picker__year {
   min-height: var(--sl-control-sm);
@@ -88,7 +100,7 @@
   border-color: var(--sl-color-primary-border);
 }
 
-td[aria-selected='true'] .day {
+.day[aria-pressed='true'] {
   background-color: var(--sl-color-primary);
   color: var(--sl-color-ink-inverse);
 }
@@ -98,7 +110,7 @@ td[aria-selected='true'] .day {
     background-color: var(--sl-color-primary-subtle);
   }
 
-  td[aria-selected='true'] .day:hover:not(:disabled) {
+  .day[aria-pressed='true']:hover:not(:disabled) {
     background-color: var(--sl-color-primary-hover);
   }
 }

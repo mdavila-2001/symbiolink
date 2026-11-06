@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  DestroyRef,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -54,6 +55,7 @@ let nextPickerId = 0;
 export class DatePickerDialogComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly value = input<string>('');
@@ -81,6 +83,10 @@ export class DatePickerDialogComponent {
     return Array.from({ length: MAX_AGE_YEARS + 1 }, (_, offset) => todayYear - offset);
   });
 
+  constructor() {
+    afterNextRender(() => this.listenForBackdropClicks());
+  }
+
   /** Abre el diálogo modal; solo debe llamarse desde un manejador de evento (SSR). */
   open(): void {
     const start = parseIsoDate(this.value()) === undefined ? this.today() : this.value();
@@ -94,12 +100,6 @@ export class DatePickerDialogComponent {
 
   protected onClose(): void {
     this.dismissed.emit();
-  }
-
-  protected closeOnBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.close();
-    }
   }
 
   protected selectDay(iso: string): void {
@@ -132,6 +132,18 @@ export class DatePickerDialogComponent {
 
   protected dayLabel(iso: string): string {
     return FULL_DATE_FORMAT.format(new Date(`${iso}T00:00:00Z`));
+  }
+
+  /** El clic en el fondo se escucha aquí: Esc ya cierra de forma nativa, así que no hace falta un equivalente de teclado. */
+  private listenForBackdropClicks(): void {
+    const element = this.dialog().nativeElement;
+    const onClick = (event: MouseEvent): void => {
+      if (event.target === element) {
+        this.close();
+      }
+    };
+    element.addEventListener('click', onClick);
+    this.destroyRef.onDestroy(() => element.removeEventListener('click', onClick));
   }
 
   private targetFor(key: string): string | undefined {

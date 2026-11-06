@@ -25,7 +25,7 @@ async function render(inputs: Record<string, unknown> = {}) {
   const month = (): HTMLSelectElement => root.querySelector('.picker__month') as HTMLSelectElement;
   const year = (): HTMLSelectElement => root.querySelector('.picker__year') as HTMLSelectElement;
   const press = (key: string): void => {
-    root.querySelector('[role="grid"]')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    root.querySelector('.day[tabindex="0"]')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     fixture.detectChanges();
   };
   return { fixture, root, events, open, dialog, day, month, year, press };
@@ -138,6 +138,24 @@ describe('DatePickerDialogComponent', () => {
     expect(values).toHaveLength(121);
     expect(values[0]).toBe('2026');
     expect(values[120]).toBe('1906');
+  });
+
+  it('Given the header, When rendered, Then month and year selects are named by visible labels', async () => {
+    const { root, month, year } = await render();
+
+    expect(month().labels[0]?.textContent).toContain('Mes');
+    expect(year().labels[0]?.textContent).toContain('Año');
+    expect(month().hasAttribute('aria-label')).toBe(false);
+    expect(year().hasAttribute('aria-label')).toBe(false);
+    expect(root.querySelector('[role="grid"]')).toBeNull();
+  });
+
+  it('Given a selected date, When rendered, Then only that day is exposed as pressed', async () => {
+    const { open, root, day } = await render({ value: '1990-07-15' });
+    open();
+
+    expect(day('1990-07-15').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelectorAll('.day[aria-pressed="true"]')).toHaveLength(1);
   });
 
   it('Given an open dialog, When Cancel is clicked, Then dismissed emits and it closes', async () => {
