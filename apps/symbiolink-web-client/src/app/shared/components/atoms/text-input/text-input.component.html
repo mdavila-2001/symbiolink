@@ -1,0 +1,16 @@
+<app-field-shell [fieldId]="fieldId()" [label]="label()" [hint]="hint()" [error]="error()" [required]="required()">
+  <input
+    class="control"
+    [id]="fieldId()"
+    [type]="type()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [required]="required()"
+    [placeholder]="placeholder()"
+    [attr.autocomplete]="autocomplete()"
+    [attr.maxlength]="maxLength()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+  />
+</app-field-shell>
