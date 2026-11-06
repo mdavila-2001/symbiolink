@@ -74,7 +74,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **B.2 Agregado `Profile` + State Pattern** · `Profile`, `ProfileStatus`, `ProfileState`, `PendingState`, `ActiveState`, `SuspendedState`, `InvalidStateTransitionException`, `ProfileTest`
   - **DoD:** constructor privado; `Profile.createPending(accountId, displayName)` y `Profile.restore(...)` (factory methods); `username()` devuelve `Optional<Username>`; `claimUsername(Username)` delega en el estado: `Pending` asigna y pasa a `Active`, `Active`/`Suspended` lanzan `InvalidStateTransitionException`; sin `switch`/`if` de estado fuera de las clases de estado.
   - **Criterio de aceptación:** *Given* un perfil recién creado *Then* `status = PENDING` y sin username; *When* reclama `seba` *Then* `ACTIVE` con username `seba`; *When* reclama otra vez *Then* `InvalidStateTransitionException`.
-- [ ] **B.3 Cuota `Entitlements`** · `Entitlements`, `ProfileLimitReachedException`, `EntitlementsTest`
+- [x] **B.3 Cuota `Entitlements`** · `Entitlements`, `ProfileLimitReachedException`, `EntitlementsTest`
   - **DoD:** `record Entitlements(AccountId, int maxProfiles, int maxActiveLinks)` con `basicFor(accountId)` = (1, 5) usando constantes con nombre; `ensureCanCreateProfile(long currentProfiles)` lanza `ProfileLimitReachedException(maxProfiles)`.
   - **Criterio de aceptación:** *Given* `maxProfiles = 1` *When* `currentProfiles = 0` *Then* no lanza; *When* `currentProfiles = 1` *Then* `ProfileLimitReachedException` con el límite en el mensaje.
 - [ ] **B.4 Puertos y excepciones restantes** · `ProfileRepository`, `EntitlementsRepository`, `ProfileDomainException`, `EntitlementsNotReadyException`, `ProfileAccessDeniedException`, `UsernameAlreadyTakenException`
