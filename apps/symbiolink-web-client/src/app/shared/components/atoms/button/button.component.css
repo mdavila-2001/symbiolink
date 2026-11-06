@@ -4,7 +4,7 @@
 
 .btn {
   --btn-bg: var(--sl-color-primary);
-  --btn-bg-hover: var(--sl-color-primary-strong);
+  --btn-bg-hover: var(--sl-color-primary-hover);
   --btn-ink: var(--sl-color-ink-inverse);
   --btn-focus: var(--sl-color-primary);
   display: inline-flex;
@@ -26,10 +26,10 @@
 }
 
 .btn--secondary {
-  --btn-bg: var(--sl-color-secondary-container);
-  --btn-bg-hover: var(--sl-color-secondary-fixed-dim);
-  --btn-ink: var(--sl-color-on-secondary-fixed);
-  --btn-focus: var(--sl-color-secondary);
+  --btn-bg: var(--sl-color-surface-muted);
+  --btn-bg-hover: var(--sl-color-border);
+  --btn-ink: var(--sl-color-ink);
+  --btn-focus: var(--sl-color-ink-secondary);
 }
 
 .btn--tertiary {

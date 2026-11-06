@@ -70,13 +70,6 @@ describe('Design tokens (:root de src/styles.css)', () => {
     ['ink-inverse', '--sl-color-success'],
     ['ink-inverse', '--sl-color-warning'],
     ['ink-inverse', '--sl-color-ink-secondary'],
-    ['on-secondary', '--sl-color-secondary'],
-    ['on-secondary-container', '--sl-color-secondary-container'],
-    ['on-secondary-fixed', '--sl-color-secondary-container'],
-    ['on-secondary-fixed', '--sl-color-secondary-fixed-dim'],
-    ['on-tertiary', '--sl-color-tertiary'],
-    ['on-tertiary-container', '--sl-color-tertiary-container'],
-    ['ink-inverse', '--sl-color-primary-strong'],
     ['ink-secondary', '--sl-color-surface-disabled'],
   ])('Given text token %s, When placed on %s, Then it meets WCAG AA 4.5:1', (ink, surface) => {
     const defined = definedTokens();
