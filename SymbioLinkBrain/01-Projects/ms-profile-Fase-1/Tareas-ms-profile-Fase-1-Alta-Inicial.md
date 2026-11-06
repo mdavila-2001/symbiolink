@@ -60,7 +60,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **A.3 Identidad por cabecera del Gateway** · `SecurityConfig.java`, `GatewayIdentityFilter.java`, `AuthenticatedAccount.java`, `GatewayIdentityFilterTest.java`
   - **DoD:** cadena stateless, CSRF desactivado, `/actuator/health` público, `/api/v1/profiles/**` autenticado; el filtro valida `X-Account-Id` como UUID y `X-User-Role` (por defecto `ROLE_USER`); 401 sale como `application/problem+json`. Decisión registrada en [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]].
   - **Criterio de aceptación:** *Given* una petición sin `X-Account-Id` o con `X-Account-Id: abc` *When* llega a `/api/v1/profiles` *Then* `401` con `code = ERR_UNAUTHENTICATED_401`; *Given* un UUID válido *Then* el principal `AuthenticatedAccount` está disponible; *Given* `GET /actuator/health` sin cabeceras *Then* `200`.
-- [ ] **A.4 Manejador RFC 9457 base** · `GlobalExceptionHandler.java`, `ProblemCode.java`
+- [x] **A.4 Manejador RFC 9457 base** · `GlobalExceptionHandler.java`, `ProblemCode.java`
   - **DoD:** `@RestControllerAdvice` que devuelve `ProblemDetail` con `type` (`https://errors.symbiolink.io/v1/<slug>`), `title`, `status`, `detail`, `instance` y propiedad `code`; validación Bean Validation → `422 ERR_VALIDATION_422`; excepción no controlada → `500` sin stack trace ni mensaje interno.
   - **Criterio de aceptación:** *Given* un cuerpo inválido *When* llega a un endpoint *Then* `422` `application/problem+json` con `code`; *Given* un `RuntimeException` inesperado *Then* `500` con `detail` genérico.
 
