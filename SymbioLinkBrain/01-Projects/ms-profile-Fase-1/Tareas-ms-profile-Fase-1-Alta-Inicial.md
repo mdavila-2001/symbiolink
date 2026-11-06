@@ -105,7 +105,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **D.2 `ProvisionEntitlementsUseCase`** · `ProvisionEntitlementsUseCase`, `ProvisionEntitlementsUseCaseTest`
   - **DoD:** `@Transactional`; si `eventId` ya está en inbox → no-op; si no, registra el `eventId` y `createIfAbsent(Entitlements.basicFor(accountId))` en la misma transacción.
   - **Criterio de aceptación:** *Given* el mismo evento procesado dos veces *Then* 1 fila en `inbox_events` y 1 en `entitlements_projections` con (1, 5, `BASICO`).
-- [ ] **D.3 `UserRegisteredListener` + resiliencia** · `UserRegisteredListener`, `application.properties`(+`.example`), `UserRegisteredListenerTest`
+- [x] **D.3 `UserRegisteredListener` + resiliencia** · `UserRegisteredListener`, `application.properties`(+`.example`), `UserRegisteredListenerTest`
   - **DoD:** `@RabbitListener(queues = "${rabbitmq.queue.user-registered}")`; payload sin `eventId`/`accountId` → `AmqpRejectAndDontRequeueException`; retry 3 intentos con backoff y `default-requeue-rejected=false`; log sin datos personales (no se loguea el email).
   - **Criterio de aceptación:** *Given* un mensaje publicado en `symbiolink.events.topic` con routing `identity.user.registered` *When* el listener lo consume *Then* aparece la proyección en ≤ 5 s (Awaitility o sondeo acotado); *Given* un mensaje `{"foo":1}` *Then* termina en `symbiolink.dead-letter.queue` y no hay fila nueva.
 
