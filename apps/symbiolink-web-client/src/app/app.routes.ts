@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { devOnlyRoutes } from '../environments/environment';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,7 @@ export const routes: Routes = [
         (m) => m.DashboardHomeContainerComponent,
       ),
   },
+  ...devOnlyRoutes,
   {
     path: ':username',
     loadComponent: () =>

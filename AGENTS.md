@@ -161,7 +161,7 @@ Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
 | SQL | `.sql` | `snake_case` | `v1_create_identity_schema.sql` |
 | TypeScript (Angular 21 & NestJS) | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
 
-Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `*Test.java` (JUnit). Tool-mandated names (`__init__.py`, `manage.py`, `index.ts`, `package-info.java`, `.gitkeep`) are exempt.
+Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `*Test.java` (JUnit). Tool-mandated names (`__init__.py`, `manage.py`, `index.ts`, `environment.ts`, `package-info.java`, `.gitkeep`) are exempt.
 
 ### 4.4. Polyglot Style Matrix
 

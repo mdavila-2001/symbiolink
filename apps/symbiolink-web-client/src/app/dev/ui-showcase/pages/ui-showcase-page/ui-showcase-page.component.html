@@ -1,0 +1,69 @@
+<main class="showcase">
+  <h1 class="showcase__title">Átomos SymbioLink</h1>
+  <nav class="showcase__nav" aria-label="Secciones">
+    @for (section of sections; track section) {
+      <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+    }
+  </nav>
+
+  @if (isUnknown()) {
+    <p class="showcase__empty">Sección desconocida.</p>
+  }
+
+  @if (isVisible('button')) {
+    <section id="button" class="showcase__section">
+      <h2>Botón</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">variante</th>
+            @for (column of buttonColumns; track column.label) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (variant of buttonVariants; track variant) {
+            <tr>
+              <th scope="row">{{ variant }}</th>
+              @for (column of buttonColumns; track column.label) {
+                <td>
+                  <app-button
+                    [variant]="variant"
+                    [state]="column.state"
+                    [attr.data-preview]="column.preview ?? null"
+                    >Guardar</app-button
+                  >
+                </td>
+              }
+            </tr>
+          }
+          <tr>
+            <th scope="row">primary · sm</th>
+            @for (column of buttonColumns; track column.label) {
+              <td>
+                <app-button
+                  size="sm"
+                  [state]="column.state"
+                  [attr.data-preview]="column.preview ?? null"
+                  >Guardar</app-button
+                >
+              </td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('spinner')) {
+    <section id="spinner" class="showcase__section">
+      <h2>Indicador de carga</h2>
+      <div class="row">
+        <span class="cell"><app-spinner size="sm" /> sm</span>
+        <span class="cell"><app-spinner size="xs" /> xs</span>
+        <span class="cell cell--primary"><app-spinner size="sm" /> sobre primary</span>
+      </div>
+    </section>
+  }
+</main>
