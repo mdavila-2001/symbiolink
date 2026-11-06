@@ -1,0 +1,16 @@
+.choice__input {
+  border-radius: var(--sl-radius-xs);
+}
+
+/* Marca de verificación dibujada con bordes: sin glifo ni imagen. */
+.choice__input:checked::after {
+  content: '';
+  position: absolute;
+  top: 10%;
+  left: 31%;
+  width: 30%;
+  height: 55%;
+  border-right: var(--sl-border-width-strong) solid var(--sl-color-ink-inverse);
+  border-bottom: var(--sl-border-width-strong) solid var(--sl-color-ink-inverse);
+  transform: rotate(45deg);
+}
