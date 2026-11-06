@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-3);
+  margin-top: var(--sl-space-6);
+}

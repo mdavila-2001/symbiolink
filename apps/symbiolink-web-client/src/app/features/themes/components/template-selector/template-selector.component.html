@@ -1,0 +1,22 @@
+<app-panel
+  title="Catálogo de temas validados por esquema"
+  description="Cuatro temas fundacionales con tokens hexadecimales verificados en MongoDB Atlas."
+>
+  <app-tab-list
+    panelActions
+    ariaLabel="Filtrar temas por categoría"
+    [tabs]="categoryTabs"
+    [activeId]="activeCategory()"
+    (tabSelected)="selectCategory($event)"
+  />
+
+  <div class="grid">
+    @for (card of cards(); track card.theme.id) {
+      <app-template-card
+        [template]="card.theme"
+        [availability]="card.availability"
+        (templateSelected)="templateSelected.emit($event)"
+      />
+    }
+  </div>
+</app-panel>

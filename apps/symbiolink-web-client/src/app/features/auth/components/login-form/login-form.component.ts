@@ -1,92 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { LoginCredentialsCommand } from '../../../core/models/bio-link.model';
+import { LoginCredentialsCommand } from '../../../../core/models/bio-link.model';
+import { InteractiveState } from '../../../../shared/components/atoms/atoms.model';
+import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
+import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
+import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 
 @Component({
   selector: 'app-login-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ChipComponent, FormActionsComponent, PanelComponent, PasswordFieldComponent, TextInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <form class="sl-panel" (ngSubmit)="submitLogin()" novalidate>
-      <div class="sl-panel-header">
-        <div>
-          <h2 class="sl-panel-title">Iniciar sesión en el estudio</h2>
-          <p class="sl-panel-description">
-            Autenticación asimétrica RSA con verificación de lista negra JTI en Redis.
-          </p>
-        </div>
-        <span class="sl-chip sl-chip-neutral">Acceso seguro</span>
-      </div>
-
-      <div class="sl-field-group">
-        <label class="sl-field-label" for="login-email">Correo electrónico</label>
-        <input
-          id="login-email"
-          name="email"
-          type="email"
-          class="sl-input"
-          [ngModel]="email()"
-          (ngModelChange)="email.set($event)"
-          aria-describedby="login-email-hint"
-          required
-        />
-        <span id="login-email-hint" class="sl-field-hint">
-          Introduce el correo asociado a tus perfiles de SymbioLink.
-        </span>
-      </div>
-
-      <div class="sl-field-group">
-        <label class="sl-field-label" for="login-password">Contraseña</label>
-        <input
-          id="login-password"
-          name="password"
-          type="password"
-          class="sl-input"
-          [ngModel]="password()"
-          (ngModelChange)="password.set($event)"
-          aria-describedby="login-password-hint"
-          required
-        />
-        <span id="login-password-hint" class="sl-field-hint">
-          Tu sesión se almacena con identificadores JTI revocables al instante.
-        </span>
-      </div>
-
-      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px;">
-        <button type="submit" class="sl-btn sl-btn-primary" [disabled]="submitting() || !canSubmit()">
-          Entrar al panel de creador
-        </button>
-        <button type="button" class="sl-btn sl-btn-secondary" (click)="requestRegisterView()">
-          Crear nueva cuenta
-        </button>
-      </div>
-    </form>
-  `,
+  templateUrl: './login-form.component.html',
+  styleUrl: './login-form.component.css',
 })
 export class LoginFormComponent {
-  readonly submitting = input<boolean>(false);
+  /** `loading` bloquea el envío mientras el contenedor espera la respuesta; `disabled` lo apaga. */
+  readonly state = input<InteractiveState>('idle');
   readonly loginSubmitted = output<LoginCredentialsCommand>();
   readonly switchToRegisterRequested = output<void>();
 
-  readonly email = signal<string>('valeria.montes@symbiolink.io');
-  readonly password = signal<string>('Argon2id-Secure-Passphrase-2026!');
+  protected readonly email = signal<string>('');
+  protected readonly password = signal<string>('');
 
-  readonly canSubmit = computed<boolean>(
-    () => this.email().includes('@') && this.password().trim().length >= 8,
+  private readonly canSubmit = computed<boolean>(
+    () => this.email().includes('@') && this.password().trim().length > 0,
   );
 
-  submitLogin(): void {
-    if (!this.canSubmit()) {
+  protected readonly primaryState = computed<InteractiveState>(() => {
+    if (this.state() !== 'idle') {
+      return this.state();
+    }
+    return this.canSubmit() ? 'idle' : 'disabled';
+  });
+
+  protected submitLogin(event: Event): void {
+    event.preventDefault();
+    if (this.primaryState() !== 'idle') {
       return;
     }
-    this.loginSubmitted.emit({
-      email: this.email().trim(),
-      password: this.password(),
-    });
+    this.loginSubmitted.emit({ email: this.email().trim(), password: this.password() });
   }
 
-  requestRegisterView(): void {
+  protected requestRegisterView(): void {
     this.switchToRegisterRequested.emit();
   }
 }

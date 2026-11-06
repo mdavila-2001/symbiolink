@@ -1,0 +1,39 @@
+<article class="template-card" [class.template-card--active]="isActive()">
+  <div>
+    <div class="template-card__heading">
+      <h3 class="template-card__title">{{ template().name }}</h3>
+      @if (template().isPremium) {
+        <app-badge tone="warning" label="Plan Pro" />
+      } @else {
+        <app-badge tone="success" label="Incluido en Básico" />
+      }
+    </div>
+    <p class="template-card__description">{{ template().studioAlias }} · {{ template().description }}</p>
+  </div>
+
+  <div
+    class="template-card__preview"
+    [style.background-color]="template().tokens.global.backgroundColor"
+    [style.color]="template().tokens.global.textColor"
+  >
+    <span class="template-card__preview-label">Vista de contraste</span>
+    <span
+      class="template-card__preview-action"
+      [style.background-color]="template().tokens.button.backgroundColor"
+      [style.color]="template().tokens.button.textColor"
+    >
+      Acción
+    </span>
+  </div>
+
+  <div class="template-card__footer">
+    <span class="template-card__description">Botón {{ template().tokens.button.variant }}</span>
+    <app-button
+      size="sm"
+      [variant]="isActive() ? 'secondary' : 'primary'"
+      (pressed)="templateSelected.emit(template())"
+      >{{ actionLabel() }}</app-button
+    >
+  </div>
+</article>
+

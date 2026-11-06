@@ -1,38 +1,7 @@
-<section
-  class="sl-panel quota-modal"
-  role="dialog"
-  aria-modal="false"
-  [attr.aria-label]="quotaContext().title"
->
-  <div class="sl-panel-header">
-    <div>
-      <span class="sl-chip sl-chip-warning">Restricción de cuota · HTTP 403</span>
-      <h2 class="sl-panel-title quota-title">
-        {{ quotaContext().title }}
-      </h2>
-    </div>
-    <span class="sl-chip sl-chip-neutral">Plan actual: {{ quotaContext().currentPlan }}</span>
-  </div>
-
-  <p class="quota-detail">
-    {{ quotaContext().detail }}
-  </p>
-
-  <div class="quota-usage-box">
-    <p class="quota-usage-label">
-      Uso registrado: {{ quotaContext().currentUsageLabel }}
-    </p>
-    <p class="quota-benefit-label">
-      {{ quotaContext().proBenefitLabel }}
-    </p>
-  </div>
-
-  <div class="quota-actions">
-    <button type="button" class="sl-btn sl-btn-primary" (click)="requestPlanUpgrade()">
-      Actualizar a Plan Pro ($6.99/mes)
-    </button>
-    <button type="button" class="sl-btn sl-btn-secondary" (click)="dismissNotice()">
-      Continuar con Plan Básico
-    </button>
-  </div>
-</section>
+<app-panel tone="warning" [title]="quotaContext().title" [description]="quotaContext().detail">
+  <app-chip panelActions tone="warning" [label]="'Plan ' + quotaContext().currentPlan" />
+  <p class="quota-usage">Uso registrado: {{ quotaContext().currentUsageLabel }}</p>
+  <p class="quota-benefit">{{ quotaContext().proBenefitLabel }}</p>
+  <app-button panelFooter (pressed)="requestPlanUpgrade()">{{ upgradeLabel }}</app-button>
+  <app-button panelFooter variant="secondary" (pressed)="dismissNotice()">Continuar con Plan Básico</app-button>
+</app-panel>

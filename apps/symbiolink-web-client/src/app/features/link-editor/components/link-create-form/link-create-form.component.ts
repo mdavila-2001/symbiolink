@@ -1,102 +1,48 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { CreateLinkCommand } from '../../../core/models/bio-link.model';
+import { CreateLinkCommand } from '../../../../core/models/bio-link.model';
+import { InteractiveState } from '../../../../shared/components/atoms/atoms.model';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
+import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+
+const TITLE_MAX_LENGTH = 80;
+const TITLE_MIN_LENGTH = 3;
+const SECURE_URL_PREFIX = 'https://';
 
 @Component({
   selector: 'app-link-create-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BadgeComponent, FormActionsComponent, PanelComponent, TextInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <form class="sl-panel" (ngSubmit)="submitNewLink()" novalidate>
-      <div class="sl-panel-header">
-        <div>
-          <h2 class="sl-panel-title">Añadir nuevo nodo al árbol de enlaces</h2>
-          <p class="sl-panel-description">
-            Cada enlace genera un identificador corto con redirección temporal HTTP 302.
-          </p>
-        </div>
-        <span class="sl-chip sl-chip-neutral sl-tabular">
-          Disponibles: {{ remainingLinksQuota() }} enlaces
-        </span>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
-        <div class="sl-field-group" style="margin-top: 0;">
-          <label class="sl-field-label" for="new-link-title">Título del recurso</label>
-          <input
-            id="new-link-title"
-            name="linkTitle"
-            type="text"
-            class="sl-input"
-            [ngModel]="title()"
-            (ngModelChange)="title.set($event)"
-            aria-describedby="new-link-title-hint"
-            required
-          />
-          <span id="new-link-title-hint" class="sl-field-hint">
-            Texto visible en la fila principal (máximo 80 caracteres).
-          </span>
-        </div>
-
-        <div class="sl-field-group" style="margin-top: 0;">
-          <label class="sl-field-label" for="new-link-url">URL de destino verificada</label>
-          <input
-            id="new-link-url"
-            name="linkUrl"
-            type="url"
-            class="sl-input"
-            [ngModel]="targetUrl()"
-            (ngModelChange)="targetUrl.set($event)"
-            aria-describedby="new-link-url-hint"
-            required
-          />
-          <span id="new-link-url-hint" class="sl-field-hint">
-            Debe iniciar con https:// para superar la validación anti-phishing.
-          </span>
-        </div>
-      </div>
-
-      <div class="sl-field-group">
-        <label class="sl-field-label" for="new-link-subtitle">Descripción contextual</label>
-        <input
-          id="new-link-subtitle"
-          name="linkSubtitle"
-          type="text"
-          class="sl-input"
-          [ngModel]="subtitle()"
-          (ngModelChange)="subtitle.set($event)"
-          aria-describedby="new-link-subtitle-hint"
-        />
-        <span id="new-link-subtitle-hint" class="sl-field-hint">
-          Resumen de una línea que acompaña al título en tu fachada pública.
-        </span>
-      </div>
-
-      <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
-        <button type="submit" class="sl-btn sl-btn-primary" [disabled]="!canCreate()">
-          Insertar enlace en el árbol
-        </button>
-      </div>
-    </form>
-  `,
+  templateUrl: './link-create-form.component.html',
+  styleUrl: './link-create-form.component.css',
 })
 export class LinkCreateFormComponent {
   readonly remainingLinksQuota = input.required<number>();
   readonly linkCreated = output<CreateLinkCommand>();
 
-  readonly title = signal<string>('Paper: Patrones de Idempotencia en Consumidores AMQP');
-  readonly subtitle = signal<string>('Notas de arquitectura sobre deduplicación transaccional en PostgreSQL.');
-  readonly targetUrl = signal<string>('https://symbiolink.io/articles/amqp-idempotency');
+  protected readonly title = signal<string>('');
+  protected readonly subtitle = signal<string>('');
+  protected readonly targetUrl = signal<string>('');
 
-  readonly canCreate = computed<boolean>(
+  protected readonly titleMaxLength = TITLE_MAX_LENGTH;
+  protected readonly titleHint = `Texto visible en la fila principal (máximo ${TITLE_MAX_LENGTH} caracteres).`;
+  protected readonly urlHint = `Debe iniciar con ${SECURE_URL_PREFIX} para superar la validación anti-phishing.`;
+  protected readonly quotaLabel = computed(() => `Disponibles: ${this.remainingLinksQuota()} enlaces`);
+
+  private readonly canCreate = computed<boolean>(
     () =>
-      this.title().trim().length >= 3 &&
-      this.targetUrl().trim().startsWith('https://'),
+      this.remainingLinksQuota() > 0 &&
+      this.title().trim().length >= TITLE_MIN_LENGTH &&
+      this.targetUrl().trim().startsWith(SECURE_URL_PREFIX),
   );
 
-  submitNewLink(): void {
-    if (!this.canCreate()) {
+  protected readonly primaryState = computed<InteractiveState>(() => (this.canCreate() ? 'idle' : 'disabled'));
+
+  protected submitNewLink(event: Event): void {
+    event.preventDefault();
+    if (this.primaryState() !== 'idle') {
       return;
     }
     this.linkCreated.emit({

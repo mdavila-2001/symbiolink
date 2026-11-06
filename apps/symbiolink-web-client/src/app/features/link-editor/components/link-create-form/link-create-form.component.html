@@ -1,0 +1,37 @@
+<form (submit)="submitNewLink($event)" novalidate>
+  <app-panel
+    title="Añadir nuevo nodo al árbol de enlaces"
+    description="Cada enlace genera un identificador corto con redirección temporal HTTP 302."
+  >
+    <app-badge panelActions [label]="quotaLabel()" />
+
+    <div class="fields">
+      <div class="fields__row">
+        <app-text-input
+          fieldId="new-link-title"
+          label="Título del recurso"
+          [hint]="titleHint"
+          [maxLength]="titleMaxLength"
+          [required]="true"
+          [(value)]="title"
+        />
+        <app-text-input
+          fieldId="new-link-url"
+          label="URL de destino verificada"
+          type="url"
+          [hint]="urlHint"
+          [required]="true"
+          [(value)]="targetUrl"
+        />
+      </div>
+      <app-text-input
+        fieldId="new-link-subtitle"
+        label="Descripción contextual"
+        hint="Resumen de una línea que acompaña al título en tu fachada pública."
+        [(value)]="subtitle"
+      />
+    </div>
+
+    <app-form-actions primaryLabel="Insertar enlace en el árbol" [primaryState]="primaryState()" />
+  </app-panel>
+</form>

@@ -18,6 +18,8 @@ export class ButtonComponent {
   readonly state = input<InteractiveState>('idle');
   readonly type = input<'button' | 'submit'>('button');
   readonly loadingLabel = input<string>('Procesando');
+  /** Nombre accesible cuando el texto visible no basta (p. ej. "Eliminar <título>"). */
+  readonly ariaLabel = input<string>('');
 
   readonly pressed = output<void>();
 

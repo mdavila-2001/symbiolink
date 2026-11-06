@@ -1,0 +1,28 @@
+<section class="switcher">
+  <div class="switcher__identity">
+    <div>
+      <p class="switcher__name">{{ activeProfile().displayName }}</p>
+      <p class="switcher__url">{{ publicAddress() }}</p>
+    </div>
+    <app-chip [label]="statusChip().label" [tone]="statusChip().tone" />
+  </div>
+
+  <p class="switcher__quota">
+    <span>Perfiles en cuenta</span>
+    <strong class="switcher__count">{{ quotaLabel() }}</strong>
+  </p>
+
+  @if (profiles().length > 1) {
+    <app-select
+      fieldId="profile-select-control"
+      label="Cambiar perfil activo"
+      [options]="profileOptions()"
+      [value]="activeProfile().id"
+      (valueChange)="profileSelected.emit($event)"
+    />
+  }
+
+  <app-button variant="secondary" size="sm" (pressed)="createProfileRequested.emit()"
+    >Crear segundo perfil o marca</app-button
+  >
+</section>

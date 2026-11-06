@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.inspector {
+  margin: 0;
+  min-width: 0;
+  padding: var(--sl-space-3);
+  border: 0;
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-surface);
+}
+
+.inspector__title {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--sl-space-2);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink-secondary);
+}
+
+.inspector__chips {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-1-5);
+}

@@ -1,35 +1,25 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LinkId, StandardLinkNode } from '../../../core/models/bio-link.model';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+export type LinkRowDensity = 'comfortable' | 'compact';
+
+/**
+ * Fila de enlace de la fachada pública (Zona A): solo usa variables `--theme-*`. Es un `<a href>` real
+ * sin `preventDefault` para que la navegación funcione en SSR y sin JavaScript; el clic lo registra el
+ * servidor en la redirección `/go/:slug`. El título es texto, no un encabezado: la página conserva su único `<h1>`.
+ */
 @Component({
   selector: 'app-public-link-button',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <a
-      class="sl-public-link-row sl-motion-item sl-motion-delay-1"
-      [href]="link().redirectSlug"
-      (click)="onLinkActivated($event)"
-    >
-      <div>
-        <div class="sl-public-link-title">{{ link().title }}</div>
-        <p class="sl-public-link-meta">{{ link().subtitle }}</p>
-        @if (link().scheduleLabel) {
-          <p class="sl-public-link-meta" style="font-weight: 600; margin-top: 6px;">
-            {{ link().scheduleLabel }}
-          </p>
-        }
-      </div>
-      <span class="sl-public-link-cta">{{ link().actionLabel }}</span>
-    </a>
-  `,
+  templateUrl: './public-link-button.component.html',
+  styleUrl: './public-link-button.component.css',
 })
 export class PublicLinkButtonComponent {
-  readonly link = input.required<StandardLinkNode>();
-  readonly linkClicked = output<LinkId>();
-
-  onLinkActivated(event: MouseEvent): void {
-    event.preventDefault();
-    this.linkClicked.emit(this.link().id);
-  }
+  readonly href = input.required<string>();
+  readonly title = input.required<string>();
+  readonly subtitle = input<string>('');
+  /** Segunda línea en negrita, p. ej. la ventana horaria de disponibilidad. */
+  readonly meta = input<string>('');
+  readonly actionLabel = input<string>('');
+  readonly density = input<LinkRowDensity>('comfortable');
 }

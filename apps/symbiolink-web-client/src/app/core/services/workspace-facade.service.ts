@@ -9,21 +9,27 @@ import {
   RegisterCredentialsCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
-import { TemplateId, ThemeTemplate } from '../models/theme-template.model';
-import { ProblemDetails, QuotaLockContext, ViewState } from '../models/view-state.model';
+import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
+import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
+import {
+  PRO_MONTHLY_PRICE_LABEL,
+  ProblemDetails,
+  QuotaLockContext,
+  ViewState,
+} from '../models/view-state.model';
 import { ThemeEngineService } from './theme-engine.service';
 
 const INITIAL_PROFILE: UserProfileSummary = {
   id: 'prf-valeria-01',
   accountId: 'acc-9b1deb4d',
-  username: 'valeria.arch',
+  username: DEFAULT_PUBLIC_USERNAME,
   displayName: 'Valeria Montes',
   roleTitle: 'Arquitecta Principal de Sistemas Distribuidos',
   bio: 'Diseño infraestructuras resilientes con Java 27, arquitectura hexagonal, RabbitMQ Transactional Outbox y Angular SSR.',
   avatarUrl: '/assets/valeria-portrait.svg',
   locationLabel: 'Madrid · Sistemas Distribuidos',
   status: 'ACTIVE',
-  activeTemplateId: 'minimal',
+  activeTemplateId: DEFAULT_TEMPLATE_ID,
   totalViews: 12480,
   totalClicks: 4910,
 };
@@ -38,7 +44,7 @@ const SUSPENDED_PROFILE: UserProfileSummary = {
   avatarUrl: '/assets/valeria-portrait.svg',
   locationLabel: 'No disponible',
   status: 'SUSPENDED',
-  activeTemplateId: 'minimal',
+  activeTemplateId: DEFAULT_TEMPLATE_ID,
   totalViews: 0,
   totalClicks: 0,
 };
@@ -112,10 +118,12 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     channels: [
       { platformName: 'GitHub', handleLabel: 'github.com/valeria-arch', redirectSlug: '/go/gh-valeria' },
       { platformName: 'LinkedIn', handleLabel: 'in/valeria-montes', redirectSlug: '/go/li-valeria' },
-      { platformName: ' Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
+      { platformName: 'Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
     ],
   },
 ];
+
+const QUOTA_LOCKED_STATE: ViewState = 'QUOTA_LOCKED_403';
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
@@ -139,7 +147,7 @@ export class WorkspaceFacadeService {
     title: 'Límite de cuota alcanzado en Plan Básico',
     detail: 'Tu suscripción actual permite 1 perfil activo y hasta 5 enlaces públicos simultáneos.',
     currentUsageLabel: '1 de 1 perfiles utilizados · 4 de 5 enlaces activos',
-    proBenefitLabel: 'El Plan Pro ($6.99/mes) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.',
+    proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.`,
   });
   readonly lastProblemDetails = signal<ProblemDetails>({
     type: 'https://errors.symbiolink.io/v1/resource-locked',
@@ -159,6 +167,11 @@ export class WorkspaceFacadeService {
 
   readonly activeTheme = computed<ThemeTemplate>(() =>
     this.themeEngine.findById(this.activeProfile().activeTemplateId),
+  );
+
+  /** Variables `--theme-*` del tema activo, listas para aplicarse a un contenedor con `[style]`. */
+  readonly activeThemeCssVariables = computed<Readonly<Record<string, string>>>(() =>
+    this.themeEngine.toCssVariablesMap(this.activeTheme().tokens),
   );
 
   readonly publicReadModel = computed<PublicProfileReadModel>(() => ({
@@ -184,7 +197,7 @@ export class WorkspaceFacadeService {
         currentUsageLabel: '1 de 1 perfiles activos en esta cuenta',
         proBenefitLabel: 'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
       });
-      this.viewState.set('QUOTA_LOCKED_403');
+      this.viewState.set(QUOTA_LOCKED_STATE);
     }
   }
 
@@ -242,7 +255,7 @@ export class WorkspaceFacadeService {
       planCode: 'PRO',
       maxProfiles: 5,
       maxActiveLinks: 50,
-      monthlyPriceLabel: '$6.99 / mes',
+      monthlyPriceLabel: PRO_MONTHLY_PRICE_LABEL,
     }));
     this.viewState.set('LOADED');
   }
@@ -293,7 +306,7 @@ export class WorkspaceFacadeService {
       currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
       proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private openQuotaLockForLinks(): void {
@@ -305,7 +318,7 @@ export class WorkspaceFacadeService {
       currentUsageLabel: `${this.quota().usedActiveLinks} de ${this.quota().maxActiveLinks} enlaces activos`,
       proBenefitLabel: 'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private swapNodeByOffset(nodeId: LinkId, offset: -1 | 1): void {

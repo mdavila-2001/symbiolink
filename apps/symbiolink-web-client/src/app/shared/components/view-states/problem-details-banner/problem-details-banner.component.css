@@ -2,32 +2,20 @@
   display: block;
 }
 
-.problem-banner {
-  background-color: var(--sl-color-danger-surface);
-  padding: 24px;
-}
-
-.problem-badge {
-  background-color: #fee2e2;
-  color: var(--sl-color-danger);
-}
-
-.problem-title {
-  margin-top: 10px;
-  color: var(--sl-color-danger);
+.problem-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
 }
 
 .problem-detail {
-  font-size: 0.9375rem;
+  font-size: var(--sl-text-base);
   color: var(--sl-color-ink);
-  margin-bottom: 14px;
 }
 
-.problem-metadata {
-  background-color: var(--sl-color-surface);
-  border-radius: var(--sl-radius-sm);
-  padding: 12px 16px;
-  font-size: 0.8125rem;
+.problem-trace {
+  margin-top: var(--sl-space-3);
+  font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
-  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
 }
