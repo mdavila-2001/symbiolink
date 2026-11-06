@@ -4,8 +4,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileLimitReachedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +24,30 @@ public class GlobalExceptionHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final String CODE_PROPERTY = "code";
     private static final String TIMESTAMP_PROPERTY = "timestamp";
+    private static final String RETRY_AFTER_SECONDS = "5";
     private static final String GENERIC_INTERNAL_DETAIL = "An unexpected internal error occurred.";
     private static final String MALFORMED_PAYLOAD_DETAIL = "Malformed or unreadable request payload.";
+
+    @ExceptionHandler(ProfileLimitReachedException.class)
+    public ResponseEntity<ProblemDetail> handleProfileQuotaReached(
+            ProfileLimitReachedException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = buildProblem(
+                ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
+        return toResponse(ProblemCode.PROFILE_QUOTA_REACHED, problem);
+    }
+
+    @ExceptionHandler(EntitlementsNotReadyException.class)
+    public ResponseEntity<ProblemDetail> handleEntitlementsNotReady(
+            EntitlementsNotReadyException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = buildProblem(
+                ProblemCode.ENTITLEMENTS_NOT_READY, ex.getMessage(), request);
+        return ResponseEntity.status(ProblemCode.ENTITLEMENTS_NOT_READY.status())
+                .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidation(

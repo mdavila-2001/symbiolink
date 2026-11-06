@@ -116,7 +116,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **E.1 Caso de uso** · `CreateProfileCommand`, `ProfileView`, `CreateProfileUseCase`, `CreateProfileUseCaseTest`
   - **DoD:** `@Transactional`; orden fijo: `findForUpdate(accountId)` (vacío → `EntitlementsNotReadyException`) → `countByAccountId` → `ensureCanCreateProfile` → `Profile.createPending` → `save`; test unitario con dobles de los puertos.
   - **Criterio de aceptación:** *Given* sin proyección *Then* `EntitlementsNotReadyException`; *Given* (max 1, 1 perfil) *Then* `ProfileLimitReachedException`; *Given* (max 1, 0 perfiles) *Then* perfil `PENDING` guardado.
-- [ ] **E.2 Endpoint REST** · `ProfileController`, `CreateProfileRequest`, `ProfileResponse`, `GlobalExceptionHandler` (mapeos), `ProfileControllerTest`
+- [x] **E.2 Endpoint REST** · `ProfileController`, `CreateProfileRequest`, `ProfileResponse`, `GlobalExceptionHandler` (mapeos), `ProfileControllerTest`
   - **DoD:** `POST /api/v1/profiles`, cuerpo opcional `{displayName}` con `@Size(max = 128)`; `201` + `Location`; mapeos `403 ERR_PROFILE_QUOTA_403`, `409 ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After: 5`; el `accountId` sale solo del principal, nunca del cuerpo.
   - **Criterio de aceptación:** *Given* `X-Account-Id` con proyección y sin perfiles *When* `POST /api/v1/profiles` *Then* `201`, `Location` y `status = PENDING`; *Given* la cuota llena *Then* `403` con el cuerpo del ejemplo del catálogo.
 - [ ] **E.3 Prueba de concurrencia** · `CreateProfileConcurrencyTest`
