@@ -135,12 +135,29 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelector('#problem-details-banner [role="alert"]')).not.toBeNull();
   });
 
-  it('Given the page, When rendered, Then the nav groups atoms and organisms and hides the empty molecules group', async () => {
+  it('Given the page, When rendered, Then the nav groups atoms, molecules and organisms', async () => {
     const root = await renderAt('/dev/ui');
 
     const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((label) => label.textContent?.trim());
-    expect(labels).toEqual(['Átomos', 'Organismos']);
+    expect(labels).toEqual(['Átomos', 'Moléculas', 'Organismos']);
     expect(root.querySelector('h1')?.textContent).toContain('Design system SymbioLink');
+  });
+
+  it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
+    const root = await renderAt('/dev/ui?section=form-actions');
+
+    expect(root.querySelectorAll('#form-actions app-form-actions')).toHaveLength(4);
+    expect(root.querySelectorAll('#form-actions button[type="submit"]')).toHaveLength(4);
+    expect(root.querySelectorAll('#form-actions button[aria-busy="true"]')).toHaveLength(1);
+    expect(root.querySelector('#button')).toBeNull();
+  });
+
+  it('Given the password-field section, When rendered, Then four cells exist, one invalid and one with a toggle disabled', async () => {
+    const root = await renderAt('/dev/ui?section=password-field');
+
+    expect(root.querySelectorAll('#password-field .cell-field')).toHaveLength(4);
+    expect(root.querySelectorAll('#password-field input[aria-invalid="true"]')).toHaveLength(1);
+    expect(root.querySelectorAll('#password-field button:disabled')).toHaveLength(1);
   });
 
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {

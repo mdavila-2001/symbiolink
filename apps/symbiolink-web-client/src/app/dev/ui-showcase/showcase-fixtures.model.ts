@@ -30,3 +30,5 @@ export const SAMPLE_QUOTA_LOCKS: readonly QuotaLockContext[] = [
     proBenefitLabel: 'El plan Pro desbloquea los temas Creator y Professional.',
   },
 ];
+
+export const SAMPLE_PASSWORD = 'S3creta!Segura#2026';

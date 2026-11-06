@@ -32,7 +32,9 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
-import { SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS } from '../../showcase-fixtures.model';
+import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
+import { SAMPLE_PASSWORD, SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS } from '../../showcase-fixtures.model';
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
@@ -42,7 +44,7 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: [] },
+  { level: 'molecules', label: 'Moléculas', sections: ['form-actions', 'password-field'] },
   {
     level: 'organisms',
     label: 'Organismos',
@@ -159,6 +161,21 @@ const RADIO_CELLS: readonly ChoiceCell[] = [
   { label: 'disabled', checked: true, error: '', state: 'disabled', preview: undefined },
 ];
 
+interface ActionCell {
+  readonly label: string;
+  readonly secondary: string;
+  readonly state: InteractiveState;
+}
+
+const FORM_ACTION_CELLS: readonly ActionCell[] = [
+  { label: 'con acción secundaria', secondary: 'Cancelar', state: 'idle' },
+  { label: 'deshabilitado', secondary: 'Cancelar', state: 'disabled' },
+  { label: 'cargando', secondary: 'Cancelar', state: 'loading' },
+  { label: 'solo primario', secondary: '', state: 'idle' },
+];
+
+const PASSWORD_CELLS: readonly FieldCell[] = FIELD_CELLS.filter((cell) => cell.preview === undefined);
+
 const PLAN_OPTIONS: readonly SelectOption[] = [
   { value: 'basic', label: 'Básico' },
   { value: 'pro', label: 'Pro' },
@@ -194,6 +211,8 @@ const BADGE_SAMPLES = [
     EmptyStateCardComponent,
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
+    FormActionsComponent,
+    PasswordFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -206,6 +225,9 @@ export class UiShowcasePageComponent {
   protected readonly buttonVariants = BUTTON_VARIANTS;
   protected readonly groups = SHOWCASE_GROUPS;
   protected readonly sampleProblem = SAMPLE_PROBLEM;
+  protected readonly samplePassword = SAMPLE_PASSWORD;
+  protected readonly formActionCells = FORM_ACTION_CELLS;
+  protected readonly passwordCells = PASSWORD_CELLS;
   protected readonly quotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly tones = TONES;
   protected readonly chipColumns = CHIP_COLUMNS;

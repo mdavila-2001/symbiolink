@@ -321,6 +321,45 @@
     </section>
   }
 
+  @if (isVisible('form-actions')) {
+    <section id="form-actions" class="showcase__section">
+      <h2>Form actions</h2>
+      <div class="fields">
+        @for (cell of formActionCells; track cell.label) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-form-actions
+              primaryLabel="Crear cuenta"
+              [secondaryLabel]="cell.secondary"
+              [primaryState]="cell.state"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('password-field')) {
+    <section id="password-field" class="showcase__section">
+      <h2>Password field</h2>
+      <div class="fields">
+        @for (cell of passwordCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-password-field
+              [fieldId]="'pw-' + i"
+              label="Contraseña maestra"
+              hint="Mínimo 14 caracteres"
+              [value]="cell.filled ? samplePassword : ''"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>
