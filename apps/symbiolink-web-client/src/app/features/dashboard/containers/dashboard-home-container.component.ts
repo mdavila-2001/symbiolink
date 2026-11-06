@@ -85,7 +85,7 @@ import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashbo
 
         @switch (state()) {
           @case ('LOADING') {
-            <app-skeleton-loader [rows]="4" ariaLabel="Sincronizando nodos y catálogo de temas" />
+            <app-skeleton-loader [rows]="4" title="Sincronizando nodos y catálogo de temas" />
           }
           @case ('EMPTY') {
             <app-empty-state-card

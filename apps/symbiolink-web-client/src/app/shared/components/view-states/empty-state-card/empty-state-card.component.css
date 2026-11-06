@@ -1,20 +1,3 @@
 :host {
   display: block;
 }
-
-.empty-state-card {
-  background-color: var(--sl-color-surface-subtle);
-  text-align: left;
-  padding: var(--sl-space-7);
-}
-
-.empty-state-title {
-  margin-top: var(--sl-space-3);
-  font-size: var(--sl-text-2xl);
-}
-
-.empty-state-description {
-  max-width: 58ch;
-  margin-top: var(--sl-space-2);
-  margin-bottom: var(--sl-space-5);
-}

@@ -1,10 +1,3 @@
-<section class="sl-panel empty-state-card">
-  <span class="sl-chip sl-chip-neutral">Colección vacía</span>
-  <h2 class="sl-panel-title empty-state-title">{{ title() }}</h2>
-  <p class="sl-panel-description empty-state-description">
-    {{ description() }}
-  </p>
-  <button type="button" class="sl-btn sl-btn-primary" (click)="triggerPrimaryAction()">
-    {{ actionLabel() }}
-  </button>
-</section>
+<app-panel tone="subtle" [title]="title()" [description]="description()">
+  <app-button panelFooter (pressed)="triggerPrimaryAction()">{{ actionLabel() }}</app-button>
+</app-panel>

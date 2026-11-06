@@ -1,57 +1,40 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { EmptyStateCardComponent } from './empty-state-card.component';
 
+async function render() {
+  await TestBed.configureTestingModule({ imports: [EmptyStateCardComponent] }).compileComponents();
+  const fixture = TestBed.createComponent(EmptyStateCardComponent);
+  fixture.componentRef.setInput('title', 'No hay enlaces creados');
+  fixture.componentRef.setInput('description', 'Crea tu primer enlace para que tus visitantes lo descubran.');
+  fixture.componentRef.setInput('actionLabel', 'Crear enlace');
+  fixture.detectChanges();
+  const root = fixture.nativeElement as HTMLElement;
+  return { fixture, root, button: root.querySelector('button') as HTMLButtonElement };
+}
+
 describe('EmptyStateCardComponent', () => {
-  async function renderComponent(inputs: {
-    title: string;
-    description: string;
-    actionLabel: string;
-  }): Promise<{ element: HTMLElement; fixture: ComponentFixture<EmptyStateCardComponent> }> {
-    await TestBed.configureTestingModule({
-      imports: [EmptyStateCardComponent],
-    }).compileComponents();
+  it('Given the required inputs, When rendered, Then the title, description and action are shown', async () => {
+    const { root, button } = await render();
 
-    const fixture = TestBed.createComponent(EmptyStateCardComponent);
-    fixture.componentRef.setInput('title', inputs.title);
-    fixture.componentRef.setInput('description', inputs.description);
-    fixture.componentRef.setInput('actionLabel', inputs.actionLabel);
-    fixture.detectChanges();
-
-    return { element: fixture.nativeElement as HTMLElement, fixture };
-  }
-
-  it('Given required inputs, When rendered, Then renders title, description, and action label', async () => {
-    const { element } = await renderComponent({
-      title: 'No hay enlaces creados',
-      description: 'Crea tu primer enlace para que tus visitantes lo descubran.',
-      actionLabel: 'Crear enlace',
-    });
-
-    const titleEl = element.querySelector('.sl-panel-title');
-    const descEl = element.querySelector('.sl-panel-description');
-    const buttonEl = element.querySelector('button.sl-btn');
-
-    expect(titleEl?.textContent?.trim()).toBe('No hay enlaces creados');
-    expect(descEl?.textContent?.trim()).toBe('Crea tu primer enlace para que tus visitantes lo descubran.');
-    expect(buttonEl?.textContent?.trim()).toBe('Crear enlace');
+    expect(root.querySelector('h2')?.textContent?.trim()).toBe('No hay enlaces creados');
+    expect(root.textContent).toContain('Crea tu primer enlace para que tus visitantes lo descubran.');
+    expect(button.textContent?.trim()).toBe('Crear enlace');
   });
 
-  it('Given user clicks action button, When clicked, Then emits actionTriggered event', async () => {
-    const { element, fixture } = await renderComponent({
-      title: 'Colección vacía',
-      description: 'No hay elementos disponibles.',
-      actionLabel: 'Comenzar',
-    });
+  it('Given the card, When rendered, Then it has no eyebrow chip above the title', async () => {
+    const { root } = await render();
 
-    let emitted = false;
-    fixture.componentInstance.actionTriggered.subscribe(() => {
-      emitted = true;
-    });
+    expect(root.querySelector('app-chip')).toBeNull();
+  });
 
-    const buttonEl = element.querySelector('button.sl-btn') as HTMLButtonElement;
-    buttonEl.click();
+  it('Given the action button, When clicked, Then actionTriggered emits once', async () => {
+    const { fixture, button } = await render();
+    let emitted = 0;
+    fixture.componentInstance.actionTriggered.subscribe(() => (emitted += 1));
 
-    expect(emitted).toBe(true);
+    button.click();
+
+    expect(emitted).toBe(1);
   });
 });

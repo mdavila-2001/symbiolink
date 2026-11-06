@@ -50,7 +50,7 @@ import { RegisterFormComponent } from '../components/register-form.component';
 
       @switch (state()) {
         @case ('LOADING') {
-          <app-skeleton-loader [rows]="3" ariaLabel="Verificando sesión y preparando formulario" />
+          <app-skeleton-loader [rows]="3" title="Verificando sesión y preparando formulario" />
         }
         @case ('EMPTY') {
           <app-empty-state-card

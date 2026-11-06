@@ -1,70 +1,74 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { PlanCode, QuotaLockContext } from '../../../../core/models/view-state.model';
+import {
+  PlanCode,
+  PRO_PLAN_UPGRADE_LABEL,
+  QuotaLockContext,
+  UPGRADE_TARGET_PLAN,
+} from '../../../../core/models/view-state.model';
 import { QuotaUpgradeModalComponent } from './quota-upgrade-modal.component';
 
+const QUOTA: QuotaLockContext = {
+  reason: 'LINK_LIMIT_REACHED',
+  title: 'Límite de enlaces alcanzado',
+  currentPlan: 'BASICO',
+  detail: 'Has alcanzado el límite máximo de 5 enlaces en el plan básico.',
+  currentUsageLabel: '5 de 5 enlaces utilizados',
+  proBenefitLabel: 'El plan Pro incluye enlaces ilimitados y personalización avanzada.',
+};
+
+async function render() {
+  await TestBed.configureTestingModule({ imports: [QuotaUpgradeModalComponent] }).compileComponents();
+  const fixture = TestBed.createComponent(QuotaUpgradeModalComponent);
+  fixture.componentRef.setInput('quotaContext', QUOTA);
+  fixture.detectChanges();
+  const root = fixture.nativeElement as HTMLElement;
+  const [upgrade, dismiss] = Array.from(root.querySelectorAll('button'));
+  return { fixture, root, upgrade, dismiss };
+}
+
 describe('QuotaUpgradeModalComponent', () => {
-  const dummyQuota: QuotaLockContext = {
-    reason: 'LINK_LIMIT_REACHED',
-    title: 'Límite de enlaces alcanzado',
-    currentPlan: 'BASICO',
-    detail: 'Has alcanzado el límite máximo de 5 enlaces en el plan básico.',
-    currentUsageLabel: '5 de 5 enlaces utilizados',
-    proBenefitLabel: 'El plan Pro incluye enlaces ilimitados y personalización avanzada.',
-  };
+  it('Given a lock context, When rendered, Then the restriction details are shown', async () => {
+    const { root } = await render();
 
-  async function renderComponent(quota: QuotaLockContext): Promise<{
-    element: HTMLElement;
-    fixture: ComponentFixture<QuotaUpgradeModalComponent>;
-  }> {
-    await TestBed.configureTestingModule({
-      imports: [QuotaUpgradeModalComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(QuotaUpgradeModalComponent);
-    fixture.componentRef.setInput('quotaContext', quota);
-    fixture.detectChanges();
-
-    return { element: fixture.nativeElement as HTMLElement, fixture };
-  }
-
-  it('Given QuotaLockContext, When rendered, Then displays restriction details', async () => {
-    const { element } = await renderComponent(dummyQuota);
-
-    expect(element.querySelector('.quota-title')?.textContent?.trim()).toBe('Límite de enlaces alcanzado');
-    expect(element.querySelector('.sl-panel-header')?.textContent).toContain('Plan actual: BASICO');
-    expect(element.querySelector('.quota-detail')?.textContent?.trim()).toBe(
-      'Has alcanzado el límite máximo de 5 enlaces en el plan básico.',
-    );
-    expect(element.querySelector('.quota-usage-label')?.textContent).toContain('5 de 5 enlaces utilizados');
-    expect(element.querySelector('.quota-benefit-label')?.textContent).toContain('El plan Pro incluye enlaces ilimitados');
+    expect(root.querySelector('h2')?.textContent?.trim()).toBe(QUOTA.title);
+    expect(root.textContent).toContain(QUOTA.detail);
+    expect(root.textContent).toContain(`Uso registrado: ${QUOTA.currentUsageLabel}`);
+    expect(root.textContent).toContain(QUOTA.proBenefitLabel);
+    expect(root.querySelector('app-chip')?.textContent?.trim()).toBe('Plan BASICO');
   });
 
-  it('Given upgrade button clicked, When clicked, Then emits upgradeRequested with PRO', async () => {
-    const { element, fixture } = await renderComponent(dummyQuota);
+  it('Given the notice, When rendered, Then the host is a named region instead of a fake dialog', async () => {
+    const { root } = await render();
 
-    let emittedPlan: PlanCode | undefined;
-    fixture.componentInstance.upgradeRequested.subscribe((plan) => {
-      emittedPlan = plan;
-    });
-
-    const upgradeBtn = element.querySelector('button.sl-btn-primary') as HTMLButtonElement;
-    upgradeBtn.click();
-
-    expect(emittedPlan).toBe('PRO');
+    expect(root.getAttribute('role')).toBe('region');
+    expect(root.getAttribute('aria-label')).toBe(QUOTA.title);
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('Given dismiss button clicked, When clicked, Then emits dismissed event', async () => {
-    const { element, fixture } = await renderComponent(dummyQuota);
+  it('Given the upgrade button, When rendered, Then it carries the shared pro upgrade label', async () => {
+    const { upgrade } = await render();
 
-    let dismissed = false;
-    fixture.componentInstance.dismissed.subscribe(() => {
-      dismissed = true;
-    });
+    expect(upgrade.textContent?.trim()).toBe(PRO_PLAN_UPGRADE_LABEL);
+  });
 
-    const dismissBtn = element.querySelector('button.sl-btn-secondary') as HTMLButtonElement;
-    dismissBtn.click();
+  it('Given the upgrade button, When clicked, Then upgradeRequested emits the target plan', async () => {
+    const { fixture, upgrade } = await render();
+    let emitted: PlanCode | undefined;
+    fixture.componentInstance.upgradeRequested.subscribe((plan) => (emitted = plan));
 
-    expect(dismissed).toBe(true);
+    upgrade.click();
+
+    expect(emitted).toBe(UPGRADE_TARGET_PLAN);
+  });
+
+  it('Given the dismiss button, When clicked, Then dismissed emits once', async () => {
+    const { fixture, dismiss } = await render();
+    let emitted = 0;
+    fixture.componentInstance.dismissed.subscribe(() => (emitted += 1));
+
+    dismiss.click();
+
+    expect(emitted).toBe(1);
   });
 });

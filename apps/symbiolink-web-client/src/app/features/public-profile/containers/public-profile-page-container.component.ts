@@ -53,7 +53,7 @@ import { SuspendedProfileNoticeComponent } from '../components/suspended-profile
       <div class="sl-public-column">
         @switch (state()) {
           @case ('LOADING') {
-            <app-skeleton-loader [rows]="4" ariaLabel="Renderizando fachada pública SSR" />
+            <app-skeleton-loader [rows]="4" title="Renderizando fachada pública SSR" />
           }
           @case ('EMPTY') {
             <app-empty-state-card

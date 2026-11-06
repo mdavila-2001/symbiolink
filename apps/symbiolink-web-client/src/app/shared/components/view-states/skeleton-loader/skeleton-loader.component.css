@@ -11,12 +11,13 @@
 .skeleton-row {
   height: var(--sl-list-row-height);
   border-radius: var(--sl-radius-sm);
-  background-color: var(--sl-color-surface-muted);
+  background-color: var(--sl-color-surface-subtle);
   padding: var(--sl-space-3) var(--sl-space-4);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--sl-space-2);
+  animation: skeleton-pulse calc(var(--sl-duration-enter) * 3) var(--sl-ease-standard) infinite alternate;
 }
 
 .skeleton-bar-top {
@@ -31,4 +32,20 @@
   height: var(--sl-space-2-5);
   border-radius: var(--sl-radius-xs);
   background-color: var(--sl-color-border-subtle);
+}
+
+@keyframes skeleton-pulse {
+  from {
+    background-color: var(--sl-color-surface-disabled);
+  }
+
+  to {
+    background-color: var(--sl-color-surface-subtle);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row {
+    animation: none;
+  }
 }
