@@ -46,3 +46,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Catalogo-Contratos-Endpoints-REST]]
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
+- `ms-profile` (Sprint 01): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]

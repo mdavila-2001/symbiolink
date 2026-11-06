@@ -20,7 +20,7 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-04
+updated: 2026-11-06
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -28,6 +28,7 @@ related:
   - "[[Fase-1-Registro-y-Alta-Identity]]"
   - "[[Modulos-UI-Stitch-Angular]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
+  - "[[Tareas-ms-profile-Fase-1-Alta-Inicial]]"
 ---
 
 # 🏃 Sprint 01: Identidad, Planes, Diseño UX/UI y Componentes Angular
@@ -76,7 +77,7 @@ related:
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
 - [ ] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián.
 - [ ] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
-- [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`).
+- [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). *Spec-kit: [[Spec-ms-profile-Fase-1-Alta-Inicial|spec]] · [[Plan-ms-profile-Fase-1-Alta-Inicial|plan]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial|hitos A-G con DoD y criterios de aceptación]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista|ADR-006]].*
 - [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate

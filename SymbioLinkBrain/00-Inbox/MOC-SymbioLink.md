@@ -48,6 +48,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[MVP-Walking-Skeleton-Blueprint]]: **Guía Maestra y Blueprint de Ejecución del MVP Walking Skeleton (5 Oleadas)**.
 - [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
 - [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
+  - `ms-profile` Fase 1 (spec-kit): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
 - [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
@@ -73,12 +74,14 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]: Rol DML por servicio (`<svc>_app_user`), `search_path` por rol y nomenclatura `symbiolink_*_db`.
 - [[ADR-004-Gestion-Variables-Entorno-Microservicios]]: Gestión modular de variables de entorno por microservicio, mínimo privilegio y preparación para Coolify.
 - [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]: Gateway con Redis como dependencia dura (503 RFC 9457 si cae), `/health` fuera de los guards, contador atómico y Layerbase 7.2.15 con SNI explícito.
+- [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
+- [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

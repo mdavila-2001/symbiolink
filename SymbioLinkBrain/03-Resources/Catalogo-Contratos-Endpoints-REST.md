@@ -10,7 +10,7 @@ aliases:
   - "Endpoints Catalog"
   - "REST API Specification"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-06
 related:
   - "[[MOC-SymbioLink]]"
   - "[[04-node-nestjs-gateway-eda]]"
@@ -36,8 +36,8 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `POST` | `/api/v1/auth/login` | `ms-identity` | `LogIn` | `200 OK` (JWT + Cookie) / `401 InvalidCredentials` / `403 UserSuspended` |
 | `POST` | `/api/v1/auth/refresh` | `ms-identity` | `RefreshSession` | `200 OK` / `401 InvalidRefreshToken` |
 | `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` |
-| `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` |
-| `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+| `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` / `409 EntitlementsNotReady` / `422 ValidationError` |
+| `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `403 ProfileAccessDenied` / `409 UsernameAlreadyTaken` / `409 InvalidState` / `422 InvalidUsername` |
 
 ---
 
