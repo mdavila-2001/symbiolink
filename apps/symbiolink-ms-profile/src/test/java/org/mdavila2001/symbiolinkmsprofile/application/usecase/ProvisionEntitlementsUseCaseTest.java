@@ -1,11 +1,20 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UserRegisteredEvent;
+import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.config.AmqpConfig;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
@@ -46,5 +55,51 @@ class ProvisionEntitlementsUseCaseTest {
         assertThat(event.accountId())
                 .contains(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"));
         assertThat(event.hasRequiredIdentifiers()).isTrue();
+    }
+
+    @Test
+    void provisionsBasicEntitlementsOnceWhenSameEventDeliveredTwice() {
+        ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
+        EntitlementsRepository entitlements = mock(EntitlementsRepository.class);
+        ProvisionEntitlementsUseCase useCase =
+                new ProvisionEntitlementsUseCase(processedEvents, entitlements);
+
+        UUID eventId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        UserRegisteredEvent event = new UserRegisteredEvent(
+                eventId,
+                "identity.user.registered",
+                new UserRegisteredEvent.Payload(accountId));
+
+        when(processedEvents.existsByEventId(eventId)).thenReturn(false, true);
+
+        useCase.execute(event);
+        useCase.execute(event);
+
+        verify(processedEvents, times(1)).markProcessed(eventId, "identity.user.registered");
+        verify(entitlements, times(1))
+                .createIfAbsent(Entitlements.basicFor(new AccountId(accountId)));
+    }
+
+    @Test
+    void skipsProvisioningWhenEventAlreadyInInbox() {
+        ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
+        EntitlementsRepository entitlements = mock(EntitlementsRepository.class);
+        ProvisionEntitlementsUseCase useCase =
+                new ProvisionEntitlementsUseCase(processedEvents, entitlements);
+
+        UUID eventId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        UserRegisteredEvent event = new UserRegisteredEvent(
+                eventId,
+                "identity.user.registered",
+                new UserRegisteredEvent.Payload(accountId));
+        when(processedEvents.existsByEventId(eventId)).thenReturn(true);
+
+        useCase.execute(event);
+
+        verify(processedEvents, never()).markProcessed(eventId, "identity.user.registered");
+        verify(entitlements, never())
+                .createIfAbsent(Entitlements.basicFor(new AccountId(accountId)));
     }
 }

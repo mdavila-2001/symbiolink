@@ -102,7 +102,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **D.1 Contrato del evento + conversor** · `UserRegisteredEvent`, `AmqpConfig`
   - **DoD:** `record` con `eventId`, `eventType`, `occurredAt` y `payload.accountId` según [[Catalogo-Eventos-AMQP-RabbitMQ]]; `Jackson2JsonMessageConverter` ignorando campos desconocidos; **no** se declaran colas, exchanges ni bindings en código.
   - **Criterio de aceptación:** *Given* el JSON de ejemplo del catálogo *When* se deserializa *Then* `eventId` y `accountId` son UUID válidos.
-- [ ] **D.2 `ProvisionEntitlementsUseCase`** · `ProvisionEntitlementsUseCase`, `ProvisionEntitlementsUseCaseTest`
+- [x] **D.2 `ProvisionEntitlementsUseCase`** · `ProvisionEntitlementsUseCase`, `ProvisionEntitlementsUseCaseTest`
   - **DoD:** `@Transactional`; si `eventId` ya está en inbox → no-op; si no, registra el `eventId` y `createIfAbsent(Entitlements.basicFor(accountId))` en la misma transacción.
   - **Criterio de aceptación:** *Given* el mismo evento procesado dos veces *Then* 1 fila en `inbox_events` y 1 en `entitlements_projections` con (1, 5, `BASICO`).
 - [ ] **D.3 `UserRegisteredListener` + resiliencia** · `UserRegisteredListener`, `application.properties`(+`.example`), `UserRegisteredListenerTest`
