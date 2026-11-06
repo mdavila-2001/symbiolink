@@ -54,7 +54,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 - [x] **A.1 Testcontainers y base de integración** · `pom.xml`, `support/IntegrationTestBase.java`, `application-test.properties`, `SymbiolinkMsProfileApplicationTests.java`
   - **DoD:** dependencias de test declaradas sin versión (BOM de Boot 4.1.1) y coordenadas confirmadas; `IntegrationTestBase` levanta `postgres:16` montando `infra/database/migrations/02_symbiolink_profile_db.sql` como init script y `rabbitmq:4-management`, y declara en test el exchange `symbiolink.events.topic`, la cola `profile.user-registered.queue` (con `x-dead-letter-exchange`) y la DLQ; perfil `test` con `ddl-auto=validate`; Docker verificado en la máquina.
   - **Criterio de aceptación:** *Given* Docker activo *When* corre `SymbiolinkMsProfileApplicationTests` *Then* el contexto arranca y las tablas `profile_core.profiles`, `profile_core.entitlements_projections` y `profile_infra.inbox_events` existen.
-- [ ] **A.2 Esqueleto hexagonal + ArchUnit** · `ArchitectureTest.java`
+- [x] **A.2 Esqueleto hexagonal + ArchUnit** · `ArchitectureTest.java`
   - **DoD:** paquetes `domain`, `application`, `infrastructure`, `presentation` creados; reglas: `domain` no depende de `org.springframework..`, `jakarta.persistence..` ni de otras capas; `application` no depende de `infrastructure` ni `presentation`.
   - **Criterio de aceptación:** *Given* una clase de prueba en `domain` que importe `org.springframework` *When* corre `ArchitectureTest` *Then* falla (se comprueba una vez y se retira la clase).
 - [ ] **A.3 Identidad por cabecera del Gateway** · `SecurityConfig.java`, `GatewayIdentityFilter.java`, `AuthenticatedAccount.java`, `GatewayIdentityFilterTest.java`
