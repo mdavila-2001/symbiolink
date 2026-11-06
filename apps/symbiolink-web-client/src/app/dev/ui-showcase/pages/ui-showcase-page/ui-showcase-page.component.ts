@@ -32,6 +32,11 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
+import { TemplateAvailability } from '../../../../core/models/theme-template.model';
+import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
+import { PasswordStrengthMeterComponent } from '../../../../features/auth/components/password-strength-meter/password-strength-meter.component';
+import { ReorderHandleComponent } from '../../../../features/link-editor/components/reorder-handle/reorder-handle.component';
+import { TemplateCardComponent } from '../../../../features/themes/components/template-card/template-card.component';
 import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { SAMPLE_PASSWORD, SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS } from '../../showcase-fixtures.model';
@@ -44,7 +49,7 @@ const SHOWCASE_GROUPS = [
     label: 'Átomos',
     sections: ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
   },
-  { level: 'molecules', label: 'Moléculas', sections: ['form-actions', 'password-field'] },
+  { level: 'molecules', label: 'Moléculas', sections: ['form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card'] },
   {
     level: 'organisms',
     label: 'Organismos',
@@ -176,6 +181,24 @@ const FORM_ACTION_CELLS: readonly ActionCell[] = [
 
 const PASSWORD_CELLS: readonly FieldCell[] = FIELD_CELLS.filter((cell) => cell.preview === undefined);
 
+const STRENGTH_CELLS = [
+  { label: 'vacío', password: '' },
+  { label: 'débil', password: 'abc' },
+  { label: 'regular', password: 'abcdEFGHijklmn' },
+  { label: 'buena', password: 'abcdEF12ijklmn' },
+  { label: 'fuerte', password: 'abcdEF1!xyzwabcdefgh' },
+] as const;
+
+const PLACEMENT_CELLS = [
+  { label: 'intermedio', isFirst: false, isLast: false },
+  { label: 'primero', isFirst: true, isLast: false },
+  { label: 'último', isFirst: false, isLast: true },
+  { label: 'único', isFirst: true, isLast: true },
+] as const;
+
+/** Un estado por tema del catálogo (minimal, dark, creator, professional). */
+const AVAILABILITY_SAMPLES: readonly TemplateAvailability[] = ['active', 'available', 'locked', 'locked'];
+
 const PLAN_OPTIONS: readonly SelectOption[] = [
   { value: 'basic', label: 'Básico' },
   { value: 'pro', label: 'Pro' },
@@ -213,6 +236,9 @@ const BADGE_SAMPLES = [
     QuotaUpgradeModalComponent,
     FormActionsComponent,
     PasswordFieldComponent,
+    PasswordStrengthMeterComponent,
+    ReorderHandleComponent,
+    TemplateCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -220,6 +246,7 @@ const BADGE_SAMPLES = [
 })
 export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly themeEngine = inject(ThemeEngineService);
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
@@ -227,6 +254,10 @@ export class UiShowcasePageComponent {
   protected readonly sampleProblem = SAMPLE_PROBLEM;
   protected readonly samplePassword = SAMPLE_PASSWORD;
   protected readonly formActionCells = FORM_ACTION_CELLS;
+  protected readonly strengthCells = STRENGTH_CELLS;
+  protected readonly placementCells = PLACEMENT_CELLS;
+  protected readonly availabilitySamples = AVAILABILITY_SAMPLES;
+  protected readonly themes = this.themeEngine.catalog;
   protected readonly passwordCells = PASSWORD_CELLS;
   protected readonly quotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly tones = TONES;

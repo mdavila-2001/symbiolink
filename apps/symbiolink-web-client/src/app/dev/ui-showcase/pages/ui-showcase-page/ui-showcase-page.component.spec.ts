@@ -160,6 +160,37 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#password-field button:disabled')).toHaveLength(1);
   });
 
+  it('Given the password-strength-meter section, When rendered, Then five meters cover levels 0 to 4', async () => {
+    const root = await renderAt('/dev/ui?section=password-strength-meter');
+
+    const levels = Array.from(root.querySelectorAll('#password-strength-meter [role="meter"]')).map((meter) =>
+      meter.getAttribute('aria-valuenow'),
+    );
+    expect(levels).toEqual(['0', '1', '2', '3', '4']);
+  });
+
+  it('Given the reorder-handle section, When rendered, Then each placement disables the right buttons', async () => {
+    const root = await renderAt('/dev/ui?section=reorder-handle');
+
+    const cells = Array.from(root.querySelectorAll('#reorder-handle .cell-field'));
+    const disabled = cells.map((cell) => Array.from(cell.querySelectorAll('button')).map((button) => button.disabled));
+    expect(disabled).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ]);
+  });
+
+  it('Given the template-card section, When rendered, Then one card per theme shows each availability', async () => {
+    const root = await renderAt('/dev/ui?section=template-card');
+
+    const labels = Array.from(root.querySelectorAll('#template-card app-template-card button')).map((button) =>
+      button.textContent?.trim(),
+    );
+    expect(labels).toEqual(['Tema activo', 'Aplicar tema', 'Activar con Pro', 'Activar con Pro']);
+  });
+
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
     const root = await renderAt('/dev/ui?section=tab-list');
 

@@ -33,7 +33,7 @@ const WIDE_SIZE = '1440,1200';
 const ROUTE_SIZE = '1440,2200';
 const MOBILE_SIZE = '390,1400';
 // Mantener sincronizada con SHOWCASE_SECTIONS de ui-showcase-page.component.ts.
-const SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'form-actions', 'password-field', 'skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'];
+const SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'form-actions', 'password-field', 'password-strength-meter', 'reorder-handle', 'template-card', 'skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'];
 // Organismos y vistas anchas: con 1280 px se corta la rejilla del estudio.
 const WIDE_SECTIONS = new Set(['dashboard-navbar', 'live-device-preview', 'template-selector', 'login-form', 'register-form', 'link-create-form', 'public-profile-header', 'composite-block-renderer']);
 const BROWSERS = [

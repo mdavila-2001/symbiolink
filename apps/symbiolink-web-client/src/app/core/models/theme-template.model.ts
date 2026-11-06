@@ -4,6 +4,9 @@ export type TemplateCategory = 'MINIMAL' | 'DARK' | 'CREATOR' | 'PROFESSIONAL';
 
 export type TemplateCategoryFilter = 'ALL' | TemplateCategory;
 
+/** Estado de un tema para la cuenta actual: aplicado, aplicable o bloqueado por el plan. */
+export type TemplateAvailability = 'active' | 'available' | 'locked';
+
 export type ButtonVariant = 'SOLID' | 'OUTLINE' | 'SOFT' | 'GHOST';
 
 export type AnimationType = 'NONE' | 'PULSE' | 'FADE' | 'BOUNCE' | 'SHIMMER';

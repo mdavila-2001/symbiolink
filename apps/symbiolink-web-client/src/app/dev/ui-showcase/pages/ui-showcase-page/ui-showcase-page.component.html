@@ -360,6 +360,48 @@
     </section>
   }
 
+  @if (isVisible('password-strength-meter')) {
+    <section id="password-strength-meter" class="showcase__section">
+      <h2>Password strength meter</h2>
+      <div class="fields">
+        @for (cell of strengthCells; track cell.label) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-password-strength-meter [password]="cell.password" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('reorder-handle')) {
+    <section id="reorder-handle" class="showcase__section">
+      <h2>Reorder handle</h2>
+      <div class="fields">
+        @for (cell of placementCells; track cell.label) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-reorder-handle itemLabel="Mi enlace" [isFirst]="cell.isFirst" [isLast]="cell.isLast" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('template-card')) {
+    <section id="template-card" class="showcase__section">
+      <h2>Template card</h2>
+      <div class="fields">
+        @for (theme of themes(); track theme.id; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ availabilitySamples[i] }}</p>
+            <app-template-card [template]="theme" [availability]="availabilitySamples[i]" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>
