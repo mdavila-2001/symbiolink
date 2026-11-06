@@ -36,9 +36,9 @@ import {
 } from '../../../../shared/components/view-states';
 import { TemplateAvailability } from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
-import { PasswordStrengthMeterComponent } from '../../../../features/auth/components/password-strength-meter/password-strength-meter.component';
-import { ReorderHandleComponent } from '../../../../features/link-editor/components/reorder-handle/reorder-handle.component';
-import { TemplateCardComponent } from '../../../../features/themes/components/template-card/template-card.component';
+import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
+import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
+import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';

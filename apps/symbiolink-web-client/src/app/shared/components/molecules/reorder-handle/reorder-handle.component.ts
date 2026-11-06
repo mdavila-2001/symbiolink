@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { InteractiveState } from '../../../../shared/components/atoms/atoms.model';
-import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { InteractiveState } from '../../atoms/atoms.model';
+import { ButtonComponent } from '../../atoms/button/button.component';
 
 /** Reordenamiento accesible por teclado: sustituye al arrastrar y soltar sin dependencias. */
 @Component({

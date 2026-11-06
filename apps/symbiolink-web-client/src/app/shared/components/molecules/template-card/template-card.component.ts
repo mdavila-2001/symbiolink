@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TemplateAvailability, ThemeTemplate } from '../../../../core/models/theme-template.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
-import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { BadgeComponent } from '../../atoms/badge/badge.component';
+import { ButtonComponent } from '../../atoms/button/button.component';
 
 const ACTION_LABELS: Readonly<Record<TemplateAvailability, string>> = {
   active: 'Tema activo',
