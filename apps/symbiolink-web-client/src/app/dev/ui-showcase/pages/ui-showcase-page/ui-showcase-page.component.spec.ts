@@ -64,7 +64,7 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#chip [aria-busy="true"]').length).toBeGreaterThanOrEqual(5);
   });
 
-  it.each(['text-input', 'number-input', 'textarea', 'select'])(
+  it.each(['text-input', 'number-input', 'textarea', 'select', 'phone-input'])(
     'Given the %s section, When rendered, Then six state cells exist and the invalid one shows its message',
     async (section) => {
       const root = await renderAt(`/dev/ui?section=${section}`);

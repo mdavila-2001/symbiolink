@@ -14,8 +14,9 @@ import { ButtonComponent, ButtonVariant } from '../../../../shared/components/at
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
-import { InteractiveState, SelectOption, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
+import { InteractiveState, PhoneValue, SelectOption, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
 import { CheckboxComponent } from '../../../../shared/components/atoms/checkbox/checkbox.component';
+import { PhoneInputComponent } from '../../../../shared/components/atoms/phone-input/phone-input.component';
 import { RadioGroupComponent } from '../../../../shared/components/atoms/radio-group/radio-group.component';
 import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
 import { DateInputComponent } from '../../../../shared/components/atoms/date-input/date-input.component';
@@ -28,7 +29,7 @@ import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/sp
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input'] as const;
+const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'] as const;
 
 /** Fecha fija para que las capturas del calendario sean reproducibles. */
 const SHOWCASE_TODAY = '2026-11-06';
@@ -167,6 +168,7 @@ const BADGE_SAMPLES = [
     SwitchComponent,
     FileInputComponent,
     DateInputComponent,
+    PhoneInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -188,6 +190,7 @@ export class UiShowcasePageComponent {
   protected readonly switchCells = SWITCH_CELLS;
   protected readonly radioCells = RADIO_CELLS;
   protected readonly showcaseToday = SHOWCASE_TODAY;
+  protected readonly samplePhone: PhoneValue = { iso2: 'AR', nationalNumber: '91123456789' };
   protected readonly sampleBirthDate = SAMPLE_BIRTH_DATE;
   protected readonly fieldError = FIELD_ERROR;
 

@@ -290,4 +290,25 @@
       </div>
     </section>
   }
+  @if (isVisible('phone-input')) {
+    <section id="phone-input" class="showcase__section">
+      <h2>phone-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-phone-input
+              [fieldId]="'ph-' + i"
+              label="Celular"
+              hint="Sin espacios ni guiones"
+              [value]="cell.filled ? samplePhone : { iso2: 'BO', nationalNumber: '' }"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
 </main>
