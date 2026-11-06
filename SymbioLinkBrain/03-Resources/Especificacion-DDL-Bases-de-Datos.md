@@ -11,7 +11,7 @@ aliases:
   - "DDL Specification"
   - "Esquemas de Base de Datos"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-11-06
 related:
   - "[[MOC-SymbioLink]]"
   - "[[05-persistencia-seguridad-db]]"
@@ -64,8 +64,8 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 ### 3. `03_symbiolink_plan_db.sql`
 - **Tablas & Seed Inicial:**
-  - `plan_core.plan_definitions`: `BASICO` ($0.00) y `PRO` ($9.99).
-  - `plan_core.plan_features`: Control de `MAX_PROFILES` (1 en Básico, 10 en PRO), `MAX_ACTIVE_LINKS` (5 en Básico, ilimitado en PRO).
+  - `plan_core.plan_definitions`: `BASICO` (\$0.00), `PRO` (\$9.99) y `ENTERPRISE` (\$29.99).
+  - `plan_core.plan_features`: Control de `MAX_PROFILES` (`1` en Básico, `10` en PRO, `20` en Enterprise), `MAX_ACTIVE_LINKS` (`5` en Básico, ilimitado `NULL` en PRO y Enterprise) y features avanzadas (`PREMIUM_TEMPLATES`, `REMOVE_BRANDING`, `SCHEDULED_LINKS`, `ADVANCED_ANALYTICS` habilitadas en PRO y Enterprise).
   - `plan_core.subscriptions`: Relación 1:1 entre cuenta y suscripción activa.
 
 ### 4. `04_symbiolink_media_db.sql`
@@ -96,7 +96,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 > **Decisiones de modelo pendientes (no bloquean el Hito 2):**
 > - `max_active_links` exige `>= 1`, pero el evento `EntitlementsChanged` usa `-1` para ilimitado y `plan_features.limit_value` usa `NULL`: definir un único mapeo.
 > - `daily_profile_rollups.unique_visitors` no tiene columna fuente en `analytics_raw.profile_visits` (falta un identificador o hash de visitante).
-> - `ENTERPRISE` (CHECK de `plan_definitions.code`) y `ROLE_MODERATOR` (CHECK de `accounts.role`) no tienen especificación ni seed.
+> - `ROLE_MODERATOR` (CHECK de `accounts.role`) no tiene especificación ni seed (`ENTERPRISE` quedó especificado y sembrado en `symbiolink_plan_db` el 2026-11-06 con 20 perfiles, links ilimitados y precio \$29.99 USD).
 > - `media_assets.public_url NOT NULL` choca con el bucket `private` de [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].
 > - `UNIQUE (file_hash_sha256)` es global aunque la tabla lleva `account_id`: dos cuentas no pueden subir la misma imagen.
 

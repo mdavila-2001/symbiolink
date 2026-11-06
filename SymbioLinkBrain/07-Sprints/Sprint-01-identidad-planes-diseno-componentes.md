@@ -93,6 +93,9 @@ related:
   - *En curso:* Lista la rama `feat/ms-profile-fase-1-alta-inicial` para integración con `symbiolink-web-client` y `symbiolink-ms-identity` en el Hito 3.
   - *Bloqueos:* Ninguno.
 
+- **2026-11-06 (Refinamiento Product Owner — Catálogo de Planes en `symbiolink_plan_db`):**
+  - *Acuerdo:* Se incorporó el tercer nivel **`ENTERPRISE`** (`$29.99 USD/mes`, `MAX_PROFILES = 20`, `MAX_ACTIVE_LINKS = NULL` ilimitados y todas las capacidades de `PRO`) en `symbiolink_plan_db` de NeonDB, en `03_symbiolink_plan_db.sql` y en [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] / [[Especificacion-DDL-Bases-de-Datos]].
+
 ---
 
 ## 🔗 Navegación
