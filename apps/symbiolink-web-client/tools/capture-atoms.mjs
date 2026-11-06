@@ -27,7 +27,7 @@ const VIRTUAL_TIME_BUDGET_MS = 6_000;
 const MIN_PNG_BYTES = 10_000;
 const DESKTOP_SIZE = '1280,900';
 const MOBILE_SIZE = '390,1400';
-const SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list'];
+const SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select'];
 const BROWSERS = [
   String.raw`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
   String.raw`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,

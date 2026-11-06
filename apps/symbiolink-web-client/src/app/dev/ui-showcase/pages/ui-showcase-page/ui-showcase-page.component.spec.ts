@@ -64,6 +64,18 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#chip [aria-busy="true"]').length).toBeGreaterThanOrEqual(5);
   });
 
+  it.each(['text-input', 'number-input', 'textarea', 'select'])(
+    'Given the %s section, When rendered, Then six state cells exist and the invalid one shows its message',
+    async (section) => {
+      const root = await renderAt(`/dev/ui?section=${section}`);
+
+      expect(root.querySelectorAll(`#${section} .cell-field`)).toHaveLength(6);
+      expect(root.querySelectorAll(`#${section} [aria-invalid="true"]`)).toHaveLength(1);
+      expect(root.querySelector(`#${section} [role="alert"]`)?.textContent).toContain('Mensaje de ejemplo');
+      expect(root.querySelectorAll(`#${section} [data-preview="focus"]`)).toHaveLength(1);
+    },
+  );
+
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
     const root = await renderAt('/dev/ui?section=tab-list');
 

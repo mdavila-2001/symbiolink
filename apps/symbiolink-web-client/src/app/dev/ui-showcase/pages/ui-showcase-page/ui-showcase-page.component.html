@@ -139,4 +139,59 @@
       <app-tab-list data-preview="focus" [tabs]="sampleTabs" [activeId]="activeTab()" (tabSelected)="activeTab.set($event)" />
     </section>
   }
+  @if (isVisible('text-input')) {
+    <section id="text-input" class="showcase__section">
+      <h2>text-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-text-input [fieldId]="'ti-' + i" label="Correo" hint="Usa tu correo personal" placeholder="tu@correo.com" [value]="cell.filled ? 'valeria@symbiolink.io' : ''" [attr.data-preview]="cell.preview ?? null" [disabled]="cell.disabled" [error]="cell.error" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('number-input')) {
+    <section id="number-input" class="showcase__section">
+      <h2>number-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-number-input [fieldId]="'ni-' + i" label="Edad" hint="Entre 18 y 99" [value]="cell.filled ? 32 : undefined" [attr.data-preview]="cell.preview ?? null" [disabled]="cell.disabled" [error]="cell.error" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('textarea')) {
+    <section id="textarea" class="showcase__section">
+      <h2>textarea</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-textarea [fieldId]="'ta-' + i" label="Biografía" hint="Máximo 250 caracteres" [maxLength]="250" [value]="cell.filled ? 'Arquitecta de sistemas distribuidos.' : ''" [attr.data-preview]="cell.preview ?? null" [disabled]="cell.disabled" [error]="cell.error" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('select')) {
+    <section id="select" class="showcase__section">
+      <h2>select</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-select [fieldId]="'sel-' + i" label="Plan" hint="Puedes cambiarlo luego" [options]="planOptions" [value]="cell.filled ? 'pro' : ''" [attr.data-preview]="cell.preview ?? null" [disabled]="cell.disabled" [error]="cell.error" />
+          </div>
+        }
+      </div>
+    </section>
+  }
 </main>

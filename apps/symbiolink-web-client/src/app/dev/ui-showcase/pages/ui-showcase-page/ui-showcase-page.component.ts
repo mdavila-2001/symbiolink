@@ -6,12 +6,16 @@ import { ButtonComponent, ButtonVariant } from '../../../../shared/components/at
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
-import { InteractiveState, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
+import { InteractiveState, SelectOption, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
+import { NumberInputComponent } from '../../../../shared/components/atoms/number-input/number-input.component';
+import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
+import { TextareaComponent } from '../../../../shared/components/atoms/textarea/textarea.component';
+import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
 import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/spinner.component';
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list'] as const;
+const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select'] as const;
 
 type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
 type PreviewState = 'hover' | 'focus' | undefined;
@@ -58,6 +62,31 @@ const SAMPLE_TABS: readonly TabItem[] = [
   { id: 'billing', label: 'Plan', disabled: true },
 ];
 
+interface FieldCell {
+  readonly label: string;
+  readonly filled: boolean;
+  readonly error: string;
+  readonly disabled: boolean;
+  readonly preview: PreviewState;
+}
+
+const FIELD_ERROR = 'Mensaje de ejemplo';
+
+const FIELD_CELLS: readonly FieldCell[] = [
+  { label: 'vacío', filled: false, error: '', disabled: false, preview: undefined },
+  { label: 'hover', filled: false, error: '', disabled: false, preview: 'hover' },
+  { label: 'focus', filled: false, error: '', disabled: false, preview: 'focus' },
+  { label: 'con valor', filled: true, error: '', disabled: false, preview: undefined },
+  { label: 'invalid', filled: true, error: FIELD_ERROR, disabled: false, preview: undefined },
+  { label: 'disabled', filled: false, error: '', disabled: true, preview: undefined },
+];
+
+const PLAN_OPTIONS: readonly SelectOption[] = [
+  { value: 'basic', label: 'Básico' },
+  { value: 'pro', label: 'Pro' },
+  { value: 'team', label: 'Equipo', disabled: true },
+];
+
 const BADGE_SAMPLES = [
   { label: 'conteo', count: 3, text: '' },
   { label: 'desborde', count: 120, text: '' },
@@ -67,7 +96,17 @@ const BADGE_SAMPLES = [
 @Component({
   selector: 'app-ui-showcase-page',
   standalone: true,
-  imports: [ButtonComponent, SpinnerComponent, BadgeComponent, ChipComponent, TabListComponent],
+  imports: [
+    ButtonComponent,
+    SpinnerComponent,
+    BadgeComponent,
+    ChipComponent,
+    TabListComponent,
+    TextInputComponent,
+    NumberInputComponent,
+    TextareaComponent,
+    SelectComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
   styleUrl: './ui-showcase-page.component.css',
@@ -82,6 +121,8 @@ export class UiShowcasePageComponent {
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;
   protected readonly sampleTabs = SAMPLE_TABS;
+  protected readonly fieldCells = FIELD_CELLS;
+  protected readonly planOptions = PLAN_OPTIONS;
   protected readonly activeTab = signal<string>(SAMPLE_TABS[0].id);
 
   private readonly requested = toSignal(
