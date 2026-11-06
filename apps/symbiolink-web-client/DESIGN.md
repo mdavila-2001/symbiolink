@@ -32,65 +32,19 @@ El sistema visual de SymbioLink se divide estrictamente en **dos zonas de render
 
 Extraídos del conjunto de pantallas Pure CSS de Stitch y armonizados con la escalera de acento (`accent-ladder`) de `design-taste-frontend`:
 
-```css
-:root {
-  /* Superficies y Plano Base (Open Plane) */
-  --sl-color-canvas: #F6F7F9;
-  --sl-color-surface: #FFFFFF;
-  --sl-color-surface-subtle: #F9FAFB;
-  --sl-color-surface-muted: #F1F4F8;
+**Fuente única:** el bloque `:root` al inicio de `src/styles.css`. Este documento no repite los valores para que no se desactualicen; ante cualquier duda manda el CSS. Cada grupo se consume con `var(--sl-*)`; no se escriben `px`, `rem` ni `hex` sueltos en componentes. Si falta un valor, se agrega primero al `:root`.
 
-  /* Tinta Tipográfica (Contraste WCAG AA/AAA) */
-  --sl-color-ink: #14181F;
-  --sl-color-ink-secondary: #525B6C;
-  --sl-color-ink-tertiary: #717D91;
-  --sl-color-ink-inverse: #FFFFFF;
-
-  /* Bordes Estructurales (App Screen) */
-  --sl-color-border: #DCE0E8;
-  --sl-color-border-subtle: #E5E8EE;
-  --sl-color-border-focus: #2546F0;
-
-  /* Escalera de Acento Primario (Cobalt Precision) */
-  --sl-color-primary: #2546F0;
-  --sl-color-primary-hover: #1D37C7;
-  --sl-color-primary-subtle: #EEF2FF;
-  --sl-color-primary-border: #C7D2FE;
-
-  /* Estados Semánticos (Cero gradientes) */
-  --sl-color-success: #047857;
-  --sl-color-success-surface: #ECFDF5;
-  --sl-color-success-border: #A7F3D0;
-
-  --sl-color-warning: #B45309;
-  --sl-color-warning-surface: #FFFBEB;
-  --sl-color-warning-border: #FDE68A;
-
-  --sl-color-danger: #B91C1C;
-  --sl-color-danger-surface: #FEF2F2;
-  --sl-color-danger-border: #FECACA;
-
-  /* Tipografía (Máximo 2 familias en todo el sistema) */
-  --sl-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-  --sl-font-serif: 'Merriweather', Georgia, serif;
-
-  /* Escala Tipográfica (5 pasos estrictos) */
-  --sl-text-display: clamp(2rem, 4vw, 2.75rem);
-  --sl-text-title: 1.75rem;     /* 28px */
-  --sl-text-section: 1.125rem;  /* 18px */
-  --sl-text-body: 1rem;         /* 16px — mínimo para texto corrido en Zona A */
-  --sl-text-ui: 0.875rem;       /* 14px — controles de Zona B */
-  --sl-text-caption: 0.8125rem; /* 13px — piso absoluto del inspector */
-
-  /* Radios y Dimensiones */
-  --sl-radius-sm: 6px;
-  --sl-radius-md: 8px;
-  --sl-radius-lg: 12px;
-  --sl-radius-pill: 9999px;
-  --sl-sidebar-width: 240px;
-  --sl-touch-target: 44px;
-}
-```
+| Grupo | Variables | Notas |
+| :--- | :--- | :--- |
+| Color | `--sl-color-*` | Superficies, tinta, bordes, escalera de acento (`accent-ladder`) y estados. Todo texto cumple WCAG AA (4.5:1) sobre su superficie; lo verifica `src/design-tokens.spec.ts`. |
+| Tipografía | `--sl-font-*`, `--sl-text-xs` a `--sl-text-5xl`, `--sl-text-display`, `--sl-weight-*`, `--sl-leading-*`, `--sl-tracking-*` | Máximo 2 familias. Texto corrido en Zona A: `--sl-text-lg` (16px) o más. Piso para texto secundario: `--sl-text-sm` (13px). |
+| Espaciado | `--sl-space-N` | Base de 4px: N = px / 4 (`--sl-space-4` = 16px; `--sl-space-1-5` = 6px). |
+| Radios | `--sl-radius-xs` a `--sl-radius-xl`, `--sl-radius-pill` | |
+| Controles | `--sl-control-xs` a `--sl-control-lg` (32 a 40px), `--sl-touch-target` (44px) | Objetivo táctil mínimo en móvil: `--sl-touch-target`. |
+| Layout | `--sl-sidebar-width`, `--sl-aside-width`, `--sl-content-max-width`, `--sl-public-column-width` | Breakpoints fijos (no admiten variables): 1024px y 768px. |
+| Movimiento | `--sl-duration-*`, `--sl-ease-*`, `--sl-stagger-step` | Con `prefers-reduced-motion` se desactivan la animación de entrada y las transiciones de botones y filas de enlace. |
+| Opacidad | `--sl-opacity-disabled`, `--sl-opacity-muted` | |
+| Tema de Zona A | `--theme-*` | Valores por defecto del tema `minimal`; `ThemeEngineService` los reemplaza con los tokens del catálogo (sección 2.2). |
 
 > **Regla Anti-Slop sobre Monospace y Sombras:**  
 > En cumplimiento con `design-taste-frontend`, no se utiliza fuente monospace en etiquetas, badges, contadores ni slugs visibles; los números y métricas emplean `font-variant-numeric: tabular-nums` sobre `--sl-font-sans`. Las tarjetas en reposo en Zona A no llevan `box-shadow` ni bordes de `1px` decorativos: se separan por cambio de tono (`backgroundColor`).
