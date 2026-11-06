@@ -538,6 +538,29 @@
     </section>
   }
 
+  @if (isVisible('dashboard-navbar')) {
+    <section id="dashboard-navbar" class="showcase__section">
+      <h2>Dashboard navbar</h2>
+      <div class="stage--split">
+        @for (tab of navbarTabs; track tab) {
+          <div class="cell-field">
+            <p class="showcase__caption">activeTab: {{ tab }}</p>
+            <div class="stage--sidebar">
+              <app-dashboard-navbar
+                [profiles]="facade.profiles()"
+                [activeProfile]="facade.activeProfile()"
+                [quota]="facade.quota()"
+                [activeTab]="tab"
+                currentViewState="LOADED"
+                [catalogSize]="themes().length"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

@@ -36,7 +36,10 @@ import {
 } from '../../../../shared/components/view-states';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { TemplateAvailability } from '../../../../core/models/theme-template.model';
+import { StudioSectionTab } from '../../../../core/models/studio.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
+import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
+import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
 import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
@@ -62,7 +65,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -219,6 +222,8 @@ const BRAND_CELLS = [
 
 const FORM_STATES: readonly InteractiveState[] = ['idle', 'loading', 'disabled'];
 
+const NAVBAR_TABS: readonly StudioSectionTab[] = ['LINKS', 'THEMES'];
+
 const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
 
 const PLAN_OPTIONS: readonly SelectOption[] = [
@@ -258,6 +263,7 @@ const BADGE_SAMPLES = [
     QuotaUpgradeModalComponent,
     LoginFormComponent,
     RegisterFormComponent,
+    DashboardNavbarComponent,
     ViewStateInspectorComponent,
     PanelComponent,
     PageHeaderComponent,
@@ -277,6 +283,7 @@ const BADGE_SAMPLES = [
 export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly themeEngine = inject(ThemeEngineService);
+  protected readonly facade = inject(WorkspaceFacadeService);
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
@@ -292,6 +299,7 @@ export class UiShowcasePageComponent {
   protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
   protected readonly panelTones = PANEL_TONES;
   protected readonly formStates = FORM_STATES;
+  protected readonly navbarTabs = NAVBAR_TABS;
   protected readonly inspectorState = signal<ViewState>('ERROR');
   protected readonly brandCells = BRAND_CELLS;
   /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */

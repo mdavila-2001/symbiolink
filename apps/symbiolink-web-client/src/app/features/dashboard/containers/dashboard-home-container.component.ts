@@ -14,7 +14,8 @@ import { LinkCreateFormComponent } from '../../link-editor/components/link-creat
 import { LinkItemCardComponent } from '../../link-editor/components/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../themes/components/template-selector.component';
-import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashboard-navbar.component';
+import { StudioSectionTab } from '../../../core/models/studio.model';
+import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboard-navbar.component';
 
 @Component({
   selector: 'app-dashboard-home-container',
@@ -39,6 +40,7 @@ import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashbo
         [quota]="facade.quota()"
         [activeTab]="activeTab()"
         [currentViewState]="state()"
+        [catalogSize]="catalogSize()"
         (tabSelected)="activeTab.set($event)"
         (profileSelected)="facade.activeProfileId.set($event)"
         (createProfileRequested)="facade.requestSecondProfileCreation()"
@@ -182,6 +184,8 @@ export class DashboardHomeContainerComponent implements OnInit {
   readonly filteredTemplates = computed<readonly ThemeTemplate[]>(() =>
     this.themeEngine.filterByCategory(this.categoryFilter()),
   );
+
+  readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
 
   readonly remainingLinksQuota = computed<number>(() =>
     Math.max(0, this.facade.quota().maxActiveLinks - this.facade.quota().usedActiveLinks),

@@ -19,19 +19,17 @@ const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually
  * nombres cuyo último consumidor desaparece; cuando la lista queda vacía este spec fija las utilidades.
  */
 const LEGACY_STILL_ALLOWED: readonly string[] = [
-  'sl-brand-mark', 'sl-brand-name', 'sl-brand-row',
   'sl-btn', 'sl-btn-danger', 'sl-btn-primary', 'sl-btn-secondary',
   'sl-chip', 'sl-chip-accent', 'sl-chip-neutral', 'sl-chip-success', 'sl-chip-warning',
   'sl-field-group', 'sl-field-hint', 'sl-field-label', 'sl-input',
   'sl-kpi-caption', 'sl-kpi-label', 'sl-kpi-strip', 'sl-kpi-tile', 'sl-kpi-value',
   'sl-motion-delay-1', 'sl-motion-delay-2', 'sl-motion-delay-3',
-  'sl-nav-btn', 'sl-nav-list',
   'sl-panel', 'sl-panel-description', 'sl-panel-header', 'sl-panel-title',
   'sl-public-avatar', 'sl-public-bio', 'sl-public-column', 'sl-public-footer', 'sl-public-h1',
   'sl-public-hero', 'sl-public-link-cta', 'sl-public-link-meta', 'sl-public-link-row',
   'sl-public-link-title', 'sl-public-links-list', 'sl-public-section', 'sl-public-section-heading',
   'sl-public-stage',
-  'sl-studio-grid', 'sl-studio-header', 'sl-studio-main', 'sl-studio-shell', 'sl-studio-sidebar',
+  'sl-studio-grid', 'sl-studio-header', 'sl-studio-main', 'sl-studio-shell',
   'sl-studio-subtitle', 'sl-studio-title',
 ];
 

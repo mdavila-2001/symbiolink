@@ -212,6 +212,15 @@ describe('UiShowcasePageComponent', () => {
     expect(pressed()).toEqual(['LOADING']);
   });
 
+  it('Given the dashboard-navbar section, When rendered, Then both tabs are shown with their own current page', async () => {
+    const root = await renderAt('/dev/ui?section=dashboard-navbar');
+
+    const navbars = Array.from(root.querySelectorAll('#dashboard-navbar app-dashboard-navbar'));
+    expect(navbars).toHaveLength(2);
+    const current = navbars.map((navbar) => navbar.querySelector('[aria-current="page"] span')?.textContent?.trim());
+    expect(current).toEqual(['Árbol de enlaces', 'Catálogo de temas']);
+  });
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 
