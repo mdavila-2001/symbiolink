@@ -36,7 +36,7 @@ Extraídos del conjunto de pantallas Pure CSS de Stitch y armonizados con la esc
 
 | Grupo | Variables | Notas |
 | :--- | :--- | :--- |
-| Color | `--sl-color-*` | Superficies, tinta, bordes, escalera de acento (`accent-ladder`) y estados. Todo texto cumple WCAG AA (4.5:1) sobre su superficie; lo verifica `src/design-tokens.spec.ts`. |
+| Color | `--sl-color-*` | Superficies, tinta, bordes, escalera de acento (`accent-ladder`) y estados. Roles de la paleta Stitch (`DESIGN.md` de la raíz): `primary-strong` (hover del azul de marca), `secondary*` (botón tonal: contenedor `#dddfe9`, texto `on-secondary-fixed`, anillo `secondary`) y `tertiary*` (ámbar, reservado para el acento de Zona A). El foco de cada componente usa el color de su variante. Todo texto cumple WCAG AA (4.5:1) sobre su superficie; lo verifica `src/design-tokens.spec.ts`. |
 | Tipografía | `--sl-font-*`, `--sl-text-xs` a `--sl-text-5xl`, `--sl-text-display`, `--sl-weight-*`, `--sl-leading-*`, `--sl-tracking-*` | Máximo 2 familias. Texto corrido en Zona A: `--sl-text-lg` (16px) o más. Piso para texto secundario: `--sl-text-sm` (13px). |
 | Espaciado | `--sl-space-N` | Base de 4px: N = px / 4 (`--sl-space-4` = 16px; `--sl-space-1-5` = 6px). |
 | Radios | `--sl-radius-xs` a `--sl-radius-xl`, `--sl-radius-pill` | |

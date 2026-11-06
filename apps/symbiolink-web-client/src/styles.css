@@ -34,6 +34,21 @@
   --sl-color-primary-hover: #1d37c7;
   --sl-color-primary-subtle: #eef2ff;
   --sl-color-primary-border: #c7d2fe;
+  --sl-color-primary-strong: #002ccc; /* primary de Stitch: estado hover/pressed del azul de marca */
+
+  /* ---- Color: roles secundario y terciario (paleta Stitch, DESIGN.md de la raíz) ---- */
+  --sl-color-secondary: #5b5e67;
+  --sl-color-on-secondary: #ffffff;
+  --sl-color-secondary-container: #dddfe9;
+  --sl-color-on-secondary-container: #5f636b;
+  --sl-color-secondary-fixed: #dfe2ec;
+  --sl-color-secondary-fixed-dim: #c3c6d0;
+  --sl-color-on-secondary-fixed: #181c23;
+
+  --sl-color-tertiary: #6d3800;
+  --sl-color-on-tertiary: #ffffff;
+  --sl-color-tertiary-container: #8f4c00;
+  --sl-color-on-tertiary-container: #ffcda8;
 
   /* ---- Color: estados semánticos ---- */
   --sl-color-success: #047857;
