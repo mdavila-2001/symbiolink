@@ -1,5 +1,7 @@
 export type TemplateId = 'minimal' | 'dark' | 'creator' | 'professional';
 
+export const DEFAULT_TEMPLATE_ID: TemplateId = 'minimal';
+
 export type TemplateCategory = 'MINIMAL' | 'DARK' | 'CREATOR' | 'PROFESSIONAL';
 
 export type TemplateCategoryFilter = 'ALL' | TemplateCategory;

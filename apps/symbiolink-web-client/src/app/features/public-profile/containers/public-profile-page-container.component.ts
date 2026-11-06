@@ -15,7 +15,8 @@ import {
   PublicProfileReadModel,
   UserProfileSummary,
 } from '../../../core/models/bio-link.model';
-import { TemplateId, ThemeTemplate } from '../../../core/models/theme-template.model';
+import { DEFAULT_PUBLIC_USERNAME, publicProfileUrl } from '../../../core/models/public-site.model';
+import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../../../core/models/theme-template.model';
 import { ViewState } from '../../../core/models/view-state.model';
 import { ThemeEngineService } from '../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
@@ -136,8 +137,8 @@ export class PublicProfilePageContainerComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
 
   readonly state = signal<ViewState>('LOADED');
-  readonly requestedUsername = signal<string>('valeria.arch');
-  readonly selectedThemeId = signal<TemplateId>('minimal');
+  readonly requestedUsername = signal<string>(DEFAULT_PUBLIC_USERNAME);
+  readonly selectedThemeId = signal<TemplateId>(DEFAULT_TEMPLATE_ID);
   readonly lastRedirectFeedback = signal<string | undefined>(undefined);
 
   readonly profileModel = computed<PublicProfileReadModel>(() =>
@@ -160,7 +161,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
     const paramUsername = this.route.snapshot.paramMap.get('username');
     const resolvedUsername = paramUsername !== null && paramUsername.trim() !== ''
       ? paramUsername.trim()
-      : 'valeria.arch';
+      : DEFAULT_PUBLIC_USERNAME;
     this.requestedUsername.set(resolvedUsername);
     const currentProfile = this.profileModel().profile;
     this.selectedThemeId.set(currentProfile.activeTemplateId);
@@ -193,7 +194,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
     this.metaService.updateTag({ property: 'og:title', content: `${profile.displayName} · ${profile.roleTitle}` });
     this.metaService.updateTag({ property: 'og:description', content: profile.bio });
     this.metaService.updateTag({ property: 'og:image', content: profile.avatarUrl });
-    this.metaService.updateTag({ property: 'og:url', content: `https://symbiolink.io/${profile.username}` });
+    this.metaService.updateTag({ property: 'og:url', content: publicProfileUrl(profile.username) });
     this.injectSchemaOrgJsonLd(profile);
   }
 

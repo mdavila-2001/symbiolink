@@ -2,6 +2,8 @@ export type ViewState = 'LOADING' | 'LOADED' | 'EMPTY' | 'QUOTA_LOCKED_403' | 'E
 
 export type PlanCode = 'BASICO' | 'PRO';
 
+export const PRO_MONTHLY_PRICE_LABEL = '$6.99/mes';
+
 export type QuotaLockReason = 'PROFILE_LIMIT_REACHED' | 'LINK_LIMIT_REACHED' | 'PREMIUM_THEME_REQUIRED';
 
 export interface QuotaLockContext {

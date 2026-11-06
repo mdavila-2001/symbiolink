@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
 import { devOnlyRoutes } from '../environments/environment';
+import { DEFAULT_PUBLIC_USERNAME } from './core/models/public-site.model';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'valeria.arch',
+    redirectTo: DEFAULT_PUBLIC_USERNAME,
   },
   {
     path: 'auth',
