@@ -156,3 +156,10 @@
   width: var(--sl-public-column-width);
   max-width: 100%;
 }
+
+.stage--preview {
+  display: grid;
+  grid-template-columns: repeat(2, var(--sl-aside-width));
+  gap: var(--sl-space-6);
+  align-items: start;
+}

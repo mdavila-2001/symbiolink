@@ -15,7 +15,10 @@ async function renderAt(url: string): Promise<HTMLElement> {
   return harness.routeNativeElement as HTMLElement;
 }
 
-describe('UiShowcasePageComponent', () => {
+// La página sin `?section` renderiza todas las secciones: con la suite en paralelo supera los 5 s por defecto.
+const SLOW_PAGE_TIMEOUT_MS = 20_000;
+
+describe('UiShowcasePageComponent', { timeout: SLOW_PAGE_TIMEOUT_MS }, () => {
   it('Given no section param, When rendered, Then every atom section is present', async () => {
     const root = await renderAt('/dev/ui');
 
@@ -268,6 +271,15 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#public-link-button a.row')).toHaveLength(20);
     expect(root.querySelectorAll('#public-link-button app-public-link-button[data-preview="hover"]')).toHaveLength(4);
     expect(root.querySelectorAll('#public-link-button a.row--compact')).toHaveLength(4);
+  });
+
+  it('Given the live-device-preview section, When rendered, Then two themed mirrors show inert viewports', async () => {
+    const root = await renderAt('/dev/ui?section=live-device-preview');
+
+    const viewports = Array.from(root.querySelectorAll('#live-device-preview [data-ui="phone-viewport"]'));
+    expect(viewports).toHaveLength(2);
+    expect(viewports.every((viewport) => viewport.hasAttribute('inert'))).toBe(true);
+    expect(viewports.map((viewport) => viewport.getAttribute('style'))[0]).not.toBe(viewports[1].getAttribute('style'));
   });
 
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {

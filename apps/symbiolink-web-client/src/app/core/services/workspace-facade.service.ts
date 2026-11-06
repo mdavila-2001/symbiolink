@@ -167,6 +167,11 @@ export class WorkspaceFacadeService {
     this.themeEngine.findById(this.activeProfile().activeTemplateId),
   );
 
+  /** Variables `--theme-*` del tema activo, listas para aplicarse a un contenedor con `[style]`. */
+  readonly activeThemeCssVariables = computed<Readonly<Record<string, string>>>(() =>
+    this.themeEngine.toCssVariablesMap(this.activeTheme().tokens),
+  );
+
   readonly publicReadModel = computed<PublicProfileReadModel>(() => ({
     profile: this.activeProfile(),
     nodes: this.nodes(),

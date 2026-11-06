@@ -1,0 +1,34 @@
+<app-panel title="Espejo móvil en vivo" [description]="themeDescription()">
+  <app-link-button panelActions size="sm" [routerLink]="profileRoute()">Abrir ruta SSR</app-link-button>
+
+  <div class="phone" data-ui="phone-viewport" [style]="themeVariables()" inert aria-hidden="true">
+    <div>
+      <div class="phone__identity">
+        <app-avatar size="sm" [src]="profile().avatarUrl" [alt]="'Retrato de ' + profile().displayName" />
+        <div>
+          <h3 class="phone__name">{{ profile().displayName }}</h3>
+          <p class="phone__url">{{ publicAddress() }}</p>
+        </div>
+      </div>
+
+      <p class="phone__bio">{{ profile().bio }}</p>
+
+      <div class="phone__rows">
+        @for (row of rows(); track $index) {
+          @if (row.kind === 'heading') {
+            <h4 class="phone__heading">{{ row.title }}</h4>
+          } @else {
+            <app-public-link-button
+              density="compact"
+              [href]="row.href"
+              [title]="row.title"
+              [actionLabel]="row.actionLabel"
+            />
+          }
+        }
+      </div>
+    </div>
+
+    <p class="phone__footer">Sincronizado con {{ activeCount() }} nodos activos</p>
+  </div>
+</app-panel>

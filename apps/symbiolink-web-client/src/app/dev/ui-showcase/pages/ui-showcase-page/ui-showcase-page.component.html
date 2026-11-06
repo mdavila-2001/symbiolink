@@ -674,6 +674,22 @@
     </section>
   }
 
+  @if (isVisible('live-device-preview')) {
+    <section id="live-device-preview" class="showcase__section">
+      <h2>Live device preview</h2>
+      <div class="stage--preview">
+        @for (stage of previewStages(); track stage.theme.id) {
+          <app-live-device-preview
+            [profile]="facade.activeProfile()"
+            [nodes]="facade.nodes()"
+            [theme]="stage.theme"
+            [themeVariables]="stage.variables"
+          />
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

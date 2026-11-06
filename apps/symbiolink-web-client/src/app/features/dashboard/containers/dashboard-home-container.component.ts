@@ -12,7 +12,7 @@ import {
 } from '../../../shared/components/view-states';
 import { LinkCreateFormComponent } from '../../link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../link-editor/components/link-item-card/link-item-card.component';
-import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview.component';
+import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../themes/components/template-selector/template-selector.component';
 import { StudioSectionTab } from '../../../core/models/studio.model';
 import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboard-navbar.component';
@@ -163,6 +163,7 @@ import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboa
                 [profile]="facade.activeProfile()"
                 [nodes]="facade.nodes()"
                 [theme]="facade.activeTheme()"
+                [themeVariables]="facade.activeThemeCssVariables()"
               />
             </div>
           }

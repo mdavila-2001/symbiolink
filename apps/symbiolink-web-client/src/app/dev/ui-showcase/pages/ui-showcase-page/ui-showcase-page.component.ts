@@ -42,6 +42,7 @@ import { ThemeEngineService } from '../../../../core/services/theme-engine.servi
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
+import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
 import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
@@ -71,7 +72,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'dashboard-navbar', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'template-selector', 'live-device-preview'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -280,6 +281,7 @@ const BADGE_SAMPLES = [
     LinkItemCardComponent,
     ProfileSwitcherDropdownComponent,
     TemplateSelectorComponent,
+    LiveDevicePreviewComponent,
     ViewStateInspectorComponent,
     PublicLinkButtonComponent,
     PanelComponent,
@@ -319,6 +321,13 @@ export class UiShowcasePageComponent {
   protected readonly navbarTabs = NAVBAR_TABS;
   protected readonly quotaSamples = QUOTA_SAMPLES;
   protected readonly planSamples = PLAN_SAMPLES;
+  /** El espejo móvil con los dos primeros temas del catálogo (minimal y dark). */
+  protected readonly previewStages = computed(() =>
+    this.themeEngine
+      .catalog()
+      .slice(0, 2)
+      .map((theme) => ({ theme, variables: this.themeEngine.toCssVariablesMap(theme.tokens) })),
+  );
   /** Dos perfiles: el activo y uno más, para ver el selector desplegable. */
   protected readonly twoProfiles = computed(() => {
     const first = this.facade.activeProfile();
