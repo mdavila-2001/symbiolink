@@ -1,0 +1,32 @@
+<app-field-shell [fieldId]="fieldId()" [label]="label()" [hint]="hint()" [error]="error()" [required]="required()">
+  <div class="control phone" [class.phone--disabled]="disabled()" [attr.data-invalid]="isInvalid() ? 'true' : null">
+    <span class="phone__country">
+      <img class="phone__flag" [src]="flagSrc()" alt="" aria-hidden="true" />
+      <select
+        class="phone__select"
+        [id]="fieldId() + '-country'"
+        [attr.aria-label]="countryLabel()"
+        [disabled]="disabled()"
+        (change)="onCountryChange($event)"
+      >
+        @for (country of countryOptions; track country.iso2) {
+          <option [value]="country.iso2" [selected]="country.iso2 === value().iso2">{{ country.label }}</option>
+        }
+      </select>
+    </span>
+    <span class="phone__dial">+{{ dialCode() }}</span>
+    <input
+      class="phone__input"
+      type="tel"
+      inputmode="tel"
+      autocomplete="tel-national"
+      [id]="fieldId()"
+      [value]="value().nationalNumber"
+      [disabled]="disabled()"
+      [required]="required()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+      (input)="onNumberInput($event)"
+    />
+  </div>
+</app-field-shell>

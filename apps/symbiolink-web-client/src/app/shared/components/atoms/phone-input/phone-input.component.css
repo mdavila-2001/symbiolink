@@ -1,0 +1,77 @@
+/* El marco es `.control` (borde, hover, foco de vista previa); aquí solo la estructura y los estados propios. */
+.phone {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  padding-block: 0;
+}
+
+.phone:focus-within {
+  border-color: var(--sl-color-border-focus);
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.phone[data-invalid='true'] {
+  border-color: var(--sl-color-danger);
+}
+
+.phone--disabled {
+  background-color: var(--sl-color-surface-disabled);
+  color: var(--sl-color-ink-secondary);
+  cursor: not-allowed;
+}
+
+.phone__country {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.phone__flag {
+  width: var(--sl-space-5);
+  aspect-ratio: 4 / 3;
+  border-radius: var(--sl-radius-xs);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* El select nativo queda encima, invisible: abre la lista con clic o teclado sobre la bandera. */
+.phone__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.phone__select:disabled {
+  cursor: not-allowed;
+}
+
+.phone__dial {
+  flex: none;
+  color: var(--sl-color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: calc(var(--sl-control-lg) - 2 * var(--sl-border-width-strong));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__input:focus-visible {
+  outline: none;
+}
+
+.phone__input:disabled {
+  cursor: not-allowed;
+}
