@@ -113,7 +113,7 @@ Además de su DoD propio, ninguna subtarea está hecha si no cumple:
 **DoD del hito:** se crean perfiles `PENDING` sin superar la cuota, incluso con concurrencia.
 **Criterio de aceptación del hito:** cumple AC-P2.1 a AC-P2.5 de la spec.
 
-- [ ] **E.1 Caso de uso** · `CreateProfileCommand`, `ProfileView`, `CreateProfileUseCase`, `CreateProfileUseCaseTest`
+- [x] **E.1 Caso de uso** · `CreateProfileCommand`, `ProfileView`, `CreateProfileUseCase`, `CreateProfileUseCaseTest`
   - **DoD:** `@Transactional`; orden fijo: `findForUpdate(accountId)` (vacío → `EntitlementsNotReadyException`) → `countByAccountId` → `ensureCanCreateProfile` → `Profile.createPending` → `save`; test unitario con dobles de los puertos.
   - **Criterio de aceptación:** *Given* sin proyección *Then* `EntitlementsNotReadyException`; *Given* (max 1, 1 perfil) *Then* `ProfileLimitReachedException`; *Given* (max 1, 0 perfiles) *Then* perfil `PENDING` guardado.
 - [ ] **E.2 Endpoint REST** · `ProfileController`, `CreateProfileRequest`, `ProfileResponse`, `GlobalExceptionHandler` (mapeos), `ProfileControllerTest`
