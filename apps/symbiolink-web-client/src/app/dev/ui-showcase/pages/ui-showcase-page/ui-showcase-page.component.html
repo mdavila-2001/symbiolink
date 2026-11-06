@@ -235,4 +235,59 @@
       </div>
     </section>
   }
+  @if (isVisible('file-input')) {
+    <section id="file-input" class="showcase__section">
+      <h2>file-input</h2>
+      <div class="fields">
+          <div class="cell-field">
+            <p class="showcase__caption">vacío</p>
+            <app-file-input fieldId="fi-0" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">hover</p>
+            <app-file-input fieldId="fi-1" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" data-preview="hover" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">focus</p>
+            <app-file-input fieldId="fi-2" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" data-preview="focus" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">con imagen</p>
+            <app-file-input fieldId="fi-3" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" #sampleFile />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">invalid</p>
+            <app-file-input fieldId="fi-4" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" [error]="fieldError" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">disabled</p>
+            <app-file-input fieldId="fi-5" label="Avatar" hint="PNG, JPG o WebP de hasta 5 MB" accept="image/*" [disabled]="true" />
+          </div>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('date-input')) {
+    <section id="date-input" class="showcase__section">
+      <h2>date-input</h2>
+      <div class="fields">
+          <div class="cell-field">
+            <p class="showcase__caption">vacío</p>
+            <app-date-input fieldId="di-0" label="Fecha de nacimiento" [today]="showcaseToday" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">con valor (calendario abierto en la captura)</p>
+            <app-date-input fieldId="di-1" label="Fecha de nacimiento" [today]="showcaseToday" [value]="sampleBirthDate" #sampleDate />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">invalid</p>
+            <app-date-input fieldId="di-2" label="Fecha de nacimiento" [today]="showcaseToday" [error]="fieldError" />
+          </div>
+          <div class="cell-field">
+            <p class="showcase__caption">disabled</p>
+            <app-date-input fieldId="di-3" label="Fecha de nacimiento" [today]="showcaseToday" [disabled]="true" />
+          </div>
+      </div>
+    </section>
+  }
 </main>

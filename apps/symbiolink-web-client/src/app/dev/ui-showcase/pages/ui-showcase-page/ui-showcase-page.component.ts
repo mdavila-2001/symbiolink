@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
@@ -10,6 +18,8 @@ import { InteractiveState, SelectOption, TabItem, Tone } from '../../../../share
 import { CheckboxComponent } from '../../../../shared/components/atoms/checkbox/checkbox.component';
 import { RadioGroupComponent } from '../../../../shared/components/atoms/radio-group/radio-group.component';
 import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
+import { DateInputComponent } from '../../../../shared/components/atoms/date-input/date-input.component';
+import { FileInputComponent } from '../../../../shared/components/atoms/file-input/file-input.component';
 import { NumberInputComponent } from '../../../../shared/components/atoms/number-input/number-input.component';
 import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
 import { TextareaComponent } from '../../../../shared/components/atoms/textarea/textarea.component';
@@ -18,7 +28,14 @@ import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/sp
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch'] as const;
+const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input'] as const;
+
+/** Fecha fija para que las capturas del calendario sean reproducibles. */
+const SHOWCASE_TODAY = '2026-11-06';
+const SAMPLE_BIRTH_DATE = '1990-07-15';
+const SAMPLE_IMAGE_NAME = 'retrato.svg';
+const SAMPLE_IMAGE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2546f0"/><circle cx="48" cy="38" r="16" fill="#fff"/><path d="M16 88c4-20 20-28 32-28s28 8 32 28z" fill="#fff"/></svg>';
 
 type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
 type PreviewState = 'hover' | 'focus' | undefined;
@@ -148,6 +165,8 @@ const BADGE_SAMPLES = [
     CheckboxComponent,
     RadioGroupComponent,
     SwitchComponent,
+    FileInputComponent,
+    DateInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ui-showcase-page.component.html',
@@ -168,6 +187,12 @@ export class UiShowcasePageComponent {
   protected readonly checkboxCells = CHECKBOX_CELLS;
   protected readonly switchCells = SWITCH_CELLS;
   protected readonly radioCells = RADIO_CELLS;
+  protected readonly showcaseToday = SHOWCASE_TODAY;
+  protected readonly sampleBirthDate = SAMPLE_BIRTH_DATE;
+  protected readonly fieldError = FIELD_ERROR;
+
+  private readonly sampleFile = viewChild<FileInputComponent>('sampleFile');
+  private readonly sampleDate = viewChild<DateInputComponent>('sampleDate');
   protected readonly activeTab = signal<string>(SAMPLE_TABS[0].id);
 
   private readonly requested = toSignal(
@@ -175,9 +200,24 @@ export class UiShowcasePageComponent {
     { initialValue: ALL_SECTIONS },
   );
 
+  constructor() {
+    afterNextRender(() => this.preloadRequestedSample());
+  }
+
   protected readonly isUnknown = computed(
     () => this.requested() !== ALL_SECTIONS && !this.isKnown(this.requested()),
   );
+
+  /** Carga la imagen de muestra o abre el calendario solo cuando esa sección se pidió explícitamente. */
+  private preloadRequestedSample(): void {
+    if (this.requested() === 'file-input') {
+      const file = new File([SAMPLE_IMAGE_SVG], SAMPLE_IMAGE_NAME, { type: 'image/svg+xml' });
+      this.sampleFile()?.acceptFile(file);
+    }
+    if (this.requested() === 'date-input') {
+      this.sampleDate()?.openPicker();
+    }
+  }
 
   protected isVisible(section: ShowcaseSection): boolean {
     return this.requested() === ALL_SECTIONS || this.requested() === section;

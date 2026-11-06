@@ -89,6 +89,29 @@ describe('UiShowcasePageComponent', () => {
     expect(flagged.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('Given the file-input section, When rendered, Then six cells exist and a sample image preview is loaded', async () => {
+    const root = await renderAt('/dev/ui?section=file-input');
+
+    expect(root.querySelectorAll('#file-input .cell-field')).toHaveLength(6);
+    expect(root.querySelectorAll('#file-input [aria-invalid="true"]')).toHaveLength(1);
+    expect(root.querySelectorAll('#file-input [data-preview="focus"]')).toHaveLength(1);
+    expect(root.querySelector('#file-input img')).not.toBeNull();
+  });
+
+  it('Given the date-input section, When rendered, Then four cells exist and the calendar dialog is open', async () => {
+    const root = await renderAt('/dev/ui?section=date-input');
+
+    expect(root.querySelectorAll('#date-input .cell-field')).toHaveLength(4);
+    expect(root.querySelectorAll('#date-input [aria-invalid="true"]')).toHaveLength(1);
+    expect(root.querySelector('#date-input dialog[open]')).not.toBeNull();
+  });
+
+  it('Given the default page, When rendered, Then no calendar dialog is opened automatically', async () => {
+    const root = await renderAt('/dev/ui');
+
+    expect(root.querySelector('dialog[open]')).toBeNull();
+  });
+
   it('Given the tab-list section, When rendered, Then normal, hover and focus tablists are shown', async () => {
     const root = await renderAt('/dev/ui?section=tab-list');
 
