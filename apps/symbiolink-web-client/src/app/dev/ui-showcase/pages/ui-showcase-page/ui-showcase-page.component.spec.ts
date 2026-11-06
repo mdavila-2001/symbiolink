@@ -185,6 +185,18 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#brand app-brand[data-preview="focus"]')).toHaveLength(1);
   });
 
+  it.each(['login-form', 'register-form'])(
+    'Given the %s section, When rendered, Then idle, loading and disabled variants each have their own submit state',
+    async (section) => {
+      const root = await renderAt(`/dev/ui?section=${section}`);
+
+      const submits = Array.from(root.querySelectorAll(`#${section} button[type="submit"]`)) as HTMLButtonElement[];
+      expect(submits).toHaveLength(3);
+      expect(submits.filter((button) => button.getAttribute('aria-busy') === 'true')).toHaveLength(1);
+      expect(submits.filter((button) => button.disabled).length).toBeGreaterThanOrEqual(2);
+    },
+  );
+
   it('Given the form-actions section, When rendered, Then four variants show a submit button each', async () => {
     const root = await renderAt('/dev/ui?section=form-actions');
 

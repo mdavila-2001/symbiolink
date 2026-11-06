@@ -505,6 +505,30 @@
     </section>
   }
 
+  @if (isVisible('login-form')) {
+    <section id="login-form" class="showcase__section">
+      <h2>Login form</h2>
+      <div class="stage">
+        @for (formState of formStates; track formState) {
+          <p class="showcase__caption">state: {{ formState }}</p>
+          <app-login-form [state]="formState" />
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('register-form')) {
+    <section id="register-form" class="showcase__section">
+      <h2>Register form</h2>
+      <div class="stage">
+        @for (formState of formStates; track formState) {
+          <p class="showcase__caption">state: {{ formState }}</p>
+          <app-register-form [state]="formState" />
+        }
+      </div>
+    </section>
+  }
+
   @if (isVisible('skeleton-loader')) {
     <section id="skeleton-loader" class="showcase__section">
       <h2>Skeleton loader</h2>

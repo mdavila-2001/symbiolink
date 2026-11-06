@@ -39,6 +39,8 @@ import { ThemeEngineService } from '../../../../core/services/theme-engine.servi
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { ReorderHandleComponent } from '../../../../shared/components/molecules/reorder-handle/reorder-handle.component';
 import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
+import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
+import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
@@ -58,7 +60,7 @@ const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form'],
   },
 ] as const;
 // Lista plana derivada: mantener sincronizada con SECTIONS de tools/capture-atoms.mjs.
@@ -213,6 +215,8 @@ const BRAND_CELLS = [
   { label: 'focus', homeLink: '/dashboard', preview: 'focus' },
 ] as const;
 
+const FORM_STATES: readonly InteractiveState[] = ['idle', 'loading', 'disabled'];
+
 const SAMPLE_AVATAR_URL = '/assets/valeria-portrait.svg';
 
 const PLAN_OPTIONS: readonly SelectOption[] = [
@@ -250,6 +254,8 @@ const BADGE_SAMPLES = [
     EmptyStateCardComponent,
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
+    LoginFormComponent,
+    RegisterFormComponent,
     PanelComponent,
     PageHeaderComponent,
     BrandComponent,
@@ -282,6 +288,7 @@ export class UiShowcasePageComponent {
   protected readonly linkColumns = BUTTON_COLUMNS.filter((column) => column.state === 'idle');
   protected readonly sampleAvatarUrl = SAMPLE_AVATAR_URL;
   protected readonly panelTones = PANEL_TONES;
+  protected readonly formStates = FORM_STATES;
   protected readonly brandCells = BRAND_CELLS;
   /** Un escenario por tema: el avatar toma su forma y borde de las variables `--theme-*`. */
   protected readonly themeStages = computed(() =>

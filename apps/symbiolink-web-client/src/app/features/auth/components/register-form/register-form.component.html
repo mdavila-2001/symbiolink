@@ -1,0 +1,55 @@
+<form (submit)="submitRegistration($event)" novalidate>
+  <app-panel
+    title="Crear cuenta y reclamar identificador"
+    description="Alta transaccional con Argon2id y aprovisionamiento automático del Plan Básico."
+  >
+    <app-chip panelActions tone="accent" label="Paso 1 de 1" />
+
+    <div class="fields">
+      <app-text-input
+        fieldId="reg-display-name"
+        label="Nombre público del perfil"
+        hint="Aparecerá como titular principal en tu página pública."
+        autocomplete="name"
+        [required]="true"
+        [(value)]="displayName"
+      />
+      <app-text-input
+        fieldId="reg-username"
+        label="Identificador único en URL"
+        [hint]="usernameHint()"
+        [error]="usernameError()"
+        autocomplete="username"
+        [required]="true"
+        [(value)]="username"
+      />
+      <app-text-input
+        fieldId="reg-email"
+        label="Correo electrónico corporativo o personal"
+        hint="Formato estándar RFC 5322. Se emplea para emitir la sesión firmada con RSA."
+        type="email"
+        autocomplete="email"
+        [required]="true"
+        [(value)]="email"
+      />
+      <app-password-field
+        fieldId="reg-password"
+        label="Contraseña maestra"
+        [hint]="passwordHint()"
+        autocomplete="new-password"
+        [required]="true"
+        [(value)]="password"
+      />
+      @if (password()) {
+        <app-password-strength-meter [password]="password()" />
+      }
+    </div>
+
+    <app-form-actions
+      [primaryLabel]="submitLabel()"
+      secondaryLabel="Ya tengo una cuenta"
+      [primaryState]="primaryState()"
+      (secondaryPressed)="requestLoginView()"
+    />
+  </app-panel>
+</form>
