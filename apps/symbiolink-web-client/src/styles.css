@@ -136,7 +136,7 @@
   --sl-brand-mark-size: 28px;
   --sl-public-row-height: 56px;
   --sl-preview-min-height: 540px;
-  --sl-channel-min-width: 160px;
+  --sl-channel-min-width: 220px;
   --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */
@@ -230,43 +230,6 @@ textarea {
   white-space: nowrap;
 }
 
-
-/* ==========================================================================
-   ZONA A: FACHADA PÚBLICA /:username (The Quiet Instrument · SSR)
-   ========================================================================== */
-
-.sl-public-stage {
-  min-height: 100dvh;
-  background-color: var(--theme-bg);
-  color: var(--theme-ink);
-  font-family: var(--theme-font);
-  padding: var(--sl-space-20) var(--sl-space-6) var(--sl-space-18);
-  transition: background-color var(--sl-duration-slow) var(--sl-ease-standard), color var(--sl-duration-slow) var(--sl-ease-standard);
-}
-
-.sl-public-column {
-  max-width: var(--sl-public-column-width);
-  margin: 0 auto;
-}
-
-.sl-public-links-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sl-space-3);
-}
-
-.sl-public-footer {
-  margin-top: var(--sl-space-30);
-  padding-top: var(--sl-space-6);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sl-space-4);
-  font-size: var(--sl-text-md);
-  color: var(--theme-ink);
-}
-
 /* Animaciones de Entrada Escaladas (Step 9 Motion) */
 @keyframes slRiseIn {
   from {
@@ -286,12 +249,5 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .sl-motion-item {
     animation: none;
-  }
-}
-
-/* Responsividad (768px y 390px) */
-@media (max-width: 768px) {
-  .sl-public-stage {
-    padding: var(--sl-space-12) var(--sl-space-4) var(--sl-space-14);
   }
 }

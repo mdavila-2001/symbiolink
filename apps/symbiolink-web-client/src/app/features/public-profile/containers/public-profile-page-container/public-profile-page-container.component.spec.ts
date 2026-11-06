@@ -3,8 +3,8 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ViewState } from '../../../core/models/view-state.model';
-import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
+import { ViewState } from '../../../../core/models/view-state.model';
+import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { PublicProfilePageContainerComponent } from './public-profile-page-container.component';
 
 const JSON_LD_ID = 'symbiolink-jsonld';
@@ -77,6 +77,27 @@ describe('PublicProfilePageContainerComponent (characterization)', () => {
     expect(root.querySelector('app-suspended-profile-notice')).not.toBeNull();
     expect(root.querySelector('app-public-profile-header')).toBeNull();
     expect(robots()).toBe('noindex, nofollow');
+  });
+
+  it('Given a profile, When it is visited, Then the page is themed with the profile own template', async () => {
+    const { root } = await renderAt('/valeria.arch');
+    const profile = TestBed.inject(WorkspaceFacadeService).resolvePublicProfileByUsername('valeria.arch').profile;
+
+    expect(root.querySelector('main')?.getAttribute('data-theme-id')).toBe(profile.activeTemplateId);
+  });
+
+  it('Given the public facade, When rendered, Then visitors see no owner controls', async () => {
+    const { root } = await renderAt('/valeria.arch');
+
+    expect(root.querySelector('button[aria-pressed]')).toBeNull();
+    expect(root.querySelector('a[href="/dashboard"]')).toBeNull();
+  });
+
+  it('Given the footer, When rendered, Then it names the profile and invites visitors to claim their own', async () => {
+    const { root } = await renderAt('/valeria.arch');
+
+    expect(root.querySelector('footer')?.textContent).toContain('Valeria Montes');
+    expect(root.querySelector('footer a[href="/auth"]')?.textContent?.trim()).toBe('Reclamar mi perfil');
   });
 
   it.each(STATE_SELECTORS)('Given the %s view state, When rendered, Then it shows %s', async (state, selector) => {

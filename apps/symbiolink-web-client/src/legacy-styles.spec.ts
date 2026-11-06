@@ -18,9 +18,7 @@ const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually
  * Clases de componente que todavía viven en styles.css. Cada commit de migración borra de aquí los
  * nombres cuyo último consumidor desaparece; cuando la lista queda vacía este spec fija las utilidades.
  */
-const LEGACY_STILL_ALLOWED: readonly string[] = [
-  'sl-public-column', 'sl-public-footer', 'sl-public-links-list', 'sl-public-stage',
-];
+const LEGACY_STILL_ALLOWED: readonly string[] = [];
 
 function unique(names: readonly string[]): readonly string[] {
   return [...new Set(names)].sort();
