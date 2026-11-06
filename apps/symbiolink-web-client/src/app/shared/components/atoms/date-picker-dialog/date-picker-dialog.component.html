@@ -1,0 +1,55 @@
+<dialog #dialog class="picker" [attr.aria-labelledby]="titleId" (close)="onClose()" (click)="closeOnBackdrop($event)">
+  <div class="picker__body">
+    <h2 class="picker__title" [id]="titleId">{{ title() }}</h2>
+
+    <div class="picker__header">
+      <select class="picker__month" aria-label="Mes" (change)="onMonthChange($event)">
+        @for (name of monthNames; track $index) {
+          <option [value]="$index" [selected]="$index === view().monthIndex">{{ name }}</option>
+        }
+      </select>
+      <select class="picker__year" aria-label="Año" (change)="onYearChange($event)">
+        @for (year of years(); track year) {
+          <option [value]="year" [selected]="year === view().year">{{ year }}</option>
+        }
+      </select>
+    </div>
+
+    <table class="picker__grid" role="grid" (keydown)="onGridKeydown($event)">
+      <thead>
+        <tr>
+          @for (header of headers; track $index) {
+            <th scope="col">{{ header }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (week of grid(); track week[0].iso) {
+          <tr>
+            @for (day of week; track day.iso) {
+              <td role="gridcell" [attr.aria-selected]="day.iso === value()">
+                <button
+                  type="button"
+                  class="day"
+                  [class.day--outside]="!day.inCurrentMonth"
+                  [attr.data-iso]="day.iso"
+                  [attr.tabindex]="day.iso === focused() ? 0 : -1"
+                  [attr.aria-label]="dayLabel(day.iso)"
+                  [attr.aria-current]="day.iso === today() ? 'date' : null"
+                  [disabled]="day.iso > today()"
+                  (click)="selectDay(day.iso)"
+                >
+                  {{ day.dayOfMonth }}
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="picker__footer">
+      <app-button variant="secondary" size="sm" (pressed)="close()">Cancelar</app-button>
+    </div>
+  </div>
+</dialog>
