@@ -15,8 +15,14 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
+    it('returns "Hello World!"', () => {
       expect(appController.getHello()).toBe('Hello World!');
+    });
+  });
+
+  describe('health', () => {
+    it('returns { status: "up" } for liveness checks', () => {
+      expect(appController.health()).toEqual({ status: 'up' });
     });
   });
 });
