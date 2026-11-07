@@ -1,4 +1,4 @@
-import { BioLinkNode } from '../../core/models/bio-link.model';
+import { AccountQuotaSummary, BioLinkNode, UserProfileSummary } from '../../core/models/bio-link.model';
 import { ProblemDetails, QuotaLockContext } from '../../core/models/view-state.model';
 
 /**
@@ -119,4 +119,48 @@ export const SAMPLE_PAUSED_LINK: BioLinkNode = {
   isQuotaLocked: false,
   clicksCount: 980,
   scheduleLabel: undefined,
+};
+
+export const SAMPLE_PROFILE: UserProfileSummary = {
+  id: 'prf-valeria-01',
+  accountId: 'acc-9b1deb4d',
+  username: 'valeria.arch',
+  displayName: 'Valeria Montes',
+  roleTitle: 'Arquitecta Principal de Sistemas Distribuidos',
+  bio: 'Diseño infraestructuras resilientes con Java 27, arquitectura hexagonal, RabbitMQ Transactional Outbox y Angular SSR.',
+  avatarUrl: '/assets/valeria-portrait.svg',
+  locationLabel: 'Madrid · Sistemas Distribuidos',
+  status: 'ACTIVE',
+  activeTemplateId: 'minimal',
+  totalViews: 12480,
+  totalClicks: 4910,
+};
+
+export const SAMPLE_PROFILES: readonly UserProfileSummary[] = [
+  SAMPLE_PROFILE,
+  {
+    ...SAMPLE_PROFILE,
+    id: 'prf-studio-02',
+    username: 'valeria.studio',
+    displayName: 'Valeria Studio',
+    activeTemplateId: 'dark',
+  },
+];
+
+export const SAMPLE_QUOTA: AccountQuotaSummary = {
+  planCode: 'BASICO',
+  usedProfiles: 1,
+  maxProfiles: 1,
+  usedActiveLinks: 4,
+  maxActiveLinks: 5,
+  monthlyPriceLabel: '$0.00 / mes',
+};
+
+export const SAMPLE_QUOTA_PRO: AccountQuotaSummary = {
+  planCode: 'PRO',
+  usedProfiles: 2,
+  maxProfiles: 5,
+  usedActiveLinks: 12,
+  maxActiveLinks: 50,
+  monthlyPriceLabel: '$6.99 / mes',
 };

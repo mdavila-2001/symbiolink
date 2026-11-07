@@ -6,7 +6,7 @@ import {
   UserProfileSummary,
 } from '../../../core/models/bio-link.model';
 import { ViewState } from '../../../core/models/view-state.model';
-import { ProfileSwitcherDropdownComponent } from '../../profiles/components/profile-switcher-dropdown.component';
+import { ProfileSwitcherDropdownComponent } from '../../profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 
 export type StudioSectionTab = 'LINKS' | 'THEMES' | 'PROFILES';
 

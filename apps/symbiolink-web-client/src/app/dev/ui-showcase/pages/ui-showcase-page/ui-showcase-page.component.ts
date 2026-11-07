@@ -18,11 +18,16 @@ import { ViewStateInspectorComponent } from '../../../../shared/components/molec
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
+import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
 import {
   SAMPLE_NODES,
   SAMPLE_PAUSED_LINK,
+  SAMPLE_PROFILE,
+  SAMPLE_PROFILES,
+  SAMPLE_QUOTA,
+  SAMPLE_QUOTA_PRO,
   SAMPLE_PROBLEM,
   SAMPLE_QUOTA_LOCKS,
   STRENGTH_SAMPLES,
@@ -75,7 +80,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown'],
   },
 ] as const;
 
@@ -233,6 +238,7 @@ const BADGE_SAMPLES = [
     RegisterFormComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
+    ProfileSwitcherDropdownComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -278,6 +284,10 @@ export class UiShowcasePageComponent {
   protected readonly sampleProblem = SAMPLE_PROBLEM;
   protected readonly sampleNodes = SAMPLE_NODES;
   protected readonly samplePausedLink = SAMPLE_PAUSED_LINK;
+  protected readonly sampleProfile = SAMPLE_PROFILE;
+  protected readonly sampleProfiles = SAMPLE_PROFILES;
+  protected readonly sampleQuota = SAMPLE_QUOTA;
+  protected readonly sampleQuotaPro = SAMPLE_QUOTA_PRO;
   protected readonly sampleQuotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;

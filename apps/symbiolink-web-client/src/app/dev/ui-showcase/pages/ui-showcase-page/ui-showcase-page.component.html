@@ -552,6 +552,21 @@
       <app-link-item-card [node]="samplePausedLink" [isLast]="true" />
     </section>
   }
+  @if (isVisible('profile-switcher-dropdown')) {
+    <section id="profile-switcher-dropdown" class="showcase__section">
+      <h2>profile-switcher-dropdown</h2>
+      <div class="showcase__grid-2">
+        <div class="cell-field">
+          <p class="showcase__caption">un perfil</p>
+          <app-profile-switcher-dropdown [profiles]="[sampleProfile]" [activeProfile]="sampleProfile" [quota]="sampleQuota" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">dos perfiles</p>
+          <app-profile-switcher-dropdown [profiles]="sampleProfiles" [activeProfile]="sampleProfile" [quota]="sampleQuotaPro" />
+        </div>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
