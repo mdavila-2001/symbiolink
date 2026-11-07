@@ -410,6 +410,29 @@
       }
     </section>
   }
+  @if (isVisible('password-field')) {
+    <section id="password-field" class="showcase__section">
+      <h2>password-field</h2>
+      <div class="fields">
+        <div class="cell-field">
+          <p class="showcase__caption">oculta</p>
+          <app-password-field fieldId="pf-0" label="Contraseña" hint="Mínimo 14 caracteres" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">revelada</p>
+          <app-password-field fieldId="pf-1" label="Contraseña" value="correct horse battery" [revealed]="true" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">invalid</p>
+          <app-password-field fieldId="pf-2" label="Contraseña" value="corta" [error]="fieldError" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">disabled</p>
+          <app-password-field fieldId="pf-3" label="Contraseña" [disabled]="true" />
+        </div>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
@@ -46,7 +47,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field'],
   },
 ] as const;
 
@@ -188,6 +189,7 @@ const BADGE_SAMPLES = [
     PageHeaderComponent,
     BrandComponent,
     FormActionsComponent,
+    PasswordFieldComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
