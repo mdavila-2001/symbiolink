@@ -28,15 +28,16 @@ La **Fase 0** constituye el terreno y cimiento compartido para levantar la plata
 
 1. **Docker Compose Perimetral (`infra/docker/docker-compose.yml`):**
    - Configuración de red aislada `internal-tier`.
-   - Únicamente `api-gateway` y `frontend-ssr` tienen `ports:` expuestos al host.
-   - Microservicios internos, RabbitMQ, Redis y MinIO con directiva `expose:`.
+   - Únicamente `api-gateway` (puerto 3000) y `frontend-ssr` (puerto 4200) tienen `ports:` expuestos al host.
+   - Microservicios internos, RabbitMQ y Redis (fallback offline) con directiva `expose:` (conmutable a Layerbase en la nube).
 2. **Topología Declarativa de RabbitMQ (`definitions.json`):**
    - VHost `/symbiolink`, Topic Exchange `symbiolink.events.topic` y Dead-Letter Exchange `symbiolink.events.dlx`.
    - Declaración de las 8 colas y sus routing keys exactas.
-3. **Almacenamiento de Objetos MinIO (`init-buckets.sh`):**
-   - Script idempotente que inicializa el bucket `symbiolink-media` y políticas de lectura pública.
+3. **Almacenamiento de Objetos S3 (Neon Storage / MinIO Fallback):**
+   - Configuración de endpoint y credenciales S3 en Neon Storage (`AWS_ENDPOINT_URL_S3`).
+   - Verificación de bucket `symbiolink-media`, URLs prefirmadas (15 min) y perfil opcional de MinIO para desarrollo sin conexión.
 4. **Ejecución de DDLs de Base de Datos:**
-   - Aplicar los 5 scripts SQL en NeonDB PostgreSQL.
+   - Aplicar los 5 scripts SQL en NeonDB PostgreSQL (`*_core` y `*_infra`).
    - Ejecutar la creación de colecciones e índices `$jsonSchema` en MongoDB Atlas.
 
 ---

@@ -22,7 +22,7 @@ related:
 Este catálogo documenta la totalidad de los contratos HTTP expuestos a través del **API Gateway** (puerto 3000 / 8080) hacia el cliente web y aplicaciones externas, organizados por fase del ciclo de vida.
 
 > [!NOTE]
-> Todo endpoint privado requiere cabecera `Authorization: Bearer <JWT>`. El API Gateway valida el token, verifica que el `jti` no esté en la lista negra de Redis, e inyecta las cabeceras internas de confianza `X-Account-Id` y `X-Account-Role` antes de remitir la petición al microservicio correspondiente.
+> Todo endpoint privado requiere cabecera `Authorization: Bearer <JWT>`. El API Gateway valida el token, verifica que el `jti` no esté en la lista negra de Redis, e inyecta las cabeceras internas de confianza `X-Account-Id` y `X-User-Role` antes de remitir la petición al microservicio correspondiente.
 
 ---
 
@@ -103,7 +103,10 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 
 ---
 
-## 🛡️ Mitigación de Vulnerabilidades y Formato de Error RFC 7807
+## 🛡️ Mitigación de Vulnerabilidades y Formato de Error RFC 9457
+
+> [!NOTE]
+> El estándar RFC 9457 (publicado en julio 2023) deroga formalmente al RFC 7807 manteniendo la compatibilidad con el media type `application/problem+json` y clarificando la resolución de URIs en `type`.
 
 - **Protección Anti-IDOR:** Toda consulta o mutación en `ms-profile` debe resolver por la tupla `(id, accountId)`. Si el perfil no pertenece a la cuenta identificada en el JWT, se responderá `403 Forbidden`.
 - **Formato Estándar de Excepción:**

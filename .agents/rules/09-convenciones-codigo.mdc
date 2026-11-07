@@ -16,7 +16,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 | :--- | :--- | :--- | :--- |
 | **Java 21** | `.java` | `PascalCase` (equals the public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
 | **Python 3.12** | `.py` | `snake_case` | `media_processor.py`, `plan_quota_service.py` |
-| **SQL** | `.sql` | `snake_case` | `v1_create_identity_schema.sql`, `01_symbio_identity_db.sql` |
+| **SQL** | `.sql` | `snake_case` | `v1_create_identity_schema.sql`, `01_symbiolink_identity_db.sql` |
 | **TypeScript (Angular 21 & NestJS)** | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
 
 ### 1.1. TypeScript Role Suffixes
@@ -27,7 +27,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 | Kind | Pattern | Example |
 | :--- | :--- | :--- |
 | TS unit test | `<name>.<role>.spec.ts` next to the source | `auth-session.guard.spec.ts` |
-| TS E2E (Playwright) | `<flow>.e2e.spec.ts` under `apps/web-client/e2e/` | `public-profile.e2e.spec.ts` |
+| TS E2E (Playwright) | `<flow>.e2e.spec.ts` under `apps/symbiolink-web-client/e2e/` | `public-profile.e2e.spec.ts` |
 | TS Page Object / fixture | `<name>.page.ts` / `<name>.fixture.ts` | `dashboard.page.ts` |
 | Python test | `test_<module>.py` (pytest discovery) | `test_plan_quota_service.py` |
 | Java test | `<ClassUnderTest>Test.java` | `RegisterAccountUseCaseTest.java` |
@@ -67,7 +67,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 
 ## 3. TRANSVERSAL CONVENTIONS
 - **Git:** Conventional Commits `<type>(<scope>): <imperative description>`; branches `feat|fix|refactor/<service>-<kebab-case-summary>` (AGENTS.md / CLAUDE.md section 4).
-- **REST errors:** RFC 7807 `ProblemDetails` for every error response (Rule 00).
+- **REST errors:** RFC 9457 `ProblemDetails` for every error response (obsoletes RFC 7807; Rule 00).
 - **Anti-IDOR:** every read and mutation carries the `(id, accountId)` tuple (Rules 02 and 04).
 
 ---

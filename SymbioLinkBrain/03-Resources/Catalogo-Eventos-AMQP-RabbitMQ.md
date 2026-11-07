@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-10-20
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -26,7 +26,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 > 1. **VHost:** `/symbiolink`
 > 2. **Exchange Principal:** `symbiolink.events.topic` (Tipo `topic`, `durable: true`).
 > 3. **Dead-Letter Exchange:** `symbiolink.events.dlx` (Tipo `fanout`, `durable: true`) hacia la cola `symbiolink.dead-letter.queue`.
-> 4. Todas las colas deben declarar `x-dead-letter-exchange: symbiolink.events.dlx`.
+> 4. Las 8 colas de consumo deben declarar `x-dead-letter-exchange: symbiolink.events.dlx`. La cola `symbiolink.dead-letter.queue` (enlazada al fanout `symbiolink.events.dlx` con routing key vacía) NO lo declara para evitar un ciclo de dead-letter. Ver [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]].
 > 5. **Idempotencia Obligatoria:** Todo consumidor valida el identificador de evento en su tabla local `*_infra.inbox_events`.
 
 ---

@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-10-20
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -29,11 +29,11 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 | Regla | Archivo de Regla | Ámbito de Aplicación | Enfoque Arquitectónico |
 | :--- | :--- | :--- | :--- |
-| **00** | [[00-constitucion-arquitecto]] | Global | SOLID, Clean Code, Anti-Sobreingeniería (KISS/YAGNI), RFC 7807, Memoria PKM |
-| **01** | [[01-frontend-angular-ssr-csr]] | `apps/web-client` | Angular 21+, Signals, Smart vs Dumb, SSR `/:username` |
-| **02** | [[02-java-spring-ddd-hexagonal]] | `apps/ms-identity`, `ms-profile` | DDD Hexagonal, Composite Pattern, Anti-IDOR, `@Version` |
-| **03** | [[03-python-django-clean]] | `apps/ms-plan`, `ms-media` | Clean Python, Magic Numbers, SHA-256, Pillow WebP, MinIO |
-| **04** | [[04-node-nestjs-gateway-eda]] | `apps/api-gateway`, `ms-template`, `ms-analytics` | Redis Rate Limit/JTI, MongoDB Multi-Doc, CQRS Rollup |
+| **00** | [[00-constitucion-arquitecto]] | Global | SOLID, Clean Code, Anti-Sobreingeniería (KISS/YAGNI), RFC 9457, Memoria PKM |
+| **01** | [[01-frontend-angular-ssr-csr]] | `apps/symbiolink-web-client` | Angular 21+, Signals, Smart vs Dumb, SSR `/:username` |
+| **02** | [[02-java-spring-ddd-hexagonal]] | `apps/symbiolink-ms-identity`, `symbiolink-ms-profile` | DDD Hexagonal, Composite Pattern, Anti-IDOR, `@Version` |
+| **03** | [[03-python-django-clean]] | `apps/symbiolink-ms-plan`, `symbiolink-ms-media` | Clean Python, Magic Numbers, SHA-256, Pillow WebP, MinIO |
+| **04** | [[04-node-nestjs-gateway-eda]] | `apps/symbiolink-api-gateway`, `symbiolink-ms-template`, `symbiolink-ms-analytics` | Redis Rate Limit/JTI, MongoDB Multi-Doc, CQRS Rollup |
 | **05** | [[05-persistencia-seguridad-db]] | `**/*.sql`, `infra/**/*` | Database-per-Service, Schemas aislados, `gen_random_uuid()` |
 | **06** | [[06-calidad-sonarqube-zero-warnings]] | Global | SonarQube Rating A, Cero warnings, Criptoseguridad |
 | **07** | [[07-obsidian-segundo-cerebro]] | `SymbioLinkBrain/**/*` | Zettelkasten + P.A.R.A., Wikilinks, Canvas, Protocolo PKM |
@@ -68,7 +68,13 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
 - [[Catalogo-Contratos-Endpoints-REST]]: Especificación completa de los 28 endpoints HTTP expuestos en el API Gateway.
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]: Matriz de exchanges, colas, routing keys y contratos JSON de eventos.
+- [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]: Perímetro Docker expose-only, perfiles, Neon Storage como S3 principal y script de verificación.
+- [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]: Topología RabbitMQ cargada al arranque, DLQ sin ciclo y permisos del usuario de servicio.
+- [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]: Rol DML por servicio (`<svc>_app_user`), `search_path` por rol y nomenclatura `symbiolink_*_db`.
+- [[ADR-004-Gestion-Variables-Entorno-Microservicios]]: Gestión modular de variables de entorno por microservicio, mínimo privilegio y preparación para Coolify.
+- [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]: Gateway con Redis como dependencia dura (503 RFC 9457 si cae), `/health` fuera de los guards, contador atómico y Layerbase 7.2.15 con SNI explícito.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
+- [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
@@ -80,15 +86,18 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 ### 🏃 2.6. Sprints y Product Backlog (`07-Sprints/`)
 - [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
+- [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
+- [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
 
 ## 🔄 3. Skills del Ecosistema Monorepo
-- **Ahorro de Tokens & Concisión:** `caveman`
-- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`
+- **Ahorro de Tokens & Concisión:** `caveman`, `ultracave`
+- **Eficiencia, Simplicidad & Anti-sobreingeniería:** `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`
+- **Metodología de Ingeniería & Superpowers (TDD / YAGNI / "Lo justo y necesario"):** `using-superpowers`, `test-driven-development`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `brainstorming`
 - **Diseño & UX/UI:** `frontend-design`, `impeccable`, `stitch-angular-architect`
-- **Arquitectura & Calidad:** `clean-architecture`, `sonarqube-clean-code`
+- **Arquitectura & Calidad:** `clean-architecture`, `solid-principles`, `clean-code`, `sonarqube-clean-code`, `code-complexity-metrics`, `dead-code-duplication`, `refactoring-safely`
 - **Segundo Cerebro & Obsidian:** `obsidian-markdown`, `obsidian-cli`, `json-canvas`, `obsidian-bases`
 - **Gestión Ágil (Scrum):** `scrum-master`
 - **Testing & E2E:** `playwright-best-practices`

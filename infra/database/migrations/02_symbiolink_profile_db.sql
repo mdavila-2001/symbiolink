@@ -1,0 +1,150 @@
+-- ==============================================================================
+-- DATABASE: symbiolink_profile_db (NeonDB PostgreSQL 16+)
+-- SERVICIO: ms-profile (Java 21 + Spring Boot 3)
+-- PATRÓN: Database-per-Service, Multi-Schema, Anti-IDOR (id, account_id)
+-- CONCURRENCIA: Bloqueo Pesimista en cuota de perfiles (SELECT ... FOR UPDATE)
+-- ==============================================================================
+
+-- 1. EXTENSIONES Y ESQUEMAS
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE SCHEMA IF NOT EXISTS profile_core;
+CREATE SCHEMA IF NOT EXISTS profile_infra;
+
+-- Si pgcrypto ya estaba instalada fuera de extensions (p. ej. en public) se recrea alli.
+-- Sin CASCADE: si algun objeto depende de ella, la migracion falla en voz alta.
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto' AND n.nspname <> 'extensions'
+    ) THEN
+        DROP EXTENSION pgcrypto;
+    END IF;
+END $$;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+-- Rol de aplicacion del servicio (solo DML en runtime; la password la asigna
+-- infra/scripts/apply-migrations.mjs desde el entorno, nunca en SQL)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'profile_app_user') THEN
+        CREATE ROLE profile_app_user NOLOGIN;
+    END IF;
+END $$;
+
+-- 2. TABLAS DE DOMINIO (profile_core)
+
+-- Perfiles de usuario (Soporte 1:N por cuenta)
+CREATE TABLE IF NOT EXISTS profile_core.profiles (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    account_id UUID NOT NULL,
+    username VARCHAR(30) NULL, -- NULL en estado PENDING antes de ClaimUsername
+    display_name VARCHAR(128) NOT NULL DEFAULT 'Nuevo Perfil',
+    bio VARCHAR(250) NULL,
+    avatar_url VARCHAR(1024) NULL,
+    theme_id VARCHAR(64) NOT NULL DEFAULT 'minimal',
+    hide_branding BOOLEAN NOT NULL DEFAULT FALSE,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_profiles_username UNIQUE (username),
+    CONSTRAINT ck_profiles_username_format CHECK (username IS NULL OR username ~ '^[a-z0-9_-]{3,30}$'),
+    CONSTRAINT ck_profiles_status CHECK (status IN ('PENDING', 'ACTIVE', 'SUSPENDED'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_profiles_account_lookup ON profile_core.profiles(account_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_profiles_theme_active ON profile_core.profiles(theme_id) WHERE status = 'ACTIVE';
+
+-- Enlaces directos del perfil
+CREATE TABLE IF NOT EXISTS profile_core.links (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    profile_id UUID NOT NULL,
+    title VARCHAR(128) NOT NULL,
+    url VARCHAR(2048) NOT NULL,
+    icon_url VARCHAR(1024) NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    schedule_start TIMESTAMP WITH TIME ZONE NULL,
+    schedule_end TIMESTAMP WITH TIME ZONE NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_links_profile FOREIGN KEY (profile_id)
+        REFERENCES profile_core.profiles(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_links_profile_order ON profile_core.links(profile_id, sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_links_active_schedule ON profile_core.links(profile_id, active)
+    WHERE schedule_start IS NOT NULL OR schedule_end IS NOT NULL;
+
+-- Árbol de bloques de contenido (Patrón Composite GoF)
+CREATE TABLE IF NOT EXISTS profile_core.content_blocks (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    profile_id UUID NOT NULL,
+    parent_block_id UUID NULL,
+    type VARCHAR(32) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    configuration JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_blocks_profile FOREIGN KEY (profile_id)
+        REFERENCES profile_core.profiles(id) ON DELETE CASCADE,
+    CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id)
+        REFERENCES profile_core.content_blocks(id) ON DELETE CASCADE,
+    CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocks_profile_sort ON profile_core.content_blocks(profile_id, sort_order ASC);
+
+-- Proyección local de derechos y cuotas del plan (Event-Driven Read Model)
+CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (
+    account_id UUID PRIMARY KEY,
+    tier VARCHAR(32) NOT NULL DEFAULT 'BASICO',
+    max_profiles INT NOT NULL DEFAULT 1,
+    max_active_links INT NOT NULL DEFAULT 5,
+    premium_templates BOOLEAN NOT NULL DEFAULT FALSE,
+    remove_branding BOOLEAN NOT NULL DEFAULT FALSE,
+    scheduled_links BOOLEAN NOT NULL DEFAULT FALSE,
+    advanced_analytics BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_entitlements_max_profiles CHECK (max_profiles >= 1),
+    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links >= 1)
+);
+
+-- 3. TABLAS DE INFRAESTRUCTURA (profile_infra)
+
+CREATE TABLE IF NOT EXISTS profile_infra.outbox_messages (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    aggregate_type VARCHAR(64) NOT NULL,
+    aggregate_id VARCHAR(64) NOT NULL,
+    event_type VARCHAR(128) NOT NULL,
+    payload JSONB NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    published_at TIMESTAMP WITH TIME ZONE NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_profile_outbox_pending ON profile_infra.outbox_messages(created_at ASC)
+    WHERE published_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS profile_infra.inbox_events (
+    event_id UUID PRIMARY KEY,
+    event_type VARCHAR(128) NOT NULL,
+    processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ==============================================================================
+-- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
+-- ==============================================================================
+GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO profile_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO profile_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_infra TO profile_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_core GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
+ALTER ROLE profile_app_user SET search_path = profile_core, profile_infra, extensions;

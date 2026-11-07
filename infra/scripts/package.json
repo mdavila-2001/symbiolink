@@ -1,0 +1,21 @@
+{
+  "name": "symbiolink-infra-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Aplicador y verificador de bases de datos (NeonDB PostgreSQL + MongoDB Atlas)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "health": "node verify-health.mjs",
+    "health:test": "node --test health-targets.test.mjs",
+    "db:apply": "node apply-migrations.mjs",
+    "db:verify": "node verify-databases.mjs",
+    "db:rotate-app-password": "node rotate-app-password.mjs",
+    "db:rotate-neon-owners": "node rotate-neon-owners.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^7.7.0",
+    "pg": "^8.23.1"
+  }
+}

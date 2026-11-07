@@ -1,12 +1,12 @@
 ---
 description: Hexagonal Architecture and DDD Rules for Java Spring Boot Microservices (ms-identity, ms-profile)
-globs: ["apps/ms-identity/**/*", "apps/ms-profile/**/*"]
+globs: ["apps/symbiolink-ms-identity/**/*", "apps/symbiolink-ms-profile/**/*"]
 alwaysApply: false
 ---
 
 # JAVA SPRING BOOT RULES: HEXAGONAL DDD & DEFENSIVE SECURITY
 
-Applies strictly to `apps/ms-identity` and `apps/ms-profile`. Governs layer separation, domain purity, GoF design patterns, concurrent race mitigation, and IDOR prevention.
+Applies strictly to `apps/symbiolink-ms-identity` and `apps/symbiolink-ms-profile`. Governs layer separation, domain purity, GoF design patterns, concurrent race mitigation, and IDOR prevention.
 
 ---
 
@@ -15,7 +15,7 @@ Applies strictly to `apps/ms-identity` and `apps/ms-profile`. Governs layer sepa
 Package structures must strictly mirror the hexagonal architecture:
 
 ```
-apps/ms-profile/src/main/java/io/symbiolink/profile/
+apps/symbiolink-ms-profile/src/main/java/io/symbiolink/profile/
 ├── domain/                  # PURE DOMAIN (Zero Frameworks)
 │   ├── model/               # Aggregate Roots, Entities, Value Objects
 │   ├── port/                # Outbound Ports (Repository Interfaces)
@@ -34,7 +34,7 @@ apps/ms-profile/src/main/java/io/symbiolink/profile/
 └── presentation/            # PRIMARY INBOUND ADAPTERS (REST)
     ├── controller/          # Spring @RestController
     ├── dto/                 # Request & Response DTOs
-    └── handler/             # RFC 7807 GlobalExceptionHandler
+    └── handler/             # RFC 9457 GlobalExceptionHandler (obsoleting RFC 7807)
 ```
 
 ---

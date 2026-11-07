@@ -1,12 +1,12 @@
 ---
 description: Architecture Rules for NestJS (api-gateway, ms-template, ms-analytics) with EDA and MongoDB Atlas
-globs: ["apps/api-gateway/**/*", "apps/ms-template/**/*", "apps/ms-analytics/**/*"]
+globs: ["apps/symbiolink-api-gateway/**/*", "apps/symbiolink-ms-template/**/*", "apps/symbiolink-ms-analytics/**/*"]
 alwaysApply: false
 ---
 
 # NESTJS RULES: API GATEWAY, MONGODB TRANSACTIONS & CQRS ANALYTICS
 
-Applies to `apps/api-gateway`, `apps/ms-template`, and `apps/ms-analytics`. Establishes standards for the Inbound Gateway, NoSQL transactional persistence, and high-velocity telemetry ingestion.
+Applies to `apps/symbiolink-api-gateway`, `apps/symbiolink-ms-template`, and `apps/symbiolink-ms-analytics`. Establishes standards for the Inbound Gateway, NoSQL transactional persistence, and high-velocity telemetry ingestion.
 
 ---
 

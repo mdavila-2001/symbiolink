@@ -92,12 +92,12 @@ symbiolink/
 │   ├── rabbitmq/
 │   │   └── definitions.json            # VHost /symbiolink, exchanges, colas y bindings
 │   ├── database/migrations/            # Scripts DDL independientes
-│   │   ├── 01_symbio_identity_db.sql   # NeonDB: identity_core, identity_infra, extensions
-│   │   ├── 02_symbio_profile_db.sql    # NeonDB: profile_core, profile_infra, extensions
-│   │   ├── 03_symbio_plan_db.sql       # NeonDB: plan_core, plan_infra, extensions
-│   │   ├── 04_symbio_media_db.sql      # NeonDB: media_core, media_infra, extensions
-│   │   ├── 05_symbio_analytics_db.sql  # NeonDB: analytics_raw, analytics_cqrs, extensions
-│   │   └── 06_symbio_template_mongo.js # MongoDB Atlas: $jsonSchema y template_outbox TTL
+│   │   ├── 01_symbiolink_identity_db.sql   # NeonDB: identity_core, identity_infra, extensions
+│   │   ├── 02_symbiolink_profile_db.sql    # NeonDB: profile_core, profile_infra, extensions
+│   │   ├── 03_symbiolink_plan_db.sql       # NeonDB: plan_core, plan_infra, extensions
+│   │   ├── 04_symbiolink_media_db.sql      # NeonDB: media_core, media_infra, extensions
+│   │   ├── 05_symbiolink_analytics_db.sql  # NeonDB: analytics_raw, analytics_cqrs, extensions
+│   │   └── 06_symbiolink_template_mongo.js # MongoDB Atlas: $jsonSchema y template_outbox TTL
 │   └── scripts/                        # Scripts de automatización y verificación
 ├── apps/
 │   ├── symbiolink-api-gateway/         # NestJS 11 + Redis (Proxy, Rate Limiting, Auth Guard)
@@ -137,7 +137,7 @@ graph TD
      - Revocación de permisos sobre el esquema `public`.
      - Claves primarias generadas con `gen_random_uuid()` nativo.
 2. **Persistencia de Documentos (MongoDB Atlas):**
-   - `06_symbio_template_mongo.js`:
+   - `06_symbiolink_template_mongo.js`:
      - Reglas `$jsonSchema` para validar estructura de tokens de temas (colores hex, tipografías, border-radius).
      - Índices TTL (`expireAfterSeconds: 604800`) para la colección `template_outbox`.
      - Seed de los 4 temas fundacionales: `minimal` (Básico), `dark` (Básico), `creator` (Pro), `professional` (Pro).
@@ -355,7 +355,7 @@ graph LR
 | Microservicio | Caso de Prueba | Escenario de Validación (Given - When - Then) | Criterio de Éxito |
 | :--- | :--- | :--- | :--- |
 | **`ms-identity`** | `shouldRegisterAccountAndPublishOutbox` | Dado un email nuevo y contraseña válida, cuando se ejecuta `RegisterAccount`, debe persistirse la cuenta y crearse el evento en `outbox_messages` dentro de la misma transacción. | Evento presente con estado `PENDING_RELAY`. |
-| **`ms-identity`** | `shouldRejectDuplicateEmail` | Dado un email previamente registrado, cuando se intenta registrar de nuevo, debe rechazarse con excepción de dominio. | Código RFC 7807 `409 Conflict`. |
+| **`ms-identity`** | `shouldRejectDuplicateEmail` | Dado un email previamente registrado, cuando se intenta registrar de nuevo, debe rechazarse con excepción de dominio. | Código RFC 9457 `409 Conflict`. |
 | **`ms-identity`** | `shouldLoginAndIssueTokens` | Dadas credenciales correctas, cuando se ejecuta el login, emite JWT válido y refresh token. | HTTP `200 OK` con tokens firmados. |
 | **`ms-plan`** | `shouldProvisionBasicPlanIdempotently` | Dado un evento `UserRegistered`, cuando el consumidor lo procesa dos veces, la segunda invocación se ignora. | Suscripción única en base de datos. |
 | **`ms-plan`** | `shouldUpgradeAndDowngradeTiers` | Dada una suscripción básica, cuando se ejecuta upgrade y downgrade, las cuotas y eventos Outbox se emiten acordemente. | Evento `EntitlementsChanged` generado con versión incremental. |
