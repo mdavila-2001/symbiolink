@@ -213,6 +213,15 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.sl-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ==========================================================================
    ZONA B: ESTUDIO DEL CREADOR (App Screen · Open Plane + Accent Ladder)
    ========================================================================== */
@@ -475,6 +484,11 @@ textarea {
 .sl-chip-accent {
   background-color: var(--sl-color-primary-subtle);
   color: var(--sl-color-primary);
+}
+
+.sl-chip-danger {
+  background-color: var(--sl-color-danger-surface);
+  color: var(--sl-color-danger);
 }
 
 /* Formularios */

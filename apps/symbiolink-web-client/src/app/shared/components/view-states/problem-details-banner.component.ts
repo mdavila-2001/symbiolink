@@ -13,7 +13,7 @@ import { ProblemDetails } from '../../../core/models/view-state.model';
     >
       <div class="sl-panel-header">
         <div>
-          <span class="sl-chip sl-chip-danger" style="background-color: #fee2e2; color: var(--sl-color-danger);">
+          <span class="sl-chip sl-chip-danger">
             Error RFC 9457 · HTTP {{ problem().status }}
           </span>
           <h2 class="sl-panel-title" style="margin-top: 10px; color: var(--sl-color-danger);">
