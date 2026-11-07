@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { routes } from '../../../app.routes';
+import { routes } from '../../../../app.routes';
 import { AuthPageContainerComponent } from './auth-page-container.component';
 
 async function render() {

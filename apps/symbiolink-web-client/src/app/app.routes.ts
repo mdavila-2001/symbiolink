@@ -10,7 +10,7 @@ export const routes: Routes = [
   {
     path: 'auth',
     loadComponent: () =>
-      import('./features/auth/containers/auth-page-container.component').then(
+      import('./features/auth/containers/auth-page-container/auth-page-container.component').then(
         (m) => m.AuthPageContainerComponent,
       ),
   },
