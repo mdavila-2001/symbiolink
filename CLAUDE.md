@@ -292,15 +292,13 @@ To prevent context drift between sessions or dependency on ephemeral chat memory
 
 ---
 
----
-
 ## 8. SKILL LOADING PROTOCOL (`.agents/skills/`)
 
 Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code and terminal agents do not discover them automatically. Every Claude assistant, coding agent, or automated worker **MUST** follow this protocol to access and execute skills:
 
 - **Trigger:** When a task matches a row, `Read` `.agents/skills/<skill>/SKILL.md` **before** acting and follow its instructions strictly. Open its `references/`, `rules/`, or `scripts/` only when the `SKILL.md` points to them.
-- **Slash commands & Prompts:** An invocation like `/<skill>` or prompts requesting specific capabilities (e.g., "act?a como Project Manager", "refinemos el backlog", "dise?a un plan", "revisa el c?digo") mean "load it" ? read its `SKILL.md`; do not call the built-in `Skill` tool for project skills.
-- **Economy:** Never preload all skills. Load at most the 1?2 most specific skills per task.
+- **Slash commands & Prompts:** An invocation like `/<skill>` or prompts requesting specific capabilities (e.g., "actúa como Project Manager", "refinemos el backlog", "diseña un plan", "revisa el código") mean "load it" — read its `SKILL.md`; do not call the built-in `Skill` tool for project skills.
+- **Economy:** Never preload all skills. Load at most the 1–2 most specific skills per task.
 - **Precedence:** `.agents/rules/*.mdc` and this manual override any skill when they conflict.
 - **Maintenance:** Adding or removing a folder in `.agents/skills/` requires updating this table in the same change.
 
