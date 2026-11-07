@@ -10,11 +10,13 @@
 #
 # Perfiles:
 #   (ninguno)                 -> rabbitmq + redis
-#   --profile apps            -> api-gateway + web-client (requieren Dockerfile)
+#   --profile apps            -> api-gateway + web-client + ms-plan (web, consumer y relay)
 #   --profile offline         -> minio (S3 local sin conexion; alias: minio-offline)
 #
-# Los 6 microservicios se uniran a internal-tier con `expose:` cuando existan
-# sus Dockerfiles. Nunca deben mapear `ports:` al host.
+# ms-plan ya tiene Dockerfile; los otros microservicios se uniran a internal-tier
+# con `expose:` cuando existan los suyos. Nunca deben mapear `ports:` al host.
+# ms-plan lee sus credenciales de apps/symbiolink-ms-plan/.env (rol plan_app_user,
+# ADR-003/004); aqui solo se sobrescribe lo que cambia dentro de la red de Docker.
 # ==============================================================================
 name: symbiolink
 
@@ -25,6 +27,24 @@ networks:
 volumes:
   rabbitmq-data: {}
   minio-data: {}
+
+# Una sola imagen para los tres procesos de ms-plan (web, consumer y relay).
+x-ms-plan: &ms-plan
+  profiles: ["apps"]
+  build:
+    context: ../../apps/symbiolink-ms-plan
+  image: symbiolink-ms-plan:local
+  env_file:
+    - path: ../../apps/symbiolink-ms-plan/.env
+      required: false
+  environment:
+    DEBUG: "False"
+    # El Gateway no reenvia la cabecera Host original: ms-plan recibe `Host: ms-plan:8000`.
+    ALLOWED_HOSTS: "ms-plan,localhost,127.0.0.1"
+    # Dentro de la red de Docker el broker es `rabbitmq`, no `localhost`.
+    AMQP_URL: "${AMQP_URL:?AMQP_URL es obligatoria (ejecuta con --env-file .env)}"
+  networks:
+    - internal-tier
 
 services:
   rabbitmq:
@@ -90,6 +110,7 @@ services:
       PORT: "3000"
       REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es obligatoria (ejecuta con --env-file .env)}"
+      MS_PLAN_URL: "http://ms-plan:8000"
     depends_on:
       redis:
         condition: service_healthy
@@ -108,3 +129,36 @@ services:
       - api-gateway
     networks:
       - internal-tier
+
+  ms-plan:
+    <<: *ms-plan
+    expose:
+      - "8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ms-plan-consumer:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_user_registered_consumer"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  ms-plan-relay:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_outbox_relay"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
