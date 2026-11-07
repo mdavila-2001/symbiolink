@@ -4,6 +4,7 @@ import {
   ProfileId,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
+import { quotaLimitLabel } from '../../../../core/models/plan.model';
 import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { SelectOption } from '../../../../shared/components/atoms/atoms.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
@@ -26,6 +27,8 @@ export class ProfileSwitcherDropdownComponent {
 
   readonly profileSelected = output<ProfileId>();
   readonly createProfileRequested = output<void>();
+
+  protected readonly maxProfilesLabel = computed<string>(() => quotaLimitLabel(this.quota().maxProfiles));
 
   protected readonly publicLabel = computed(() =>
     publicProfileLabel(this.activeProfile().username),

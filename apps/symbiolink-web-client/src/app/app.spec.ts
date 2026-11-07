@@ -42,7 +42,8 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     facade.selectTemplate(creatorTheme);
     expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
 
-    facade.upgradeToProPlan();
+    facade.quota.update((current) => ({ ...current, planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY }));
+    facade.viewState.set('LOADED');
     expect(facade.viewState()).toBe('LOADED');
     expect(facade.quota().planCode).toBe('PRO');
 

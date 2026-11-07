@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { quotaLimitLabel } from '../../../../core/models/plan.model';
 import { CreateLinkCommand } from '../../../../core/models/bio-link.model';
 import { InteractiveState } from '../../../../shared/components/atoms/atoms.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
@@ -28,6 +29,8 @@ const REQUIRED_URL_PREFIX = 'https://';
 export class LinkCreateFormComponent {
   readonly remainingLinksQuota = input.required<number>();
   readonly linkCreated = output<CreateLinkCommand>();
+
+  protected readonly remainingLabel = computed<string>(() => quotaLimitLabel(this.remainingLinksQuota()));
 
   protected readonly title = signal<string>('');
   protected readonly subtitle = signal<string>('');

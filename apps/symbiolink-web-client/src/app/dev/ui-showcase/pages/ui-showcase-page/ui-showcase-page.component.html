@@ -609,21 +609,6 @@
       </div>
     </section>
   }
-  @if (isVisible('view-state-inspector')) {
-    <section id="view-state-inspector" class="showcase__section">
-      <h2>view-state-inspector</h2>
-      <div class="fields">
-        <div class="cell-field">
-          <p class="showcase__caption">current = LOADED</p>
-          <app-view-state-inspector current="LOADED" />
-        </div>
-        <div class="cell-field">
-          <p class="showcase__caption">current = ERROR</p>
-          <app-view-state-inspector current="ERROR" />
-        </div>
-      </div>
-    </section>
-  }
   @if (isVisible('public-link-row')) {
     <section id="public-link-row" class="showcase__section">
       <h2>public-link-row</h2>
@@ -776,18 +761,16 @@
             [activeProfile]="sampleProfile"
             [quota]="sampleQuota"
             activeTab="LINKS"
-            currentViewState="LOADED"
             [catalogSize]="catalogSize"
           />
         </div>
         <div class="showcase__sidebar">
-          <p class="showcase__caption">THEMES activo · estado ERROR</p>
+          <p class="showcase__caption">THEMES activo · Plan Pro</p>
           <app-dashboard-navbar
             [profiles]="sampleProfiles"
             [activeProfile]="sampleProfile"
             [quota]="sampleQuotaPro"
             activeTab="THEMES"
-            currentViewState="ERROR"
             [catalogSize]="catalogSize"
           />
         </div>

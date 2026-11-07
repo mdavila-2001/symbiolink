@@ -57,7 +57,6 @@ const SECTIONS = [
   'form-actions',
   'password-field',
   'password-strength-meter',
-  'view-state-inspector',
   'public-link-row',
   'template-card',
   'skeleton-loader',

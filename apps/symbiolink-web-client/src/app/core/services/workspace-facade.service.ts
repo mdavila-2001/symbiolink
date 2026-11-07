@@ -287,28 +287,6 @@ export class WorkspaceFacadeService {
     }
   }
 
-  upgradeToProPlan(): void {
-    this.quota.update((current) => ({
-      ...current,
-      planCode: 'PRO',
-      maxProfiles: 5,
-      maxActiveLinks: 50,
-      monthlyPriceLabel: PRO_MONTHLY_PRICE_LABEL,
-    }));
-    this.viewState.set('LOADED');
-  }
-
-  registerAccountAndClaimUsername(command: RegisterCredentialsCommand): void {
-    this.profiles.update((list) =>
-      list.map((profile, index) =>
-        index === 0
-          ? { ...profile, username: command.username, displayName: command.displayName }
-          : profile,
-      ),
-    );
-    this.viewState.set('LOADED');
-  }
-
   /** Traduce un fallo HTTP al estado visual: cuota (403) → modal de upgrade; el resto → banner de error. */
   recordProblem(error: unknown): void {
     const problem = isRfc9457ProblemError(error)
@@ -346,6 +324,13 @@ export class WorkspaceFacadeService {
   async loadAccountPlan(): Promise<void> {
     const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
     this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+  }
+
+  /** Al abrir el estudio: refresca el plan real si hay sesión (el guard ya lo garantiza; sin sesión no hace nada). */
+  async syncAccountPlan(): Promise<void> {
+    if (this.auth.isAuthenticated()) {
+      await this.loadAccountPlan();
+    }
   }
 
   async changePlan(target: ChangeablePlan): Promise<void> {

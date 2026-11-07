@@ -26,7 +26,7 @@ describe('WorkspaceFacadeService link creation', () => {
   it('should keep node ids and redirect slugs unique after removing and adding links', () => {
     TestBed.configureTestingModule({});
     const facade = TestBed.inject(WorkspaceFacadeService);
-    facade.upgradeToProPlan();
+    facade.quota.update((current) => ({ ...current, planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY }));
 
     facade.addLinkNode(linkCommand('A'));
     facade.addLinkNode(linkCommand('B'));

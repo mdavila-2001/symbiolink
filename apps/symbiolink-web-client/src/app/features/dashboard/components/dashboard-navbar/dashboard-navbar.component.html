@@ -28,10 +28,6 @@
       </ul>
     </nav>
 
-    <app-view-state-inspector
-      [current]="currentViewState()"
-      (viewStateSelected)="viewStateSelected.emit($event)"
-    />
   </div>
 
   <div class="sidebar__footer">
@@ -41,8 +37,9 @@
       [routerLink]="['/', activeProfile().username]"
       >Ver fachada SSR pública</app-link-button
     >
-    <app-link-button variant="secondary" layout="block" routerLink="/auth"
-      >Cambiar cuenta (Onboarding)</app-link-button
-    >
+    <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
+      planChangeLabel()
+    }}</app-button>
+    <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
   </div>
 </aside>

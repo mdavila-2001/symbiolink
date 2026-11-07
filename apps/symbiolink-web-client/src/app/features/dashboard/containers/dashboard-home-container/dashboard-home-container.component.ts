@@ -13,7 +13,8 @@ import {
   ThemeTemplate,
 } from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
-import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
+import { Router } from '@angular/router';
+import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
@@ -52,6 +53,7 @@ import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dash
 })
 export class DashboardHomeContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
+  private readonly router = inject(Router);
   private readonly themeEngine = inject(ThemeEngineService);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
@@ -85,5 +87,24 @@ export class DashboardHomeContainerComponent implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('SymbioLink Studio · Panel del Creador');
     this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    void this.guarded(() => this.facade.syncAccountPlan());
+  }
+
+  protected changePlan(target: ChangeablePlan): Promise<void> {
+    return this.guarded(() => this.facade.changePlan(target));
+  }
+
+  protected async handleLogout(): Promise<void> {
+    await this.guarded(() => this.facade.signOut());
+    await this.router.navigateByUrl('/auth');
+  }
+
+  /** Los fallos HTTP llegan como Rfc9457ProblemError y se reflejan en los estados ERROR / QUOTA_LOCKED_403. */
+  private async guarded(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch (error) {
+      this.facade.recordProblem(error);
+    }
   }
 }

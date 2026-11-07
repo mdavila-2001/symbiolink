@@ -17,7 +17,6 @@ import {
 import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
-import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
@@ -125,7 +124,6 @@ export const SHOWCASE_GROUPS = [
       'form-actions',
       'password-field',
       'password-strength-meter',
-      'view-state-inspector',
       'public-link-row',
       'template-card',
     ],
@@ -354,7 +352,6 @@ const BADGE_SAMPLES = [
     FormActionsComponent,
     PasswordFieldComponent,
     PasswordStrengthMeterComponent,
-    ViewStateInspectorComponent,
     PublicLinkRowComponent,
     TemplateCardComponent,
     SkeletonLoaderComponent,

@@ -4,12 +4,12 @@
     [activeProfile]="facade.activeProfile()"
     [quota]="facade.quota()"
     [activeTab]="activeTab()"
-    [currentViewState]="state()"
     [catalogSize]="catalogSize()"
     (tabSelected)="activeTab.set($event)"
     (profileSelected)="facade.activeProfileId.set($event)"
     (createProfileRequested)="facade.requestSecondProfileCreation()"
-    (viewStateSelected)="facade.viewState.set($event)"
+    (planChangeRequested)="changePlan($event)"
+    (logoutRequested)="handleLogout()"
   />
 
   <main class="studio__main">
@@ -35,7 +35,7 @@
       @case ('QUOTA_LOCKED_403') {
         <app-quota-upgrade-modal
           [quotaContext]="facade.quotaLockContext()"
-          (upgradeRequested)="facade.upgradeToProPlan()"
+          (upgradeRequested)="changePlan('PRO')"
           (dismissed)="facade.viewState.set('LOADED')"
         />
       }

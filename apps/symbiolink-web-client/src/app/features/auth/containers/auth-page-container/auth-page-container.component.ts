@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { Router } from '@angular/router';
-import { RegisterCredentialsCommand } from '../../../../core/models/bio-link.model';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LoginCredentialsCommand, RegisterCredentialsCommand } from '../../../../core/models/bio-link.model';
 import { DEFAULT_PUBLIC_USERNAME } from '../../../../core/models/public-site.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
@@ -19,6 +19,8 @@ import { LoginFormComponent } from '../../components/login-form/login-form.compo
 import { RegisterFormComponent } from '../../components/register-form/register-form.component';
 
 type AuthMode = 'REGISTER' | 'LOGIN';
+
+const DASHBOARD_ROUTE = '/dashboard';
 
 interface PipelineStep {
   readonly title: string;
@@ -62,11 +64,13 @@ const PIPELINE_STEPS: readonly PipelineStep[] = [
 export class AuthPageContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
 
   readonly state = signal<ViewState>('LOADED');
   readonly mode = signal<AuthMode>('REGISTER');
+  protected readonly submitting = signal<boolean>(false);
 
   protected readonly publicProfilePath = `/${DEFAULT_PUBLIC_USERNAME}`;
   protected readonly pipelineSteps = PIPELINE_STEPS;
@@ -76,13 +80,33 @@ export class AuthPageContainerComponent implements OnInit {
     this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
 
-  protected handleRegistration(command: RegisterCredentialsCommand): void {
-    this.facade.registerAccountAndClaimUsername(command);
-    void this.router.navigate(['/dashboard']);
+  protected handleRegistration(command: RegisterCredentialsCommand): Promise<void> {
+    return this.submit(() => this.facade.completeOnboarding(command));
   }
 
-  protected handleLogin(): void {
-    this.state.set('LOADED');
-    void this.router.navigate(['/dashboard']);
+  protected handleLogin(credentials: LoginCredentialsCommand): Promise<void> {
+    return this.submit(() => this.facade.signIn(credentials));
+  }
+
+  private async submit(action: () => Promise<void>): Promise<void> {
+    this.state.set('LOADING');
+    this.submitting.set(true);
+    try {
+      await action();
+      this.state.set('LOADED');
+      await this.router.navigateByUrl(this.destinationAfterSignIn());
+    } catch (error) {
+      this.facade.recordProblem(error);
+      this.state.set(this.facade.viewState());
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  /** `returnUrl` solo se acepta como ruta interna (`/algo`); cualquier otra cosa vuelve al dashboard. */
+  private destinationAfterSignIn(): string {
+    const requested = this.route.snapshot.queryParamMap.get('returnUrl');
+    const isInternal = requested !== null && requested.startsWith('/') && !requested.startsWith('//');
+    return isInternal ? requested : DASHBOARD_ROUTE;
   }
 }

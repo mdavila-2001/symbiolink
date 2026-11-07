@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { AccountQuotaSummary, UserProfileSummary } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
-import { ViewState } from '../../../../core/models/view-state.model';
+import { PlanCode } from '../../../../core/models/view-state.model';
 import { DashboardNavbarComponent } from './dashboard-navbar.component';
 
 const PROFILE: UserProfileSummary = {
@@ -30,7 +30,7 @@ const QUOTA: AccountQuotaSummary = {
   monthlyPriceLabel: '$0.00 / mes',
 };
 
-async function render(activeTab: StudioSectionTab = 'LINKS') {
+async function render(activeTab: StudioSectionTab = 'LINKS', quota: AccountQuotaSummary = QUOTA) {
   await TestBed.configureTestingModule({
     imports: [DashboardNavbarComponent],
     providers: [provideRouter([])],
@@ -38,18 +38,19 @@ async function render(activeTab: StudioSectionTab = 'LINKS') {
   const fixture = TestBed.createComponent(DashboardNavbarComponent);
   fixture.componentRef.setInput('profiles', [PROFILE]);
   fixture.componentRef.setInput('activeProfile', PROFILE);
-  fixture.componentRef.setInput('quota', QUOTA);
+  fixture.componentRef.setInput('quota', quota);
   fixture.componentRef.setInput('activeTab', activeTab);
-  fixture.componentRef.setInput('currentViewState', 'LOADED');
   fixture.componentRef.setInput('catalogSize', 4);
   const tabs: StudioSectionTab[] = [];
-  const states: ViewState[] = [];
+  const plans: PlanCode[] = [];
+  let logouts = 0;
   fixture.componentInstance.tabSelected.subscribe((tab) => tabs.push(tab));
-  fixture.componentInstance.viewStateSelected.subscribe((state) => states.push(state));
+  fixture.componentInstance.planChangeRequested.subscribe((plan) => plans.push(plan));
+  fixture.componentInstance.logoutRequested.subscribe(() => (logouts += 1));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const navItems = Array.from(root.querySelectorAll('button.nav__item'));
-  return { root, navItems, tabs, states };
+  return { root, navItems, tabs, plans, logouts: () => logouts };
 }
 
 describe('DashboardNavbarComponent', () => {
@@ -73,30 +74,59 @@ describe('DashboardNavbarComponent', () => {
     expect(details).toEqual(['4/5', '4']);
   });
 
-  it('Given the inspector, When the ERROR chip is pressed, Then viewStateSelected emits ERROR', async () => {
-    const { root, states } = await render();
-    const chip = Array.from(root.querySelectorAll('app-view-state-inspector button')).find(
-      (button) => button.textContent?.trim() === 'ERROR',
-    );
-    (chip as HTMLButtonElement | undefined)?.click();
+  it('Given the unlimited Pro quota, When rendered, Then the links badge shows the infinity sign', async () => {
+    const { navItems } = await render('LINKS', { ...QUOTA, planCode: 'PRO', maxActiveLinks: Number.POSITIVE_INFINITY });
 
-    expect(states).toEqual(['ERROR']);
+    expect(navItems[0].querySelector('app-badge')?.textContent?.trim()).toBe('4/∞');
   });
 
-  it('Given the active profile, When rendered, Then the footer links to its public page and to /auth', async () => {
+  function footerButton(root: HTMLElement, label: string): HTMLButtonElement {
+    const found = Array.from(root.querySelectorAll('.sidebar__footer button')).find((button) =>
+      button.textContent?.includes(label),
+    );
+    if (found === undefined) {
+      throw new Error(`No footer button "${label}"`);
+    }
+    return found as HTMLButtonElement;
+  }
+
+  it('Given the Basic plan, When the plan button is pressed, Then planChangeRequested emits PRO', async () => {
+    const { root, plans } = await render();
+
+    footerButton(root, 'Pasar al Plan Pro').click();
+
+    expect(plans).toEqual(['PRO']);
+  });
+
+  it('Given the Pro plan, When the plan button is pressed, Then planChangeRequested emits BASICO', async () => {
+    const { root, plans } = await render('LINKS', { ...QUOTA, planCode: 'PRO' });
+
+    footerButton(root, 'Volver al Plan Básico').click();
+
+    expect(plans).toEqual(['BASICO']);
+  });
+
+  it('Given the footer, When "Cerrar sesión" is pressed, Then logoutRequested emits', async () => {
+    const { root, logouts } = await render();
+
+    footerButton(root, 'Cerrar sesión').click();
+
+    expect(logouts()).toBe(1);
+  });
+
+  it('Given the active profile, When rendered, Then the footer links to its public page', async () => {
     const { root } = await render();
     const hrefs = Array.from(root.querySelectorAll('.sidebar__footer a')).map((anchor) =>
       anchor.getAttribute('href'),
     );
 
-    expect(hrefs).toEqual(['/valeria.arch', '/auth']);
+    expect(hrefs).toEqual(['/valeria.arch']);
   });
 
-  it('Given the sidebar, When rendered, Then it holds the brand, the switcher and the inspector', async () => {
+  it('Given the sidebar, When rendered, Then it holds the brand and the switcher', async () => {
     const { root } = await render();
 
     expect(root.querySelector('app-brand')).not.toBeNull();
     expect(root.querySelector('app-profile-switcher-dropdown')).not.toBeNull();
-    expect(root.querySelector('app-view-state-inspector')).not.toBeNull();
   });
 });

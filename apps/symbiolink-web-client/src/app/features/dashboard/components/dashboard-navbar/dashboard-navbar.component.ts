@@ -5,11 +5,12 @@ import {
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
 import { STUDIO_SECTION_TABS, StudioSectionTab } from '../../../../core/models/studio.model';
-import { ViewState } from '../../../../core/models/view-state.model';
+import { quotaLimitLabel } from '../../../../core/models/plan.model';
+import { PlanCode } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
-import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { ProfileSwitcherDropdownComponent } from '../../../profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 
 interface NavItem {
@@ -18,7 +19,7 @@ interface NavItem {
   readonly detail: string;
 }
 
-/** Barra lateral del estudio: marca, perfil activo, secciones, inspector temporal y enlaces de salida. */
+/** Barra lateral del estudio: marca, perfil activo, secciones, cambio de plan, cierre de sesión y enlaces de salida. */
 @Component({
   selector: 'app-dashboard-navbar',
   standalone: true,
@@ -26,7 +27,7 @@ interface NavItem {
     BrandComponent,
     ProfileSwitcherDropdownComponent,
     BadgeComponent,
-    ViewStateInspectorComponent,
+    ButtonComponent,
     LinkButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,19 +39,28 @@ export class DashboardNavbarComponent {
   readonly activeProfile = input.required<UserProfileSummary>();
   readonly quota = input.required<AccountQuotaSummary>();
   readonly activeTab = input.required<StudioSectionTab>();
-  readonly currentViewState = input.required<ViewState>();
   readonly catalogSize = input.required<number>();
 
   readonly tabSelected = output<StudioSectionTab>();
   readonly profileSelected = output<ProfileId>();
   readonly createProfileRequested = output<void>();
-  readonly viewStateSelected = output<ViewState>();
+  /** Destino del cambio de plan: ms-plan solo conoce BASICO → PRO (upgrade) y PRO → BASICO (downgrade). */
+  readonly planChangeRequested = output<Extract<PlanCode, 'BASICO' | 'PRO'>>();
+  readonly logoutRequested = output<void>();
 
   protected readonly navItems = computed<readonly NavItem[]>(() => {
     const details: Readonly<Record<StudioSectionTab, string>> = {
-      LINKS: `${this.quota().usedActiveLinks}/${this.quota().maxActiveLinks}`,
+      LINKS: `${this.quota().usedActiveLinks}/${quotaLimitLabel(this.quota().maxActiveLinks)}`,
       THEMES: String(this.catalogSize()),
     };
     return STUDIO_SECTION_TABS.map((tab) => ({ ...tab, detail: details[tab.id] }));
   });
+
+  protected readonly planChangeTarget = computed<Extract<PlanCode, 'BASICO' | 'PRO'>>(() =>
+    this.quota().planCode === 'BASICO' ? 'PRO' : 'BASICO',
+  );
+
+  protected readonly planChangeLabel = computed<string>(() =>
+    this.planChangeTarget() === 'PRO' ? 'Pasar al Plan Pro' : 'Volver al Plan Básico',
+  );
 }

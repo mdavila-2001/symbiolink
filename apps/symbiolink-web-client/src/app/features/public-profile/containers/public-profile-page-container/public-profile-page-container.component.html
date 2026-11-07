@@ -15,7 +15,7 @@
       @case ('QUOTA_LOCKED_403') {
         <app-quota-upgrade-modal
           [quotaContext]="facade.quotaLockContext()"
-          (upgradeRequested)="facade.upgradeToProPlan()"
+          (upgradeRequested)="state.set('LOADED')"
           (dismissed)="state.set('LOADED')"
         />
       }

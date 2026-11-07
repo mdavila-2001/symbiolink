@@ -9,7 +9,7 @@
 
   <p class="switcher__quota">
     <span>Perfiles en cuenta</span>
-    <strong class="sl-tabular">{{ quota().usedProfiles }} / {{ quota().maxProfiles }}</strong>
+    <strong class="sl-tabular">{{ quota().usedProfiles }} / {{ maxProfilesLabel() }}</strong>
   </p>
 
   @if (profiles().length > 1) {
