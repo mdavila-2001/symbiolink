@@ -56,7 +56,7 @@ Al subir o bajar de plan, `ms-profile` debe enterarse (cascada de downgrade). Pu
 - Django Admin (necesita `auth_*` y `django_session`, ausentes del DDL; pendiente de decisión del PO).
 - `PATCH /api/v1/admin/plans/:tier/limits` y control de `ROLE_ADMIN`.
 - Purga de filas publicadas del outbox.
-- Dockerfile y servicio de `ms-plan` (y del relay) en `docker-compose.yml`.
+- Dockerfile y servicios de `ms-plan` en el compose: resueltos en [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]].
 
 ---
 [[MOC-SymbioLink]] · [[Spec-ms-plan-Fase-4-Cambio-de-Plan]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]] · [[Catalogo-Eventos-AMQP-RabbitMQ]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]

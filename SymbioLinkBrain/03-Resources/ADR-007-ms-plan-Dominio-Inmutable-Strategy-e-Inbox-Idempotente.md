@@ -58,7 +58,7 @@ related:
 - `POST /api/v1/plans/upgrade|downgrade`, el outbox con relay y la versión del evento: resueltos en [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
 - Ruta canónica de consulta: el sprint dice `/plans/me` y el Blueprint `/plans/current`; se implementó `/plans/me`.
 - Django Admin y control de `ROLE_ADMIN` en `/api/v1/admin/plans/**` (el Gateway no hace RBAC).
-- Dockerfile y servicio de `ms-plan` en `docker-compose.yml`.
+- Dockerfile y servicios de `ms-plan` en el compose: resueltos en [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]].
 
 ---
 [[MOC-SymbioLink]] · [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] · [[Catalogo-Eventos-AMQP-RabbitMQ]]
