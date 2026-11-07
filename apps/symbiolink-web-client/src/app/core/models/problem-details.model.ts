@@ -82,6 +82,21 @@ export function normalizeProblem(response: HttpErrorResponse): Rfc9457ProblemErr
   return new Rfc9457ProblemError(completeProblem(fields, response), retryAfter, sourceOf(body));
 }
 
+/** Problema originado en el propio cliente (p. ej. un token ilegible), con el mismo contrato que uno del servidor. */
+export function localProblem(status: number, code: string, detail: string): Rfc9457ProblemError {
+  const problem: ProblemDetails = {
+    type: ABOUT_BLANK,
+    title: 'Client Error',
+    status,
+    detail,
+    instance: 'client',
+    code,
+    timestamp: new Date().toISOString(),
+    traceId: NOT_AVAILABLE,
+  };
+  return new Rfc9457ProblemError(problem, undefined, 'network');
+}
+
 export function isRfc9457ProblemError(value: unknown): value is Rfc9457ProblemError {
   return value instanceof Rfc9457ProblemError;
 }
