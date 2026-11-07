@@ -427,18 +427,7 @@ textarea {
   max-width: 60ch;
 }
 
-.sl-public-section {
-  margin-top: var(--sl-space-24);
-}
 
-.sl-public-section-heading {
-  font-size: var(--sl-text-3xl);
-  line-height: var(--sl-leading-tight);
-  letter-spacing: var(--sl-tracking-tight);
-  font-weight: var(--sl-weight-semibold);
-  color: var(--theme-ink);
-  margin-bottom: var(--sl-space-5);
-}
 
 .sl-public-links-list {
   display: flex;
@@ -519,17 +508,8 @@ textarea {
   animation: slRiseIn var(--sl-duration-enter) var(--sl-ease-out) both;
 }
 
-.sl-motion-delay-1 {
-  animation-delay: calc(var(--sl-stagger-step) * 1);
-}
 
-.sl-motion-delay-2 {
-  animation-delay: calc(var(--sl-stagger-step) * 2);
-}
 
-.sl-motion-delay-3 {
-  animation-delay: calc(var(--sl-stagger-step) * 3);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sl-motion-item {
@@ -559,8 +539,5 @@ textarea {
   }
   .sl-public-stage {
     padding: var(--sl-space-12) var(--sl-space-4) var(--sl-space-14);
-  }
-  .sl-public-section {
-    margin-top: var(--sl-space-18);
   }
 }

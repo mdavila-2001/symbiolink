@@ -45,17 +45,12 @@ const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-public-avatar',
   'sl-public-h1',
   'sl-public-bio',
-  'sl-public-section',
-  'sl-public-section-heading',
   'sl-public-links-list',
   'sl-public-link-row',
   'sl-public-link-title',
   'sl-public-link-meta',
   'sl-public-link-cta',
   'sl-public-footer',
-  'sl-motion-delay-1',
-  'sl-motion-delay-2',
-  'sl-motion-delay-3',
 ];
 
 function unique(names: readonly string[]): readonly string[] {

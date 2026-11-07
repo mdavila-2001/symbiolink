@@ -625,6 +625,16 @@
       </div>
     </section>
   }
+  @if (isVisible('composite-block-renderer')) {
+    <section id="composite-block-renderer" class="showcase__section">
+      <h2>composite-block-renderer</h2>
+      <div class="showcase__stage" [style]="themedStages[0].variables">
+        @for (node of sampleNodes; track node.id; let idx = $index) {
+          <app-composite-block-renderer [node]="node" [index]="idx" />
+        }
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

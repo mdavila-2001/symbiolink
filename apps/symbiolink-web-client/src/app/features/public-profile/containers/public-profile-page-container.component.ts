@@ -25,7 +25,7 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../shared/components/view-states';
-import { CompositeBlockRendererComponent } from '../components/composite-block-renderer.component';
+import { CompositeBlockRendererComponent } from '../components/composite-block-renderer/composite-block-renderer.component';
 import { PublicProfileHeaderComponent } from '../components/public-profile-header.component';
 import { SuspendedProfileNoticeComponent } from '../components/suspended-profile-notice.component';
 
@@ -87,11 +87,8 @@ import { SuspendedProfileNoticeComponent } from '../components/suspended-profile
               />
 
               <div class="sl-public-links-list" style="margin-top: 40px;">
-                @for (node of visibleNodes(); track node.id) {
-                  <app-composite-block-renderer
-                    [node]="node"
-                    (linkActivated)="recordTelemetryRedirect($event)"
-                  />
+                @for (node of visibleNodes(); track node.id; let idx = $index) {
+                  <app-composite-block-renderer [node]="node" [index]="idx" />
                 }
               </div>
 
