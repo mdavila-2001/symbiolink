@@ -140,9 +140,18 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
   },
 ];
 
+function countActiveLinks(nodes: readonly BioLinkNode[]): number {
+  return nodes.filter((item) => item.isActive && item.kind !== 'SECTION').length;
+}
+
+function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLinkNode[] {
+  return nodes.map((item, index) => ({ ...item, position: index + 1 }));
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
+  private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
   readonly profiles = signal<readonly UserProfileSummary[]>([INITIAL_PROFILE]);
@@ -152,7 +161,7 @@ export class WorkspaceFacadeService {
     planCode: 'BASICO',
     usedProfiles: 1,
     maxProfiles: 1,
-    usedActiveLinks: 4,
+    usedActiveLinks: countActiveLinks(INITIAL_NODES),
     maxActiveLinks: 5,
     monthlyPriceLabel: '$0.00 / mes',
   });
@@ -161,7 +170,7 @@ export class WorkspaceFacadeService {
     currentPlan: 'BASICO',
     title: 'Límite de cuota alcanzado en Plan Básico',
     detail: 'Tu suscripción actual permite 1 perfil activo y hasta 5 enlaces públicos simultáneos.',
-    currentUsageLabel: '1 de 1 perfiles utilizados · 4 de 5 enlaces activos',
+    currentUsageLabel: '1 de 1 perfiles utilizados · 5 de 5 enlaces activos',
     proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.`,
   });
   readonly lastProblemDetails = signal<ProblemDetails>({
@@ -214,26 +223,11 @@ export class WorkspaceFacadeService {
   }
 
   addLinkNode(command: CreateLinkCommand): void {
-    if (this.quota().usedActiveLinks >= this.quota().maxActiveLinks) {
+    if (this.hasReachedLinkLimit()) {
       this.openQuotaLockForLinks();
       return;
     }
-    const nextPosition = this.nodes().length + 1;
-    const newNode: BioLinkNode = {
-      id: `lnk-${nextPosition}`,
-      kind: 'LINK',
-      title: command.title,
-      subtitle: command.subtitle,
-      targetUrl: command.targetUrl,
-      redirectSlug: `/go/node-${nextPosition}`,
-      actionLabel: 'Abrir recurso',
-      position: nextPosition,
-      isActive: true,
-      isQuotaLocked: false,
-      clicksCount: 0,
-      scheduleLabel: undefined,
-    };
-    this.nodes.update((items) => [...items, newNode]);
+    this.nodes.update((items) => [...items, this.buildLinkNode(command, items.length + 1)]);
     this.recalculateLinkQuota();
   }
 
@@ -246,6 +240,10 @@ export class WorkspaceFacadeService {
   }
 
   activateNode(nodeId: LinkId): void {
+    if (this.hasReachedLinkLimit()) {
+      this.openQuotaLockForLinks();
+      return;
+    }
     this.updateNodeActiveFlag(nodeId, true);
   }
 
@@ -254,7 +252,9 @@ export class WorkspaceFacadeService {
   }
 
   removeNode(nodeId: LinkId): void {
-    this.nodes.update((items) => items.filter((item) => item.id !== nodeId));
+    this.nodes.update((items) =>
+      withSequentialPositions(items.filter((item) => item.id !== nodeId)),
+    );
     this.recalculateLinkQuota();
     if (this.nodes().length === 0) {
       this.viewState.set('EMPTY');
@@ -298,6 +298,24 @@ export class WorkspaceFacadeService {
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
     this.viewState.set('LOADED');
+  }
+
+  private buildLinkNode(command: CreateLinkCommand, position: number): BioLinkNode {
+    this.linkSequence += 1;
+    return {
+      id: `lnk-${this.linkSequence}`,
+      kind: 'LINK',
+      title: command.title,
+      subtitle: command.subtitle,
+      targetUrl: command.targetUrl,
+      redirectSlug: `/go/node-${this.linkSequence}`,
+      actionLabel: 'Abrir recurso',
+      position,
+      isActive: true,
+      isQuotaLocked: false,
+      clicksCount: 0,
+      scheduleLabel: undefined,
+    };
   }
 
   private applyTemplateId(templateId: TemplateId): void {
@@ -345,7 +363,7 @@ export class WorkspaceFacadeService {
     const temp = current[index];
     current[index] = current[targetIndex];
     current[targetIndex] = temp;
-    this.nodes.set(current.map((item, idx) => ({ ...item, position: idx + 1 })));
+    this.nodes.set(withSequentialPositions(current));
   }
 
   private updateNodeActiveFlag(nodeId: LinkId, nextActive: boolean): void {
@@ -355,10 +373,12 @@ export class WorkspaceFacadeService {
     this.recalculateLinkQuota();
   }
 
+  private hasReachedLinkLimit(): boolean {
+    return this.quota().usedActiveLinks >= this.quota().maxActiveLinks;
+  }
+
   private recalculateLinkQuota(): void {
-    const activeCount = this.nodes().filter(
-      (item) => item.isActive && item.kind !== 'SECTION',
-    ).length;
+    const activeCount = countActiveLinks(this.nodes());
     this.quota.update((q) => ({ ...q, usedActiveLinks: activeCount }));
   }
 }

@@ -1,3 +1,26 @@
+---
+title: "Gobernanza: Constitución de UI Stitch (borrador del PR #23)"
+type: concept
+status: draft
+tags:
+  - architecture/governance
+  - frontend/angular
+  - design/stitch
+aliases:
+  - "Constitución UI Stitch"
+date: 2026-11-05
+updated: 2026-11-05
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-UI-Plan]]"
+  - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
+  - "[[01-frontend-angular-ssr-csr]]"
+  - "[[00-constitucion-arquitecto]]"
+---
+
+> [!WARNING] Borrador sin autoridad normativa
+> Movida desde `.specify/memory/constitution.md` (PR #23). Resume las reglas `00` a `09` y **no tiene precedencia sobre `.agents/rules/*.mdc` ni sobre `CLAUDE.md`** (ante conflicto mandan ellos). Cita una skill `design-taste-frontend` que no está en el catálogo de `.agents/skills/`. Navegación: [[Sprint-01-UI-Plan]] · [[MOC-SymbioLink]].
+
 # SymbioLink Constitution (`.specify/memory/constitution.md`)
 
 Esta Constitución sintetiza las reglas inmutables de arquitectura, calidad, diseño y seguridad del monorepo **SymbioLink** (`.agents/rules/00` a `09` y `design-taste-frontend`). Tiene precedencia absoluta sobre cualquier cambio de código.

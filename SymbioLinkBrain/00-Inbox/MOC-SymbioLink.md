@@ -53,6 +53,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
 - [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).
 - [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
+- [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]]: Spec, plan y tareas de la UI del Sprint 01 (sub-tareas 1.1a y 1.1b, PR #23).
 
 ### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
 - [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
@@ -63,6 +64,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Diseno-Simple-Anti-Sobreingenieria-Ponytail]]: Equilibrio pragmático entre SOLID, Clean Code y KISS/YAGNI sin sobreingeniería.
 - [[Gobernanza-Scaffolding-CLI-Frameworks]]: Estándares de generación y scaffolding seguro con CLIs (`ng`, `nest`, `startapp`).
 - [[Gobernanza-Convenciones-Codigo]]: Matriz de nomenclatura de archivos, casing políglota, nombres de tests y formato `.editorconfig`.
+- [[Gobernanza-Constitucion-UI-Stitch]]: Borrador (sin precedencia sobre las reglas `.agents/rules`) con el resumen de reglas de UI del PR #23.
 
 ### 📚 2.3. Recursos, Contratos y Especificaciones (`03-Resources/`)
 - [[Especificacion-DDL-Bases-de-Datos]]: Arquitectura de datos para las 5 bases relacionales NeonDB y MongoDB Atlas.
