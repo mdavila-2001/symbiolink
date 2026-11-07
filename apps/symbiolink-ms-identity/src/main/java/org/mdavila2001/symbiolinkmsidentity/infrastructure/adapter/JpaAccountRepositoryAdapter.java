@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsidentity.infrastructure.adapter;
 import java.util.Optional;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.EmailAlreadyExistsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Account;
+import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Email;
 import org.mdavila2001.symbiolinkmsidentity.domain.port.AccountRepository;
 import org.mdavila2001.symbiolinkmsidentity.infrastructure.persistence.AccountJpaEntity;
@@ -27,6 +28,12 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
     @Transactional(readOnly = true)
     public boolean existsByEmail(Email email) {
         return repository.existsByEmail(email.value());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Account> findById(AccountId id) {
+        return repository.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override

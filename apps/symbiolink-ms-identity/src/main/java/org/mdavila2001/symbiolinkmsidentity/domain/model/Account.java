@@ -37,7 +37,16 @@ public record Account(
      * @throws org.mdavila2001.symbiolinkmsidentity.domain.exception.IdentityDomainException when it may not log in
      */
     public void ensureCanAuthenticate(Instant now) {
+        ensureStatusAllowsAuthentication();
+        ensureNotLocked(now);
+    }
+
+    public void ensureStatusAllowsAuthentication() {
         status.toState().ensureCanAuthenticate();
+    }
+
+    /** Checked before the password so a locked account is never used as a password-guessing oracle. */
+    public void ensureNotLocked(Instant now) {
         attempts.activeLockAt(now).ifPresent(until -> {
             throw new AccountLockedException(until);
         });
