@@ -433,6 +433,19 @@
       </div>
     </section>
   }
+  @if (isVisible('password-strength-meter')) {
+    <section id="password-strength-meter" class="showcase__section">
+      <h2>password-strength-meter</h2>
+      <div class="fields">
+        @for (sample of strengthSamples; track $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">nivel {{ $index }}</p>
+            <app-password-strength-meter [password]="sample" />
+          </div>
+        }
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

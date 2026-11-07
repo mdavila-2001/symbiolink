@@ -11,6 +11,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
+import { STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
@@ -47,7 +49,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter'],
   },
 ] as const;
 
@@ -190,6 +192,7 @@ const BADGE_SAMPLES = [
     BrandComponent,
     FormActionsComponent,
     PasswordFieldComponent,
+    PasswordStrengthMeterComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -219,6 +222,7 @@ export class UiShowcasePageComponent {
   protected readonly linkButtonTarget = LINK_BUTTON_TARGET;
   protected readonly tones = TONES;
   protected readonly panelTones = PANEL_TONES;
+  protected readonly strengthSamples = STRENGTH_SAMPLES;
   protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;
