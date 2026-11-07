@@ -596,6 +596,17 @@
       </div>
     </section>
   }
+  @if (isVisible('template-selector')) {
+    <section id="template-selector" class="showcase__section">
+      <h2>template-selector</h2>
+      <app-template-selector
+        [templates]="catalog"
+        activeTemplateId="minimal"
+        activeCategory="ALL"
+        currentPlan="BASICO"
+      />
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
