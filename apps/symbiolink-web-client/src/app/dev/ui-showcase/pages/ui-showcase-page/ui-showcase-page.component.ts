@@ -10,6 +10,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
+import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
@@ -29,7 +31,17 @@ import { SpinnerComponent } from '../../../../shared/components/atoms/spinner/sp
 
 const SECTION_PARAM = 'section';
 const ALL_SECTIONS = 'all';
-const SHOWCASE_SECTIONS = ['button', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'] as const;
+
+/** Secciones agrupadas por nivel atómico; `tools/capture-atoms.mjs` replica la lista plana. */
+export const SHOWCASE_GROUPS = [
+  {
+    level: 'atoms',
+    label: 'Átomos',
+    sections: ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
+  },
+] as const;
+
+export const SHOWCASE_SECTIONS: readonly string[] = SHOWCASE_GROUPS.flatMap((group) => group.sections);
 
 /** Fecha fija para que las capturas del calendario sean reproducibles. */
 const SHOWCASE_TODAY = '2026-11-06';
@@ -38,7 +50,9 @@ const SAMPLE_IMAGE_NAME = 'retrato.svg';
 const SAMPLE_IMAGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2546f0"/><circle cx="48" cy="38" r="16" fill="#fff"/><path d="M16 88c4-20 20-28 32-28s28 8 32 28z" fill="#fff"/></svg>';
 
-type ShowcaseSection = (typeof SHOWCASE_SECTIONS)[number];
+type ShowcaseSection = (typeof SHOWCASE_GROUPS)[number]['sections'][number];
+const SAMPLE_AVATAR_SRC = '/assets/valeria-portrait.svg';
+const LINK_BUTTON_TARGET = '/dev/ui';
 type PreviewState = 'hover' | 'focus' | undefined;
 
 interface StateColumn {
@@ -155,6 +169,8 @@ const BADGE_SAMPLES = [
   standalone: true,
   imports: [
     ButtonComponent,
+    LinkButtonComponent,
+    AvatarComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -179,7 +195,9 @@ export class UiShowcasePageComponent {
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;
-  protected readonly sections = SHOWCASE_SECTIONS;
+  protected readonly groups = SHOWCASE_GROUPS;
+  protected readonly sampleAvatarSrc = SAMPLE_AVATAR_SRC;
+  protected readonly linkButtonTarget = LINK_BUTTON_TARGET;
   protected readonly tones = TONES;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;
@@ -227,6 +245,6 @@ export class UiShowcasePageComponent {
   }
 
   private isKnown(value: string): value is ShowcaseSection {
-    return (SHOWCASE_SECTIONS as readonly string[]).includes(value);
+    return SHOWCASE_SECTIONS.includes(value);
   }
 }

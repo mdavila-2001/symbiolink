@@ -1,8 +1,13 @@
 <main class="showcase">
-  <h1 class="showcase__title">Átomos SymbioLink</h1>
+  <h1 class="showcase__title">Componentes SymbioLink</h1>
   <nav class="showcase__nav" aria-label="Secciones">
-    @for (section of sections; track section) {
-      <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+    @for (group of groups; track group.level) {
+      <div class="showcase__group">
+        <span class="showcase__group-label">{{ group.label }}</span>
+        @for (section of group.sections; track section) {
+          <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+        }
+      </div>
     }
   </nav>
 
@@ -308,6 +313,46 @@
             />
           </div>
         }
+      </div>
+    </section>
+  }
+  @if (isVisible('link-button')) {
+    <section id="link-button" class="showcase__section">
+      <h2>link-button</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">variante</th>
+            <th scope="col">md</th>
+            <th scope="col">sm</th>
+            <th scope="col">hover</th>
+            <th scope="col">focus</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (variant of buttonVariants; track variant) {
+            <tr>
+              <th scope="row">{{ variant }}</th>
+              <td><app-link-button [routerLink]="linkButtonTarget" [variant]="variant">Ir al estudio</app-link-button></td>
+              <td><app-link-button [routerLink]="linkButtonTarget" [variant]="variant" size="sm">Ir al estudio</app-link-button></td>
+              <td><app-link-button [routerLink]="linkButtonTarget" [variant]="variant" data-preview="hover">Ir al estudio</app-link-button></td>
+              <td><app-link-button [routerLink]="linkButtonTarget" [variant]="variant" data-preview="focus">Ir al estudio</app-link-button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="cell-field">
+        <p class="showcase__caption">layout block</p>
+        <app-link-button [routerLink]="linkButtonTarget" layout="block">Ver fachada pública</app-link-button>
+      </div>
+    </section>
+  }
+  @if (isVisible('avatar')) {
+    <section id="avatar" class="showcase__section">
+      <h2>avatar</h2>
+      <div class="row">
+        <span class="cell"><app-avatar [src]="sampleAvatarSrc" alt="Retrato de Valeria" size="sm" /></span>
+        <span class="cell"><app-avatar [src]="sampleAvatarSrc" alt="Retrato de Valeria" size="lg" /></span>
       </div>
     </section>
   }

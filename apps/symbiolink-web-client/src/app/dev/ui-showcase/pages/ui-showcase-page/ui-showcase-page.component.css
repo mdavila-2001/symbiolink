@@ -20,6 +20,19 @@
   font-size: var(--sl-text-md);
 }
 
+.showcase__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+  align-items: baseline;
+  width: 100%;
+}
+
+.showcase__group-label {
+  color: var(--sl-color-ink-secondary);
+  font-weight: var(--sl-weight-semibold);
+}
+
 .showcase__empty {
   color: var(--sl-color-ink-secondary);
 }

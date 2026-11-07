@@ -2,7 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { describe, expect, it } from 'vitest';
-import { UiShowcasePageComponent } from './ui-showcase-page.component';
+import {
+  SHOWCASE_GROUPS,
+  SHOWCASE_SECTIONS,
+  UiShowcasePageComponent,
+} from './ui-showcase-page.component';
 
 async function renderAt(url: string): Promise<HTMLElement> {
   TestBed.configureTestingModule({
@@ -117,5 +121,32 @@ describe('UiShowcasePageComponent', () => {
 
     expect(root.querySelectorAll('#tab-list [role="tablist"]')).toHaveLength(3);
     expect(root.querySelectorAll('#tab-list app-tab-list[data-preview="focus"]')).toHaveLength(1);
+  });
+
+  it('Given no section param, When rendered, Then each level heading is listed in the nav', async () => {
+    const root = await renderAt('/dev/ui');
+    const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((el) => el.textContent?.trim());
+
+    expect(labels).toEqual(SHOWCASE_GROUPS.map((group) => group.label));
+  });
+
+  it.each(SHOWCASE_SECTIONS)('Given ?section=%s, When rendered, Then only that section renders', async (section) => {
+    const root = await renderAt(`/dev/ui?section=${section}`);
+    const rendered = Array.from(root.querySelectorAll('section.showcase__section')).map((el) => el.id);
+
+    expect(rendered).toEqual([section]);
+  });
+
+  it('Given the link-button section, When rendered, Then every cell is a real anchor', async () => {
+    const root = await renderAt('/dev/ui?section=link-button');
+
+    expect(root.querySelectorAll('#link-button a[href]').length).toBeGreaterThanOrEqual(17);
+  });
+
+  it('Given the avatar section, When rendered, Then both sizes render', async () => {
+    const root = await renderAt('/dev/ui?section=avatar');
+
+    expect(root.querySelector('#avatar .avatar--sm')).not.toBeNull();
+    expect(root.querySelector('#avatar .avatar--lg')).not.toBeNull();
   });
 });
