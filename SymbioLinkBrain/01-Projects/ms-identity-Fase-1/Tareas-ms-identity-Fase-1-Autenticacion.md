@@ -59,6 +59,7 @@ related:
 
 ## Evidencia
 135 tests (unitarios, ArchUnit e integración con Postgres/RabbitMQ/Redis reales), 0 fallos, 0 omitidos.
+SonarQube local (Community 26.11): Reliability **A**, Security **A**, Maintainability **A**, 0 issues, 0 hotspots, 95 % de cobertura, 0 % de duplicación. Recorrido E2E con el compose real a través del gateway (registro → plan BASICO → login → logout → 401): ver el PR del servicio en el compose.
 
 ---
 [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[MOC-SymbioLink]]
