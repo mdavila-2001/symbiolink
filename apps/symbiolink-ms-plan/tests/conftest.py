@@ -26,7 +26,6 @@ SUPERUSER_PASSWORD: Final[str] = "test"
 DB_NAME: Final[str] = "symbiolink_plan_db"
 APP_ROLE: Final[str] = "plan_app_user"
 APP_ROLE_PASSWORD: Final[str] = "plan-test-password"
-SEARCH_PATH_OPTION: Final[str] = "-c search_path=plan_core,plan_infra,extensions"
 DDL_PATH: Final[Path] = (
     Path(__file__).resolve().parents[3] / "infra" / "database" / "migrations" / "03_symbiolink_plan_db.sql"
 )
@@ -99,7 +98,7 @@ def django_db_setup(plan_schema: ContainerDb) -> None:
             "PASSWORD": APP_ROLE_PASSWORD,
             "HOST": plan_schema.host,
             "PORT": str(plan_schema.port),
-            "OPTIONS": {"sslmode": "disable", "options": SEARCH_PATH_OPTION},
+            "OPTIONS": {"sslmode": "disable"},
         }
     )
     for connection in connections.all(initialized_only=True):

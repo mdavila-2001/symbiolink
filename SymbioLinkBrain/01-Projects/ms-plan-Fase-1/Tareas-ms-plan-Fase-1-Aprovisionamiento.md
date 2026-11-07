@@ -48,7 +48,7 @@ related:
 
 ## 📍 Hito A: Base técnica
 **DoD:** `manage.py check` sin problemas; `mypy --strict` verde sobre el esqueleto; `settings.py` se importa sin `.env`.
-- [x] **A.1** `settings.py` por entorno (PostgreSQL con `search_path`, AMQP, `SECRET_KEY` efímera si falta), sin `django.contrib.*`.
+- [x] **A.1** `settings.py` por entorno (PostgreSQL, AMQP, `SECRET_KEY` efímera si falta), sin `django.contrib.*`.
 - [x] **A.2** `requirements.txt` / `requirements-dev.txt` fijados; `pyproject.toml` con `mypy` estricto, plugin de Django y override documentado para `pika`.
 - [x] **A.3** `startapp plans` reestructurado en `domain`, `application`, `infrastructure`, `interfaces`; borrados `admin.py`, `models.py`, `views.py`, `tests.py` y `migrations/`.
 

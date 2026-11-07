@@ -23,9 +23,9 @@ DEFAULT_AMQP_URL = "amqp://guest:guest@localhost:5672/%2Fsymbiolink"
 DEFAULT_USER_REGISTERED_QUEUE = "plan.user-registered.queue"
 DEFAULT_LOG_LEVEL = "INFO"
 TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
-# The runtime role has its search_path fixed in the DDL; sending it again keeps
-# the ORM (which emits unqualified table names) correct for any other role.
-SEARCH_PATH_OPTION = "-c search_path=plan_core,plan_infra,extensions"
+# search_path is NOT sent as a startup option: Neon's pooler rejects it. The DDL already
+# fixes it on the runtime role (ALTER ROLE plan_app_user SET search_path = ...), which the
+# ORM relies on because it emits unqualified table names.
 
 
 def _env(name: str, default: str) -> str:
@@ -84,10 +84,7 @@ DATABASES = {
         "PASSWORD": _env("DB_PASSWORD", ""),
         "HOST": _env("DB_HOST", "localhost"),
         "PORT": _env("DB_PORT", DEFAULT_DB_PORT),
-        "OPTIONS": {
-            "sslmode": _env("DB_SSLMODE", DEFAULT_DB_SSLMODE),
-            "options": SEARCH_PATH_OPTION,
-        },
+        "OPTIONS": {"sslmode": _env("DB_SSLMODE", DEFAULT_DB_SSLMODE)},
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
