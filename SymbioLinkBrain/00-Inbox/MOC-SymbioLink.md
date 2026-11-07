@@ -54,6 +54,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).
 - [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
 - [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]]: Spec, plan y tareas de la UI del Sprint 01 (sub-tareas 1.1a y 1.1b, PR #23).
+- `web-client` Tarea 2.2 (spec-kit): [[Spec-web-client-Tarea-2-2-Auth-HTTP]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP]]
 
 ### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
 - [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
@@ -79,10 +80,12 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
 - [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]: Atomic Design en el web-client: 9 moléculas, organismos por feature, contenedores recompuestos y `styles.css` reducido a tokens y utilidades.
+- [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]: Sesión del web client con Signals y `sessionStorage` (solo navegador), interceptores `jwtAuth`/`rfc9457Error` con renovación única, guards de ruta y onboarding encadenado contra el gateway.
 - [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
+- [[Flujo-Autenticacion-web-client-Tarea-2-2.canvas]]: Contenedores → fachada → `AuthStateService` → interceptores → gateway → `ms-identity`/`ms-plan`/`ms-profile`, con los guards de ruta.
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

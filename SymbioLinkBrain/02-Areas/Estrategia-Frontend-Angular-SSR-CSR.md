@@ -68,6 +68,15 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
 
 ---
 
+## 🔐 4. Sesión y HTTP (Tarea 2.2)
+
+- **Estado de sesión:** `AuthStateService` con Signals; el access token vive en memoria y se espeja en `sessionStorage` **solo en navegador** (`isPlatformBrowser`). La Zona A (SSR) nunca lo toca.
+- **Interceptores funcionales:** `jwtAuthInterceptor` (Bearer solo en rutas privadas) y `rfc9457ErrorInterceptor` (todo fallo HTTP es un `Rfc9457ProblemError`; un 401 renueva y reintenta una vez).
+- **Guards:** `authSessionGuard` protege `/dashboard`; `guestOnlyGuard` protege `/auth`.
+- **Quién llama a la API:** los Smart Containers, a través de la fachada; los Dumb Components siguen sin `HttpClient`. Detalle y motivos en [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]].
+
+---
+
 ## 🔗 Referencias Cruzadas
 - [[MOC-SymbioLink]]
 - [[01-frontend-angular-ssr-csr]]

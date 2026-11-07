@@ -20,12 +20,13 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-04
+updated: 2026-11-07
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
   - "[[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]"
   - "[[Catalogo-Componentes-Web-Client]]"
+  - "[[Spec-web-client-Tarea-2-2-Auth-HTTP]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
   - "[[Fase-1-Registro-y-Alta-Identity]]"
   - "[[Modulos-UI-Stitch-Angular]]"
@@ -77,13 +78,23 @@ related:
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
 - [x] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián. Hecho con Atomic Design: átomos, 9 moléculas, organismos por feature y 3 contenedores; ver [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]] y [[Catalogo-Componentes-Web-Client]].
-- [ ] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
+- [x] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
+  *Implementada por Marcelo el 2026-11-07 (623 tests Vitest; registro, login, plan real, upgrade/downgrade y logout a través del gateway). Spec-kit: [[Spec-web-client-Tarea-2-2-Auth-HTTP|spec]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP|plan]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP|hitos A-G con DoD]] · [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard|ADR-012]]. Pendiente de revisión de Mario o Serres.*
 - [ ] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`).
 - [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
 - [ ] **Tarea 3.2 (Equipo completo):** Verificación de Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%).
+
+---
+
+## 📅 Registro de Daily
+
+- **2026-11-07 (Marcelo — `symbiolink-web-client` / Tarea 2.2):**
+  - *Hecho:* `AuthStateService` con Signals y `sessionStorage` solo en navegador, interceptores JWT y RFC 9457 (renovación única y un reintento), `authSessionGuard`/`guestOnlyGuard`, clientes de `ms-identity`/`ms-plan`/`ms-profile`, onboarding encadenado con reintento de los 409 "aún no listo", cableado de los contenedores y retirada del `view-state-inspector`.
+  - *En curso:* PR #34 del gateway (`Access-Control-Expose-Headers`) y recorrido E2E con el compose.
+  - *Bloqueos:* `ms-profile` no tiene GET ni consume `entitlements-changed`: perfiles, enlaces y temas siguen con datos de demostración.
 
 ---
 

@@ -35,7 +35,6 @@ Inventario del design system de `apps/symbiolink-web-client` por nivel atómico.
 | `app-form-actions` | `align` (start, end, between) | — | login, registro, crear enlace |
 | `app-password-field` | `value`, `revealed`, `fieldId`, `label`, `hint`, `error`, `disabled`, `autocomplete` | `text-input`, `button` | login, registro |
 | `app-password-strength-meter` | `password`, `minLength` | modelo `passwordStrengthLevel` | registro |
-| `app-view-state-inspector` | `current`; salida `viewStateSelected` | `chip` | navbar (temporal) |
 | `app-public-link-row` | `href`, `title`, `subtitle`, `meta`, `actionLabel`, `density` | — | renderizador de bloques, espejo, aviso suspendido |
 | `app-template-card` | `template`, `availability`; salida `templateSelected` | `badge`, `button` | selector de temas |
 
@@ -46,7 +45,7 @@ Inventario del design system de `apps/symbiolink-web-client` por nivel atómico.
 | `app-link-create-form` | link-editor | panel, badge, text-input, form-actions, button |
 | `app-link-item-card` | link-editor | badge, button (más helpers `asStandardLink`, `asMediaEmbed`, `asSocialGroup`) |
 | `app-profile-switcher-dropdown` | profiles | badge, select, button |
-| `app-dashboard-navbar` | dashboard | brand, profile-switcher, badge, view-state-inspector, link-button |
+| `app-dashboard-navbar` | dashboard | brand, profile-switcher, badge, button, link-button (salidas `tabSelected`, `profileSelected`, `createProfileRequested`, `planChangeRequested`, `logoutRequested`) |
 | `app-template-selector` | themes | panel, tab-list, template-card |
 | `app-live-device-preview` | live-preview | panel, link-button, avatar, public-link-row (modelo `toPreviewRows`) |
 | `app-composite-block-renderer` | public-profile | public-link-row (`@switch` por tipo de nodo) |
