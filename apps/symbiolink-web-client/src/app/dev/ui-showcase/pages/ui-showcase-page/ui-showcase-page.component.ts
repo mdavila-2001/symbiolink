@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
@@ -49,7 +50,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector'],
   },
 ] as const;
 
@@ -193,6 +194,7 @@ const BADGE_SAMPLES = [
     FormActionsComponent,
     PasswordFieldComponent,
     PasswordStrengthMeterComponent,
+    ViewStateInspectorComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,

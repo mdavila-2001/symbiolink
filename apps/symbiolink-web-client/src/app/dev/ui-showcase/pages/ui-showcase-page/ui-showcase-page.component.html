@@ -446,6 +446,21 @@
       </div>
     </section>
   }
+  @if (isVisible('view-state-inspector')) {
+    <section id="view-state-inspector" class="showcase__section">
+      <h2>view-state-inspector</h2>
+      <div class="fields">
+        <div class="cell-field">
+          <p class="showcase__caption">current = LOADED</p>
+          <app-view-state-inspector current="LOADED" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">current = ERROR</p>
+          <app-view-state-inspector current="ERROR" />
+        </div>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
