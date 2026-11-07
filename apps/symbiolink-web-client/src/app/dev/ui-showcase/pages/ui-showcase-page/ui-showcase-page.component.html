@@ -461,6 +461,21 @@
       </div>
     </section>
   }
+  @if (isVisible('public-link-row')) {
+    <section id="public-link-row" class="showcase__section">
+      <h2>public-link-row</h2>
+      @for (stage of themedStages; track stage.id) {
+        <div class="showcase__stage" [style]="stage.variables">
+          <p class="showcase__caption">tema {{ stage.id }}</p>
+          <app-public-link-row href="#" title="Arquitectura Hexagonal en Java 27" subtitle="Guía práctica de puertos y adaptadores." actionLabel="Leer guía" />
+          <app-public-link-row href="#" title="Hover forzado" actionLabel="Abrir" data-preview="hover" />
+          <app-public-link-row href="#" title="Foco forzado" actionLabel="Abrir" data-preview="focus" />
+          <app-public-link-row href="#" title="Workshop en vivo" subtitle="Entrega garantizada e idempotencia." meta="Disponible el 24 nov, 18:00 CET" actionLabel="Reservar plaza" />
+          <app-public-link-row href="#" title="GitHub" subtitle="github.com/valeria-arch" actionLabel="Abrir" density="compact" />
+        </div>
+      }
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

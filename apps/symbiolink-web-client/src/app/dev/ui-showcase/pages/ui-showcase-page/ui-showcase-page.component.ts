@@ -11,6 +11,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
+import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
@@ -18,6 +20,7 @@ import { PasswordFieldComponent } from '../../../../shared/components/molecules/
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
+import { TemplateId } from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
@@ -50,7 +53,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row'],
   },
 ] as const;
 
@@ -85,6 +88,9 @@ const BUTTON_COLUMNS: readonly StateColumn[] = [
 const BUTTON_VARIANTS: readonly ButtonVariant[] = ['primary', 'secondary', 'tertiary', 'danger'];
 
 const FORM_ACTIONS_ALIGNS: readonly FormActionsAlign[] = ['start', 'end', 'between'];
+
+/** Temas del catálogo sobre los que se muestran las piezas de la Zona A. */
+const THEMED_STAGE_IDS: readonly TemplateId[] = ['minimal', 'dark'];
 
 const PANEL_TONES: readonly PanelTone[] = ['default', 'subtle', 'warning', 'danger'];
 
@@ -195,6 +201,7 @@ const BADGE_SAMPLES = [
     PasswordFieldComponent,
     PasswordStrengthMeterComponent,
     ViewStateInspectorComponent,
+    PublicLinkRowComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -216,6 +223,12 @@ const BADGE_SAMPLES = [
 })
 export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly themeEngine = inject(ThemeEngineService);
+
+  protected readonly themedStages = THEMED_STAGE_IDS.map((id) => ({
+    id,
+    variables: this.themeEngine.toCssVariablesMap(this.themeEngine.findById(id).tokens),
+  }));
 
   protected readonly buttonColumns = BUTTON_COLUMNS;
   protected readonly buttonVariants = BUTTON_VARIANTS;

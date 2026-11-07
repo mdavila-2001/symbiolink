@@ -39,6 +39,17 @@
   gap: var(--sl-space-4);
 }
 
+.showcase__stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-3);
+  padding: var(--sl-space-6);
+  border-radius: var(--sl-radius-md);
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+}
+
 .showcase__empty {
   color: var(--sl-color-ink-secondary);
 }
