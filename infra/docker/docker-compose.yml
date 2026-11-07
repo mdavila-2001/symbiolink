@@ -10,12 +10,13 @@
 #
 # Perfiles:
 #   (ninguno)                 -> rabbitmq + redis
-#   --profile apps            -> api-gateway + web-client + ms-plan (web, consumer y relay)
-#                                Requiere keys/public.key (node infra/scripts/generate-jwt-keys.mjs)
-#                                y apps/symbiolink-ms-plan/.env con las credenciales de plan_app_user.
+#   --profile apps            -> api-gateway + web-client + ms-identity + ms-plan (web, consumer y relay)
+#                                Requiere keys/public.key y keys/private.key
+#                                (node infra/scripts/generate-jwt-keys.mjs), apps/symbiolink-ms-plan/.env
+#                                (plan_app_user) y apps/symbiolink-ms-identity/.env (identity_app_user).
 #   --profile offline         -> minio (S3 local sin conexion; alias: minio-offline)
 #
-# api-gateway, web-client y ms-plan ya tienen Dockerfile; los demas microservicios se
+# api-gateway, web-client, ms-identity y ms-plan ya tienen Dockerfile; los demas microservicios se
 # uniran a internal-tier con `expose:` cuando existan los suyos. Nunca deben mapear
 # `ports:` al host.
 # ms-plan lee sus credenciales de apps/symbiolink-ms-plan/.env (rol plan_app_user,
@@ -113,6 +114,7 @@ services:
       PORT: "3000"
       REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es obligatoria (ejecuta con --env-file .env)}"
+      MS_IDENTITY_URL: "http://ms-identity:8081"
       MS_PLAN_URL: "http://ms-plan:8000"
       NODE_ENV: production
       JWT_PUBLIC_KEY_PATH: /run/keys/public.key
@@ -163,6 +165,53 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - internal-tier
+
+  ms-identity:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-identity
+    image: symbiolink-ms-identity:local
+    # Credenciales de identity_app_user en apps/symbiolink-ms-identity/.env (ADR-003/004).
+    env_file:
+      - path: ../../apps/symbiolink-ms-identity/.env
+        required: false
+    environment:
+      SERVER_PORT: "8081"
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      # El mismo Redis que usa el gateway: si no, la lista negra de jti no tendria efecto.
+      SPRING_DATA_REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
+      JWT_PRIVATE_KEY_PATH: /run/keys/private.key
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.key
+    expose:
+      - "8081"
+    volumes:
+      # Solo ms-identity ve la clave PRIVADA. Si falta el archivo, Compose falla en vez de crear una carpeta.
+      - type: bind
+        source: ../../keys/private.key
+        target: /run/keys/private.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../keys/public.key
+        target: /run/keys/public.key
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     networks:
       - internal-tier
 

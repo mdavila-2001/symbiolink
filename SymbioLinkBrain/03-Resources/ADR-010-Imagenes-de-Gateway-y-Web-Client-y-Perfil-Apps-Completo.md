@@ -52,7 +52,7 @@ Con el perfil `apps` completo, un Postgres desechable con el DDL oficial (sin to
 - Los puertos publicados siguen siendo solo 3000 y 4200.
 
 **Negativas / deuda**
-- Las demás rutas del gateway (`/auth`, `/profiles`, …) apuntan a servicios que aún no existen en el compose: darán `502` hasta que `ms-identity` y `ms-profile` tengan imagen.
+- Las demás rutas del gateway (`/profiles`, …) apuntan a servicios que aún no existen en el compose: darán `502` hasta que `ms-profile` tenga imagen. `/auth` ya llega a `ms-identity` (servicio añadido en la rama `feat/ms-identity-docker-compose-service`, [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]).
 - El compose construye `ms-plan` tres veces (con caché).
 - `keys/public.key` debe generarse antes (`node infra/scripts/generate-jwt-keys.mjs`); no existe por defecto.
 - `apps/symbiolink-api-gateway/` contiene un repositorio Git anidado (`.git`), resto de `nest new`, que conviene eliminar para no confundir herramientas; no se ha tocado.
