@@ -11,10 +11,13 @@
 # Perfiles:
 #   (ninguno)                 -> rabbitmq + redis
 #   --profile apps            -> api-gateway + web-client + ms-plan (web, consumer y relay)
+#                                Requiere keys/public.key (node infra/scripts/generate-jwt-keys.mjs)
+#                                y apps/symbiolink-ms-plan/.env con las credenciales de plan_app_user.
 #   --profile offline         -> minio (S3 local sin conexion; alias: minio-offline)
 #
-# ms-plan ya tiene Dockerfile; los otros microservicios se uniran a internal-tier
-# con `expose:` cuando existan los suyos. Nunca deben mapear `ports:` al host.
+# api-gateway, web-client y ms-plan ya tienen Dockerfile; los demas microservicios se
+# uniran a internal-tier con `expose:` cuando existan los suyos. Nunca deben mapear
+# `ports:` al host.
 # ms-plan lee sus credenciales de apps/symbiolink-ms-plan/.env (rol plan_app_user,
 # ADR-003/004); aqui solo se sobrescribe lo que cambia dentro de la red de Docker.
 # ==============================================================================
@@ -111,9 +114,29 @@ services:
       REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es obligatoria (ejecuta con --env-file .env)}"
       MS_PLAN_URL: "http://ms-plan:8000"
+      NODE_ENV: production
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.key
+    volumes:
+      # Solo la clave PUBLICA (la privada es de ms-identity). Si falta el archivo, Compose
+      # falla en vez de crear una carpeta vacia con ese nombre.
+      - type: bind
+        source: ../../keys/public.key
+        target: /run/keys/public.key
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - internal-tier
 
@@ -125,8 +148,21 @@ services:
       - "${WEB_CLIENT_PORT:-4200}:4000"
     environment:
       PORT: "4000"
+      NODE_ENV: production
+      # angular.json trae `allowedHosts: []`: sin esto el SSR responde 400 a todo.
+      NG_ALLOWED_HOSTS: "${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}"
     depends_on:
-      - api-gateway
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/', {headers: {host: 'localhost'}}).then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - internal-tier
 
