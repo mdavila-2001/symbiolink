@@ -20,12 +20,13 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-04
+updated: 2026-11-07
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
   - "[[Fase-1-Registro-y-Alta-Identity]]"
+  - "[[Spec-ms-identity-Fase-1-Autenticacion]]"
   - "[[Modulos-UI-Stitch-Angular]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
 ---
@@ -70,7 +71,8 @@ related:
 ### 📍 Hito 1 (Días 1-6): Diseño UX/UI + Núcleo Backend (Identity y Plan)
 - [ ] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`).
 - [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
-- [ ] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
+- [x] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
+  *Implementada por Marcelo el 2026-11-07 (135 tests con Postgres, RabbitMQ y Redis reales; incluye refresh con rotación). Spec-kit: [[Spec-ms-identity-Fase-1-Autenticacion|spec]] · [[Plan-ms-identity-Fase-1-Autenticacion|plan]] · [[Tareas-ms-identity-Fase-1-Autenticacion|hitos A-G con DoD]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox|ADR-011]]. Pendiente de revisión de Mario o Serres.*
 - [ ] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`.
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
@@ -82,6 +84,15 @@ related:
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
 - [ ] **Tarea 3.2 (Equipo completo):** Verificación de Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%).
+
+---
+
+## 📅 Registro de Daily
+
+- **2026-11-07 (Marcelo — `symbiolink-ms-identity` Fase 1 / Tarea 1.3):**
+  - *Hecho:* registro Argon2id con Outbox transaccional, login RS256 con bloqueo, refresh rotativo, logout con blacklist en Redis y relay a RabbitMQ; 135 tests; imagen Docker; ADR-011.
+  - *En curso:* servicio `ms-identity` en el compose (rama apilada sobre las imágenes del gateway) y recorrido E2E.
+  - *Bloqueos:* ninguno. El refresh viaja en el cuerpo JSON (el gateway no envía CORS con credenciales).
 
 ---
 

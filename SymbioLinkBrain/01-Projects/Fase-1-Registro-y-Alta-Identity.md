@@ -10,7 +10,7 @@ aliases:
   - "Fase 1"
   - "Registro e Identity"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-07
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
@@ -29,6 +29,7 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
    - Valida email no repetido en `identity_core.accounts`.
    - Genera hash criptoseguro Argon2id.
    - Persiste la cuenta y emite `UserRegisteredIntegrationEvent` mediante Transactional Outbox.
+   - ✅ Implementado en Sprint 01 (`ms-identity`, Tarea 1.3): además de registro, incluye `login` (JWT RS256 + sesión de refresco, bloqueo tras 5 fallos), `refresh` (rotación con detección de reutilización) y `logout` (`jwt:blacklist:<jti>` en Redis); un relay publica el outbox en `symbiolink.events.topic`.
 2. **Reacción Asíncrona en `ms-plan`:**
    - La cola `plan.user-registered.queue` consume el evento y crea una suscripción con plan `BASICO` ($0.00).
 3. **Reacción Asíncrona en `ms-profile`:**
@@ -46,3 +47,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Catalogo-Contratos-Endpoints-REST]]
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
+- `ms-identity` (Sprint 01): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]
