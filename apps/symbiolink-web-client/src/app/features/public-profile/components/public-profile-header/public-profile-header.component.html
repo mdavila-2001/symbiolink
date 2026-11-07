@@ -1,0 +1,5 @@
+<header class="hero sl-motion-item">
+  <app-avatar size="lg" [src]="profile().avatarUrl" [alt]="'Fotografía de ' + profile().displayName" />
+  <h1 class="hero__title">{{ profile().displayName }}</h1>
+  <p class="hero__bio">{{ profile().roleTitle }}. {{ profile().bio }}</p>
+</header>

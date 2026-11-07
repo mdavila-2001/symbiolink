@@ -41,15 +41,7 @@ const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-chip-accent',
   'sl-public-stage',
   'sl-public-column',
-  'sl-public-hero',
-  'sl-public-avatar',
-  'sl-public-h1',
-  'sl-public-bio',
   'sl-public-links-list',
-  'sl-public-link-row',
-  'sl-public-link-title',
-  'sl-public-link-meta',
-  'sl-public-link-cta',
   'sl-public-footer',
 ];
 

@@ -18,6 +18,8 @@ import { ViewStateInspectorComponent } from '../../../../shared/components/molec
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
+import { PublicProfileHeaderComponent } from '../../../../features/public-profile/components/public-profile-header/public-profile-header.component';
+import { SuspendedProfileNoticeComponent } from '../../../../features/public-profile/components/suspended-profile-notice/suspended-profile-notice.component';
 import { CompositeBlockRendererComponent } from '../../../../features/public-profile/components/composite-block-renderer/composite-block-renderer.component';
 import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
@@ -84,7 +86,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector', 'live-device-preview', 'composite-block-renderer'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice'],
   },
 ] as const;
 
@@ -247,6 +249,8 @@ const BADGE_SAMPLES = [
     TemplateSelectorComponent,
     LiveDevicePreviewComponent,
     CompositeBlockRendererComponent,
+    PublicProfileHeaderComponent,
+    SuspendedProfileNoticeComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,

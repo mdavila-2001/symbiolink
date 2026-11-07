@@ -635,6 +635,25 @@
       </div>
     </section>
   }
+  @if (isVisible('public-profile-header')) {
+    <section id="public-profile-header" class="showcase__section">
+      <h2>public-profile-header</h2>
+      @for (stage of themedStages; track stage.id) {
+        <div class="showcase__stage" [style]="stage.variables">
+          <p class="showcase__caption">tema {{ stage.id }}</p>
+          <app-public-profile-header [profile]="sampleProfile" />
+        </div>
+      }
+    </section>
+  }
+  @if (isVisible('suspended-profile-notice')) {
+    <section id="suspended-profile-notice" class="showcase__section">
+      <h2>suspended-profile-notice</h2>
+      <div class="showcase__stage" [style]="themedStages[0].variables">
+        <app-suspended-profile-notice username="spam-account" />
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
