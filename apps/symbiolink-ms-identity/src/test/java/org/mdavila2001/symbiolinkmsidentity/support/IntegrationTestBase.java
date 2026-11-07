@@ -5,11 +5,17 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 /**
  * Full application against real Postgres (official DDL, DML-only role), RabbitMQ (official topology) and
@@ -25,6 +31,11 @@ public abstract class IntegrationTestBase {
         "identity_core.refresh_sessions", "identity_core.accounts"
     };
 
+    @Autowired
+    private WebApplicationContext context;
+
+    protected MockMvc mvc;
+
     @DynamicPropertySource
     static void registerInfrastructure(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> TestInfrastructure.postgres().getJdbcUrl());
@@ -39,6 +50,11 @@ public abstract class IntegrationTestBase {
                 + ":" + TestInfrastructure.redis().getMappedPort(6379));
         registry.add("jwt.private-key-path", () -> TestInfrastructure.keyDirectory().resolve("private.key").toString());
         registry.add("jwt.public-key-path", () -> TestInfrastructure.keyDirectory().resolve("public.key").toString());
+    }
+
+    @BeforeEach
+    void buildMockMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
     @BeforeEach

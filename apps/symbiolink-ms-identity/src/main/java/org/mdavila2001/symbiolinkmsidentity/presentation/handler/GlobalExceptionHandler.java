@@ -2,9 +2,23 @@ package org.mdavila2001.symbiolinkmsidentity.presentation.handler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.stream.Collectors;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountLockedException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountPendingVerificationException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountSuspendedException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.EmailAlreadyExistsException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.IdentityDomainException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccessTokenException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidCredentialsException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidEmailException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidRefreshTokenException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.TokenBlacklistUnavailableException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.WeakPasswordException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +41,19 @@ public class GlobalExceptionHandler {
 
     public GlobalExceptionHandler(Clock clock) {
         this.clock = clock;
+    }
+
+    @ExceptionHandler(IdentityDomainException.class)
+    public ResponseEntity<ProblemDetail> onDomainViolation(
+            IdentityDomainException ex, HttpServletRequest request) {
+        ResponseEntity<ProblemDetail> response = respond(codeFor(ex), ex.getMessage(), request);
+        if (ex instanceof AccountLockedException locked) {
+            return ResponseEntity.status(response.getStatusCode())
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(secondsUntil(locked.lockedUntil())))
+                    .body(response.getBody());
+        }
+        return response;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -59,6 +86,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.status())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    private long secondsUntil(Instant lockedUntil) {
+        long seconds = Duration.between(clock.instant(), lockedUntil).toSeconds() + 1;
+        return Math.max(1, seconds);
+    }
+
+    static ProblemCode codeFor(IdentityDomainException ex) {
+        return switch (ex) {
+            case EmailAlreadyExistsException _ -> ProblemCode.EMAIL_ALREADY_EXISTS;
+            case InvalidCredentialsException _ -> ProblemCode.INVALID_CREDENTIALS;
+            case AccountSuspendedException _ -> ProblemCode.ACCOUNT_SUSPENDED;
+            case AccountPendingVerificationException _ -> ProblemCode.ACCOUNT_PENDING_VERIFICATION;
+            case AccountLockedException _ -> ProblemCode.ACCOUNT_LOCKED;
+            case InvalidRefreshTokenException _ -> ProblemCode.INVALID_REFRESH_TOKEN;
+            case InvalidAccessTokenException _ -> ProblemCode.UNAUTHENTICATED;
+            case InvalidEmailException _ -> ProblemCode.VALIDATION_ERROR;
+            case WeakPasswordException _ -> ProblemCode.WEAK_PASSWORD;
+            case TokenBlacklistUnavailableException _ -> ProblemCode.SESSION_STORE_UNAVAILABLE;
+            default -> ProblemCode.INTERNAL_ERROR;
+        };
     }
 
     private static String describe(FieldError error) {
