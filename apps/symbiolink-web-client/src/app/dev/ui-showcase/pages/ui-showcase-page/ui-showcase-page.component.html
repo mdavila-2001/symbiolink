@@ -476,6 +476,16 @@
       }
     </section>
   }
+  @if (isVisible('template-card')) {
+    <section id="template-card" class="showcase__section">
+      <h2>template-card</h2>
+      <div class="showcase__grid-3">
+        @for (sample of templateSamples; track sample.template.id) {
+          <app-template-card [template]="sample.template" [availability]="sample.availability" />
+        }
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

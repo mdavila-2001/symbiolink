@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
@@ -20,7 +21,7 @@ import { PasswordFieldComponent } from '../../../../shared/components/molecules/
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
-import { TemplateId } from '../../../../core/models/theme-template.model';
+import { TemplateAvailability, TemplateId, ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
@@ -53,7 +54,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card'],
   },
 ] as const;
 
@@ -202,6 +203,7 @@ const BADGE_SAMPLES = [
     PasswordStrengthMeterComponent,
     ViewStateInspectorComponent,
     PublicLinkRowComponent,
+    TemplateCardComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -224,6 +226,12 @@ const BADGE_SAMPLES = [
 export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly themeEngine = inject(ThemeEngineService);
+
+  protected readonly templateSamples: readonly { readonly template: ThemeTemplate; readonly availability: TemplateAvailability }[] = [
+    { template: this.themeEngine.findById('minimal'), availability: 'active' },
+    { template: this.themeEngine.findById('dark'), availability: 'available' },
+    { template: this.themeEngine.findById('creator'), availability: 'locked' },
+  ];
 
   protected readonly themedStages = THEMED_STAGE_IDS.map((id) => ({
     id,

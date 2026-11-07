@@ -39,6 +39,12 @@
   gap: var(--sl-space-4);
 }
 
+.showcase__grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sl-space-4);
+}
+
 .showcase__stage {
   display: flex;
   flex-direction: column;
