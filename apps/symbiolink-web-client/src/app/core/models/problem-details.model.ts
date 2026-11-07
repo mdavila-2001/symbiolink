@@ -44,7 +44,7 @@ export function isProblemDetails(value: unknown): value is ProblemDetails {
 function completeProblem(body: Record<string, unknown>, response: HttpErrorResponse): ProblemDetails {
   return {
     type: readString(body, 'type') ?? ABOUT_BLANK,
-    title: readString(body, 'title') ?? response.statusText,
+    title: readString(body, 'title') ?? `HTTP ${response.status}`,
     status: typeof body['status'] === 'number' ? body['status'] : response.status,
     detail: readString(body, 'detail') ?? response.message,
     instance: readString(body, 'instance') ?? response.url ?? NOT_AVAILABLE,

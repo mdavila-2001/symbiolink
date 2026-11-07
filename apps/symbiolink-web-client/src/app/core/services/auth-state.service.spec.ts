@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isRfc9457ProblemError } from '../models/problem-details.model';
+import { statusOf } from '../testing/http-fixtures';
 import { fakeTokenPair, TEST_ACCOUNT_ID } from '../testing/jwt-fixtures';
 import { AuthStateService, REFRESH_MARGIN_MS } from './auth-state.service';
 import { SESSION_STORAGE_KEY } from './session-storage.service';
@@ -113,7 +114,7 @@ describe('AuthStateService', () => {
     const { auth, http } = await loggedIn();
 
     const refresh = auth.refreshSession();
-    http.expectOne('/api/v1/auth/refresh').flush({ title: 'x' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/v1/auth/refresh').flush({ title: 'x' }, statusOf(401));
 
     await expect(refresh).rejects.toBeDefined();
     expect(auth.isAuthenticated()).toBe(false);
@@ -131,7 +132,7 @@ describe('AuthStateService', () => {
     const { auth, http } = await loggedIn();
 
     const logout = auth.logout();
-    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/auth/logout').flush(null, statusOf(204));
     await logout;
 
     expect(auth.isAuthenticated()).toBe(false);
@@ -142,7 +143,7 @@ describe('AuthStateService', () => {
     const { auth, http } = await loggedIn();
 
     const logout = auth.logout();
-    http.expectOne('/api/v1/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne('/api/v1/auth/logout').flush(null, statusOf(503));
 
     await expect(logout).rejects.toBeDefined();
     expect(auth.isAuthenticated()).toBe(false);

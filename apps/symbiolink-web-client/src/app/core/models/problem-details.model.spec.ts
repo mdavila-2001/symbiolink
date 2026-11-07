@@ -15,7 +15,7 @@ const FULL_PROBLEM = {
 };
 
 function failure(status: number, error: unknown, headers = new HttpHeaders()): HttpErrorResponse {
-  return new HttpErrorResponse({ status, error, headers, url: 'http://localhost:3000/api/v1/x', statusText: 'Status' });
+  return new HttpErrorResponse({ status, error, headers, url: 'http://localhost:3000/api/v1/x' });
 }
 
 describe('normalizeProblem', () => {
