@@ -25,7 +25,7 @@ export const routes: Routes = [
   {
     path: ':username',
     loadComponent: () =>
-      import('./features/public-profile/containers/public-profile-page-container.component').then(
+      import('./features/public-profile/containers/public-profile-page-container/public-profile-page-container.component').then(
         (m) => m.PublicProfilePageContainerComponent,
       ),
   },

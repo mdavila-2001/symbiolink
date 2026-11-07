@@ -6,7 +6,7 @@ import { routes } from './app.routes';
 import { ThemeEngineService } from './core/services/theme-engine.service';
 import { WorkspaceFacadeService } from './core/services/workspace-facade.service';
 import { DashboardHomeContainerComponent } from './features/dashboard/containers/dashboard-home-container.component';
-import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container.component';
+import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container/public-profile-page-container.component';
 
 describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b Sebastián)', () => {
   it('should create the root App shell', async () => {

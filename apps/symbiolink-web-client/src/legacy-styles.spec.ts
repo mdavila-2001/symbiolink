@@ -39,10 +39,6 @@ const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-chip-success',
   'sl-chip-warning',
   'sl-chip-accent',
-  'sl-public-stage',
-  'sl-public-column',
-  'sl-public-links-list',
-  'sl-public-footer',
 ];
 
 function unique(names: readonly string[]): readonly string[] {
