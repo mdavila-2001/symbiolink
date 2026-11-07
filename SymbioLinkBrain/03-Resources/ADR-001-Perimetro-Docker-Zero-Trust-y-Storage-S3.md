@@ -21,7 +21,7 @@ related:
 > Solo `api-gateway` (3000) y `web-client` (4200) publican `ports:` al host. Todo lo demás usa `expose:` dentro de `internal-tier`.
 
 ## Decisión
-- **Perfiles:** `docker compose up` arranca solo `rabbitmq` y `redis`. `api-gateway` y `web-client` viven bajo el perfil `apps` (aún sin Dockerfile). MinIO vive bajo `offline` (alias `minio-offline`).
+- **Perfiles:** `docker compose up` arranca solo `rabbitmq` y `redis`. `api-gateway`, `web-client` y `ms-plan` viven bajo el perfil `apps` (ver [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]] y [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]). MinIO vive bajo `offline` (alias `minio-offline`).
 - **Puertos:** el SSR de Angular escucha en 4000 dentro del contenedor, por eso el mapeo es `4200:4000`.
 - **Secretos:** cada variable sensible usa `${VAR:?mensaje}`. Compose solo autocarga `.env` desde `infra/docker/`, así que sin `--env-file .env` falla en voz alta en lugar de arrancar Redis sin contraseña.
 - **Redis:** `redis:7.4-alpine` como fallback local; Layerbase se activa cambiando `REDIS_URL`.
