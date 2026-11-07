@@ -121,6 +121,10 @@ function countActiveLinks(nodes: readonly BioLinkNode[]): number {
   return nodes.filter((item) => item.isActive && item.kind !== 'SECTION').length;
 }
 
+function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLinkNode[] {
+  return nodes.map((item, index) => ({ ...item, position: index + 1 }));
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
@@ -194,7 +198,7 @@ export class WorkspaceFacadeService {
   }
 
   addLinkNode(command: CreateLinkCommand): void {
-    if (this.quota().usedActiveLinks >= this.quota().maxActiveLinks) {
+    if (this.hasReachedLinkLimit()) {
       this.openQuotaLockForLinks();
       return;
     }
@@ -219,7 +223,9 @@ export class WorkspaceFacadeService {
   }
 
   removeNode(nodeId: LinkId): void {
-    this.nodes.update((items) => items.filter((item) => item.id !== nodeId));
+    this.nodes.update((items) =>
+      withSequentialPositions(items.filter((item) => item.id !== nodeId)),
+    );
     this.recalculateLinkQuota();
     if (this.nodes().length === 0) {
       this.viewState.set('EMPTY');
@@ -326,7 +332,7 @@ export class WorkspaceFacadeService {
     const temp = current[index];
     current[index] = current[targetIndex];
     current[targetIndex] = temp;
-    this.nodes.set(current.map((item, idx) => ({ ...item, position: idx + 1 })));
+    this.nodes.set(withSequentialPositions(current));
   }
 
   private updateNodeActiveFlag(nodeId: LinkId, nextActive: boolean): void {
@@ -334,6 +340,10 @@ export class WorkspaceFacadeService {
       items.map((item) => (item.id === nodeId ? { ...item, isActive: nextActive } : item)),
     );
     this.recalculateLinkQuota();
+  }
+
+  private hasReachedLinkLimit(): boolean {
+    return this.quota().usedActiveLinks >= this.quota().maxActiveLinks;
   }
 
   private recalculateLinkQuota(): void {

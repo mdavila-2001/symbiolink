@@ -41,3 +41,16 @@ describe('WorkspaceFacadeService link creation', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 });
+
+describe('WorkspaceFacadeService positions', () => {
+  it('should keep positions sequential after removing a node from the middle and adding one', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.removeNode(FIRST_INITIAL_LINK_ID);
+    facade.addLinkNode(linkCommand('Nuevo'));
+
+    const positions = facade.nodes().map((node) => node.position);
+    expect(positions).toEqual(positions.map((_, index) => index + 1));
+  });
+});
