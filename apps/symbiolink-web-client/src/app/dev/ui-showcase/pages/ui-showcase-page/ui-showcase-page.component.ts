@@ -18,7 +18,15 @@ import { ViewStateInspectorComponent } from '../../../../shared/components/molec
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
-import { SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS, STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
+import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
+import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
+import {
+  SAMPLE_NODES,
+  SAMPLE_PAUSED_LINK,
+  SAMPLE_PROBLEM,
+  SAMPLE_QUOTA_LOCKS,
+  STRENGTH_SAMPLES,
+} from '../../showcase-fixtures.model';
 import {
   EmptyStateCardComponent,
   ProblemDetailsBannerComponent,
@@ -67,7 +75,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card'],
   },
 ] as const;
 
@@ -223,6 +231,8 @@ const BADGE_SAMPLES = [
     QuotaUpgradeModalComponent,
     LoginFormComponent,
     RegisterFormComponent,
+    LinkCreateFormComponent,
+    LinkItemCardComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -266,6 +276,8 @@ export class UiShowcasePageComponent {
   protected readonly panelTones = PANEL_TONES;
   protected readonly strengthSamples = STRENGTH_SAMPLES;
   protected readonly sampleProblem = SAMPLE_PROBLEM;
+  protected readonly sampleNodes = SAMPLE_NODES;
+  protected readonly samplePausedLink = SAMPLE_PAUSED_LINK;
   protected readonly sampleQuotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;

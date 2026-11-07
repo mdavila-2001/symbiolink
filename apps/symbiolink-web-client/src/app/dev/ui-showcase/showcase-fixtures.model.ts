@@ -1,3 +1,4 @@
+import { BioLinkNode } from '../../core/models/bio-link.model';
 import { ProblemDetails, QuotaLockContext } from '../../core/models/view-state.model';
 
 /**
@@ -42,3 +43,80 @@ export const SAMPLE_QUOTA_LOCKS: readonly QuotaLockContext[] = [
     proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
   },
 ];
+
+/** Un nodo de cada tipo del árbol de enlaces. */
+export const SAMPLE_NODES: readonly BioLinkNode[] = [
+  {
+    id: 'sec-publications',
+    kind: 'SECTION',
+    title: 'Publicaciones y talleres verificados',
+    position: 1,
+    isActive: true,
+  },
+  {
+    id: 'lnk-hexagonal-book',
+    kind: 'LINK',
+    title: 'Arquitectura Hexagonal en Java 27 y Spring Boot',
+    subtitle: 'Guía práctica de puertos, adaptadores y dominio puro.',
+    targetUrl: 'https://symbiolink.io/go/9b1deb4d',
+    redirectSlug: '/go/9b1deb4d',
+    actionLabel: 'Leer guía',
+    position: 2,
+    isActive: true,
+    isQuotaLocked: false,
+    clicksCount: 1842,
+    scheduleLabel: undefined,
+  },
+  {
+    id: 'lnk-outbox-workshop',
+    kind: 'LINK',
+    title: 'Workshop en vivo: RabbitMQ Transactional Outbox',
+    subtitle: 'Entrega garantizada, idempotencia en consumidores y trazabilidad.',
+    targetUrl: 'https://symbiolink.io/go/4c21a8f0',
+    redirectSlug: '/go/4c21a8f0',
+    actionLabel: 'Reservar plaza',
+    position: 3,
+    isActive: true,
+    isQuotaLocked: false,
+    clicksCount: 1290,
+    scheduleLabel: 'Disponible el 24 nov, 18:00 CET',
+  },
+  {
+    id: 'med-ep42',
+    kind: 'MEDIA_EMBED',
+    title: 'Episodio 42: Event Sourcing y Consistencia Eventual',
+    episodeLabel: 'Podcast de Ingeniería de Software · Temporada 4',
+    durationLabel: '48 min de audio técnico',
+    redirectSlug: '/go/ep42-audio',
+    position: 4,
+    isActive: true,
+  },
+  {
+    id: 'soc-main',
+    kind: 'SOCIAL_GROUP',
+    title: 'Canales de ingeniería y código abierto',
+    position: 5,
+    isActive: true,
+    channels: [
+      { platformName: 'GitHub', handleLabel: 'github.com/valeria-arch', redirectSlug: '/go/gh-valeria' },
+      { platformName: 'LinkedIn', handleLabel: 'in/valeria-montes', redirectSlug: '/go/li-valeria' },
+      { platformName: 'Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
+    ],
+  },
+];
+
+/** Un enlace pausado para mostrar el estado "Pausado" y la acción "Activar". */
+export const SAMPLE_PAUSED_LINK: BioLinkNode = {
+  id: 'lnk-django-clean',
+  kind: 'LINK',
+  title: 'Repositorio: Clean Architecture en Python 3.12 y Django',
+  subtitle: 'Implementación de referencia con dataclasses inmutables.',
+  targetUrl: 'https://symbiolink.io/go/7e3b91c2',
+  redirectSlug: '/go/7e3b91c2',
+  actionLabel: 'Explorar código',
+  position: 6,
+  isActive: false,
+  isQuotaLocked: false,
+  clicksCount: 980,
+  scheduleLabel: undefined,
+};

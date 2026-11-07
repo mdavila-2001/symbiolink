@@ -537,6 +537,21 @@
       <app-register-form />
     </section>
   }
+  @if (isVisible('link-create-form')) {
+    <section id="link-create-form" class="showcase__section">
+      <h2>link-create-form</h2>
+      <app-link-create-form [remainingLinksQuota]="1" />
+    </section>
+  }
+  @if (isVisible('link-item-card')) {
+    <section id="link-item-card" class="showcase__section">
+      <h2>link-item-card</h2>
+      @for (node of sampleNodes; track node.id; let first = $first; let last = $last) {
+        <app-link-item-card [node]="node" [isFirst]="first" [isLast]="last" />
+      }
+      <app-link-item-card [node]="samplePausedLink" [isLast]="true" />
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
