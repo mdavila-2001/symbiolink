@@ -76,6 +76,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
+- [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]: Atomic Design en el web-client: 9 moléculas, organismos por feature, contenedores recompuestos y `styles.css` reducido a tokens y utilidades.
+- [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.

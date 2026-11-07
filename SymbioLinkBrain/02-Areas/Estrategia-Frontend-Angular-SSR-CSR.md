@@ -13,6 +13,8 @@ date: 2026-10-16
 updated: 2026-10-16
 related:
   - "[[MOC-SymbioLink]]"
+  - "[[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]"
+  - "[[Catalogo-Componentes-Web-Client]]"
   - "[[01-frontend-angular-ssr-csr]]"
   - "[[Modulos-UI-Stitch-Angular]]"
 ---
@@ -59,6 +61,7 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
   - Comunicación unidireccional estricta mediante `input()` y `output()` nativos de Angular.
   - Cero inyección de `HttpClient` o servicios HTTP.
   - 100% testeables y reutilizables en Storybook o Google Stitch.
+  - Organizados por nivel atómico: moléculas en `shared/components/molecules/` y organismos en `features/<feature>/components/` (ver [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]).
 - **Smart Containers (`containers/`):**
   - Inyectan servicios de fachada (`ProfileFacadeService`, `AuthService`).
   - Gestionan el ciclo de vida, llamadas al API Gateway y disparan eventos de interfaz.
@@ -69,4 +72,5 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
 - [[MOC-SymbioLink]]
 - [[01-frontend-angular-ssr-csr]]
 - [[Modulos-UI-Stitch-Angular]]
+- [[Catalogo-Componentes-Web-Client]]
 - [[Catalogo-Contratos-Endpoints-REST]]
