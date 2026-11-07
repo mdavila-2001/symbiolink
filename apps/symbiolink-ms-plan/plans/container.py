@@ -2,10 +2,12 @@
 
 from django.conf import settings
 
+from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
 from plans.application.use_cases.provision_basic_subscription_use_case import (
     ProvisionBasicSubscriptionUseCase,
     ProvisioningPorts,
 )
+from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 from plans.infrastructure.adapters.django_plan_definition_repository import (
     DjangoPlanDefinitionRepository,
 )
@@ -23,6 +25,12 @@ from plans.infrastructure.messaging.user_registered_inbox_consumer import (
     AmqpConsumerSettings,
     UserRegisteredInboxConsumer,
 )
+
+
+def build_get_account_plan_use_case() -> GetAccountPlanUseCase:
+    return GetAccountPlanUseCase(
+        DjangoSubscriptionRepository(), PlanStrategyRegistry.with_defaults()
+    )
 
 
 def build_provision_basic_subscription_use_case() -> ProvisionBasicSubscriptionUseCase:

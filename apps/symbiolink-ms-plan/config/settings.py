@@ -55,9 +55,19 @@ INSTALLED_APPS = ["plans.apps.PlansConfig"]
 
 # NOSONAR S4502: stateless JSON API with no cookies or sessions; identity comes
 # from the X-Account-Id header injected by the API Gateway, so CSRF does not apply.
-MIDDLEWARE = [  # NOSONAR
+MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+]  # NOSONAR
+
+# `check --deploy` advice that does not apply to an internal JSON API: it serves no
+# HTML (X-Frame-Options, CSRF) and only the Gateway reaches it, which is also what
+# terminates TLS (HSTS, SSL redirect). SECRET_KEY and DEBUG warnings stay visible on purpose.
+SILENCED_SYSTEM_CHECKS = [
+    "security.W002",
+    "security.W003",
+    "security.W004",
+    "security.W008",
 ]
 
 ROOT_URLCONF = "config.urls"
