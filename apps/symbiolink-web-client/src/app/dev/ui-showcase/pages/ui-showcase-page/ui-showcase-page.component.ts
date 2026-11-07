@@ -16,7 +16,13 @@ import { PublicLinkRowComponent } from '../../../../shared/components/molecules/
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
-import { STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
+import { SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS, STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../../shared/components/view-states';
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
@@ -55,6 +61,11 @@ export const SHOWCASE_GROUPS = [
     level: 'molecules',
     label: 'Moléculas',
     sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card'],
+  },
+  {
+    level: 'organisms',
+    label: 'Organismos',
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'],
   },
 ] as const;
 
@@ -204,6 +215,10 @@ const BADGE_SAMPLES = [
     ViewStateInspectorComponent,
     PublicLinkRowComponent,
     TemplateCardComponent,
+    SkeletonLoaderComponent,
+    EmptyStateCardComponent,
+    ProblemDetailsBannerComponent,
+    QuotaUpgradeModalComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -246,6 +261,8 @@ export class UiShowcasePageComponent {
   protected readonly tones = TONES;
   protected readonly panelTones = PANEL_TONES;
   protected readonly strengthSamples = STRENGTH_SAMPLES;
+  protected readonly sampleProblem = SAMPLE_PROBLEM;
+  protected readonly sampleQuotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;

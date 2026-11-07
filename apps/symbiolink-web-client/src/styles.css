@@ -492,11 +492,6 @@ textarea {
   color: var(--sl-color-primary);
 }
 
-.sl-chip-danger {
-  background-color: var(--sl-color-danger-surface);
-  color: var(--sl-color-danger);
-}
-
 /* Formularios */
 .sl-field-group {
   display: flex;

@@ -486,6 +486,36 @@
       </div>
     </section>
   }
+  @if (isVisible('skeleton-loader')) {
+    <section id="skeleton-loader" class="showcase__section">
+      <h2>skeleton-loader</h2>
+      <app-skeleton-loader [rows]="3" title="Sincronizando nodos y catálogo de temas" />
+    </section>
+  }
+  @if (isVisible('empty-state-card')) {
+    <section id="empty-state-card" class="showcase__section">
+      <h2>empty-state-card</h2>
+      <app-empty-state-card
+        title="Tu árbol de enlaces no tiene nodos publicados"
+        description="Restaura los recursos de ejemplo o agrega tu primer enlace verificado."
+        actionLabel="Restaurar árbol de enlaces inicial"
+      />
+    </section>
+  }
+  @if (isVisible('problem-details-banner')) {
+    <section id="problem-details-banner" class="showcase__section">
+      <h2>problem-details-banner</h2>
+      <app-problem-details-banner [problem]="sampleProblem" />
+    </section>
+  }
+  @if (isVisible('quota-upgrade-modal')) {
+    <section id="quota-upgrade-modal" class="showcase__section">
+      <h2>quota-upgrade-modal</h2>
+      @for (lock of sampleQuotaLocks; track lock.reason) {
+        <app-quota-upgrade-modal [quotaContext]="lock" />
+      }
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

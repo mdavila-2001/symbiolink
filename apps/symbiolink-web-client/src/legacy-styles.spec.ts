@@ -49,7 +49,6 @@ const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-chip-success',
   'sl-chip-warning',
   'sl-chip-accent',
-  'sl-chip-danger',
   'sl-field-group',
   'sl-field-label',
   'sl-field-hint',

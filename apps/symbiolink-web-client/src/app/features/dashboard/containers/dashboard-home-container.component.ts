@@ -4,10 +4,12 @@ import { CreateLinkCommand } from '../../../core/models/bio-link.model';
 import { TemplateCategoryFilter, ThemeTemplate } from '../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
-import { EmptyStateCardComponent } from '../../../shared/components/view-states/empty-state-card.component';
-import { ProblemDetailsBannerComponent } from '../../../shared/components/view-states/problem-details-banner.component';
-import { QuotaUpgradeModalComponent } from '../../../shared/components/view-states/quota-upgrade-modal.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/view-states/skeleton-loader.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../shared/components/view-states';
 import { LinkCreateFormComponent } from '../../link-editor/components/link-create-form.component';
 import { LinkItemCardComponent } from '../../link-editor/components/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview.component';
@@ -83,7 +85,7 @@ import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashbo
 
         @switch (state()) {
           @case ('LOADING') {
-            <app-skeleton-loader [rows]="4" ariaLabel="Sincronizando nodos y catálogo de temas" />
+            <app-skeleton-loader [rows]="4" title="Sincronizando nodos y catálogo de temas" />
           }
           @case ('EMPTY') {
             <app-empty-state-card

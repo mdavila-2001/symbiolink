@@ -19,10 +19,12 @@ import { TemplateId, ThemeTemplate } from '../../../core/models/theme-template.m
 import { ViewState } from '../../../core/models/view-state.model';
 import { ThemeEngineService } from '../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
-import { EmptyStateCardComponent } from '../../../shared/components/view-states/empty-state-card.component';
-import { ProblemDetailsBannerComponent } from '../../../shared/components/view-states/problem-details-banner.component';
-import { QuotaUpgradeModalComponent } from '../../../shared/components/view-states/quota-upgrade-modal.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/view-states/skeleton-loader.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../shared/components/view-states';
 import { CompositeBlockRendererComponent } from '../components/composite-block-renderer.component';
 import { PublicProfileHeaderComponent } from '../components/public-profile-header.component';
 import { SuspendedProfileNoticeComponent } from '../components/suspended-profile-notice.component';
@@ -50,7 +52,7 @@ import { SuspendedProfileNoticeComponent } from '../components/suspended-profile
       <div class="sl-public-column">
         @switch (state()) {
           @case ('LOADING') {
-            <app-skeleton-loader [rows]="4" ariaLabel="Renderizando fachada pública SSR" />
+            <app-skeleton-loader [rows]="4" title="Renderizando fachada pública SSR" />
           }
           @case ('EMPTY') {
             <app-empty-state-card

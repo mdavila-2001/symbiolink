@@ -1,0 +1,8 @@
+<app-panel tone="danger" [title]="problem().title" [description]="problem().detail">
+  <app-badge slot="actions" tone="danger" [label]="'HTTP ' + problem().status" />
+  <app-badge slot="actions" [label]="'Código: ' + problem().code" />
+  <p class="trace sl-tabular">Instancia: {{ problem().instance }} · Trace ID: {{ problem().traceId }}</p>
+  <app-button slot="footer" variant="secondary" (pressed)="retryRequested.emit()"
+    >Restablecer vista y reintentar</app-button
+  >
+</app-panel>
