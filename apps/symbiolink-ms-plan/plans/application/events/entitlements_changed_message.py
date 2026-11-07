@@ -26,28 +26,35 @@ class EntitlementsChange:
 def build_entitlements_changed_message(change: EntitlementsChange) -> OutboxMessage:
     """EntitlementsChangedIntegrationEvent as described in Catalogo-Eventos-AMQP-RabbitMQ."""
     message_id = OutboxMessageId(uuid4())
-    rights = to_entitlements_view(change.rights)
-    envelope: dict[str, object] = {
-        "eventId": str(message_id),
-        "eventType": ENTITLEMENTS_CHANGED_EVENT,
-        "aggregateId": str(change.account_id),
-        "occurredAt": to_utc_iso(change.occurred_at),
-        "payload": {
-            "accountId": str(change.account_id),
-            "tier": change.plan.tier.value,
-            "maxProfiles": rights.max_profiles,
-            "maxActiveLinks": rights.max_active_links,
-            "premiumTemplates": rights.premium_templates,
-            "removeBranding": rights.remove_branding,
-            "scheduledLinks": rights.scheduled_links,
-            "advancedAnalytics": rights.advanced_analytics,
-            "version": change.version,
-        },
-    }
     return OutboxMessage(
         id=message_id,
         aggregate_type=SUBSCRIPTION_AGGREGATE,
         aggregate_id=str(change.account_id),
         event_type=ENTITLEMENTS_CHANGED_EVENT,
-        payload=envelope,
+        payload=_envelope(message_id, change),
     )
+
+
+def _envelope(message_id: OutboxMessageId, change: EntitlementsChange) -> dict[str, object]:
+    return {
+        "eventId": str(message_id),
+        "eventType": ENTITLEMENTS_CHANGED_EVENT,
+        "aggregateId": str(change.account_id),
+        "occurredAt": to_utc_iso(change.occurred_at),
+        "payload": _entitlements_payload(change),
+    }
+
+
+def _entitlements_payload(change: EntitlementsChange) -> dict[str, object]:
+    rights = to_entitlements_view(change.rights)
+    return {
+        "accountId": str(change.account_id),
+        "tier": change.plan.tier.value,
+        "maxProfiles": rights.max_profiles,
+        "maxActiveLinks": rights.max_active_links,
+        "premiumTemplates": rights.premium_templates,
+        "removeBranding": rights.remove_branding,
+        "scheduledLinks": rights.scheduled_links,
+        "advancedAnalytics": rights.advanced_analytics,
+        "version": change.version,
+    }

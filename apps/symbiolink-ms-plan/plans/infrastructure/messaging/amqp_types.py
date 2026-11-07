@@ -51,6 +51,7 @@ ConnectionFactory = Callable[[str], AmqpConnection]
 class PublishChannel(Protocol):
     def confirm_delivery(self) -> None: ...
 
+    # Mirrors pika's own basic_publish signature (5 parameters); it cannot be bundled.
     def basic_publish(
         self,
         exchange: str,
