@@ -20,7 +20,7 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-04
+updated: 2026-11-07
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -28,6 +28,7 @@ related:
   - "[[Fase-1-Registro-y-Alta-Identity]]"
   - "[[Modulos-UI-Stitch-Angular]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
+  - "[[Tareas-ms-plan-Fase-1-Aprovisionamiento]]"
 ---
 
 # 🏃 Sprint 01: Identidad, Planes, Diseño UX/UI y Componentes Angular
@@ -71,7 +72,7 @@ related:
 - [ ] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`).
 - [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
 - [ ] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
-- [ ] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`.
+- [x] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`. *Completada el 2026-11-07 en la rama `feat/ms-plan-fase-1-aprovisionamiento` (97 tests pytest: 84 unitarios y 13 de integración contra `postgres:16` con el DDL oficial; `mypy --strict` con 0 errores; `check-infra-guardrails.mjs` 10/10). El núcleo de `US-04` queda hecho; faltan upgrade/downgrade con outbox. Spec-kit: [[Spec-ms-plan-Fase-1-Aprovisionamiento|spec]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento|plan]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento|hitos A-G con DoD]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente|ADR-007]].*
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
 - [ ] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián.
@@ -82,6 +83,15 @@ related:
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
 - [ ] **Tarea 3.2 (Equipo completo):** Verificación de Quality Gates (0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, `mypy --strict`, JUnit y Vitest al 100%).
+
+---
+
+## 📅 Registro de Daily
+
+- **2026-11-07 (Marcelo — `symbiolink-ms-plan` Fase 1 / Tarea 1.4):**
+  - *Hecho:* Ejecutados los 7 hitos (A a G) de [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] en la rama `feat/ms-plan-fase-1-aprovisionamiento`: ajustes por entorno y capas `domain`/`application`/`infrastructure`/`interfaces` (Hito A); dominio inmutable con `PlanEntitlementStrategy` para `BASICO`, `PRO` y `ENTERPRISE` (Hito B); `ProvisionBasicSubscriptionUseCase` y `GetAccountPlanUseCase` (Hito C); modelos `managed = False` y repositorios `ON CONFLICT DO NOTHING` probados contra el DDL oficial (Hito D); `UserRegisteredInboxConsumer` con reintentos y DLQ (Hito E); `GET /api/v1/plans/me`, `GET /health` y errores RFC 9457 (Hito F); 97 tests, `mypy --strict`, guardrails 10/10 y writeback (Hito G).
+  - *En curso:* Revisión de Mario o Serres en el PR. `US-04` sigue abierta: falta `upgrade`/`downgrade` con `EntitlementsChangedIntegrationEvent` en `plan_infra.outbox_messages`.
+  - *Bloqueos:* Ninguno. SonarQube no se pudo ejecutar localmente; queda para CI.
 
 ---
 

@@ -10,7 +10,7 @@ aliases:
   - "Endpoints Catalog"
   - "REST API Specification"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-07
 related:
   - "[[MOC-SymbioLink]]"
   - "[[04-node-nestjs-gateway-eda]]"
@@ -38,6 +38,18 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` |
 | `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` |
 | `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+| `GET`  | `/api/v1/plans/me` | `ms-plan` | `GetAccountPlan` | `200 OK` / `401 Unauthenticated` / `409 SubscriptionNotReady` |
+
+### Códigos RFC 9457 en `ms-plan` (Fase 1)
+
+| HTTP | `code` | `type` | Cuándo ocurre |
+| :---: | :--- | :--- | :--- |
+| `401` | `ERR_UNAUTHENTICATED_401` | `https://errors.symbiolink.io/v1/unauthenticated` | Falta o no es UUID la cabecera interna `X-Account-Id` (ver [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]). |
+| `404` | `ERR_NOT_FOUND_404` | `https://errors.symbiolink.io/v1/resource-not-found` | La ruta no existe (con `DEBUG=False`). |
+| `409` | `ERR_SUBSCRIPTION_NOT_READY_409` | `https://errors.symbiolink.io/v1/subscription-not-ready` | Aún no llegó `UserRegisteredIntegrationEvent` a `plan_core.subscriptions` (incluye `Retry-After: 5`). |
+| `500` | `ERR_INTERNAL_500` | `https://errors.symbiolink.io/v1/internal-server-error` | Error no controlado. |
+
+`GET /api/v1/plans/me` responde `{ subscriptionId, accountId, tier, name, status, price, currency, currentPeriodStart, currentPeriodEnd, entitlements{ maxProfiles, maxActiveLinks, premiumTemplates, removeBranding, scheduledLinks, advancedAnalytics } }`; `maxActiveLinks = -1` significa ilimitado y `currentPeriodEnd = null` periodo abierto. Detalle: [[Spec-ms-plan-Fase-1-Aprovisionamiento]].
 
 ---
 
@@ -130,3 +142,5 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[04-node-nestjs-gateway-eda]]
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
+- [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
+- [[Spec-ms-plan-Fase-1-Aprovisionamiento]]
