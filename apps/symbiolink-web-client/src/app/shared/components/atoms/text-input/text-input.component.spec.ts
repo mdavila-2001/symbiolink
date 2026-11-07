@@ -1,6 +1,19 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { TextInputComponent } from './text-input.component';
+
+@Component({
+  selector: 'app-text-input-trailing-host',
+  standalone: true,
+  imports: [TextInputComponent],
+  template: `
+    <app-text-input fieldId="pw" label="Contraseña">
+      <button slot="trailing" type="button" data-test="trailing">Mostrar</button>
+    </app-text-input>
+  `,
+})
+class TrailingHostComponent {}
 
 async function render(inputs: Record<string, unknown> = {}) {
   await TestBed.configureTestingModule({ imports: [TextInputComponent] }).compileComponents();
@@ -71,5 +84,16 @@ describe('TextInputComponent', () => {
     const { input } = await render({ required: true });
 
     expect(input.required).toBe(true);
+  });
+
+  it('Given content marked slot=trailing, When rendered, Then it sits in the control row after the input', async () => {
+    await TestBed.configureTestingModule({ imports: [TrailingHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(TrailingHostComponent);
+    fixture.detectChanges();
+    const row = (fixture.nativeElement as HTMLElement).querySelector('.control-row');
+
+    expect(row?.querySelector('input.control')).not.toBeNull();
+    expect(row?.querySelector('[data-test="trailing"]')).not.toBeNull();
+    expect(row?.lastElementChild?.getAttribute('data-test')).toBe('trailing');
   });
 });

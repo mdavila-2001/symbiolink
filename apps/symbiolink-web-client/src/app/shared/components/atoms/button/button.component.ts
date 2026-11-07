@@ -20,6 +20,8 @@ export class ButtonComponent {
   readonly loadingLabel = input<string>('Procesando');
   /** Nombre accesible cuando el texto visible no basta (p. ej. "Eliminar <título>"). */
   readonly ariaLabel = input<string>('');
+  /** Estado de un botón de alternancia (p. ej. mostrar/ocultar); sin valor no expone `aria-pressed`. */
+  readonly ariaPressed = input<boolean | undefined>();
 
   readonly pressed = output<void>();
 

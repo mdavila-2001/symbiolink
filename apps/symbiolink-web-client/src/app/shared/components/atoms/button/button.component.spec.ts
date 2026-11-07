@@ -15,6 +15,7 @@ import { ButtonComponent, ButtonVariant } from './button.component';
       [state]="state()"
       [type]="type()"
       [ariaLabel]="ariaLabel()"
+      [ariaPressed]="ariaPressed()"
       (pressed)="presses = presses + 1"
       >Guardar</app-button
     >
@@ -26,6 +27,7 @@ class HostComponent {
   readonly state = signal<InteractiveState>('idle');
   readonly type = signal<'button' | 'submit'>('button');
   readonly ariaLabel = signal<string>('');
+  readonly ariaPressed = signal<boolean | undefined>(undefined);
   presses = 0;
 }
 
@@ -140,5 +142,22 @@ describe('ButtonComponent', () => {
 
     expect(button.hasAttribute('aria-busy')).toBe(false);
     expect(button.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('Given no ariaPressed, When rendered, Then the button has no aria-pressed attribute', async () => {
+    const { button } = await render();
+
+    expect(button.hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it.each([
+    [true, 'true'],
+    [false, 'false'],
+  ])('Given ariaPressed %s, When rendered, Then aria-pressed is "%s"', async (pressed, expected) => {
+    const { fixture, host, button } = await render();
+    host.ariaPressed.set(pressed);
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-pressed')).toBe(expected);
   });
 });

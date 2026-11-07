@@ -9,6 +9,7 @@
   [type]="type()"
   [disabled]="isDisabled()"
   [attr.aria-label]="ariaLabel() || undefined"
+  [attr.aria-pressed]="ariaPressed()"
   [attr.aria-busy]="isLoading() ? 'true' : undefined"
   [attr.aria-disabled]="isLoading() ? 'true' : undefined"
   (click)="handleClick($event)"
