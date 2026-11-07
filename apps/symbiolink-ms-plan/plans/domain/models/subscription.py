@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import uuid4
 
@@ -29,6 +29,10 @@ class Subscription:
             status=SubscriptionStatus.ACTIVE,
             period=BillingPeriod.open_ended_from(started_at),
         )
+
+    def change_plan(self, plan: PlanDefinition) -> Subscription:
+        """Same subscription, same billing period, different plan."""
+        return replace(self, plan=plan)
 
 
 @dataclass(frozen=True)

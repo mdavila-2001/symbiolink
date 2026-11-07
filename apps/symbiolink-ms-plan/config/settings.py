@@ -22,6 +22,9 @@ DEFAULT_ALLOWED_HOSTS = "localhost,127.0.0.1"
 DEFAULT_AMQP_URL = "amqp://guest:guest@localhost:5672/%2Fsymbiolink"
 DEFAULT_USER_REGISTERED_QUEUE = "plan.user-registered.queue"
 DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_EXCHANGE = "symbiolink.events.topic"
+DEFAULT_OUTBOX_BATCH_SIZE = "50"
+DEFAULT_OUTBOX_POLL_SECONDS = "1.0"
 TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 # search_path is NOT sent as a startup option: Neon's pooler rejects it. The DDL already
 # fixes it on the runtime role (ALTER ROLE plan_app_user SET search_path = ...), which the
@@ -34,6 +37,14 @@ def _env(name: str, default: str) -> str:
 
 def _env_flag(name: str, default: str) -> bool:
     return _env(name, default).strip().lower() in TRUE_VALUES
+
+
+def _env_int(name: str, default: str) -> int:
+    return int(_env(name, default))
+
+
+def _env_float(name: str, default: str) -> float:
+    return float(_env(name, default))
 
 
 def _env_csv(name: str, default: str) -> list[str]:
@@ -93,6 +104,10 @@ AMQP_URL = _env("AMQP_URL", DEFAULT_AMQP_URL)
 RABBITMQ_QUEUE_USER_REGISTERED = _env(
     "RABBITMQ_QUEUE_USER_REGISTERED", DEFAULT_USER_REGISTERED_QUEUE
 )
+
+RABBITMQ_EXCHANGE = _env("RABBITMQ_EXCHANGE", DEFAULT_EXCHANGE)
+OUTBOX_BATCH_SIZE = _env_int("OUTBOX_BATCH_SIZE", DEFAULT_OUTBOX_BATCH_SIZE)
+OUTBOX_POLL_SECONDS = _env_float("OUTBOX_POLL_SECONDS", DEFAULT_OUTBOX_POLL_SECONDS)
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
