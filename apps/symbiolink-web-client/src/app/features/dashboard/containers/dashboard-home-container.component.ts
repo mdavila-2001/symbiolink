@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { CreateLinkCommand } from '../../../core/models/bio-link.model';
+import { StudioSectionTab } from '../../../core/models/studio.model';
 import { TemplateCategoryFilter, ThemeTemplate } from '../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
@@ -14,7 +15,7 @@ import { LinkCreateFormComponent } from '../../link-editor/components/link-creat
 import { LinkItemCardComponent } from '../../link-editor/components/link-item-card/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../themes/components/template-selector.component';
-import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashboard-navbar.component';
+import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboard-navbar.component';
 
 @Component({
   selector: 'app-dashboard-home-container',
@@ -39,6 +40,7 @@ import { DashboardNavbarComponent, StudioSectionTab } from '../components/dashbo
         [quota]="facade.quota()"
         [activeTab]="activeTab()"
         [currentViewState]="state()"
+        [catalogSize]="catalogSize()"
         (tabSelected)="activeTab.set($event)"
         (profileSelected)="facade.activeProfileId.set($event)"
         (createProfileRequested)="facade.requestSecondProfileCreation()"
@@ -178,6 +180,8 @@ export class DashboardHomeContainerComponent implements OnInit {
   readonly state = this.facade.viewState;
   readonly activeTab = signal<StudioSectionTab>('LINKS');
   readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
+
+  readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
 
   readonly filteredTemplates = computed<readonly ThemeTemplate[]>(() =>
     this.themeEngine.filterByCategory(this.categoryFilter()),

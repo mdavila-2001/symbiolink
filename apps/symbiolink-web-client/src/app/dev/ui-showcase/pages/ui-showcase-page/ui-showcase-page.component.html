@@ -567,6 +567,35 @@
       </div>
     </section>
   }
+  @if (isVisible('dashboard-navbar')) {
+    <section id="dashboard-navbar" class="showcase__section">
+      <h2>dashboard-navbar</h2>
+      <div class="showcase__sidebars">
+        <div class="showcase__sidebar">
+          <p class="showcase__caption">LINKS activo</p>
+          <app-dashboard-navbar
+            [profiles]="[sampleProfile]"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuota"
+            activeTab="LINKS"
+            currentViewState="LOADED"
+            [catalogSize]="catalogSize"
+          />
+        </div>
+        <div class="showcase__sidebar">
+          <p class="showcase__caption">THEMES activo · estado ERROR</p>
+          <app-dashboard-navbar
+            [profiles]="sampleProfiles"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuotaPro"
+            activeTab="THEMES"
+            currentViewState="ERROR"
+            [catalogSize]="catalogSize"
+          />
+        </div>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

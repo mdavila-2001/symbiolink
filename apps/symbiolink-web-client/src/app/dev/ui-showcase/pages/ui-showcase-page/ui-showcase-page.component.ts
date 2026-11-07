@@ -18,6 +18,7 @@ import { ViewStateInspectorComponent } from '../../../../shared/components/molec
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
+import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
 import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
 import { LinkCreateFormComponent } from '../../../../features/link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../../features/link-editor/components/link-item-card/link-item-card.component';
@@ -80,7 +81,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar'],
   },
 ] as const;
 
@@ -239,6 +240,7 @@ const BADGE_SAMPLES = [
     LinkCreateFormComponent,
     LinkItemCardComponent,
     ProfileSwitcherDropdownComponent,
+    DashboardNavbarComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -288,6 +290,7 @@ export class UiShowcasePageComponent {
   protected readonly sampleProfiles = SAMPLE_PROFILES;
   protected readonly sampleQuota = SAMPLE_QUOTA;
   protected readonly sampleQuotaPro = SAMPLE_QUOTA_PRO;
+  protected readonly catalogSize = this.themeEngine.catalog().length;
   protected readonly sampleQuotaLocks = SAMPLE_QUOTA_LOCKS;
   protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;

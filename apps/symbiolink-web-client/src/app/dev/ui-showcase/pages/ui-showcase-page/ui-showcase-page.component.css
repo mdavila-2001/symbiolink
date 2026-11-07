@@ -56,6 +56,17 @@
   font-family: var(--theme-font);
 }
 
+.showcase__sidebars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-6);
+  align-items: flex-start;
+}
+
+.showcase__sidebar {
+  width: var(--sl-sidebar-width);
+}
+
 .showcase__empty {
   color: var(--sl-color-ink-secondary);
 }

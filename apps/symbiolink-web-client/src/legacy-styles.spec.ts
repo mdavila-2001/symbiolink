@@ -20,17 +20,11 @@ const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually
  */
 const LEGACY_STILL_ALLOWED: readonly string[] = [
   'sl-studio-shell',
-  'sl-studio-sidebar',
   'sl-studio-main',
   'sl-studio-header',
   'sl-studio-title',
   'sl-studio-subtitle',
   'sl-studio-grid',
-  'sl-brand-row',
-  'sl-brand-mark',
-  'sl-brand-name',
-  'sl-nav-list',
-  'sl-nav-btn',
   'sl-kpi-strip',
   'sl-kpi-tile',
   'sl-kpi-label',

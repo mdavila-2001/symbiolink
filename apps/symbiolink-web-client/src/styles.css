@@ -240,78 +240,13 @@ textarea {
   color: var(--sl-color-ink);
 }
 
-.sl-studio-sidebar {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--sl-space-6) var(--sl-space-4);
-  background-color: var(--sl-color-surface-subtle);
-}
 
-.sl-brand-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sl-space-2-5);
-  padding: var(--sl-space-1) var(--sl-space-2) var(--sl-space-5);
-}
 
-.sl-brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--sl-radius-sm);
-  background-color: var(--sl-color-primary);
-  color: var(--sl-color-ink-inverse);
-  font-weight: var(--sl-weight-bold);
-  font-size: var(--sl-text-md);
-}
 
-.sl-brand-name {
-  font-size: var(--sl-text-lg);
-  font-weight: var(--sl-weight-bold);
-  color: var(--sl-color-ink);
-  text-decoration: none;
-}
 
-.sl-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sl-space-1);
-  list-style: none;
-  margin: var(--sl-space-4) 0 0;
-  padding: 0;
-}
 
-.sl-nav-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: var(--sl-control-sm);
-  padding: var(--sl-space-1-5) var(--sl-space-3);
-  border: 0;
-  border-radius: var(--sl-radius-sm);
-  background: transparent;
-  color: var(--sl-color-ink-secondary);
-  font-size: var(--sl-text-md);
-  font-weight: var(--sl-weight-medium);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--sl-duration-base) var(--sl-ease-standard), color var(--sl-duration-base) var(--sl-ease-standard);
-}
 
-.sl-nav-btn:hover {
-  background-color: var(--sl-color-surface-muted);
-  color: var(--sl-color-ink);
-}
 
-.sl-nav-btn[aria-current='page'] {
-  background-color: var(--sl-color-primary-subtle);
-  color: var(--sl-color-primary);
-  font-weight: var(--sl-weight-semibold);
-}
 
 .sl-studio-main {
   padding: var(--sl-space-8) var(--sl-space-10) var(--sl-space-16);
@@ -668,9 +603,6 @@ textarea {
 @media (max-width: 768px) {
   .sl-studio-shell {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sl-studio-sidebar {
-    padding: var(--sl-space-4);
   }
   .sl-studio-main {
     padding: var(--sl-space-5) var(--sl-space-4) var(--sl-space-12);
