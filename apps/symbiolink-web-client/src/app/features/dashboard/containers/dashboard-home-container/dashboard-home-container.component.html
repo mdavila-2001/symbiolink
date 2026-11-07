@@ -1,0 +1,103 @@
+<div class="studio">
+  <app-dashboard-navbar
+    [profiles]="facade.profiles()"
+    [activeProfile]="facade.activeProfile()"
+    [quota]="facade.quota()"
+    [activeTab]="activeTab()"
+    [currentViewState]="state()"
+    [catalogSize]="catalogSize()"
+    (tabSelected)="activeTab.set($event)"
+    (profileSelected)="facade.activeProfileId.set($event)"
+    (createProfileRequested)="facade.requestSecondProfileCreation()"
+    (viewStateSelected)="facade.viewState.set($event)"
+  />
+
+  <main class="studio__main">
+    <app-page-header
+      [title]="pageTitle()"
+      subtitle="Gestiona tu árbol de enlaces, temas validados por esquema y derechos de suscripción."
+    >
+      <app-badge tone="accent" [label]="planLabel()" />
+    </app-page-header>
+
+    @switch (state()) {
+      @case ('LOADING') {
+        <app-skeleton-loader [rows]="4" title="Sincronizando nodos y catálogo de temas" />
+      }
+      @case ('EMPTY') {
+        <app-empty-state-card
+          title="Tu árbol de enlaces no tiene nodos publicados"
+          description="Restaura los recursos de ejemplo o agrega tu primer enlace verificado para publicarlo en tu fachada SSR."
+          actionLabel="Restaurar árbol de enlaces inicial"
+          (actionTriggered)="facade.restoreDefaultNodes()"
+        />
+      }
+      @case ('QUOTA_LOCKED_403') {
+        <app-quota-upgrade-modal
+          [quotaContext]="facade.quotaLockContext()"
+          (upgradeRequested)="facade.upgradeToProPlan()"
+          (dismissed)="facade.viewState.set('LOADED')"
+        />
+      }
+      @case ('ERROR') {
+        <app-problem-details-banner
+          [problem]="facade.lastProblemDetails()"
+          (retryRequested)="facade.viewState.set('LOADED')"
+        />
+      }
+      @case ('LOADED') {
+        <div class="studio__grid">
+          <div class="studio__column">
+            @switch (activeTab()) {
+              @case ('LINKS') {
+                <app-link-create-form
+                  [remainingLinksQuota]="remainingLinksQuota()"
+                  (linkCreated)="facade.addLinkNode($event)"
+                />
+                <app-panel
+                  title="Nodos ordenados en el perfil activo"
+                  description="Comandos explícitos de ordenamiento y visibilidad conectados al espejo móvil."
+                >
+                  <app-badge slot="actions" [label]="facade.nodes().length + ' nodos en árbol'" />
+                  <ul class="nodes">
+                    @for (node of facade.nodes(); track node.id; let idx = $index; let count = $count) {
+                      <li>
+                        <app-link-item-card
+                          [node]="node"
+                          [isFirst]="idx === 0"
+                          [isLast]="idx === count - 1"
+                          (moveUpRequested)="facade.moveNodeUp($event)"
+                          (moveDownRequested)="facade.moveNodeDown($event)"
+                          (activationRequested)="facade.activateNode($event)"
+                          (deactivationRequested)="facade.deactivateNode($event)"
+                          (deleteRequested)="facade.removeNode($event)"
+                        />
+                      </li>
+                    }
+                  </ul>
+                </app-panel>
+              }
+              @case ('THEMES') {
+                <app-template-selector
+                  [templates]="filteredTemplates()"
+                  [activeTemplateId]="facade.activeProfile().activeTemplateId"
+                  [activeCategory]="categoryFilter()"
+                  [currentPlan]="facade.quota().planCode"
+                  (categorySelected)="categoryFilter.set($event)"
+                  (templateSelected)="facade.selectTemplate($event)"
+                />
+              }
+            }
+          </div>
+
+          <app-live-device-preview
+            [profile]="facade.activeProfile()"
+            [nodes]="facade.nodes()"
+            [theme]="facade.activeTheme()"
+            [themeVariables]="themeVariables()"
+          />
+        </div>
+      }
+    }
+  </main>
+</div>

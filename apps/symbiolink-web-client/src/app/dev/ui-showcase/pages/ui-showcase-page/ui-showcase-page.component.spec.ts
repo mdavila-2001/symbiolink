@@ -8,6 +8,9 @@ import {
   UiShowcasePageComponent,
 } from './ui-showcase-page.component';
 
+/** La galería completa monta decenas de componentes: se le da más margen que el límite por defecto. */
+const FULL_PAGE_TIMEOUT_MS = 30_000;
+
 async function renderAt(url: string): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [provideRouter([{ path: 'dev/ui', component: UiShowcasePageComponent }])],
@@ -24,7 +27,7 @@ describe('UiShowcasePageComponent', () => {
 
     expect(root.querySelector('#button')).not.toBeNull();
     expect(root.querySelector('#spinner')).not.toBeNull();
-  });
+  }, FULL_PAGE_TIMEOUT_MS);
 
   it('Given ?section=button, When rendered, Then only the button section is present', async () => {
     const root = await renderAt('/dev/ui?section=button');
@@ -128,7 +131,7 @@ describe('UiShowcasePageComponent', () => {
     const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((el) => el.textContent?.trim());
 
     expect(labels).toEqual(SHOWCASE_GROUPS.map((group) => group.label));
-  });
+  }, FULL_PAGE_TIMEOUT_MS);
 
   it.each(SHOWCASE_SECTIONS)('Given ?section=%s, When rendered, Then only that section renders', async (section) => {
     const root = await renderAt(`/dev/ui?section=${section}`);

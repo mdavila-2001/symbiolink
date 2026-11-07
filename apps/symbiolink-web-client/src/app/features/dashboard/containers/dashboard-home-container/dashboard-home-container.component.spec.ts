@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { routes } from '../../../app.routes';
-import { WorkspaceFacadeService } from '../../../core/services/workspace-facade.service';
+import { routes } from '../../../../app.routes';
+import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { DashboardHomeContainerComponent } from './dashboard-home-container.component';
 
 async function render() {
@@ -50,5 +50,41 @@ describe('DashboardHomeContainerComponent', () => {
     await render();
 
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
+  });
+
+  it('Given the loaded dashboard, When rendered, Then there is no KPI strip and the plan badge shows in the header', async () => {
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.textContent).not.toContain('Visitas acumuladas');
+    expect(root.querySelector('app-page-header app-badge')?.textContent?.trim()).toBe('Plan BASICO · $0.00 / mes');
+  });
+
+  it('Given the default LINKS tab, When rendered, Then the editor shows and the theme selector does not', async () => {
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('app-link-create-form')).not.toBeNull();
+    expect(root.querySelector('app-template-selector')).toBeNull();
+  });
+
+  it('Given the Themes nav button, When clicked, Then the theme selector replaces the editor', async () => {
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const themesButton = Array.from(root.querySelectorAll('button.nav__item')).find((button) =>
+      button.textContent?.includes('Catálogo de temas'),
+    );
+    (themesButton as HTMLButtonElement | undefined)?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-template-selector')).not.toBeNull();
+    expect(root.querySelector('app-link-create-form')).toBeNull();
+    expect(root.querySelector('app-live-device-preview')).not.toBeNull();
+  });
+
+  it('Given the dashboard, When rendered, Then no inline styles remain in the markup', async () => {
+    const { fixture } = await render();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[style*="margin"]')).toHaveLength(0);
   });
 });
