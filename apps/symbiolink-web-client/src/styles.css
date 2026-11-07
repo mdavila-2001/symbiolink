@@ -348,55 +348,6 @@ textarea {
   color: var(--sl-color-ink-secondary);
 }
 
-/* Controles y Botones */
-.sl-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sl-space-2);
-  min-height: var(--sl-control-md);
-  padding: var(--sl-space-2) var(--sl-space-4);
-  border-radius: var(--sl-radius-sm);
-  border: 0;
-  font-size: var(--sl-text-md);
-  font-weight: var(--sl-weight-semibold);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--sl-duration-base) var(--sl-ease-standard), color var(--sl-duration-base) var(--sl-ease-standard), transform var(--sl-duration-fast) var(--sl-ease-standard);
-}
-
-.sl-btn:active {
-  transform: scale(0.99);
-}
-
-.sl-btn-primary {
-  background-color: var(--sl-color-primary);
-  color: var(--sl-color-ink-inverse);
-}
-
-.sl-btn-primary:hover:not(:disabled) {
-  background-color: var(--sl-color-primary-hover);
-}
-
-.sl-btn-secondary {
-  background-color: var(--sl-color-surface-muted);
-  color: var(--sl-color-ink);
-}
-
-.sl-btn-secondary:hover:not(:disabled) {
-  background-color: var(--sl-color-border);
-}
-
-.sl-btn-danger {
-  background-color: var(--sl-color-danger-surface);
-  color: var(--sl-color-danger);
-}
-
-.sl-btn:disabled {
-  opacity: var(--sl-opacity-disabled);
-  cursor: not-allowed;
-}
-
 .sl-chip {
   display: inline-flex;
   align-items: center;
@@ -584,8 +535,7 @@ textarea {
   .sl-motion-item {
     animation: none;
   }
-  .sl-public-link-row,
-  .sl-btn {
+  .sl-public-link-row {
     transition: none;
   }
 }

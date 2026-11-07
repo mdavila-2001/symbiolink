@@ -13,7 +13,7 @@ import {
 } from '../../../shared/components/view-states';
 import { LinkCreateFormComponent } from '../../link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../link-editor/components/link-item-card/link-item-card.component';
-import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview.component';
+import { LiveDevicePreviewComponent } from '../../live-preview/components/live-device-preview/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboard-navbar.component';
 
@@ -163,6 +163,7 @@ import { DashboardNavbarComponent } from '../components/dashboard-navbar/dashboa
                 [profile]="facade.activeProfile()"
                 [nodes]="facade.nodes()"
                 [theme]="facade.activeTheme()"
+                [themeVariables]="themeVariables()"
               />
             </div>
           }
@@ -180,6 +181,10 @@ export class DashboardHomeContainerComponent implements OnInit {
   readonly state = this.facade.viewState;
   readonly activeTab = signal<StudioSectionTab>('LINKS');
   readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
+
+  readonly themeVariables = computed<Readonly<Record<string, string>>>(() =>
+    this.themeEngine.toCssVariablesMap(this.facade.activeTheme().tokens),
+  );
 
   readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
 

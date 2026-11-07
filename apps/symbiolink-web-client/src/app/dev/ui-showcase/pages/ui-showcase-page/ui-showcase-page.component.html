@@ -607,6 +607,24 @@
       />
     </section>
   }
+  @if (isVisible('live-device-preview')) {
+    <section id="live-device-preview" class="showcase__section">
+      <h2>live-device-preview</h2>
+      <div class="showcase__grid-2">
+        @for (stage of themedStages; track stage.id) {
+          <div class="cell-field">
+            <p class="showcase__caption">tema {{ stage.id }}</p>
+            <app-live-device-preview
+              [profile]="sampleProfile"
+              [nodes]="sampleNodes"
+              [theme]="stage.theme"
+              [themeVariables]="stage.variables"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

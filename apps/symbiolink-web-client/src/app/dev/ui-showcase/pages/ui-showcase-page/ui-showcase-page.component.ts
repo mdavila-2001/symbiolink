@@ -18,6 +18,7 @@ import { ViewStateInspectorComponent } from '../../../../shared/components/molec
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
 import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
 import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
+import { LiveDevicePreviewComponent } from '../../../../features/live-preview/components/live-device-preview/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../../../features/themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../../../features/dashboard/components/dashboard-navbar/dashboard-navbar.component';
 import { ProfileSwitcherDropdownComponent } from '../../../../features/profiles/components/profile-switcher-dropdown/profile-switcher-dropdown.component';
@@ -82,7 +83,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector', 'live-device-preview'],
   },
 ] as const;
 
@@ -243,6 +244,7 @@ const BADGE_SAMPLES = [
     ProfileSwitcherDropdownComponent,
     DashboardNavbarComponent,
     TemplateSelectorComponent,
+    LiveDevicePreviewComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -274,6 +276,7 @@ export class UiShowcasePageComponent {
 
   protected readonly themedStages = THEMED_STAGE_IDS.map((id) => ({
     id,
+    theme: this.themeEngine.findById(id),
     variables: this.themeEngine.toCssVariablesMap(this.themeEngine.findById(id).tokens),
   }));
 
