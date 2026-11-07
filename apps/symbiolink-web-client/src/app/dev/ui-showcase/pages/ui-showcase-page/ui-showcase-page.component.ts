@@ -10,6 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
@@ -38,6 +39,11 @@ export const SHOWCASE_GROUPS = [
     level: 'atoms',
     label: 'Átomos',
     sections: ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
+  },
+  {
+    level: 'molecules',
+    label: 'Moléculas',
+    sections: ['panel'],
   },
 ] as const;
 
@@ -70,6 +76,8 @@ const BUTTON_COLUMNS: readonly StateColumn[] = [
 ];
 
 const BUTTON_VARIANTS: readonly ButtonVariant[] = ['primary', 'secondary', 'tertiary', 'danger'];
+
+const PANEL_TONES: readonly PanelTone[] = ['default', 'subtle', 'warning', 'danger'];
 
 const TONES: readonly Tone[] = ['neutral', 'accent', 'success', 'warning', 'danger'];
 
@@ -171,6 +179,7 @@ const BADGE_SAMPLES = [
     ButtonComponent,
     LinkButtonComponent,
     AvatarComponent,
+    PanelComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -199,6 +208,7 @@ export class UiShowcasePageComponent {
   protected readonly sampleAvatarSrc = SAMPLE_AVATAR_SRC;
   protected readonly linkButtonTarget = LINK_BUTTON_TARGET;
   protected readonly tones = TONES;
+  protected readonly panelTones = PANEL_TONES;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;
   protected readonly sampleTabs = SAMPLE_TABS;

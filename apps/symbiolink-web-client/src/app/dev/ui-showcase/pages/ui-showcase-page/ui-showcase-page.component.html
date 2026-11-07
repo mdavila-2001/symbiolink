@@ -347,6 +347,23 @@
       </div>
     </section>
   }
+  @if (isVisible('panel')) {
+    <section id="panel" class="showcase__section">
+      <h2>panel</h2>
+      <div class="showcase__grid-2">
+        @for (tone of panelTones; track tone) {
+          <app-panel [tone]="tone" [title]="'Panel ' + tone" description="Cabecera con título, descripción y acciones.">
+            <app-badge slot="actions" [label]="tone" />
+            <p>Cuerpo del panel con contenido proyectado.</p>
+            <app-button slot="footer" variant="secondary" size="sm">Acción de pie</app-button>
+          </app-panel>
+        }
+        <app-panel>
+          <p>Panel sin título: solo cuerpo.</p>
+        </app-panel>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>
