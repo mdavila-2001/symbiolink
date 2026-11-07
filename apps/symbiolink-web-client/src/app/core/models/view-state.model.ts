@@ -1,6 +1,6 @@
 export type ViewState = 'LOADING' | 'LOADED' | 'EMPTY' | 'QUOTA_LOCKED_403' | 'ERROR';
 
-export type PlanCode = 'BASICO' | 'PRO';
+export type PlanCode = 'BASICO' | 'PRO' | 'ENTERPRISE';
 
 export const PRO_MONTHLY_PRICE_LABEL = '$6.99 / mes';
 
