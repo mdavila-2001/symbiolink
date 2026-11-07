@@ -132,6 +132,12 @@
   --sl-thumbnail-size: 96px;
   --sl-avatar-size-sm: 52px;
   --sl-avatar-size-lg: 88px;
+  --sl-brand-mark-size: 28px;
+  --sl-list-row-height: 64px;
+  --sl-public-row-height: 56px;
+  --sl-preview-min-height: 540px;
+  --sl-channel-min-width: 220px;
+  --sl-strength-segment-height: 6px;
   --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */
