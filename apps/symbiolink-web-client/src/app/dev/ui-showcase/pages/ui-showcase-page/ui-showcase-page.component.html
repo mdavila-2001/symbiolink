@@ -396,6 +396,20 @@
       </div>
     </section>
   }
+  @if (isVisible('form-actions')) {
+    <section id="form-actions" class="showcase__section">
+      <h2>form-actions</h2>
+      @for (align of formActionsAligns; track align) {
+        <div class="cell-field">
+          <p class="showcase__caption">align = {{ align }}</p>
+          <app-form-actions [align]="align">
+            <app-button>Guardar cambios</app-button>
+            <app-button variant="secondary">Cancelar</app-button>
+          </app-form-actions>
+        </div>
+      }
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

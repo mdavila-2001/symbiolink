@@ -10,6 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
@@ -45,7 +46,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand'],
+    sections: ['panel', 'page-header', 'brand', 'form-actions'],
   },
 ] as const;
 
@@ -78,6 +79,8 @@ const BUTTON_COLUMNS: readonly StateColumn[] = [
 ];
 
 const BUTTON_VARIANTS: readonly ButtonVariant[] = ['primary', 'secondary', 'tertiary', 'danger'];
+
+const FORM_ACTIONS_ALIGNS: readonly FormActionsAlign[] = ['start', 'end', 'between'];
 
 const PANEL_TONES: readonly PanelTone[] = ['default', 'subtle', 'warning', 'danger'];
 
@@ -184,6 +187,7 @@ const BADGE_SAMPLES = [
     PanelComponent,
     PageHeaderComponent,
     BrandComponent,
+    FormActionsComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
@@ -213,6 +217,7 @@ export class UiShowcasePageComponent {
   protected readonly linkButtonTarget = LINK_BUTTON_TARGET;
   protected readonly tones = TONES;
   protected readonly panelTones = PANEL_TONES;
+  protected readonly formActionsAligns = FORM_ACTIONS_ALIGNS;
   protected readonly chipColumns = CHIP_COLUMNS;
   protected readonly badgeSamples = BADGE_SAMPLES;
   protected readonly sampleTabs = SAMPLE_TABS;
