@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { BioLinkNode } from '../../../../core/models/bio-link.model';
 import { CompositeBlockRendererComponent } from './composite-block-renderer.component';
 
-const SECTION: BioLinkNode = { id: 's1', kind: 'SECTION', title: 'Publicaciones', position: 1, isActive: true };
+const SECTION: BioLinkNode = {
+  id: 's1',
+  kind: 'SECTION',
+  title: 'Publicaciones',
+  position: 1,
+  isActive: true,
+};
 const LINK: BioLinkNode = {
   id: 'l1',
   kind: 'LINK',
@@ -42,7 +48,9 @@ const SOCIAL: BioLinkNode = {
 };
 
 async function render(node: BioLinkNode, index = 0) {
-  await TestBed.configureTestingModule({ imports: [CompositeBlockRendererComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [CompositeBlockRendererComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(CompositeBlockRendererComponent);
   fixture.componentRef.setInput('node', node);
   fixture.componentRef.setInput('index', index);
@@ -62,7 +70,9 @@ describe('CompositeBlockRendererComponent', () => {
     const root = await render(LINK);
 
     expect(root.querySelectorAll('app-public-link-row')).toHaveLength(1);
-    expect(root.querySelector('.row__meta')?.textContent?.trim()).toBe('Disponible el 24 nov, 18:00 CET');
+    expect(root.querySelector('.row__meta')?.textContent?.trim()).toBe(
+      'Disponible el 24 nov, 18:00 CET',
+    );
     expect(root.querySelector('a.row')?.getAttribute('href')).toBe('/go/1');
   });
 
@@ -77,7 +87,9 @@ describe('CompositeBlockRendererComponent', () => {
   it('Given a SOCIAL_GROUP with three channels, When rendered, Then three compact rows render inside a list', async () => {
     const root = await render(SOCIAL);
 
-    expect(root.querySelectorAll('ul.channels li app-public-link-row a.row--compact')).toHaveLength(3);
+    expect(root.querySelectorAll('ul.channels li app-public-link-row a.row--compact')).toHaveLength(
+      3,
+    );
   });
 
   it('Given index 2, When rendered, Then the host exposes --sl-stagger-index 2 and the motion class', async () => {

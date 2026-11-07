@@ -22,7 +22,9 @@ class HostComponent {
   selector: 'app-form-actions-default-host',
   standalone: true,
   imports: [FormActionsComponent],
-  template: `<app-form-actions><button type="button" data-test="primary">Guardar</button></app-form-actions>`,
+  template: `<app-form-actions
+    ><button type="button" data-test="primary">Guardar</button></app-form-actions
+  >`,
 })
 class DefaultHostComponent {}
 

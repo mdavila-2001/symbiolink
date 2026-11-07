@@ -44,7 +44,9 @@ export function parseIsoDate(iso: string): PlainDate | undefined {
   const candidate = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
   const roundTrip = fromUtcMillis(toUtcMillis(candidate));
   const isReal =
-    roundTrip.year === candidate.year && roundTrip.month === candidate.month && roundTrip.day === candidate.day;
+    roundTrip.year === candidate.year &&
+    roundTrip.month === candidate.month &&
+    roundTrip.day === candidate.day;
   return isReal ? candidate : undefined;
 }
 
@@ -56,7 +58,9 @@ export function formatIsoDate(date: PlainDate): string {
 
 export function addDays(iso: string, days: number): string {
   const parsed = parseIsoDate(iso);
-  return parsed === undefined ? iso : formatIsoDate(fromUtcMillis(toUtcMillis(parsed) + days * MILLIS_PER_DAY));
+  return parsed === undefined
+    ? iso
+    : formatIsoDate(fromUtcMillis(toUtcMillis(parsed) + days * MILLIS_PER_DAY));
 }
 
 /** Día de la semana de una fecha ISO válida: 0 = domingo. */

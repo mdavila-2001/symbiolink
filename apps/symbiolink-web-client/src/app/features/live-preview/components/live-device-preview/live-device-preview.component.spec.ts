@@ -21,7 +21,13 @@ const PROFILE: UserProfileSummary = {
   totalClicks: 0,
 };
 
-const SECTION: BioLinkNode = { id: 's1', kind: 'SECTION', title: 'Publicaciones', position: 1, isActive: true };
+const SECTION: BioLinkNode = {
+  id: 's1',
+  kind: 'SECTION',
+  title: 'Publicaciones',
+  position: 1,
+  isActive: true,
+};
 const LINK: BioLinkNode = {
   id: 'l1',
   kind: 'LINK',

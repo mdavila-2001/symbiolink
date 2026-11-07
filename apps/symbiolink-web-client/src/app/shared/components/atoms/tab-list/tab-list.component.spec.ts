@@ -43,7 +43,9 @@ async function render(): Promise<Rendered> {
 }
 
 function press(root: HTMLElement, key: string): void {
-  root.querySelector('[role="tablist"]')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  root
+    .querySelector('[role="tablist"]')
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }
 
 describe('TabListComponent', () => {
@@ -53,7 +55,11 @@ describe('TabListComponent', () => {
     fixture.detectChanges();
 
     const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
-    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
     expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
   });
 

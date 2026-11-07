@@ -31,7 +31,9 @@ export class LiveDevicePreviewComponent {
   readonly theme = input.required<ThemeTemplate>();
   readonly themeVariables = input.required<Readonly<Record<string, string>>>();
 
-  protected readonly activeCount = computed(() => this.nodes().filter((node) => node.isActive).length);
+  protected readonly activeCount = computed(
+    () => this.nodes().filter((node) => node.isActive).length,
+  );
   protected readonly rows = computed(() => toPreviewRows(this.nodes()));
   protected readonly publicLabel = computed(() => publicProfileLabel(this.profile().username));
 }

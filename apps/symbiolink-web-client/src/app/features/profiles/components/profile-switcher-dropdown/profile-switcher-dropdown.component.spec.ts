@@ -37,7 +37,9 @@ const QUOTA: AccountQuotaSummary = {
 };
 
 async function render(profiles: readonly UserProfileSummary[]) {
-  await TestBed.configureTestingModule({ imports: [ProfileSwitcherDropdownComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [ProfileSwitcherDropdownComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(ProfileSwitcherDropdownComponent);
   fixture.componentRef.setInput('profiles', profiles);
   fixture.componentRef.setInput('activeProfile', VALERIA);
@@ -80,7 +82,9 @@ describe('ProfileSwitcherDropdownComponent', () => {
     const { root } = await render([VALERIA]);
 
     expect(root.querySelector('.switcher__name')?.textContent?.trim()).toBe('Valeria Montes');
-    expect(root.querySelector('.switcher__url')?.textContent?.trim()).toBe('symbiolink.io/valeria.arch');
+    expect(root.querySelector('.switcher__url')?.textContent?.trim()).toBe(
+      'symbiolink.io/valeria.arch',
+    );
     expect(root.querySelector('app-badge')?.textContent?.trim()).toBe('Activo');
   });
 

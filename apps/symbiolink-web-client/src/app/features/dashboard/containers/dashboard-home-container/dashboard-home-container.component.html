@@ -60,7 +60,12 @@
                 >
                   <app-badge slot="actions" [label]="facade.nodes().length + ' nodos en árbol'" />
                   <ul class="nodes">
-                    @for (node of facade.nodes(); track node.id; let idx = $index; let count = $count) {
+                    @for (
+                      node of facade.nodes();
+                      track node.id;
+                      let idx = $index;
+                      let count = $count
+                    ) {
                       <li>
                         <app-link-item-card
                           [node]="node"

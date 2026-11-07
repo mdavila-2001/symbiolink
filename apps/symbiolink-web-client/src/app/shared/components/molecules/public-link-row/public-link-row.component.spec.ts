@@ -23,7 +23,11 @@ describe('PublicLinkRowComponent', () => {
   });
 
   it('Given subtitle, meta and actionLabel, When rendered, Then all three show', async () => {
-    const root = await render({ subtitle: 'Resumen', meta: 'Disponible el 24 nov', actionLabel: 'Leer' });
+    const root = await render({
+      subtitle: 'Resumen',
+      meta: 'Disponible el 24 nov',
+      actionLabel: 'Leer',
+    });
 
     expect(root.querySelector('.row__subtitle')?.textContent?.trim()).toBe('Resumen');
     expect(root.querySelector('.row__meta')?.textContent?.trim()).toBe('Disponible el 24 nov');

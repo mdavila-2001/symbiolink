@@ -19,7 +19,9 @@ describe('EmptyStateCardComponent', () => {
     const { root } = await render();
 
     expect(root.querySelector('h2')?.textContent?.trim()).toBe('Sin enlaces');
-    expect(root.querySelector('.panel__description')?.textContent?.trim()).toBe('Agrega tu primer enlace.');
+    expect(root.querySelector('.panel__description')?.textContent?.trim()).toBe(
+      'Agrega tu primer enlace.',
+    );
     expect(root.querySelector('app-badge')?.textContent?.trim()).toBe('Colección vacía');
     expect(root.querySelector('button')?.textContent?.trim()).toBe('Restaurar');
   });

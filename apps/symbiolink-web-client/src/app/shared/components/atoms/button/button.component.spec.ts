@@ -153,11 +153,14 @@ describe('ButtonComponent', () => {
   it.each([
     [true, 'true'],
     [false, 'false'],
-  ])('Given ariaPressed %s, When rendered, Then aria-pressed is "%s"', async (pressed, expected) => {
-    const { fixture, host, button } = await render();
-    host.ariaPressed.set(pressed);
-    fixture.detectChanges();
+  ])(
+    'Given ariaPressed %s, When rendered, Then aria-pressed is "%s"',
+    async (pressed, expected) => {
+      const { fixture, host, button } = await render();
+      host.ariaPressed.set(pressed);
+      fixture.detectChanges();
 
-    expect(button.getAttribute('aria-pressed')).toBe(expected);
-  });
+      expect(button.getAttribute('aria-pressed')).toBe(expected);
+    },
+  );
 });

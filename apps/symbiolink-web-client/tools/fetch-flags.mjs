@@ -53,7 +53,9 @@ async function main() {
     });
   }
   await download(LICENSE_PATH, join(OUT_DIR, 'LICENSE'));
-  console.log(`${isoCodes.length} países, ${downloaded} descargadas, ${failures.length} con error.`);
+  console.log(
+    `${isoCodes.length} países, ${downloaded} descargadas, ${failures.length} con error.`,
+  );
   if (failures.length > 0) {
     console.error(failures.join('\n'));
     process.exitCode = 1;

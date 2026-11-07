@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
-import { TemplateCategoryFilter, ThemeTemplate } from '../../../../core/models/theme-template.model';
+import {
+  TemplateCategoryFilter,
+  ThemeTemplate,
+} from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';

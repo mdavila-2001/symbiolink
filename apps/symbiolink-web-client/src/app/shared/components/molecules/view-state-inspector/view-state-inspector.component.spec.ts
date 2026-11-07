@@ -4,7 +4,9 @@ import { ViewState } from '../../../../core/models/view-state.model';
 import { ViewStateInspectorComponent } from './view-state-inspector.component';
 
 async function render(current: ViewState) {
-  await TestBed.configureTestingModule({ imports: [ViewStateInspectorComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [ViewStateInspectorComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(ViewStateInspectorComponent);
   fixture.componentRef.setInput('current', current);
   const emitted: ViewState[] = [];
@@ -36,6 +38,8 @@ describe('ViewStateInspectorComponent', () => {
   it('Given the fieldset, When rendered, Then its legend names the inspector', async () => {
     const { root } = await render('LOADED');
 
-    expect(root.querySelector('fieldset legend')?.textContent?.trim()).toBe('Inspector de 5 estados');
+    expect(root.querySelector('fieldset legend')?.textContent?.trim()).toBe(
+      'Inspector de 5 estados',
+    );
   });
 });

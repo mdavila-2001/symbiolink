@@ -72,7 +72,9 @@ describe('PublicProfilePageContainerComponent', () => {
   it('Given an active profile, When rendered, Then there are no owner controls (theme switcher or studio link)', async () => {
     const fixture = await render('valeria.arch');
     const root = fixture.nativeElement as HTMLElement;
-    const hrefs = Array.from(root.querySelectorAll('a')).map((anchor) => anchor.getAttribute('href'));
+    const hrefs = Array.from(root.querySelectorAll('a')).map((anchor) =>
+      anchor.getAttribute('href'),
+    );
 
     expect(hrefs).not.toContain('/dashboard');
     expect(root.querySelector('[aria-label*="temas"]')).toBeNull();
@@ -80,7 +82,9 @@ describe('PublicProfilePageContainerComponent', () => {
 
   it('Given the visible nodes, When rendered, Then one block renderer exists per active node', async () => {
     const fixture = await render('valeria.arch');
-    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll('app-composite-block-renderer');
+    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'app-composite-block-renderer',
+    );
 
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks[1].getAttribute('style')).toContain('--sl-stagger-index: 1');
@@ -89,8 +93,8 @@ describe('PublicProfilePageContainerComponent', () => {
   it('Given any state, When rendered, Then the footer names the profile', async () => {
     const fixture = await render('valeria.arch');
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.stage__footer')?.textContent).toContain(
-      'Valeria Montes',
-    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.stage__footer')?.textContent,
+    ).toContain('Valeria Montes');
   });
 });

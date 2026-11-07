@@ -1,6 +1,12 @@
 export type StrengthLevel = 0 | 1 | 2 | 3 | 4;
 
-export const STRENGTH_LABELS: readonly string[] = ['Sin contraseña', 'Débil', 'Regular', 'Buena', 'Fuerte'];
+export const STRENGTH_LABELS: readonly string[] = [
+  'Sin contraseña',
+  'Débil',
+  'Regular',
+  'Buena',
+  'Fuerte',
+];
 
 const LEVELS: readonly StrengthLevel[] = [0, 1, 2, 3, 4];
 const LOWERCASE = /[a-z]/;

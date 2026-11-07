@@ -63,7 +63,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-hexagonal-book',
     kind: 'LINK',
     title: 'Arquitectura Hexagonal en Java 27 y Spring Boot',
-    subtitle: 'Guía práctica de puertos, adaptadores y dominio puro sin anotaciones de infraestructura.',
+    subtitle:
+      'Guía práctica de puertos, adaptadores y dominio puro sin anotaciones de infraestructura.',
     targetUrl: 'https://symbiolink.io/go/9b1deb4d',
     redirectSlug: '/go/9b1deb4d',
     actionLabel: 'Leer guía',
@@ -77,7 +78,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-outbox-workshop',
     kind: 'LINK',
     title: 'Workshop en Vivo: RabbitMQ Transactional Outbox Pattern',
-    subtitle: 'Sesión técnica sobre entrega garantizada, idempotencia en consumidores y trazabilidad.',
+    subtitle:
+      'Sesión técnica sobre entrega garantizada, idempotencia en consumidores y trazabilidad.',
     targetUrl: 'https://symbiolink.io/go/4c21a8f0',
     redirectSlug: '/go/4c21a8f0',
     actionLabel: 'Reservar plaza',
@@ -91,7 +93,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-django-clean',
     kind: 'LINK',
     title: 'Repositorio: Clean Architecture en Python 3.12 y Django',
-    subtitle: 'Implementación de referencia con dataclasses inmutables, patrón Strategy y tipado estricto.',
+    subtitle:
+      'Implementación de referencia con dataclasses inmutables, patrón Strategy y tipado estricto.',
     targetUrl: 'https://symbiolink.io/go/7e3b91c2',
     redirectSlug: '/go/7e3b91c2',
     actionLabel: 'Explorar código',
@@ -118,9 +121,21 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     position: 6,
     isActive: true,
     channels: [
-      { platformName: 'GitHub', handleLabel: 'github.com/valeria-arch', redirectSlug: '/go/gh-valeria' },
-      { platformName: 'LinkedIn', handleLabel: 'in/valeria-montes', redirectSlug: '/go/li-valeria' },
-      { platformName: 'Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
+      {
+        platformName: 'GitHub',
+        handleLabel: 'github.com/valeria-arch',
+        redirectSlug: '/go/gh-valeria',
+      },
+      {
+        platformName: 'LinkedIn',
+        handleLabel: 'in/valeria-montes',
+        redirectSlug: '/go/li-valeria',
+      },
+      {
+        platformName: 'Conferencias',
+        handleLabel: 'Agenda de charlas 2026',
+        redirectSlug: '/go/talks-valeria',
+      },
     ],
   },
 ];
@@ -188,9 +203,11 @@ export class WorkspaceFacadeService {
         reason: 'PROFILE_LIMIT_REACHED',
         currentPlan: this.quota().planCode,
         title: 'Cuota de perfiles alcanzada (1 / 1)',
-        detail: 'El bloqueo pesimista de ms-profile impide crear un segundo perfil en el Plan Básico.',
+        detail:
+          'El bloqueo pesimista de ms-profile impide crear un segundo perfil en el Plan Básico.',
         currentUsageLabel: '1 de 1 perfiles activos en esta cuenta',
-        proBenefitLabel: 'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
+        proBenefitLabel:
+          'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
       });
       this.viewState.set(QUOTA_LOCKED_STATE);
     }
@@ -299,7 +316,8 @@ export class WorkspaceFacadeService {
       title: `El tema ${template.name} requiere Plan Pro`,
       detail: `Los temas de categoría ${template.category} incluyen tokens avanzados exclusivos de la suscripción Pro.`,
       currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
-      proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
+      proBenefitLabel:
+        'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
   }
@@ -311,7 +329,8 @@ export class WorkspaceFacadeService {
       title: 'Límite de 5 enlaces activos alcanzado',
       detail: 'Has alcanzado el tope de enlaces simultáneos permitidos en el Plan Básico.',
       currentUsageLabel: `${this.quota().usedActiveLinks} de ${this.quota().maxActiveLinks} enlaces activos`,
-      proBenefitLabel: 'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
+      proBenefitLabel:
+        'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
   }
@@ -337,7 +356,9 @@ export class WorkspaceFacadeService {
   }
 
   private recalculateLinkQuota(): void {
-    const activeCount = this.nodes().filter((item) => item.isActive && item.kind !== 'SECTION').length;
+    const activeCount = this.nodes().filter(
+      (item) => item.isActive && item.kind !== 'SECTION',
+    ).length;
     this.quota.update((q) => ({ ...q, usedActiveLinks: activeCount }));
   }
 }

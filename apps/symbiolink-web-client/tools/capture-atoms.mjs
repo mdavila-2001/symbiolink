@@ -33,9 +33,64 @@ const WIDE_SIZE = '1440,1200';
 const ROUTE_SIZE = '1440,2200';
 const MOBILE_SIZE = '390,1400';
 // Mantener sincronizada con SHOWCASE_SECTIONS de ui-showcase-page.component.ts.
-const SECTIONS = ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card', 'skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice'];
+const SECTIONS = [
+  'button',
+  'link-button',
+  'avatar',
+  'spinner',
+  'badge',
+  'chip',
+  'tab-list',
+  'text-input',
+  'number-input',
+  'textarea',
+  'select',
+  'checkbox',
+  'radio-group',
+  'switch',
+  'file-input',
+  'date-input',
+  'phone-input',
+  'panel',
+  'page-header',
+  'brand',
+  'form-actions',
+  'password-field',
+  'password-strength-meter',
+  'view-state-inspector',
+  'public-link-row',
+  'template-card',
+  'skeleton-loader',
+  'empty-state-card',
+  'problem-details-banner',
+  'quota-upgrade-modal',
+  'login-form',
+  'register-form',
+  'link-create-form',
+  'link-item-card',
+  'profile-switcher-dropdown',
+  'dashboard-navbar',
+  'template-selector',
+  'live-device-preview',
+  'composite-block-renderer',
+  'public-profile-header',
+  'suspended-profile-notice',
+];
 // Organismos y vistas anchas: con 1280 px se corta la rejilla del estudio.
-const WIDE_SECTIONS = new Set(['panel', 'public-link-row', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'dashboard-navbar', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice']);
+const WIDE_SECTIONS = new Set([
+  'panel',
+  'public-link-row',
+  'login-form',
+  'register-form',
+  'link-create-form',
+  'link-item-card',
+  'dashboard-navbar',
+  'template-selector',
+  'live-device-preview',
+  'composite-block-renderer',
+  'public-profile-header',
+  'suspended-profile-notice',
+]);
 const BROWSERS = [
   String.raw`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
   String.raw`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
@@ -48,13 +103,35 @@ const BROWSERS = [
 const VALUE_FLAGS = new Map([
   ['--section', (options, value) => options.sections.push(value)],
   ['--route', (options, value) => options.routes.push(value)],
-  ['--port', (options, value) => { options.port = Number(value); }],
-  ['--size', (options, value) => { options.size = value.replace('x', ','); }],
-  ['--out', (options, value) => { options.out = value; }],
+  [
+    '--port',
+    (options, value) => {
+      options.port = Number(value);
+    },
+  ],
+  [
+    '--size',
+    (options, value) => {
+      options.size = value.replace('x', ',');
+    },
+  ],
+  [
+    '--out',
+    (options, value) => {
+      options.out = value;
+    },
+  ],
 ]);
 
 function parseArgs(argv) {
-  const options = { sections: [], routes: [], mobile: false, port: DEFAULT_PORT, size: undefined, out: DEFAULT_OUT_DIR };
+  const options = {
+    sections: [],
+    routes: [],
+    mobile: false,
+    port: DEFAULT_PORT,
+    size: undefined,
+    out: DEFAULT_OUT_DIR,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--mobile') options.mobile = true;
@@ -98,7 +175,18 @@ function findBrowser() {
 
 function startDevServer(port) {
   const ngBin = join('node_modules', '@angular', 'cli', 'bin', 'ng.js');
-  const args = [ngBin, 'serve', '--configuration', 'development', '--host', '127.0.0.1', '--port', String(port), '--no-open', '--no-live-reload'];
+  const args = [
+    ngBin,
+    'serve',
+    '--configuration',
+    'development',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(port),
+    '--no-open',
+    '--no-live-reload',
+  ];
   const child = spawn(process.execPath, args, { stdio: 'pipe' });
   const log = [];
   child.stdout.on('data', (chunk) => log.push(String(chunk)));
@@ -116,7 +204,9 @@ async function waitUntilReady(url, log) {
     }
     await new Promise((done) => setTimeout(done, POLL_INTERVAL_MS));
   }
-  throw new Error(`El servidor no respondió en ${READY_TIMEOUT_MS} ms.\n${log.join('').slice(-2000)}`);
+  throw new Error(
+    `El servidor no respondió en ${READY_TIMEOUT_MS} ms.\n${log.join('').slice(-2000)}`,
+  );
 }
 
 async function stopServer(child) {
@@ -132,16 +222,25 @@ async function capture(browser, url, size, file) {
   const profile = await mkdtemp(join(tmpdir(), 'symbiolink-capture-'));
   try {
     await execFileAsync(browser, [
-      '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-      '--no-default-browser-check', '--disable-extensions', '--force-device-scale-factor=1',
-      `--user-data-dir=${profile}`, `--window-size=${size}`,
-      `--virtual-time-budget=${VIRTUAL_TIME_BUDGET_MS}`, `--screenshot=${file}`, url,
+      '--headless=new',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--force-device-scale-factor=1',
+      `--user-data-dir=${profile}`,
+      `--window-size=${size}`,
+      `--virtual-time-budget=${VIRTUAL_TIME_BUDGET_MS}`,
+      `--screenshot=${file}`,
+      url,
     ]);
   } finally {
     await rm(profile, { recursive: true, force: true });
   }
   const { size: bytes } = await stat(file);
-  if (bytes < MIN_PNG_BYTES) throw new Error(`Captura sospechosamente pequeña (${bytes} bytes): ${file}`);
+  if (bytes < MIN_PNG_BYTES)
+    throw new Error(`Captura sospechosamente pequeña (${bytes} bytes): ${file}`);
 }
 
 async function captureTarget(context, target) {
@@ -161,7 +260,12 @@ async function captureTarget(context, target) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const outDir = resolve(options.out);
-  const context = { browser: findBrowser(), base: `http://127.0.0.1:${options.port}`, outDir, mobile: options.mobile };
+  const context = {
+    browser: findBrowser(),
+    base: `http://127.0.0.1:${options.port}`,
+    outDir,
+    mobile: options.mobile,
+  };
   await mkdir(outDir, { recursive: true });
   const { child, log } = startDevServer(options.port);
   const written = [];

@@ -1,10 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import {
-  AccountQuotaSummary,
-  UserProfileSummary,
-} from '../../../../core/models/bio-link.model';
+import { AccountQuotaSummary, UserProfileSummary } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { DashboardNavbarComponent } from './dashboard-navbar.component';

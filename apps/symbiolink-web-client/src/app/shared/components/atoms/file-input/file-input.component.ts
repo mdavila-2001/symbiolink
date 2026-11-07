@@ -94,7 +94,9 @@ export class FileInputComponent implements OnDestroy {
     }
     this.releasePreview();
     this.file.set(file);
-    this.previewUrl.set(file.type.startsWith(IMAGE_MIME_PREFIX) ? URL.createObjectURL(file) : undefined);
+    this.previewUrl.set(
+      file.type.startsWith(IMAGE_MIME_PREFIX) ? URL.createObjectURL(file) : undefined,
+    );
     this.fileSelected.emit(file);
   }
 

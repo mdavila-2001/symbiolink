@@ -1,14 +1,26 @@
-<app-panel title="Espejo móvil en vivo" [description]="'Tema: ' + theme().name + ' (' + theme().studioAlias + ')'">
-  <app-link-button slot="actions" variant="secondary" size="sm" [routerLink]="['/', profile().username]"
+<app-panel
+  title="Espejo móvil en vivo"
+  [description]="'Tema: ' + theme().name + ' (' + theme().studioAlias + ')'"
+>
+  <app-link-button
+    slot="actions"
+    variant="secondary"
+    size="sm"
+    [routerLink]="['/', profile().username]"
     >Abrir ruta SSR</app-link-button
   >
   <p class="sl-visually-hidden">
-    Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema {{ theme().name }}.
+    Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema
+    {{ theme().name }}.
   </p>
   <div class="phone" data-ui="phone-viewport" [style]="themeVariables()" inert aria-hidden="true">
     <div class="phone__content">
       <header class="phone__identity">
-        <app-avatar size="sm" [src]="profile().avatarUrl" [alt]="'Retrato de ' + profile().displayName" />
+        <app-avatar
+          size="sm"
+          [src]="profile().avatarUrl"
+          [alt]="'Retrato de ' + profile().displayName"
+        />
         <div>
           <h3 class="phone__name">{{ profile().displayName }}</h3>
           <p class="phone__url">{{ publicLabel() }}</p>
@@ -20,7 +32,12 @@
           @if (row.kind === 'heading') {
             <h4 class="phone__heading">{{ row.title }}</h4>
           } @else {
-            <app-public-link-row density="compact" [href]="row.href" [title]="row.title" [actionLabel]="row.actionLabel" />
+            <app-public-link-row
+              density="compact"
+              [href]="row.href"
+              [title]="row.title"
+              [actionLabel]="row.actionLabel"
+            />
           }
         }
       </div>

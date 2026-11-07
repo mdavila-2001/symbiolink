@@ -24,12 +24,7 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     const themeEngine = TestBed.inject(ThemeEngineService);
     const catalog = themeEngine.catalog();
 
-    expect(catalog.map((item) => item.id)).toEqual([
-      'minimal',
-      'dark',
-      'creator',
-      'professional',
-    ]);
+    expect(catalog.map((item) => item.id)).toEqual(['minimal', 'dark', 'creator', 'professional']);
     for (const template of catalog) {
       expect(themeEngine.isValidJsonSchemaTokens(template.tokens)).toBe(true);
       const cssVars = themeEngine.toCssVariablesMap(template.tokens);

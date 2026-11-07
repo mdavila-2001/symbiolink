@@ -1,5 +1,15 @@
-<app-field-shell [fieldId]="fieldId()" [label]="label()" [hint]="hint()" [error]="shownError()" [required]="required()">
-  <div class="dropzone" [class.dropzone--invalid]="isInvalid()" [class.dropzone--disabled]="disabled()">
+<app-field-shell
+  [fieldId]="fieldId()"
+  [label]="label()"
+  [hint]="hint()"
+  [error]="shownError()"
+  [required]="required()"
+>
+  <div
+    class="dropzone"
+    [class.dropzone--invalid]="isInvalid()"
+    [class.dropzone--disabled]="disabled()"
+  >
     <label class="dropzone__target" [for]="fieldId()">
       <input
         #nativeInput
@@ -26,7 +36,13 @@
           <span class="dropzone__size">{{ sizeLabel() }}</span>
         </p>
         <span class="dropzone__clear">
-          <app-button variant="secondary" size="sm" [state]="disabled() ? 'disabled' : 'idle'" (pressed)="clear()">{{ clearLabel() }}</app-button>
+          <app-button
+            variant="secondary"
+            size="sm"
+            [state]="disabled() ? 'disabled' : 'idle'"
+            (pressed)="clear()"
+            >{{ clearLabel() }}</app-button
+          >
         </span>
       </div>
     }

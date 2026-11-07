@@ -10,7 +10,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { FormActionsAlign, FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
+import {
+  FormActionsAlign,
+  FormActionsComponent,
+} from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
@@ -47,15 +50,31 @@ import {
 import { PasswordFieldComponent } from '../../../../shared/components/molecules/password-field/password-field.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
-import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
-import { TemplateAvailability, TemplateId, ThemeTemplate } from '../../../../core/models/theme-template.model';
+import {
+  PanelComponent,
+  PanelTone,
+} from '../../../../shared/components/molecules/panel/panel.component';
+import {
+  TemplateAvailability,
+  TemplateId,
+  ThemeTemplate,
+} from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
-import { ButtonComponent, ButtonVariant } from '../../../../shared/components/atoms/button/button.component';
+import {
+  ButtonComponent,
+  ButtonVariant,
+} from '../../../../shared/components/atoms/button/button.component';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
-import { InteractiveState, PhoneValue, SelectOption, TabItem, Tone } from '../../../../shared/components/atoms/atoms.model';
+import {
+  InteractiveState,
+  PhoneValue,
+  SelectOption,
+  TabItem,
+  Tone,
+} from '../../../../shared/components/atoms/atoms.model';
 import { CheckboxComponent } from '../../../../shared/components/atoms/checkbox/checkbox.component';
 import { PhoneInputComponent } from '../../../../shared/components/atoms/phone-input/phone-input.component';
 import { RadioGroupComponent } from '../../../../shared/components/atoms/radio-group/radio-group.component';
@@ -76,21 +95,67 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'atoms',
     label: 'Átomos',
-    sections: ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input'],
+    sections: [
+      'button',
+      'link-button',
+      'avatar',
+      'spinner',
+      'badge',
+      'chip',
+      'tab-list',
+      'text-input',
+      'number-input',
+      'textarea',
+      'select',
+      'checkbox',
+      'radio-group',
+      'switch',
+      'file-input',
+      'date-input',
+      'phone-input',
+    ],
   },
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card'],
+    sections: [
+      'panel',
+      'page-header',
+      'brand',
+      'form-actions',
+      'password-field',
+      'password-strength-meter',
+      'view-state-inspector',
+      'public-link-row',
+      'template-card',
+    ],
   },
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form', 'link-create-form', 'link-item-card', 'profile-switcher-dropdown', 'dashboard-navbar', 'template-selector', 'live-device-preview', 'composite-block-renderer', 'public-profile-header', 'suspended-profile-notice'],
+    sections: [
+      'skeleton-loader',
+      'empty-state-card',
+      'problem-details-banner',
+      'quota-upgrade-modal',
+      'login-form',
+      'register-form',
+      'link-create-form',
+      'link-item-card',
+      'profile-switcher-dropdown',
+      'dashboard-navbar',
+      'template-selector',
+      'live-device-preview',
+      'composite-block-renderer',
+      'public-profile-header',
+      'suspended-profile-notice',
+    ],
   },
 ] as const;
 
-export const SHOWCASE_SECTIONS: readonly string[] = SHOWCASE_GROUPS.flatMap((group) => group.sections);
+export const SHOWCASE_SECTIONS: readonly string[] = SHOWCASE_GROUPS.flatMap(
+  (group) => group.sections,
+);
 
 /** Fecha fija para que las capturas del calendario sean reproducibles. */
 const SHOWCASE_TODAY = '2026-11-06';
@@ -136,14 +201,70 @@ interface ChipColumn extends StateColumn {
 }
 
 const CHIP_COLUMNS: readonly ChipColumn[] = [
-  { label: 'estático', state: 'idle', preview: undefined, selectable: false, selected: false, removable: false },
-  { label: 'seleccionable', state: 'idle', preview: undefined, selectable: true, selected: false, removable: false },
-  { label: 'hover', state: 'idle', preview: 'hover', selectable: true, selected: false, removable: false },
-  { label: 'focus', state: 'idle', preview: 'focus', selectable: true, selected: false, removable: false },
-  { label: 'seleccionado', state: 'idle', preview: undefined, selectable: true, selected: true, removable: false },
-  { label: 'removible', state: 'idle', preview: undefined, selectable: false, selected: false, removable: true },
-  { label: 'loading', state: 'loading', preview: undefined, selectable: true, selected: false, removable: false },
-  { label: 'disabled', state: 'disabled', preview: undefined, selectable: true, selected: false, removable: false },
+  {
+    label: 'estático',
+    state: 'idle',
+    preview: undefined,
+    selectable: false,
+    selected: false,
+    removable: false,
+  },
+  {
+    label: 'seleccionable',
+    state: 'idle',
+    preview: undefined,
+    selectable: true,
+    selected: false,
+    removable: false,
+  },
+  {
+    label: 'hover',
+    state: 'idle',
+    preview: 'hover',
+    selectable: true,
+    selected: false,
+    removable: false,
+  },
+  {
+    label: 'focus',
+    state: 'idle',
+    preview: 'focus',
+    selectable: true,
+    selected: false,
+    removable: false,
+  },
+  {
+    label: 'seleccionado',
+    state: 'idle',
+    preview: undefined,
+    selectable: true,
+    selected: true,
+    removable: false,
+  },
+  {
+    label: 'removible',
+    state: 'idle',
+    preview: undefined,
+    selectable: false,
+    selected: false,
+    removable: true,
+  },
+  {
+    label: 'loading',
+    state: 'loading',
+    preview: undefined,
+    selectable: true,
+    selected: false,
+    removable: false,
+  },
+  {
+    label: 'disabled',
+    state: 'disabled',
+    preview: undefined,
+    selectable: true,
+    selected: false,
+    removable: false,
+  },
 ];
 
 const SAMPLE_TABS: readonly TabItem[] = [
@@ -274,7 +395,10 @@ export class UiShowcasePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly themeEngine = inject(ThemeEngineService);
 
-  protected readonly templateSamples: readonly { readonly template: ThemeTemplate; readonly availability: TemplateAvailability }[] = [
+  protected readonly templateSamples: readonly {
+    readonly template: ThemeTemplate;
+    readonly availability: TemplateAvailability;
+  }[] = [
     { template: this.themeEngine.findById('minimal'), availability: 'active' },
     { template: this.themeEngine.findById('dark'), availability: 'available' },
     { template: this.themeEngine.findById('creator'), availability: 'locked' },

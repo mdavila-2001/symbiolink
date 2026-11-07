@@ -41,7 +41,9 @@ describe('BadgeComponent', () => {
   });
 
   it('Given tone danger, When rendered, Then the badge has class badge--danger', async () => {
-    expect((await render({ tone: 'danger', count: 1 })).classList.contains('badge--danger')).toBe(true);
+    expect((await render({ tone: 'danger', count: 1 })).classList.contains('badge--danger')).toBe(
+      true,
+    );
   });
 });
 

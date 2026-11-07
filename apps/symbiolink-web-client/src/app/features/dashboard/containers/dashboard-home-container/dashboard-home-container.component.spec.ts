@@ -57,7 +57,9 @@ describe('DashboardHomeContainerComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.textContent).not.toContain('Visitas acumuladas');
-    expect(root.querySelector('app-page-header app-badge')?.textContent?.trim()).toBe('Plan BASICO · $0.00 / mes');
+    expect(root.querySelector('app-page-header app-badge')?.textContent?.trim()).toBe(
+      'Plan BASICO · $0.00 / mes',
+    );
   });
 
   it('Given the default LINKS tab, When rendered, Then the editor shows and the theme selector does not', async () => {
@@ -85,6 +87,8 @@ describe('DashboardHomeContainerComponent', () => {
   it('Given the dashboard, When rendered, Then no inline styles remain in the markup', async () => {
     const { fixture } = await render();
 
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[style*="margin"]')).toHaveLength(0);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[style*="margin"]'),
+    ).toHaveLength(0);
   });
 });

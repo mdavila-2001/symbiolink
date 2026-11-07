@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { TemplateAvailability, TemplateId, ThemeTemplate } from '../../../../core/models/theme-template.model';
+import {
+  TemplateAvailability,
+  TemplateId,
+  ThemeTemplate,
+} from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { TemplateCardComponent } from './template-card.component';
 
@@ -43,11 +47,14 @@ describe('TemplateCardComponent', () => {
     ['active', 'Tema activo'],
     ['available', 'Aplicar tema'],
     ['locked', 'Activar con Pro'],
-  ] as const)('Given availability %s, When rendered, Then the button says "%s"', async (availability, label) => {
-    const { button } = await render(theme('dark'), availability);
+  ] as const)(
+    'Given availability %s, When rendered, Then the button says "%s"',
+    async (availability, label) => {
+      const { button } = await render(theme('dark'), availability);
 
-    expect(button.textContent?.trim()).toBe(label);
-  });
+      expect(button.textContent?.trim()).toBe(label);
+    },
+  );
 
   it('Given availability active, When rendered, Then the card is marked active and the button is secondary', async () => {
     const { root, button } = await render(theme('minimal'), 'active');

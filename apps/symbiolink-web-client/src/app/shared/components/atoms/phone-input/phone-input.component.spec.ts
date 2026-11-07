@@ -33,7 +33,9 @@ describe('PhoneInputComponent', () => {
   });
 
   it('Given a number and the user picks Argentina, When change fires, Then country changes and the number is kept', async () => {
-    const { fixture, select, dial, value } = await render({ value: { iso2: 'BO', nationalNumber: '71234567' } });
+    const { fixture, select, dial, value } = await render({
+      value: { iso2: 'BO', nationalNumber: '71234567' },
+    });
 
     select.value = 'AR';
     select.dispatchEvent(new Event('change'));
@@ -82,7 +84,9 @@ describe('PhoneInputComponent', () => {
 
     const labels = Array.from(select.options).map((option) => option.textContent?.trim() ?? '');
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'es')));
-    expect(labels.some((label) => label.startsWith('Bolivia') && label.includes('+591'))).toBe(true);
+    expect(labels.some((label) => label.startsWith('Bolivia') && label.includes('+591'))).toBe(
+      true,
+    );
   });
 
   it('Given countryLabel, When rendered, Then the select carries it as its accessible name', async () => {

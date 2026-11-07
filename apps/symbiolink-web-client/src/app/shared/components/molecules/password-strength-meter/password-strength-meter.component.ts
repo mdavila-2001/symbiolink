@@ -17,6 +17,8 @@ export class PasswordStrengthMeterComponent {
   readonly minLength = input<number>(MIN_PASSWORD_LENGTH);
 
   protected readonly segments = SEGMENTS;
-  protected readonly level = computed(() => passwordStrengthLevel(this.password(), this.minLength()));
+  protected readonly level = computed(() =>
+    passwordStrengthLevel(this.password(), this.minLength()),
+  );
   protected readonly label = computed(() => STRENGTH_LABELS[this.level()]);
 }

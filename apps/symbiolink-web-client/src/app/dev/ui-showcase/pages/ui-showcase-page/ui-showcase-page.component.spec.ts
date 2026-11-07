@@ -22,12 +22,16 @@ async function renderAt(url: string): Promise<HTMLElement> {
 }
 
 describe('UiShowcasePageComponent', () => {
-  it('Given no section param, When rendered, Then every atom section is present', async () => {
-    const root = await renderAt('/dev/ui');
+  it(
+    'Given no section param, When rendered, Then every atom section is present',
+    async () => {
+      const root = await renderAt('/dev/ui');
 
-    expect(root.querySelector('#button')).not.toBeNull();
-    expect(root.querySelector('#spinner')).not.toBeNull();
-  }, FULL_PAGE_TIMEOUT_MS);
+      expect(root.querySelector('#button')).not.toBeNull();
+      expect(root.querySelector('#spinner')).not.toBeNull();
+    },
+    FULL_PAGE_TIMEOUT_MS,
+  );
 
   it('Given ?section=button, When rendered, Then only the button section is present', async () => {
     const root = await renderAt('/dev/ui?section=button');
@@ -50,13 +54,17 @@ describe('UiShowcasePageComponent', () => {
     for (const row of Array.from(rows)) {
       expect(row.querySelectorAll('app-button')).toHaveLength(5);
     }
-    expect(root.querySelectorAll('#button app-button[data-preview="hover"]').length).toBeGreaterThan(0);
+    expect(
+      root.querySelectorAll('#button app-button[data-preview="hover"]').length,
+    ).toBeGreaterThan(0);
   });
 
   it('Given the badge section, When rendered, Then each tone shows a count, an overflow and a label', async () => {
     const root = await renderAt('/dev/ui?section=badge');
 
-    const texts = Array.from(root.querySelectorAll('#badge app-badge')).map((b) => b.textContent?.trim());
+    const texts = Array.from(root.querySelectorAll('#badge app-badge')).map((b) =>
+      b.textContent?.trim(),
+    );
     expect(texts.filter((text) => text === '99+')).toHaveLength(5);
     expect(texts.filter((text) => text === 'Nuevo')).toHaveLength(5);
   });
@@ -66,7 +74,9 @@ describe('UiShowcasePageComponent', () => {
 
     const rows = root.querySelectorAll('#chip tbody tr');
     expect(rows).toHaveLength(5);
-    expect(root.querySelectorAll('#chip button[aria-pressed="true"]').length).toBeGreaterThanOrEqual(5);
+    expect(
+      root.querySelectorAll('#chip button[aria-pressed="true"]').length,
+    ).toBeGreaterThanOrEqual(5);
     expect(root.querySelectorAll('#chip .chip__remove').length).toBeGreaterThanOrEqual(5);
     expect(root.querySelectorAll('#chip [aria-busy="true"]').length).toBeGreaterThanOrEqual(5);
   });
@@ -78,7 +88,9 @@ describe('UiShowcasePageComponent', () => {
 
       expect(root.querySelectorAll(`#${section} .cell-field`)).toHaveLength(6);
       expect(root.querySelectorAll(`#${section} [aria-invalid="true"]`)).toHaveLength(1);
-      expect(root.querySelector(`#${section} [role="alert"]`)?.textContent).toContain('Mensaje de ejemplo');
+      expect(root.querySelector(`#${section} [role="alert"]`)?.textContent).toContain(
+        'Mensaje de ejemplo',
+      );
       expect(root.querySelectorAll(`#${section} [data-preview="focus"]`)).toHaveLength(1);
     },
   );
@@ -87,14 +99,19 @@ describe('UiShowcasePageComponent', () => {
     ['checkbox', 7],
     ['radio-group', 5],
     ['switch', 7],
-  ])('Given the %s section, When rendered, Then %i state cells exist with one invalid or busy and one focus preview', async (section, cells) => {
-    const root = await renderAt(`/dev/ui?section=${section}`);
+  ])(
+    'Given the %s section, When rendered, Then %i state cells exist with one invalid or busy and one focus preview',
+    async (section, cells) => {
+      const root = await renderAt(`/dev/ui?section=${section}`);
 
-    expect(root.querySelectorAll(`#${section} .cell-field`)).toHaveLength(cells);
-    expect(root.querySelectorAll(`#${section} [data-preview="focus"]`)).toHaveLength(1);
-    const flagged = root.querySelectorAll(`#${section} [aria-invalid="true"], #${section} [aria-busy="true"]`);
-    expect(flagged.length).toBeGreaterThanOrEqual(1);
-  });
+      expect(root.querySelectorAll(`#${section} .cell-field`)).toHaveLength(cells);
+      expect(root.querySelectorAll(`#${section} [data-preview="focus"]`)).toHaveLength(1);
+      const flagged = root.querySelectorAll(
+        `#${section} [aria-invalid="true"], #${section} [aria-busy="true"]`,
+      );
+      expect(flagged.length).toBeGreaterThanOrEqual(1);
+    },
+  );
 
   it('Given the file-input section, When rendered, Then six cells exist and a sample image preview is loaded', async () => {
     const root = await renderAt('/dev/ui?section=file-input');
@@ -126,19 +143,30 @@ describe('UiShowcasePageComponent', () => {
     expect(root.querySelectorAll('#tab-list app-tab-list[data-preview="focus"]')).toHaveLength(1);
   });
 
-  it('Given no section param, When rendered, Then each level heading is listed in the nav', async () => {
-    const root = await renderAt('/dev/ui');
-    const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((el) => el.textContent?.trim());
+  it(
+    'Given no section param, When rendered, Then each level heading is listed in the nav',
+    async () => {
+      const root = await renderAt('/dev/ui');
+      const labels = Array.from(root.querySelectorAll('.showcase__group-label')).map((el) =>
+        el.textContent?.trim(),
+      );
 
-    expect(labels).toEqual(SHOWCASE_GROUPS.map((group) => group.label));
-  }, FULL_PAGE_TIMEOUT_MS);
+      expect(labels).toEqual(SHOWCASE_GROUPS.map((group) => group.label));
+    },
+    FULL_PAGE_TIMEOUT_MS,
+  );
 
-  it.each(SHOWCASE_SECTIONS)('Given ?section=%s, When rendered, Then only that section renders', async (section) => {
-    const root = await renderAt(`/dev/ui?section=${section}`);
-    const rendered = Array.from(root.querySelectorAll('section.showcase__section')).map((el) => el.id);
+  it.each(SHOWCASE_SECTIONS)(
+    'Given ?section=%s, When rendered, Then only that section renders',
+    async (section) => {
+      const root = await renderAt(`/dev/ui?section=${section}`);
+      const rendered = Array.from(root.querySelectorAll('section.showcase__section')).map(
+        (el) => el.id,
+      );
 
-    expect(rendered).toEqual([section]);
-  });
+      expect(rendered).toEqual([section]);
+    },
+  );
 
   it('Given the link-button section, When rendered, Then every cell is a real anchor', async () => {
     const root = await renderAt('/dev/ui?section=link-button');

@@ -1,4 +1,7 @@
-<app-panel [title]="title()" description="Sincronizando proyección de datos desde el servicio correspondiente.">
+<app-panel
+  [title]="title()"
+  description="Sincronizando proyección de datos desde el servicio correspondiente."
+>
   <app-badge slot="actions" label="Cargando" />
   <div class="skeleton-list">
     @for (rowIndex of rowIndexes(); track rowIndex) {

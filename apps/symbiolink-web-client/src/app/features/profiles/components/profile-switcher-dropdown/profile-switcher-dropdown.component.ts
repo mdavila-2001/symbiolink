@@ -27,9 +27,14 @@ export class ProfileSwitcherDropdownComponent {
   readonly profileSelected = output<ProfileId>();
   readonly createProfileRequested = output<void>();
 
-  protected readonly publicLabel = computed(() => publicProfileLabel(this.activeProfile().username));
+  protected readonly publicLabel = computed(() =>
+    publicProfileLabel(this.activeProfile().username),
+  );
   protected readonly profileOptions = computed<readonly SelectOption[]>(() =>
-    this.profiles().map((item) => ({ value: item.id, label: `${item.displayName} (${item.username})` })),
+    this.profiles().map((item) => ({
+      value: item.id,
+      label: `${item.displayName} (${item.username})`,
+    })),
   );
 
   protected selectProfile(profileId: ProfileId): void {

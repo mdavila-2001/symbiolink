@@ -4,10 +4,7 @@ import {
   ProfileId,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
-import {
-  STUDIO_SECTION_TABS,
-  StudioSectionTab,
-} from '../../../../core/models/studio.model';
+import { STUDIO_SECTION_TABS, StudioSectionTab } from '../../../../core/models/studio.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';

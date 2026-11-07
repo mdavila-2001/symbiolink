@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { focusElement, TabItem } from '../atoms.model';
 
 const STEP_BY_KEY: ReadonlyMap<string, number> = new Map([

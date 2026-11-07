@@ -24,7 +24,9 @@
     </div>
     <app-form-actions align="between">
       <app-button type="submit" [state]="submitState()">Entrar al panel de creador</app-button>
-      <app-button variant="secondary" (pressed)="switchToRegisterRequested.emit()">Crear nueva cuenta</app-button>
+      <app-button variant="secondary" (pressed)="switchToRegisterRequested.emit()"
+        >Crear nueva cuenta</app-button
+      >
     </app-form-actions>
   </app-panel>
 </form>

@@ -1,10 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  devOnlyRoutes,
-  devOnlyServerRoutes,
-} from './environment.development';
+import { devOnlyRoutes, devOnlyServerRoutes } from './environment.development';
 
 const ENV_DIR = join(process.cwd(), 'src', 'environments');
 

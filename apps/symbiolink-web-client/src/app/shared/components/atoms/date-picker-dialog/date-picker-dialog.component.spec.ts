@@ -5,7 +5,9 @@ import { DatePickerDialogComponent } from './date-picker-dialog.component';
 const TODAY = '2026-11-06';
 
 async function render(inputs: Record<string, unknown> = {}) {
-  await TestBed.configureTestingModule({ imports: [DatePickerDialogComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [DatePickerDialogComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(DatePickerDialogComponent);
   fixture.componentRef.setInput('today', TODAY);
   for (const [name, value] of Object.entries(inputs)) {
@@ -21,11 +23,14 @@ async function render(inputs: Record<string, unknown> = {}) {
     fixture.detectChanges();
   };
   const dialog = root.querySelector('dialog') as HTMLDialogElement;
-  const day = (iso: string): HTMLButtonElement => root.querySelector(`button[data-iso="${iso}"]`) as HTMLButtonElement;
+  const day = (iso: string): HTMLButtonElement =>
+    root.querySelector(`button[data-iso="${iso}"]`) as HTMLButtonElement;
   const month = (): HTMLSelectElement => root.querySelector('.picker__month') as HTMLSelectElement;
   const year = (): HTMLSelectElement => root.querySelector('.picker__year') as HTMLSelectElement;
   const press = (key: string): void => {
-    root.querySelector('.day[tabindex="0"]')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    root
+      .querySelector('.day[tabindex="0"]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     fixture.detectChanges();
   };
   return { fixture, root, events, open, dialog, day, month, year, press };

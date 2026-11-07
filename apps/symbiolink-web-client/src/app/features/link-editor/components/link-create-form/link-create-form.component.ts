@@ -14,7 +14,13 @@ const REQUIRED_URL_PREFIX = 'https://';
 @Component({
   selector: 'app-link-create-form',
   standalone: true,
-  imports: [PanelComponent, BadgeComponent, TextInputComponent, FormActionsComponent, ButtonComponent],
+  imports: [
+    PanelComponent,
+    BadgeComponent,
+    TextInputComponent,
+    FormActionsComponent,
+    ButtonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './link-create-form.component.html',
   styleUrl: './link-create-form.component.css',
@@ -33,7 +39,9 @@ export class LinkCreateFormComponent {
       this.targetUrl().trim().startsWith(REQUIRED_URL_PREFIX),
   );
 
-  protected readonly submitState = computed<InteractiveState>(() => (this.canCreate() ? 'idle' : 'disabled'));
+  protected readonly submitState = computed<InteractiveState>(() =>
+    this.canCreate() ? 'idle' : 'disabled',
+  );
 
   protected submitNewLink(event: Event): void {
     event.preventDefault();

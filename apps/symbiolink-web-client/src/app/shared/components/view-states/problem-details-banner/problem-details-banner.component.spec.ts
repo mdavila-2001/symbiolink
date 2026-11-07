@@ -15,7 +15,9 @@ const PROBLEM: ProblemDetails = {
 };
 
 async function render() {
-  await TestBed.configureTestingModule({ imports: [ProblemDetailsBannerComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [ProblemDetailsBannerComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(ProblemDetailsBannerComponent);
   fixture.componentRef.setInput('problem', PROBLEM);
   const retries: true[] = [];
@@ -27,7 +29,9 @@ async function render() {
 describe('ProblemDetailsBannerComponent', () => {
   it('Given a problem, When rendered, Then the title, status and code badges and the trace show', async () => {
     const { root } = await render();
-    const badges = Array.from(root.querySelectorAll('app-badge')).map((badge) => badge.textContent?.trim());
+    const badges = Array.from(root.querySelectorAll('app-badge')).map((badge) =>
+      badge.textContent?.trim(),
+    );
 
     expect(root.querySelector('h2')?.textContent?.trim()).toBe('Account Quota Exceeded');
     expect(badges).toEqual(['HTTP 403', 'Código: ERR_QUOTA_LOCKED_403']);

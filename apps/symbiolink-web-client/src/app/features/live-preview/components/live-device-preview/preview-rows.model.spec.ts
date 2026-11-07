@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BioLinkNode } from '../../../../core/models/bio-link.model';
 import { toPreviewRows } from './preview-rows.model';
 
-const SECTION: BioLinkNode = { id: 's1', kind: 'SECTION', title: 'Publicaciones', position: 1, isActive: true };
+const SECTION: BioLinkNode = {
+  id: 's1',
+  kind: 'SECTION',
+  title: 'Publicaciones',
+  position: 1,
+  isActive: true,
+};
 const LINK: BioLinkNode = {
   id: 'l1',
   kind: 'LINK',
@@ -41,7 +47,9 @@ const SOCIAL: BioLinkNode = {
 
 describe('toPreviewRows', () => {
   it('Given a section, When mapped, Then it becomes a heading row', () => {
-    expect(toPreviewRows([SECTION])).toEqual([{ kind: 'heading', id: 's1', title: 'Publicaciones' }]);
+    expect(toPreviewRows([SECTION])).toEqual([
+      { kind: 'heading', id: 's1', title: 'Publicaciones' },
+    ]);
   });
 
   it('Given a link, When mapped, Then it becomes a link row with its slug and action label', () => {

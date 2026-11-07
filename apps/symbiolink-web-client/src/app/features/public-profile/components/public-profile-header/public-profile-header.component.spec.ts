@@ -19,7 +19,9 @@ const PROFILE: UserProfileSummary = {
 };
 
 async function render(): Promise<HTMLElement> {
-  await TestBed.configureTestingModule({ imports: [PublicProfileHeaderComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [PublicProfileHeaderComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(PublicProfileHeaderComponent);
   fixture.componentRef.setInput('profile', PROFILE);
   fixture.detectChanges();
@@ -38,7 +40,9 @@ describe('PublicProfileHeaderComponent', () => {
     const root = await render();
 
     expect(root.querySelector('app-avatar .avatar--lg')).not.toBeNull();
-    expect(root.querySelector('app-avatar img')?.getAttribute('alt')).toBe('Fotografía de Valeria Montes');
+    expect(root.querySelector('app-avatar img')?.getAttribute('alt')).toBe(
+      'Fotografía de Valeria Montes',
+    );
     expect(root.querySelector('.hero__bio')?.textContent?.trim()).toBe(
       'Arquitecta Principal. Diseño sistemas distribuidos.',
     );

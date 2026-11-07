@@ -28,7 +28,13 @@ const MEDIA: BioLinkNode = {
   position: 2,
   isActive: true,
 };
-const SECTION: BioLinkNode = { id: 'sec-1', kind: 'SECTION', title: 'Publicaciones', position: 3, isActive: true };
+const SECTION: BioLinkNode = {
+  id: 'sec-1',
+  kind: 'SECTION',
+  title: 'Publicaciones',
+  position: 3,
+  isActive: true,
+};
 
 interface CardInputs {
   readonly node: BioLinkNode;
@@ -54,7 +60,9 @@ async function render(inputs: CardInputs) {
   const byLabel = (prefix: string): HTMLButtonElement | null =>
     root.querySelector<HTMLButtonElement>(`button[aria-label^="${prefix}"]`);
   const byText = (text: string): HTMLButtonElement | undefined =>
-    Array.from(root.querySelectorAll('button')).find((button) => button.textContent?.trim() === text);
+    Array.from(root.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === text,
+    );
   return { root, events, byLabel, byText };
 }
 
@@ -98,7 +106,9 @@ describe('LinkItemCardComponent', () => {
   it('Given a MEDIA_EMBED node, When rendered, Then the meta shows episode and duration', async () => {
     const { root } = await render({ node: MEDIA });
 
-    expect(root.querySelector('.card__meta')?.textContent).toContain('Podcast · Temporada 4 · 48 min');
+    expect(root.querySelector('.card__meta')?.textContent).toContain(
+      'Podcast · Temporada 4 · 48 min',
+    );
   });
 
   it('Given a SECTION node, When rendered, Then the meta says it is a divider', async () => {

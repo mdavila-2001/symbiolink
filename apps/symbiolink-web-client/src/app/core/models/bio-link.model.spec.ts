@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import {
-  asMediaEmbed,
-  asSocialGroup,
-  asStandardLink,
-  BioLinkNode,
-} from './bio-link.model';
+import { asMediaEmbed, asSocialGroup, asStandardLink, BioLinkNode } from './bio-link.model';
 
-const SECTION: BioLinkNode = { id: 's', kind: 'SECTION', title: 'Sección', position: 1, isActive: true };
+const SECTION: BioLinkNode = {
+  id: 's',
+  kind: 'SECTION',
+  title: 'Sección',
+  position: 1,
+  isActive: true,
+};
 const LINK: BioLinkNode = {
   id: 'l',
   kind: 'LINK',
@@ -45,10 +46,13 @@ describe('bio-link node helpers', () => {
     [asStandardLink, LINK, [SECTION, MEDIA, SOCIAL]],
     [asMediaEmbed, MEDIA, [SECTION, LINK, SOCIAL]],
     [asSocialGroup, SOCIAL, [SECTION, LINK, MEDIA]],
-  ] as const)('Given the matching kind, When narrowed, Then it returns the node and undefined otherwise', (narrow, match, others) => {
-    expect(narrow(match)).toBe(match);
-    for (const other of others) {
-      expect(narrow(other)).toBeUndefined();
-    }
-  });
+  ] as const)(
+    'Given the matching kind, When narrowed, Then it returns the node and undefined otherwise',
+    (narrow, match, others) => {
+      expect(narrow(match)).toBe(match);
+      for (const other of others) {
+        expect(narrow(other)).toBeUndefined();
+      }
+    },
+  );
 });

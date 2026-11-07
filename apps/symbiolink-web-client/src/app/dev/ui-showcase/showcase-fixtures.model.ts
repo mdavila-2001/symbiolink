@@ -1,4 +1,8 @@
-import { AccountQuotaSummary, BioLinkNode, UserProfileSummary } from '../../core/models/bio-link.model';
+import {
+  AccountQuotaSummary,
+  BioLinkNode,
+  UserProfileSummary,
+} from '../../core/models/bio-link.model';
 import { ProblemDetails, QuotaLockContext } from '../../core/models/view-state.model';
 
 /**
@@ -38,9 +42,11 @@ export const SAMPLE_QUOTA_LOCKS: readonly QuotaLockContext[] = [
     reason: 'PREMIUM_THEME_REQUIRED',
     currentPlan: 'BASICO',
     title: 'El tema Creator Vibrant requiere Plan Pro',
-    detail: 'Los temas de categoría CREATOR incluyen tokens avanzados exclusivos de la suscripción Pro.',
+    detail:
+      'Los temas de categoría CREATOR incluyen tokens avanzados exclusivos de la suscripción Pro.',
     currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
-    proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
+    proBenefitLabel:
+      'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
   },
 ];
 
@@ -98,9 +104,21 @@ export const SAMPLE_NODES: readonly BioLinkNode[] = [
     position: 5,
     isActive: true,
     channels: [
-      { platformName: 'GitHub', handleLabel: 'github.com/valeria-arch', redirectSlug: '/go/gh-valeria' },
-      { platformName: 'LinkedIn', handleLabel: 'in/valeria-montes', redirectSlug: '/go/li-valeria' },
-      { platformName: 'Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
+      {
+        platformName: 'GitHub',
+        handleLabel: 'github.com/valeria-arch',
+        redirectSlug: '/go/gh-valeria',
+      },
+      {
+        platformName: 'LinkedIn',
+        handleLabel: 'in/valeria-montes',
+        redirectSlug: '/go/li-valeria',
+      },
+      {
+        platformName: 'Conferencias',
+        handleLabel: 'Agenda de charlas 2026',
+        redirectSlug: '/go/talks-valeria',
+      },
     ],
   },
 ];

@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { ViewState } from '../../../../core/models/view-state.model';
 import { ChipComponent } from '../../atoms/chip/chip.component';
 
-const VIEW_STATES: readonly ViewState[] = ['LOADING', 'LOADED', 'EMPTY', 'QUOTA_LOCKED_403', 'ERROR'];
+const VIEW_STATES: readonly ViewState[] = [
+  'LOADING',
+  'LOADED',
+  'EMPTY',
+  'QUOTA_LOCKED_403',
+  'ERROR',
+];
 
 /**
  * Herramienta temporal para forzar el estado de la vista mientras no hay API real.

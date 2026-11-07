@@ -26,9 +26,10 @@ function unique(names: readonly string[]): readonly string[] {
 
 /** Clases `sl-*` usadas en `class="…"`, `[class.sl-…]` y `host: { class: '…' }`; ignora tokens `--sl-*` y `data-ui`. */
 function classesReferencedIn(source: string): readonly string[] {
-  const fromAttributes = [...source.matchAll(CLASS_ATTRIBUTE), ...source.matchAll(HOST_CLASS)].flatMap(
-    (match) => match[1].split(/\s+/),
-  );
+  const fromAttributes = [
+    ...source.matchAll(CLASS_ATTRIBUTE),
+    ...source.matchAll(HOST_CLASS),
+  ].flatMap((match) => match[1].split(/\s+/));
   const fromBindings = [...source.matchAll(CLASS_BINDING)].map((match) => match[1]);
   return unique([...fromAttributes, ...fromBindings].filter((name) => SL_CLASS.test(name)));
 }
@@ -75,7 +76,9 @@ describe('Legacy sl-* classes (styles.css vs templates)', () => {
   });
 
   it('Given the legacy list, When checked, Then every entry is still defined or used (remove it once migrated)', () => {
-    const stale = LEGACY_STILL_ALLOWED.filter((name) => !DEFINED.includes(name) && !REFERENCED.includes(name));
+    const stale = LEGACY_STILL_ALLOWED.filter(
+      (name) => !DEFINED.includes(name) && !REFERENCED.includes(name),
+    );
 
     expect(stale).toEqual([]);
   });

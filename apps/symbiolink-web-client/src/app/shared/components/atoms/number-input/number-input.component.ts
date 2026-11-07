@@ -37,7 +37,9 @@ export class NumberInputComponent {
   protected readonly describedBy = computed(() =>
     describedByFor({ fieldId: this.fieldId(), hint: this.hint(), error: this.error() }),
   );
-  protected readonly inputMode = computed(() => (Number.isInteger(this.step()) ? 'numeric' : 'decimal'));
+  protected readonly inputMode = computed(() =>
+    Number.isInteger(this.step()) ? 'numeric' : 'decimal',
+  );
 
   constructor() {
     afterRenderEffect(() => this.syncNativeValue(this.value()));

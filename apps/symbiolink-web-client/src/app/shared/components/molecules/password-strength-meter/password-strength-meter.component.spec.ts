@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { PasswordStrengthMeterComponent } from './password-strength-meter.component';
 
 async function render(inputs: Record<string, unknown>): Promise<HTMLElement> {
-  await TestBed.configureTestingModule({ imports: [PasswordStrengthMeterComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [PasswordStrengthMeterComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(PasswordStrengthMeterComponent);
   for (const [name, value] of Object.entries(inputs)) {
     fixture.componentRef.setInput(name, value);
@@ -49,6 +51,8 @@ describe('PasswordStrengthMeterComponent', () => {
   it('Given minLength 8 and an 8-char mixed password, When rendered, Then the level is above 1', async () => {
     const root = await render({ password: 'Abcdef12', minLength: 8 });
 
-    expect(Number(root.querySelector('[role="meter"]')?.getAttribute('aria-valuenow'))).toBeGreaterThan(1);
+    expect(
+      Number(root.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')),
+    ).toBeGreaterThan(1);
   });
 });

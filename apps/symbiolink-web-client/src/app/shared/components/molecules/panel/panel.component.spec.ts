@@ -69,7 +69,9 @@ describe('PanelComponent', () => {
   it('Given content marked slot=actions, When rendered, Then it is projected inside the header actions', async () => {
     const { root } = await renderHost();
 
-    expect(root.querySelector('.panel__header .panel__actions [data-test="actions"]')).not.toBeNull();
+    expect(
+      root.querySelector('.panel__header .panel__actions [data-test="actions"]'),
+    ).not.toBeNull();
   });
 
   it('Given content marked slot=footer, When rendered, Then it is projected after the body', async () => {

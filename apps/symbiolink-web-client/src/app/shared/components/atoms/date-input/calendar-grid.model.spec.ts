@@ -35,15 +35,20 @@ describe('buildMonthGrid', () => {
     expect(week[2]).toMatchObject({ iso: '2026-12-01', inCurrentMonth: true });
   });
 
-  it.each([2024, 2025, 2026])('Given every month of %i, When built, Then each week starts on a Sunday', (year) => {
-    for (let month = 0; month < 12; month += 1) {
-      for (const week of buildMonthGrid(year, month)) {
-        const parsed = parseIsoDate(week[0].iso);
-        const weekday = new Date(Date.UTC(parsed?.year ?? 0, (parsed?.month ?? 1) - 1, parsed?.day)).getUTCDay();
-        expect(weekday).toBe(0);
+  it.each([2024, 2025, 2026])(
+    'Given every month of %i, When built, Then each week starts on a Sunday',
+    (year) => {
+      for (let month = 0; month < 12; month += 1) {
+        for (const week of buildMonthGrid(year, month)) {
+          const parsed = parseIsoDate(week[0].iso);
+          const weekday = new Date(
+            Date.UTC(parsed?.year ?? 0, (parsed?.month ?? 1) - 1, parsed?.day),
+          ).getUTCDay();
+          expect(weekday).toBe(0);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('addDays', () => {
@@ -62,9 +67,12 @@ describe('parseIsoDate and formatIsoDate', () => {
     expect(parseIsoDate('1990-07-15')).toEqual({ year: 1990, month: 7, day: 15 });
   });
 
-  it.each(['2026-13-40', '2026-02-30', 'hola', '', '2026-1-1'])('Given "%s", When parsed, Then it is undefined', (iso) => {
-    expect(parseIsoDate(iso)).toBeUndefined();
-  });
+  it.each(['2026-13-40', '2026-02-30', 'hola', '', '2026-1-1'])(
+    'Given "%s", When parsed, Then it is undefined',
+    (iso) => {
+      expect(parseIsoDate(iso)).toBeUndefined();
+    },
+  );
 
   it('Given date parts, When formatted, Then they are zero padded', () => {
     expect(formatIsoDate({ year: 2026, month: 3, day: 5 })).toBe('2026-03-05');

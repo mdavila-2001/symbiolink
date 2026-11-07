@@ -10,7 +10,9 @@ import { ThemeEngineService } from '../../../../core/services/theme-engine.servi
 import { TemplateSelectorComponent } from './template-selector.component';
 
 async function render(plan: PlanCode = 'BASICO', activeId: TemplateId = 'minimal') {
-  await TestBed.configureTestingModule({ imports: [TemplateSelectorComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [TemplateSelectorComponent],
+  }).compileComponents();
   const catalog = TestBed.inject(ThemeEngineService).catalog();
   const fixture = TestBed.createComponent(TemplateSelectorComponent);
   fixture.componentRef.setInput('templates', catalog);

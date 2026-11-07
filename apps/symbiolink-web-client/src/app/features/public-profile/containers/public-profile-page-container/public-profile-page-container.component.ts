@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -7,7 +14,10 @@ import {
   PublicProfileReadModel,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
-import { DEFAULT_PUBLIC_USERNAME, publicProfileUrl } from '../../../../core/models/public-site.model';
+import {
+  DEFAULT_PUBLIC_USERNAME,
+  publicProfileUrl,
+} from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
@@ -86,7 +96,10 @@ export class PublicProfilePageContainerComponent implements OnInit {
     }
     this.titleService.setTitle(`${profile.displayName} (@${profile.username}) · SymbioLink`);
     this.metaService.updateTag({ name: 'robots', content: 'index, follow' });
-    this.metaService.updateTag({ property: 'og:title', content: `${profile.displayName} · ${profile.roleTitle}` });
+    this.metaService.updateTag({
+      property: 'og:title',
+      content: `${profile.displayName} · ${profile.roleTitle}`,
+    });
     this.metaService.updateTag({ property: 'og:description', content: profile.bio });
     this.metaService.updateTag({ property: 'og:image', content: profile.avatarUrl });
     this.metaService.updateTag({ property: 'og:url', content: publicProfileUrl(profile.username) });

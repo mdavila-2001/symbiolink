@@ -26,7 +26,9 @@ describe('COUNTRY_DIAL_CODES', () => {
   });
 
   it('Given the dataset, When checked against disk, Then every country has a flag svg', () => {
-    const missing = COUNTRY_DIAL_CODES.filter((country) => !existsSync(join(FLAGS_DIR, `${flagFileFor(country.iso2)}.svg`)));
+    const missing = COUNTRY_DIAL_CODES.filter(
+      (country) => !existsSync(join(FLAGS_DIR, `${flagFileFor(country.iso2)}.svg`)),
+    );
 
     expect(missing.map((country) => country.iso2)).toEqual([]);
   });

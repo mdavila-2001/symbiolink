@@ -29,9 +29,7 @@ function referencedTokens(): ReadonlySet<string> {
 function relativeLuminance(hex: string): number {
   const [red, green, blue] = [1, 3, 5]
     .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
-    .map((channel) =>
-      channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
-    );
+    .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
@@ -91,7 +89,10 @@ describe('Design tokens (:root de src/styles.css)', () => {
   ])('Given control edge %s, When placed on %s, Then it meets WCAG 1.4.11 3:1', (edge, surface) => {
     const defined = definedTokens();
 
-    const ratio = contrastRatio(defined.get(`--sl-color-${edge}`) ?? '', defined.get(surface) ?? '');
+    const ratio = contrastRatio(
+      defined.get(`--sl-color-${edge}`) ?? '',
+      defined.get(surface) ?? '',
+    );
 
     expect(ratio).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
   });

@@ -26,7 +26,12 @@ async function render(inputs: Record<string, unknown> = {}) {
   const events = { selected: [] as File[], cleared: 0 };
   fixture.componentInstance.fileSelected.subscribe((file) => events.selected.push(file));
   fixture.componentInstance.fileCleared.subscribe(() => (events.cleared += 1));
-  return { fixture, component: fixture.componentInstance, root: fixture.nativeElement as HTMLElement, events };
+  return {
+    fixture,
+    component: fixture.componentInstance,
+    root: fixture.nativeElement as HTMLElement,
+    events,
+  };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -72,7 +77,9 @@ describe('FileInputComponent', () => {
     fixture.detectChanges();
 
     expect(events.selected).toHaveLength(0);
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain(ERROR_FILE_TYPE_NOT_ALLOWED);
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      ERROR_FILE_TYPE_NOT_ALLOWED,
+    );
   });
 
   it('Given a selected image, When another is accepted, Then the previous url is revoked', async () => {
@@ -121,7 +128,10 @@ describe('FileInputComponent', () => {
   it('Given the native input changes, When a file is chosen, Then it is accepted', async () => {
     const { root, events } = await render();
     const input = root.querySelector('input[type="file"]') as HTMLInputElement;
-    Object.defineProperty(input, 'files', { value: [fileOf('foto.png', 'image/png')], configurable: true });
+    Object.defineProperty(input, 'files', {
+      value: [fileOf('foto.png', 'image/png')],
+      configurable: true,
+    });
 
     input.dispatchEvent(new Event('change'));
 

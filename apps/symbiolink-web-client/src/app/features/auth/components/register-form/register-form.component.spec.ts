@@ -71,7 +71,9 @@ describe('RegisterFormComponent', () => {
     const { root, fillAll } = await render();
     fillAll(STRONG_PASSWORD);
 
-    expect(root.querySelector('#reg-username-hint')?.textContent).toContain('symbiolink.io/ana.dev');
+    expect(root.querySelector('#reg-username-hint')?.textContent).toContain(
+      'symbiolink.io/ana.dev',
+    );
   });
 
   it('Given the secondary button, When pressed, Then switchToLoginRequested emits', async () => {

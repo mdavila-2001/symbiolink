@@ -24,10 +24,24 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
     case 'SECTION':
       return [{ kind: 'heading', id: node.id, title: node.title }];
     case 'LINK':
-      return [{ kind: 'link', id: node.id, href: node.redirectSlug, title: node.title, actionLabel: node.actionLabel }];
+      return [
+        {
+          kind: 'link',
+          id: node.id,
+          href: node.redirectSlug,
+          title: node.title,
+          actionLabel: node.actionLabel,
+        },
+      ];
     case 'MEDIA_EMBED':
       return [
-        { kind: 'link', id: node.id, href: node.redirectSlug, title: node.title, actionLabel: MEDIA_ACTION_LABEL },
+        {
+          kind: 'link',
+          id: node.id,
+          href: node.redirectSlug,
+          title: node.title,
+          actionLabel: MEDIA_ACTION_LABEL,
+        },
       ];
     case 'SOCIAL_GROUP':
       return node.channels.map((channel, index) => ({

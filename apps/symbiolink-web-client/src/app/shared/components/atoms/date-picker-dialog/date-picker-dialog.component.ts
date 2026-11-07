@@ -77,7 +77,9 @@ export class DatePickerDialogComponent {
     return { year: parsed?.year ?? 0, monthIndex: (parsed?.month ?? 1) - 1 };
   });
   protected readonly focused = computed(() => this.focusedIso() ?? this.today());
-  protected readonly grid = computed(() => buildMonthGrid(this.view().year, this.view().monthIndex));
+  protected readonly grid = computed(() =>
+    buildMonthGrid(this.view().year, this.view().monthIndex),
+  );
   protected readonly years = computed(() => {
     const todayYear = parseIsoDate(this.today())?.year ?? 0;
     return Array.from({ length: MAX_AGE_YEARS + 1 }, (_, offset) => todayYear - offset);

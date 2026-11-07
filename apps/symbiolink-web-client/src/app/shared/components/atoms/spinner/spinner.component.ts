@@ -15,5 +15,8 @@ export class SpinnerComponent {
   readonly size = input<SpinnerSize>('sm');
   readonly label = input<string>('Cargando');
 
-  protected readonly dots: readonly number[] = Array.from({ length: DOT_COUNT }, (_, index) => index);
+  protected readonly dots: readonly number[] = Array.from(
+    { length: DOT_COUNT },
+    (_, index) => index,
+  );
 }

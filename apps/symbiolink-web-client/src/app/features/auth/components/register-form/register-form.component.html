@@ -42,7 +42,9 @@
     </div>
     <app-form-actions align="between">
       <app-button type="submit" [state]="submitState()">{{ submitLabel() }}</app-button>
-      <app-button variant="secondary" (pressed)="switchToLoginRequested.emit()">Ya tengo una cuenta</app-button>
+      <app-button variant="secondary" (pressed)="switchToLoginRequested.emit()"
+        >Ya tengo una cuenta</app-button
+      >
     </app-form-actions>
   </app-panel>
 </form>

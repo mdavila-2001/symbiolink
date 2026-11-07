@@ -13,7 +13,9 @@ const CONTEXT: QuotaLockContext = {
 };
 
 async function render() {
-  await TestBed.configureTestingModule({ imports: [QuotaUpgradeModalComponent] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [QuotaUpgradeModalComponent],
+  }).compileComponents();
   const fixture = TestBed.createComponent(QuotaUpgradeModalComponent);
   fixture.componentRef.setInput('quotaContext', CONTEXT);
   const upgrades: PlanCode[] = [];

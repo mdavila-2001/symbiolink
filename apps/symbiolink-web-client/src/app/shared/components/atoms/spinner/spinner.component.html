@@ -1,5 +1,14 @@
-<output class="spinner" [class.spinner--xs]="size() === 'xs'" [class.spinner--sm]="size() === 'sm'" [attr.aria-label]="label()">
+<output
+  class="spinner"
+  [class.spinner--xs]="size() === 'xs'"
+  [class.spinner--sm]="size() === 'sm'"
+  [attr.aria-label]="label()"
+>
   @for (dot of dots; track dot) {
-    <span class="spinner__dot" aria-hidden="true" [style.animation-delay]="'calc(var(--sl-stagger-step) * ' + dot + ')'"></span>
+    <span
+      class="spinner__dot"
+      aria-hidden="true"
+      [style.animation-delay]="'calc(var(--sl-stagger-step) * ' + dot + ')'"
+    ></span>
   }
 </output>
