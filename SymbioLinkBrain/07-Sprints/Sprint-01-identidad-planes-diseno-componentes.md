@@ -29,6 +29,7 @@ related:
   - "[[Modulos-UI-Stitch-Angular]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
   - "[[Tareas-ms-plan-Fase-1-Aprovisionamiento]]"
+  - "[[Spec-ms-plan-Fase-4-Cambio-de-Plan]]"
 ---
 
 # 🏃 Sprint 01: Identidad, Planes, Diseño UX/UI y Componentes Angular
@@ -90,8 +91,13 @@ related:
 
 - **2026-11-07 (Marcelo — `symbiolink-ms-plan` Fase 1 / Tarea 1.4):**
   - *Hecho:* Ejecutados los 7 hitos (A a G) de [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] en la rama `feat/ms-plan-fase-1-aprovisionamiento`: ajustes por entorno y capas `domain`/`application`/`infrastructure`/`interfaces` (Hito A); dominio inmutable con `PlanEntitlementStrategy` para `BASICO`, `PRO` y `ENTERPRISE` (Hito B); `ProvisionBasicSubscriptionUseCase` y `GetAccountPlanUseCase` (Hito C); modelos `managed = False` y repositorios `ON CONFLICT DO NOTHING` probados contra el DDL oficial (Hito D); `UserRegisteredInboxConsumer` con reintentos y DLQ (Hito E); `GET /api/v1/plans/me`, `GET /health` y errores RFC 9457 (Hito F); 97 tests, `mypy --strict`, guardrails 10/10 y writeback (Hito G).
-  - *En curso:* Revisión de Mario o Serres en el PR. `US-04` sigue abierta: falta `upgrade`/`downgrade` con `EntitlementsChangedIntegrationEvent` en `plan_infra.outbox_messages`.
-  - *Bloqueos:* Ninguno. SonarQube no se pudo ejecutar localmente; queda para CI.
+  - *En curso:* Revisión de Mario o Serres en el PR. `upgrade`/`downgrade` con outbox se entregan en [[Spec-ms-plan-Fase-4-Cambio-de-Plan]].
+  - *Bloqueos:* Ninguno.
+
+- **2026-11-07 (Marcelo — `symbiolink-ms-plan` Fase 4 / cierre de `US-04`):**
+  - *Hecho:* `POST /api/v1/plans/upgrade` y `/downgrade` con cambio de plan y `EntitlementsChangedIntegrationEvent` en una sola transacción (Outbox), relay a RabbitMQ con confirmaciones (`manage.py run_outbox_relay`), versión de evento por cuenta y bloqueo de fila. 158 tests, 34 de integración, 6 de ellos contra un RabbitMQ real con la topología de `definitions.json`. SonarQube local: Fiabilidad A, Seguridad A, Mantenibilidad A, 0 issues, 95,6 % de cobertura. Detalle en [[Spec-ms-plan-Fase-4-Cambio-de-Plan]] y [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
+  - *En curso:* Revisión de Mario o Serres. `ms-profile` debe consumir `profile.entitlements-changed.queue` (hoy los eventos se acumulan ahí).
+  - *Bloqueos:* Django Admin sigue sin hacerse: requiere tablas de `contrib` que el DDL no define y que `plan_app_user` no puede crear; queda pendiente de decisión del PO. Contra la base real de Neon apareció que su pooler rechaza `search_path` como opción de arranque; corregido.
 
 ---
 

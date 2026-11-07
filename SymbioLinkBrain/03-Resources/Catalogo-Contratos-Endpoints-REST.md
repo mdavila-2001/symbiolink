@@ -46,6 +46,7 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | :---: | :--- | :--- | :--- |
 | `401` | `ERR_UNAUTHENTICATED_401` | `https://errors.symbiolink.io/v1/unauthenticated` | Falta o no es UUID la cabecera interna `X-Account-Id` (ver [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]). |
 | `404` | `ERR_NOT_FOUND_404` | `https://errors.symbiolink.io/v1/resource-not-found` | La ruta no existe (con `DEBUG=False`). |
+| `409` | `ERR_INVALID_PLAN_TRANSITION_409` | `https://errors.symbiolink.io/v1/invalid-plan-transition` | `upgrade` desde un plan que no es `BASICO`, o `downgrade` desde `BASICO` ([[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]]). |
 | `409` | `ERR_SUBSCRIPTION_NOT_READY_409` | `https://errors.symbiolink.io/v1/subscription-not-ready` | Aún no llegó `UserRegisteredIntegrationEvent` a `plan_core.subscriptions` (incluye `Retry-After: 5`). |
 | `500` | `ERR_INTERNAL_500` | `https://errors.symbiolink.io/v1/internal-server-error` | Error no controlado. |
 
@@ -85,8 +86,8 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/plans/upgrade` | `ms-plan` | `UpgradeToPro` | `200 OK` |
-| `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` | `200 OK` |
+| `POST` | `/api/v1/plans/upgrade` | `ms-plan` | `UpgradeToPro` | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
+| `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
 | `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` | `200 OK` / `403 BrandingHideRejected` |
 
 ---

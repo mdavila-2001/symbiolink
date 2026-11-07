@@ -55,8 +55,7 @@ related:
 - Hay dos `ADR-006` pendientes de fusionar en otras ramas (web-client y `ms-profile`); este ADR toma el 007 para no colisionar.
 
 ## Diferido
-- `POST /api/v1/plans/upgrade|downgrade` y el outbox con relay (segundo PR de `US-04`).
-- Dónde guardar `version` de `EntitlementsChangedIntegrationEvent`: `plan_core.subscriptions` no tiene la columna.
+- `POST /api/v1/plans/upgrade|downgrade`, el outbox con relay y la versión del evento: resueltos en [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
 - Ruta canónica de consulta: el sprint dice `/plans/me` y el Blueprint `/plans/current`; se implementó `/plans/me`.
 - Django Admin y control de `ROLE_ADMIN` en `/api/v1/admin/plans/**` (el Gateway no hace RBAC).
 - Dockerfile y servicio de `ms-plan` en `docker-compose.yml`.
