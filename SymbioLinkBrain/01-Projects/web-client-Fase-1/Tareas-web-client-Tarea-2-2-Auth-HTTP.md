@@ -49,5 +49,7 @@ related:
 ## Evidencia
 623 tests Vitest en 77 archivos (479 heredados de #25/#26 tras el merge, más los de la Tarea 2.2), `ng build` sin avisos, guardrails 10/10.
 
+**E2E en Chrome real** (Playwright; gateway con #34, `ms-identity`, `ms-plan` y RabbitMQ/Redis/Postgres del compose; `ms-profile` sustituido por un stub que respeta su contrato, incluido el `409 ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After`): 18/18 comprobaciones — guard con `returnUrl`, onboarding completo con reintento del 409, plan real, upgrade/downgrade (`∞` en Pro), F5 conserva la sesión, logout, banner `ERR_EMAIL_ALREADY_EXISTS_409`, `ERR_INVALID_CREDENTIALS_401`, `423` con `Retry-After: 900` legible desde el navegador y token revocado → `/auth?returnUrl=%2Fdashboard`.
+
 ---
 [[Spec-web-client-Tarea-2-2-Auth-HTTP]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP]] · [[MOC-SymbioLink]]

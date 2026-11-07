@@ -93,7 +93,7 @@ related:
 
 - **2026-11-07 (Marcelo — `symbiolink-web-client` / Tarea 2.2):**
   - *Hecho:* `AuthStateService` con Signals y `sessionStorage` solo en navegador, interceptores JWT y RFC 9457 (renovación única y un reintento), `authSessionGuard`/`guestOnlyGuard`, clientes de `ms-identity`/`ms-plan`/`ms-profile`, onboarding encadenado con reintento de los 409 "aún no listo", cableado de los contenedores y retirada del `view-state-inspector`.
-  - *En curso:* PR #34 del gateway (`Access-Control-Expose-Headers`) y recorrido E2E con el compose.
+  - *En curso:* revisión de Mario o Serres. El PR #34 del gateway (`Access-Control-Expose-Headers`) es independiente; el recorrido E2E en navegador real (18/18) ya pasó.
   - *Bloqueos:* `ms-profile` no tiene GET ni consume `entitlements-changed`: perfiles, enlaces y temas siguen con datos de demostración.
 
 ---
