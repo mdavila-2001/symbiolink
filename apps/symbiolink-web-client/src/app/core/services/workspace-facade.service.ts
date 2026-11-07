@@ -215,6 +215,10 @@ export class WorkspaceFacadeService {
   }
 
   activateNode(nodeId: LinkId): void {
+    if (this.hasReachedLinkLimit()) {
+      this.openQuotaLockForLinks();
+      return;
+    }
     this.updateNodeActiveFlag(nodeId, true);
   }
 
