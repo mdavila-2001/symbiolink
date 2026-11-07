@@ -33,9 +33,9 @@ const WIDE_SIZE = '1440,1200';
 const ROUTE_SIZE = '1440,2200';
 const MOBILE_SIZE = '390,1400';
 // Mantener sincronizada con SHOWCASE_SECTIONS de ui-showcase-page.component.ts.
-const SECTIONS = ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card', 'skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'];
+const SECTIONS = ['button', 'link-button', 'avatar', 'spinner', 'badge', 'chip', 'tab-list', 'text-input', 'number-input', 'textarea', 'select', 'checkbox', 'radio-group', 'switch', 'file-input', 'date-input', 'phone-input', 'panel', 'page-header', 'brand', 'form-actions', 'password-field', 'password-strength-meter', 'view-state-inspector', 'public-link-row', 'template-card', 'skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form'];
 // Organismos y vistas anchas: con 1280 px se corta la rejilla del estudio.
-const WIDE_SECTIONS = new Set(['panel', 'public-link-row']);
+const WIDE_SECTIONS = new Set(['panel', 'public-link-row', 'login-form', 'register-form']);
 const BROWSERS = [
   String.raw`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
   String.raw`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,

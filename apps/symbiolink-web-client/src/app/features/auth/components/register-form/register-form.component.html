@@ -1,0 +1,48 @@
+<form (submit)="submitRegistration($event)" novalidate>
+  <app-panel
+    title="Crear cuenta y reclamar identificador"
+    description="Alta transaccional con Argon2id y aprovisionamiento automático del Plan Básico."
+  >
+    <app-badge slot="actions" tone="accent" label="Paso 1 de 1" />
+    <div class="fields">
+      <app-text-input
+        [(value)]="displayName"
+        fieldId="reg-display-name"
+        label="Nombre público del perfil"
+        hint="Aparecerá como titular principal en tu página pública."
+        autocomplete="name"
+        [required]="true"
+      />
+      <app-text-input
+        [(value)]="username"
+        fieldId="reg-username"
+        label="Identificador único en URL"
+        [hint]="usernameHint()"
+        autocomplete="username"
+        [required]="true"
+      />
+      <app-text-input
+        [(value)]="email"
+        fieldId="reg-email"
+        label="Correo electrónico corporativo o personal"
+        hint="Formato estándar RFC 5322. Se emplea para emitir la sesión firmada con RSA."
+        type="email"
+        autocomplete="email"
+        [required]="true"
+      />
+      <app-password-field
+        [(value)]="password"
+        fieldId="reg-password"
+        label="Contraseña maestra"
+        [hint]="passwordHint()"
+        autocomplete="new-password"
+        [required]="true"
+      />
+      <app-password-strength-meter [password]="password()" />
+    </div>
+    <app-form-actions align="between">
+      <app-button type="submit" [state]="submitState()">{{ submitLabel() }}</app-button>
+      <app-button variant="secondary" (pressed)="switchToLoginRequested.emit()">Ya tengo una cuenta</app-button>
+    </app-form-actions>
+  </app-panel>
+</form>

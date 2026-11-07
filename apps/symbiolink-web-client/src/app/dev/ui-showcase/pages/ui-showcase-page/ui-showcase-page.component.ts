@@ -16,6 +16,8 @@ import { PublicLinkRowComponent } from '../../../../shared/components/molecules/
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ViewStateInspectorComponent } from '../../../../shared/components/molecules/view-state-inspector/view-state-inspector.component';
 import { PasswordStrengthMeterComponent } from '../../../../shared/components/molecules/password-strength-meter/password-strength-meter.component';
+import { LoginFormComponent } from '../../../../features/auth/components/login-form/login-form.component';
+import { RegisterFormComponent } from '../../../../features/auth/components/register-form/register-form.component';
 import { SAMPLE_PROBLEM, SAMPLE_QUOTA_LOCKS, STRENGTH_SAMPLES } from '../../showcase-fixtures.model';
 import {
   EmptyStateCardComponent,
@@ -65,7 +67,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'organisms',
     label: 'Organismos',
-    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal'],
+    sections: ['skeleton-loader', 'empty-state-card', 'problem-details-banner', 'quota-upgrade-modal', 'login-form', 'register-form'],
   },
 ] as const;
 
@@ -219,6 +221,8 @@ const BADGE_SAMPLES = [
     EmptyStateCardComponent,
     ProblemDetailsBannerComponent,
     QuotaUpgradeModalComponent,
+    LoginFormComponent,
+    RegisterFormComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,

@@ -13,8 +13,8 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../shared/components/view-states';
-import { LoginFormComponent } from '../components/login-form.component';
-import { RegisterFormComponent } from '../components/register-form.component';
+import { LoginFormComponent } from '../components/login-form/login-form.component';
+import { RegisterFormComponent } from '../components/register-form/register-form.component';
 
 @Component({
   selector: 'app-auth-page-container',
