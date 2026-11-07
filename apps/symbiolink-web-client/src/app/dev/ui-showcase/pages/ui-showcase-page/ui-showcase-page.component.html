@@ -364,6 +364,38 @@
       </div>
     </section>
   }
+  @if (isVisible('page-header')) {
+    <section id="page-header" class="showcase__section">
+      <h2>page-header</h2>
+      <div class="cell-field">
+        <p class="showcase__caption">con subtítulo y acciones</p>
+        <app-page-header title="Onboarding y reclamo de identificador" subtitle="Registra tu cuenta y activa tu fachada pública.">
+          <app-link-button [routerLink]="linkButtonTarget">Ver fachada pública</app-link-button>
+          <app-link-button [routerLink]="linkButtonTarget">Ir al estudio</app-link-button>
+        </app-page-header>
+      </div>
+      <div class="cell-field">
+        <p class="showcase__caption">solo título</p>
+        <app-page-header title="Estudio de presencia digital" />
+      </div>
+      <div class="cell-field">
+        <p class="showcase__caption">con badge</p>
+        <app-page-header title="Estudio · Valeria Montes" subtitle="Gestiona tus enlaces y temas.">
+          <app-badge tone="accent" label="Plan BASICO · $0.00 / mes" />
+        </app-page-header>
+      </div>
+    </section>
+  }
+  @if (isVisible('brand')) {
+    <section id="brand" class="showcase__section">
+      <h2>brand</h2>
+      <div class="row">
+        <span class="cell"><app-brand /></span>
+        <span class="cell"><app-brand homeLink="/dev/ui" /></span>
+        <span class="cell"><app-brand name="SymbioLink Studio" homeLink="/dashboard" /></span>
+      </div>
+    </section>
+  }
   @if (isVisible('avatar')) {
     <section id="avatar" class="showcase__section">
       <h2>avatar</h2>

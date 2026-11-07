@@ -10,6 +10,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
+import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent, PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
@@ -43,7 +45,7 @@ export const SHOWCASE_GROUPS = [
   {
     level: 'molecules',
     label: 'Moléculas',
-    sections: ['panel'],
+    sections: ['panel', 'page-header', 'brand'],
   },
 ] as const;
 
@@ -180,6 +182,8 @@ const BADGE_SAMPLES = [
     LinkButtonComponent,
     AvatarComponent,
     PanelComponent,
+    PageHeaderComponent,
+    BrandComponent,
     SpinnerComponent,
     BadgeComponent,
     ChipComponent,
