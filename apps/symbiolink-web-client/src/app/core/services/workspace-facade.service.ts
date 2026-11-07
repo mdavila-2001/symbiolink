@@ -1,25 +1,48 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import {
   AccountQuotaSummary,
   BioLinkNode,
   CreateLinkCommand,
   LinkId,
+  LoginCredentialsCommand,
   ProfileId,
   PublicProfileReadModel,
   RegisterCredentialsCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
+import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
+import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
+import { toUserProfileSummary, type ProfileDto } from '../models/profile-api.model';
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
 import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
 import {
+  PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   ProblemDetails,
   QuotaLockContext,
+  QuotaLockReason,
   ViewState,
 } from '../models/view-state.model';
+import { AuthStateService } from './auth-state.service';
+import { retryWhileNotReady } from './not-ready-retry';
+import { PlanApiClient } from './plan-api.client';
+import { ProfileApiClient } from './profile-api.client';
 import { ThemeEngineService } from './theme-engine.service';
 
 const QUOTA_LOCKED_STATE: ViewState = 'QUOTA_LOCKED_403';
+
+/** Códigos 403 de cuota que los servicios devuelven y la UI traduce a `QUOTA_LOCKED_403`. */
+const QUOTA_REASON_BY_CODE: Readonly<Record<string, QuotaLockReason>> = {
+  ERR_PROFILE_QUOTA_403: 'PROFILE_LIMIT_REACHED',
+  ERR_LINK_QUOTA_403: 'LINK_LIMIT_REACHED',
+  ERR_TEMPLATE_QUOTA_403: 'PREMIUM_THEME_REQUIRED',
+};
+const UNEXPECTED_CLIENT_CODE = 'ERR_UNEXPECTED_CLIENT';
+const HTTP_INTERNAL_ERROR = 500;
+
+/** Planes a los que ms-plan sabe mover una cuenta (ENTERPRISE solo existe como destino administrativo). */
+export type ChangeablePlan = Extract<PlanCode, 'BASICO' | 'PRO'>;
 
 const INITIAL_PROFILE: UserProfileSummary = {
   id: 'prf-valeria-01',
@@ -151,6 +174,9 @@ function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLin
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
+  private readonly auth = inject(AuthStateService);
+  private readonly planApi = inject(PlanApiClient);
+  private readonly profileApi = inject(ProfileApiClient);
   private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
@@ -283,6 +309,58 @@ export class WorkspaceFacadeService {
     this.viewState.set('LOADED');
   }
 
+  /** Traduce un fallo HTTP al estado visual: cuota (403) → modal de upgrade; el resto → banner de error. */
+  recordProblem(error: unknown): void {
+    const problem = isRfc9457ProblemError(error)
+      ? error.problem
+      : localProblem(HTTP_INTERNAL_ERROR, UNEXPECTED_CLIENT_CODE, String(error)).problem;
+    this.lastProblemDetails.set(problem);
+    const reason = problem.status === 403 ? QUOTA_REASON_BY_CODE[problem.code] : undefined;
+    if (reason === undefined) {
+      this.viewState.set('ERROR');
+      return;
+    }
+    this.quotaLockContext.set(this.quotaContextFor(reason, problem));
+    this.viewState.set(QUOTA_LOCKED_STATE);
+  }
+
+  async signIn(credentials: LoginCredentialsCommand): Promise<void> {
+    await this.auth.login(credentials);
+    await this.loadAccountPlan();
+    this.viewState.set('LOADED');
+  }
+
+  /** Registro → login → perfil → `@username` → plan. Los 409 "aún no listo" posteriores al registro se reintentan. */
+  async completeOnboarding(command: RegisterCredentialsCommand): Promise<void> {
+    const credentials = { email: command.email, password: command.password };
+    await this.auth.register(credentials);
+    await this.auth.login(credentials);
+    const profile = await this.provisionProfile(command);
+    const accountId = this.auth.accountId() ?? INITIAL_PROFILE.accountId;
+    this.profiles.set([toUserProfileSummary(profile, accountId, INITIAL_PROFILE)]);
+    this.activeProfileId.set(profile.id);
+    await this.loadAccountPlan();
+    this.viewState.set('LOADED');
+  }
+
+  async loadAccountPlan(): Promise<void> {
+    const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
+    this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+  }
+
+  async changePlan(target: ChangeablePlan): Promise<void> {
+    const request = target === 'PRO' ? this.planApi.upgrade() : this.planApi.downgrade();
+    const plan = await firstValueFrom(request);
+    this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+    this.viewState.set('LOADED');
+  }
+
+  async signOut(): Promise<void> {
+    await this.auth.logout();
+    this.profiles.set([INITIAL_PROFILE]);
+    this.activeProfileId.set(INITIAL_PROFILE.id);
+  }
+
   resolvePublicProfileByUsername(username: string): PublicProfileReadModel {
     if (username.toLowerCase() === 'spam-account' || username.toLowerCase() === 'suspended') {
       return { profile: SUSPENDED_PROFILE, nodes: [] };
@@ -298,6 +376,29 @@ export class WorkspaceFacadeService {
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
     this.viewState.set('LOADED');
+  }
+
+  private async provisionProfile(command: RegisterCredentialsCommand): Promise<ProfileDto> {
+    const created = await retryWhileNotReady(() =>
+      firstValueFrom(this.profileApi.createProfile({ displayName: command.displayName })),
+    );
+    return firstValueFrom(this.profileApi.claimUsername(created.id, { username: command.username }));
+  }
+
+  private currentUsage(): QuotaUsage {
+    return { usedProfiles: this.profiles().length, usedActiveLinks: countActiveLinks(this.nodes()) };
+  }
+
+  private quotaContextFor(reason: QuotaLockReason, problem: ProblemDetails): QuotaLockContext {
+    const quota = this.quota();
+    return {
+      reason,
+      currentPlan: quota.planCode,
+      title: problem.title,
+      detail: problem.detail,
+      currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles · ${quota.usedActiveLinks} de ${quotaLimitLabel(quota.maxActiveLinks)} enlaces activos`,
+      proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`,
+    };
   }
 
   private buildLinkNode(command: CreateLinkCommand, position: number): BioLinkNode {
