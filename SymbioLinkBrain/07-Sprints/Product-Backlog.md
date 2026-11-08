@@ -26,7 +26,7 @@ Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando
 
 ## ⏱️ Parámetros de Sprint
 - **Duración del sprint:** 14 días (`sprint_length_days: 14`).
-- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 13/18 pts al cierre técnico del Hito 3 (2026-11-07): US-03 (8) y US-04 (5) `done`; US-05 sigue `in-sprint` a la espera de la Tarea 2.4 (`ms-template`) y de la decisión del PO del 2026-11-09 (ver [[Sprint-01-identidad-planes-diseno-componentes]]).
+- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]).
 
 ## ✅ Definition of Done
 Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
@@ -48,7 +48,7 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 | **US-02** | API Gateway con Cadena de Responsabilidad y Proxy | CorsWhitelistMiddleware, RedisRateLimiter (60/min), JwtAuthGuard (JTI Blacklist) y ReverseProxyController nominal Express v5 (`/*path`). | 5 | [[Fase-0-Infraestructura-Zero-Trust]] | `done` |
 | **US-03** | Registro, Autenticación y Outbox en `ms-identity` | RegisterAccount atómico con Outbox (Java 27, Argon2id); Login/Logout con revocación en Redis; Outbox Relay a RabbitMQ. | 8 | [[Fase-1-Registro-y-Alta-Identity]] | `done` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | Consumer Inbox idempotente; suscripción `BASICO` (\$0.00, 1 perfil, 5 links) por defecto; catálogo de 3 niveles (`BASICO`, `PRO` \$9.99/10 perfiles, `ENTERPRISE` \$29.99/20 perfiles y links ilimitados); Strategy Pattern; Upgrade/Downgrade REST y admin Django. | 5 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `done` |
-| **US-05** | Catálogo de Templates y Transacciones en `ms-template` | Builder y Prototype; CRUD templates; transacciones multi-doc con session.withTransaction() y outbox TTL. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `in-sprint` |
+| **US-05** | Catálogo de Templates y Transacciones en `ms-template` | Builder y Prototype; CRUD templates; transacciones multi-doc con session.withTransaction() y outbox TTL. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `done` |
 | **US-06** | Procesamiento y Deduplicación Multimedia en `ms-media` | Magic numbers (2048 bytes), SHA-256 en chunks 64KB, conversión WebP (calidad 85) con Pillow y upload a MinIO. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `ready` |
 | **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR en `ms-profile` | Agregado Profile, Composite de Links/Blocks, bloqueo pesimista en cuotas, política de downgrade y anti-IDOR `(id, accountId)`. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `ready` |
 | **US-08** | Ingesta 202 y Rollups Analíticos CQRS en `ms-analytics` | Ingesta asíncrona no bloqueante de clics/visitas 202 Accepted, upsert en rollups diarios y consulta O(1). | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `ready` |

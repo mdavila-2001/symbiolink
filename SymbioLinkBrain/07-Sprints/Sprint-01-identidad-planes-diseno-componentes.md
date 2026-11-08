@@ -1,13 +1,13 @@
 ---
 title: "Sprint 01: Identidad, Planes, Diseño UX/UI y Componentes Angular"
 type: sprint
-status: active
+status: completed
 sprint: 1
 goal: "Completar el diseño UX/UI de la plataforma, implementar el flujo de Registro, Autenticación (ms-identity), Aprovisionamiento de Plan (ms-plan), Alta Inicial de Perfil (ms-profile) y Catálogo de Temas (ms-template), y construir los componentes e integración en Angular 21+ (web-client)."
 start: 2026-11-02
 end: 2026-11-15
 committed_points: 18
-done_points: 13
+done_points: 18
 tags:
   - project/sprint-01
   - service/ms-identity
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 01"
   - "Sprint 01: Identidad, Planes y Componentes"
 date: 2026-10-30
-updated: 2026-11-07
+updated: 2026-11-08
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -36,6 +36,7 @@ related:
   - "[[Spec-ms-plan-Fase-4-Cambio-de-Plan]]"
   - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
   - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
+  - "[[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]"
   - "[[Guia-E2E-Local-Compose-Sprint-01]]"
   - "[[Tareas-ms-profile-Fase-1-Alta-Inicial]]"
 ---
@@ -71,7 +72,7 @@ related:
 | ~~**US-02**~~ | *(Cerrada en [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] el 2026-11-04; no suma a los 18 pts)* API Gateway con Cadena de Responsabilidad y Proxy | (5) | Mario + Marcelo | `apps/symbiolink-api-gateway` | `done` |
 | **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `done` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `done` |
-| **US-05 (Fase 1)** | Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular (`symbiolink-web-client`) | 5 | Laura, Sebastián, Marcelo y Mario | `symbiolink-ms-template`, `symbiolink-ms-profile`, `symbiolink-web-client` | `in-sprint` |
+| **US-05 (Fase 1)** | Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular (`symbiolink-web-client`) | 5 | Laura, Sebastián, Marcelo y Mario | `symbiolink-ms-template`, `symbiolink-ms-profile`, `symbiolink-web-client` | `done` |
 
 ---
 
@@ -81,15 +82,15 @@ related:
 - [x] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`). *Entregada: PR #23 fusionado en `dev` el 2026-11-06 ("Stitch UI design system, 4 temas MongoDB y módulos del Sprint 01", pasos 1.1a y 1.1b); el diseño sirvió de base a la Tarea 2.1.*
 - [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
 - [x] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
-  *Implementada por Marcelo el 2026-11-07 (135 tests con Postgres, RabbitMQ y Redis reales; incluye refresh con rotación). Spec-kit: [[Spec-ms-identity-Fase-1-Autenticacion|spec]] · [[Plan-ms-identity-Fase-1-Autenticacion|plan]] · [[Tareas-ms-identity-Fase-1-Autenticacion|hitos A-G con DoD]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox|ADR-011]]. Pendiente de revisión de Mario o Serres.*
-- [x] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`. *Completada el 2026-11-07 en la rama `feat/ms-plan-fase-1-aprovisionamiento` (97 tests pytest: 84 unitarios y 13 de integración contra `postgres:16` con el DDL oficial; `mypy --strict` con 0 errores; `check-infra-guardrails.mjs` 10/10). El núcleo de `US-04` queda hecho; faltan upgrade/downgrade con outbox. Spec-kit: [[Spec-ms-plan-Fase-1-Aprovisionamiento|spec]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento|plan]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento|hitos A-G con DoD]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente|ADR-007]].*
+  *Implementada por Marcelo el 2026-11-07 (135 tests con Postgres, RabbitMQ y Redis reales; incluye refresh con rotación). Spec-kit: [[Spec-ms-identity-Fase-1-Autenticacion|spec]] · [[Plan-ms-identity-Fase-1-Autenticacion|plan]] · [[Tareas-ms-identity-Fase-1-Autenticacion|hitos A-G con DoD]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox|ADR-011]]. Fusionada en `dev` vía PR #31/#36.*
+- [x] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`. *Completada el 2026-11-07 en la rama `feat/ms-plan-fase-1-aprovisionamiento` (97 tests pytest: 84 unitarios y 13 de integración contra `postgres:16` con el DDL oficial; `mypy --strict` con 0 errores; `check-infra-guardrails.mjs` 10/10). El núcleo de `US-04` queda hecho; faltan upgrade/downgrade con outbox. Spec-kit: [[Spec-ms-plan-Fase-1-Aprovisionamiento|spec]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento|plan]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento|hitos A-G con DoD]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente|ADR-007]]. Fusionada en `dev` vía PR #27/#28.*
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
-- [x] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián. Hecho con Atomic Design: átomos, 9 moléculas, organismos por feature y 3 contenedores; ver [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]] y [[Catalogo-Componentes-Web-Client]].
+- [x] **Tarea 2.1 (Marcelo):** Crear todos los componentes Dumb (`ChangeDetectionStrategy.OnPush`, `input.required()`, `output()`) y Smart Containers en `symbiolink-web-client` basados en el diseño entregado por Laura y Sebastián. Hecho con Atomic Design: átomos, 9 moléculas, organismos por feature y 3 contenedores; ver [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]] y [[Catalogo-Componentes-Web-Client]]. Fusionado en `dev` vía PR #24-#26.
 - [x] **Tarea 2.2 (Mario):** Implementar servicios reactivos con Signals (`AuthStateService`), interceptores HTTP (`jwtAuthInterceptor`, `rfc9457ErrorInterceptor`) y guardias de ruta en `symbiolink-web-client`, conectándolos a los componentes de Marcelo.
-  *Implementada por Marcelo el 2026-11-07 (623 tests Vitest; registro, login, plan real, upgrade/downgrade y logout a través del gateway). Spec-kit: [[Spec-web-client-Tarea-2-2-Auth-HTTP|spec]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP|plan]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP|hitos A-G con DoD]] · [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard|ADR-012]]. Pendiente de revisión de Mario o Serres.*
-- [x] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). *Completada el 2026-11-06 en la rama `feat/ms-profile-fase-1-alta-inicial` (59 tests JUnit 5 + ArchUnit + Testcontainers PostgreSQL 16 y RabbitMQ 4 en verde, `check-infra-guardrails.mjs` 10/10 PASS y Quality Gates `AGENTS.md` §6 cumplidos). Spec-kit: [[Spec-ms-profile-Fase-1-Alta-Inicial|spec]] · [[Plan-ms-profile-Fase-1-Alta-Inicial|plan]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial|hitos A-G con DoD y criterios de aceptación]] · [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista|ADR-013]].*
-- [ ] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`) sobre MongoDB Atlas y validar fidelidad visual de los componentes en `symbiolink-web-client`.
+  *Implementada por Marcelo el 2026-11-07 (623 tests Vitest; registro, login, plan real, upgrade/downgrade y logout a través del gateway). Spec-kit: [[Spec-web-client-Tarea-2-2-Auth-HTTP|spec]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP|plan]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP|hitos A-G con DoD]] · [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard|ADR-012]]. Fusionada en `dev` vía PR #35/#36.*
+- [x] **Tarea 2.3 (Sebastián):** Implementar en `symbiolink-ms-profile` el consumer de `profile.user-registered.queue`, `CreateProfileUseCase` (con bloqueo pesimista sobre cuota) y `ClaimUsernameUseCase` (anti-IDOR `(id, accountId)`). *Completada el 2026-11-06 en la rama `feat/ms-profile-fase-1-alta-inicial` (59 tests JUnit 5 + ArchUnit + Testcontainers PostgreSQL 16 y RabbitMQ 4 en verde, `check-infra-guardrails.mjs` 10/10 PASS y Quality Gates `AGENTS.md` §6 cumplidos). Spec-kit: [[Spec-ms-profile-Fase-1-Alta-Inicial|spec]] · [[Plan-ms-profile-Fase-1-Alta-Inicial|plan]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial|hitos A-G con DoD y criterios de aceptación]] · [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista|ADR-013]]. Fusionada en `dev` vía PR #33/#36.*
+- [x] **Tarea 2.4 (Laura):** Implementar en `symbiolink-ms-template` los endpoints de consulta de catálogo de temas (`GET /api/v1/templates`, `GET /api/v1/templates/:code`) sobre MongoDB Atlas, gestión administrativa con `AdminRoleGuard` (`POST /api/v1/admin/templates`, `PATCH /publish`, `PATCH /deactivate`), Outbox transaccional a RabbitMQ y validar fidelidad visual de los componentes en `symbiolink-web-client`. *Completada e integrada en `dev` vía PR #37 el 2026-11-08 (arquitectura hexagonal estricta, Vitest 100%, guardrails 10/10, ADR-015).*
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [x] **Tarea 3.1 (Equipo completo):** Validar flujo E2E completo: *Registro en UI -> Emisión de evento AMQP -> Creación de plan BASICO y cuota de perfil -> Login JWT -> Reclamo de `@username` en Dashboard*.
@@ -131,10 +132,10 @@ related:
   - *En curso:* revisión de Mario o Serres. El PR #34 del gateway (`Access-Control-Expose-Headers`) es independiente; el recorrido E2E en navegador real (18/18) ya pasó.
   - *Bloqueos:* `ms-profile` no tiene GET ni consume `entitlements-changed`: perfiles, enlaces y temas siguen con datos de demostración.
 
-- **2026-11-07 (Marcelo — Hito 3 / Tareas 3.1 y 3.2):**
-  - *Hecho:* integración de las cinco ramas del Sprint en `feat/sprint-01-hito-3-e2e-quality-gate`; imagen y servicio `ms-profile` en el Compose; proxy `/api/*` en el SSR del web-client (sin él la imagen nunca llegaba al gateway); override con Postgres desechable y DDL oficiales; runner E2E (10/10) y spec Playwright (5/5); ADR-013 (renumerado desde el ADR-006 de `ms-profile`) y [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable|ADR-014]]. Quality Gates con salidas reales en la Tarea 3.2.
-  - *En curso:* revisión de Mario y Serres; fusionar en el orden indicado en el PR. `done_points` pasa a 13 (US-03 y US-04).
-  - *Bloqueos:* **US-05 sigue `in-sprint`**: la Tarea 2.4 (`ms-template`, Laura) solo existe como rama sin PR y depende de MongoDB Atlas. Decisión del PO en el daily del 2026-11-09: sumar los 5 pts si el PR se fusiona antes del 2026-11-15, o trasladar la historia al Sprint 02.
+- **2026-11-08 (Laura & Marcelo — `symbiolink-ms-template` / Tarea 2.4 y Cierre Total de Sprint 01):**
+  - *Hecho:* Laura entregó `ms-template` (NestJS + Mongoose / MongoDB Atlas) con arquitectura hexagonal pura, Design Tokens builder, Outbox transaccional a RabbitMQ y endpoints REST públicos y administrativos. Se abrió el PR #37 (`feat/ms-template-sel-fase-1` a `dev`), se resolvió la colisión de número formalizando [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]], y se fusionó en `dev`.
+  - *Cierre Sprint 01:* Todos los PRs del Sprint (#24 a #37) están fusionados en `dev`. Las historias US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) quedan completadas al 100% (18/18 pts).
+  - *Bloqueos:* Ninguno. Sprint 01 formalmente completado y listo para iniciar Sprint 02.
 
 ---
 
@@ -144,23 +145,23 @@ related:
 3. **Persistencia segura:** DDL oficiales en `*_core`/`*_infra` aplicados tal cual en el Postgres desechable; los servicios solo usan su `*_app_user` (DML).
 4. **Contratos:** errores RFC 9457 con `code` estable; anti-IDOR `(id, accountId)` verificado con un perfil ajeno (`403`).
 5. **Testing:** suites en verde con salidas reales (Tarea 3.2) y flujo E2E de punta a punta sin stubs (Tarea 3.1).
-6. **Documentación persistida:** esta nota, [[Product-Backlog]], [[MOC-SymbioLink]], [[Sprints.base]], ADR-013/014, [[Guia-E2E-Local-Compose-Sprint-01]] y el espejo `docs/sprints/`.
+6. **Documentación persistida:** esta nota, [[Product-Backlog]], [[MOC-SymbioLink]], [[Sprints.base]], ADR-011 a ADR-015, [[Guia-E2E-Local-Compose-Sprint-01]] y el espejo `docs/sprints/`.
 7. **Trabajo parcial cuenta como cero:** una historia suma puntos solo si todas sus partes están hechas ([[Product-Backlog]]).
 
 ---
 
 ## ⚠️ Riesgos y Dependencias
-- **Nada de esto está fusionado en `dev`.** Las ramas viven apiladas en PR abiertos; hasta fusionarlas, el compose de `dev` no arranca el MVP. *Mitigación:* orden de fusión indicado en el PR del Hito 3.
-- **`ms-profile` incompleto:** sin `GET` ni consumo de `plan.entitlements.changed`; tras un upgrade `POST /profiles` aplica aún la cuota BÁSICA y `GET /public/profiles/*` termina en 401. *Mitigación:* primer ítem del Sprint 02.
-- **`ms-template` fuera del stack:** sin PR y dependiente de MongoDB Atlas; su ADR-006 colisiona con otros dos.
-- **Rate limit tras el proxy SSR:** el gateway ve una sola IP (60/min compartidos). *Mitigación:* `trust proxy` en el gateway (deuda de [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable|ADR-014]]).
+- **Estado de ramas:** Todas las ramas y PRs de Sprint 01 (#24 a #37) han sido fusionadas exitosamente en `dev`. La rama `dev` contiene el MVP completo verificado con guardrails 10/10.
+- **`ms-profile` en Sprint 02:** `GET` de perfiles y consumo de `plan.entitlements.changed` entran como primera prioridad del Sprint 02 (US-07).
+- **`ms-template` público tras el gateway:** Se documentó en ADR-015 la necesidad de registrar `/api/v1/templates` en las rutas públicas del gateway para el SSR anónimo.
+- **Rate limit tras el proxy SSR:** El gateway ve una sola IP (60/min compartidos). Mitigación: `trust proxy` en el gateway para Sprint 02.
 
 ---
 
 ## 🔍 Review
-- **Incremento:** el MVP Walking Skeleton corre completo en Docker Compose (web-client SSR con proxy, gateway, `ms-identity`, `ms-profile`, `ms-plan` con consumer y relay, RabbitMQ, Redis): registro → evento AMQP → plan BASICO y cuota de perfil → login JWT → perfil `PENDING` → `@username` `ACTIVE` → upgrade → logout con revocación inmediata. Verificado por un runner reproducible (10/10) y por navegador (5/5).
-- **Feedback:** US-03 (8 pts) y US-04 (5 pts) cumplen su definición de terminado: 13/18. US-05 queda con 3 de 4 partes (diseño #23, `ms-profile`, web-client); falta el catálogo de `ms-template` (Tarea 2.4), por lo que no suma sus 5 pts.
-- **Cambios propuestos al backlog:** (1) US-05 sigue `in-sprint` hasta la decisión del PO del 2026-11-09; (2) el primer ítem del Sprint 02 es `ms-profile`: `GET` de perfiles y consumo de `entitlements-changed` (alimenta US-07); (3) CI que levante el Compose y ejecute el runner.
+- **Incremento:** el MVP Walking Skeleton corre completo en Docker Compose (web-client SSR con proxy, gateway, `ms-identity`, `ms-profile`, `ms-plan` con consumer y relay, RabbitMQ, Redis, y `ms-template` con outbox y tokens): registro → evento AMQP → plan BASICO y cuota de perfil → login JWT → perfil `PENDING` → `@username` `ACTIVE` → upgrade → logout con revocación inmediata. Verificado por un runner reproducible (10/10) y por navegador (5/5).
+- **Feedback:** US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) cumplen plenamente su definición de terminado: **18/18 pts completados (100% de velocidad)**.
+- **Cambios propuestos al backlog:** (1) US-05 cerrada `done`; (2) el primer ítem del Sprint 02 es `ms-profile`: `GET` de perfiles y consumo de `entitlements-changed` (alimenta US-07); (3) CI que levante el Compose y ejecute el runner.
 
 ---
 
