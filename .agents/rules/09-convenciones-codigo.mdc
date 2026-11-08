@@ -66,7 +66,8 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 ---
 
 ## 3. TRANSVERSAL CONVENTIONS
-- **Git:** Conventional Commits `<type>(<scope>): <imperative description>`; branches `feat|fix|refactor/<service>-<kebab-case-summary>` (AGENTS.md / CLAUDE.md section 4).
+- **Git Flow & Branching:** Base branch is ALWAYS `dev`. Direct pushes to `dev` or `main` are STRICTLY FORBIDDEN. Branch naming must follow `feat/<nombre-de-la-feature>` (new features) or `fix/<nombre-de-la-feature>` (bugfixes) in lowercase `kebab-case`. Every branch must have its own dedicated remote tracking branch (`git push -u origin <branch>`). Integration is via Pull Request to `dev`.
+- **Commits:** Conventional Commits `<type>(<scope>): <imperative description>` (`feat`, `fix`, `refactor`, `test`, `docs`, `infra`).
 - **REST errors:** RFC 9457 `ProblemDetails` for every error response (obsoletes RFC 7807; Rule 00).
 - **Anti-IDOR:** every read and mutation carries the `(id, accountId)` tuple (Rules 02 and 04).
 
@@ -74,11 +75,12 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 
 ## 4. CONVENTION QUALITY GATES
 Before finishing a task that creates or renames files, verify:
-1. [ ] File name follows the matrix in section 1 (case, role suffix, test pattern) or is a listed exception.
-2. [ ] No `I`-prefixed interfaces; type, member and constant casing follow section 2.
-3. [ ] SQL objects are `snake_case`, outside `public`, with `gen_random_uuid()` primary keys.
-4. [ ] Formatting matches `.editorconfig` (UTF-8, LF, no trailing whitespace; 2 spaces TS/JSON, 4 spaces Java/Python/SQL).
-5. [ ] Rule 00 and Rule 06 gates were applied to the code itself (not repeated here).
+1. [ ] Branch forked from latest `dev` and named `feat/<nombre-de-la-feature>` or `fix/<nombre-de-la-feature>` with its own remote tracking branch.
+2. [ ] File name follows the matrix in section 1 (case, role suffix, test pattern) or is a listed exception.
+3. [ ] No `I`-prefixed interfaces; type, member and constant casing follow section 2.
+4. [ ] SQL objects are `snake_case`, outside `public`, with `gen_random_uuid()` primary keys.
+5. [ ] Formatting matches `.editorconfig` (UTF-8, LF, no trailing whitespace; 2 spaces TS/JSON, 4 spaces Java/Python/SQL).
+6. [ ] Rule 00 and Rule 06 gates were applied to the code itself (not repeated here).
 
 ---
 

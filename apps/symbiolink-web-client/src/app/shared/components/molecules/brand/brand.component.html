@@ -1,5 +1,11 @@
 <div class="brand">
-  <span class="brand__mark" aria-hidden="true">{{ initial() }}</span>
+  <span class="brand__mark" [class.brand__mark--logo]="showLogo()" aria-hidden="true">
+    @if (showLogo()) {
+      <img src="/assets/logo-icon.svg" alt="" class="brand__icon" />
+    } @else {
+      {{ initial() }}
+    }
+  </span>
   @if (homeLink()) {
     <a class="brand__name" [routerLink]="homeLink()">{{ name() }}</a>
   } @else {

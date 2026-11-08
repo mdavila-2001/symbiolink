@@ -94,6 +94,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]: Integración E2E del Sprint 01: `ms-profile` en el Compose, proxy `/api/*` en el SSR del web client, Postgres desechable con los DDL oficiales y runner de 10 pasos (+ Playwright).
 - [[Guia-E2E-Local-Compose-Sprint-01]]: Cómo levantar el stack completo, ejecutar el runner y el spec de navegador, leer la evidencia y desmontar.
 - [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
+- [[Identidad-Visual-Logo-Simbionte-Venom-90s]]: Identidad visual de marca, logotipo vectorial y favicon simbiótico inspirado en Venom de los 90 (paleta negro obsidiana, azul eléctrico y cian).
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
@@ -111,6 +112,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
+- [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (borrador de planificación, pendiente de aprobación del Product Owner) - Perfil, enlaces, fachada pública y analítica.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---

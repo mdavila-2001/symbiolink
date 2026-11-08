@@ -45,10 +45,7 @@ This determines which menu to show and how cleanup works:
 
 ## Step 3: Determine Base Branch
 
-The base branch is whatever this work forked from — usually named in the
-plan, the conversation, or the branch's upstream. If it is not already
-known, ask: "This branch split from <your best guess> - is that correct?"
-Confirm before merging: merging into the wrong base is expensive to undo.
+The base branch is whatever this work forked from — in SymbioLink, the base branch is **always `dev`** by architectural standard (see `git-flow` skill). If working on an external or standalone repository and it is not already known, ask: "This branch split from <your best guess> - is that correct?" Confirm before merging: merging into the wrong base is expensive to undo.
 
 ## Step 4: Present Options
 
