@@ -1,3 +1,27 @@
+---
+title: "Plan: UI Design System y Componentes Angular del Sprint 01"
+type: project
+status: active
+tags:
+  - project/sprint-01
+  - frontend/angular
+  - design/stitch
+aliases:
+  - "Plan UI Sprint 01"
+date: 2026-11-05
+updated: 2026-11-05
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Sprint-01-UI-Spec]]"
+  - "[[Sprint-01-UI-Tasks]]"
+  - "[[Gobernanza-Constitucion-UI-Stitch]]"
+  - "[[01-frontend-angular-ssr-csr]]"
+---
+
+> [!NOTE] Origen
+> Movida desde `specs/sprint-01-ui/plan.md` (PR #23). Las rutas `specs/` y `.specify/` que cita ya no existen en el repo: los documentos viven ahora en este vault. Navegación: [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Tasks]] · [[MOC-SymbioLink]].
+
 # Implementation Plan: Sprint 01 UI Design System & Angular 21+ Components
 
 **Branch**: `feat/sprint-01-ui-design-system` | **Date**: 2026-11-05 | **Spec**: `specs/sprint-01-ui/spec.md`  
