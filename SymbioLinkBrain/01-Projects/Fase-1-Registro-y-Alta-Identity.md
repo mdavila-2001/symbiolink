@@ -6,6 +6,7 @@ tags:
   - project/fase-1
   - service/ms-identity
   - service/ms-profile
+  - service/ms-plan
 aliases:
   - "Fase 1"
   - "Registro e Identity"
@@ -29,8 +30,9 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
    - Valida email no repetido en `identity_core.accounts`.
    - Genera hash criptoseguro Argon2id.
    - Persiste la cuenta y emite `UserRegisteredIntegrationEvent` mediante Transactional Outbox.
-2. **Reacción Asíncrona en `ms-plan`:**
-   - La cola `plan.user-registered.queue` consume el evento y crea una suscripción con plan `BASICO` ($0.00).
+2. **Reacción Asíncrona en `ms-plan` (`[x]` completado en Sprint 01, Tarea 1.4):**
+   - La cola `plan.user-registered.queue` (`UserRegisteredInboxConsumer` → `ProvisionBasicSubscriptionUseCase`) consume el evento y crea de forma idempotente una suscripción con plan `BASICO` ($0.00) junto al registro en `plan_infra.inbox_events`.
+   - `GET /api/v1/plans/me` devuelve el plan y los derechos de la cuenta autenticada, o `409 ERR_SUBSCRIPTION_NOT_READY_409` con `Retry-After: 5` si el evento aún no fue consumido.
 3. **Reacción Asíncrona en `ms-profile`:**
    - La cola `profile.user-registered.queue` inicializa la proyección de derechos con `max_profiles = 1` y `max_active_links = 5`.
 4. **`CreateProfile` (`POST /api/v1/profiles`):**
@@ -46,3 +48,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Catalogo-Contratos-Endpoints-REST]]
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
+- `ms-plan` (Sprint 01): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
