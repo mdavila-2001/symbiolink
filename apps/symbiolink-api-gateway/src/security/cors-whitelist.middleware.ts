@@ -14,6 +14,8 @@ import {
 const PREFLIGHT_METHOD = 'OPTIONS';
 const ALLOWED_METHODS = 'GET,POST,PUT,PATCH,DELETE,OPTIONS';
 const ALLOWED_HEADERS = 'Authorization,Content-Type';
+// Sin esto el navegador oculta estas cabeceras a un cliente de otro origen (Retry-After en 409/423/429, Location en 201).
+const EXPOSED_HEADERS = 'Retry-After,Location';
 
 @Injectable()
 export class CorsWhitelistMiddleware implements NestMiddleware {
@@ -40,6 +42,7 @@ export class CorsWhitelistMiddleware implements NestMiddleware {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Access-Control-Allow-Methods', ALLOWED_METHODS);
     response.setHeader('Access-Control-Allow-Headers', ALLOWED_HEADERS);
+    response.setHeader('Access-Control-Expose-Headers', EXPOSED_HEADERS);
     response.setHeader('Vary', 'Origin');
   }
 }
