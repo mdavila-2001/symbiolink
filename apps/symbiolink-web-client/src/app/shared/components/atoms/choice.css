@@ -1,0 +1,97 @@
+/* Estilos compartidos por checkbox y radio-group (se incluyen con styleUrls). */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2-5);
+  min-height: var(--sl-control-sm);
+}
+
+.choice__input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: var(--sl-choice-size);
+  height: var(--sl-choice-size);
+  margin: 0;
+  border: var(--sl-border-width-strong) solid var(--sl-color-border-strong);
+  background-color: var(--sl-color-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--sl-duration-base) var(--sl-ease-standard),
+    border-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.choice__input:checked {
+  border-color: var(--sl-color-primary);
+  background-color: var(--sl-color-primary);
+}
+
+.choice__label {
+  font-size: var(--sl-text-base);
+  color: var(--sl-color-ink);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .choice__input:hover:not(:disabled) {
+    border-color: var(--sl-color-border-hover);
+  }
+
+  .choice__input:checked:hover:not(:disabled) {
+    border-color: var(--sl-color-primary-hover);
+    background-color: var(--sl-color-primary-hover);
+  }
+}
+
+:host([data-preview='hover']) .choice__input {
+  border-color: var(--sl-color-border-hover);
+}
+
+.choice__input:focus-visible,
+:host([data-preview='focus']) .choice__input {
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.choice__input[aria-invalid='true'] {
+  border-color: var(--sl-color-danger);
+}
+
+.choice__input[aria-invalid='true']:focus-visible,
+:host([data-preview='focus']) .choice__input[aria-invalid='true'] {
+  outline-color: var(--sl-color-danger);
+}
+
+.choice__input:disabled {
+  background-color: var(--sl-color-surface-disabled);
+  cursor: not-allowed;
+}
+
+.choice__input:disabled:checked {
+  border-color: var(--sl-color-border-strong);
+  background-color: var(--sl-color-border-strong);
+}
+
+.choice__input:disabled + .choice__label {
+  color: var(--sl-color-ink-secondary);
+  cursor: not-allowed;
+}
+
+.choice__error {
+  margin-top: var(--sl-space-1);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
+  color: var(--sl-color-danger);
+}
+
+@media (max-width: 768px) {
+  .choice {
+    min-height: var(--sl-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice__input {
+    transition: none;
+  }
+}

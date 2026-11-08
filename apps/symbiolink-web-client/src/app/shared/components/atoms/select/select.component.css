@@ -1,0 +1,28 @@
+.select {
+  position: relative;
+  display: block;
+}
+
+.control {
+  appearance: none;
+  padding-right: var(--sl-space-8);
+  cursor: pointer;
+}
+
+.control[data-empty='true'] {
+  color: var(--sl-color-ink-tertiary);
+}
+
+/* Chevron dibujado con bordes: sin glifo ni imagen. */
+.select::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--sl-space-4);
+  width: var(--sl-space-2);
+  height: var(--sl-space-2);
+  border-right: var(--sl-border-width-strong) solid var(--sl-color-ink-secondary);
+  border-bottom: var(--sl-border-width-strong) solid var(--sl-color-ink-secondary);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}

@@ -1,0 +1,18 @@
+<div>
+  <div class="choice">
+    <input
+      type="checkbox"
+      class="choice__input"
+      [id]="fieldId()"
+      [checked]="checked()"
+      [disabled]="disabled()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-describedby]="isInvalid() ? errorId() : null"
+      (change)="onChange($event)"
+    />
+    <label class="choice__label" [for]="fieldId()">{{ label() }}</label>
+  </div>
+  @if (isInvalid()) {
+    <p class="choice__error" [id]="errorId()" role="alert">{{ error() }}</p>
+  }
+</div>

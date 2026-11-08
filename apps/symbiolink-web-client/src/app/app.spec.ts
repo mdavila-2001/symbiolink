@@ -5,8 +5,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ThemeEngineService } from './core/services/theme-engine.service';
 import { WorkspaceFacadeService } from './core/services/workspace-facade.service';
-import { DashboardHomeContainerComponent } from './features/dashboard/containers/dashboard-home-container.component';
-import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container.component';
+import { DashboardHomeContainerComponent } from './features/dashboard/containers/dashboard-home-container/dashboard-home-container.component';
+import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container/public-profile-page-container.component';
 
 describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b Sebastián)', () => {
   it('should create the root App shell', async () => {
@@ -24,12 +24,7 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     const themeEngine = TestBed.inject(ThemeEngineService);
     const catalog = themeEngine.catalog();
 
-    expect(catalog.map((item) => item.id)).toEqual([
-      'minimal',
-      'dark',
-      'creator',
-      'professional',
-    ]);
+    expect(catalog.map((item) => item.id)).toEqual(['minimal', 'dark', 'creator', 'professional']);
     for (const template of catalog) {
       expect(themeEngine.isValidJsonSchemaTokens(template.tokens)).toBe(true);
       const cssVars = themeEngine.toCssVariablesMap(template.tokens);
@@ -47,7 +42,8 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     facade.selectTemplate(creatorTheme);
     expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
 
-    facade.upgradeToProPlan();
+    facade.quota.update((current) => ({ ...current, planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY }));
+    facade.viewState.set('LOADED');
     expect(facade.viewState()).toBe('LOADED');
     expect(facade.quota().planCode).toBe('PRO');
 

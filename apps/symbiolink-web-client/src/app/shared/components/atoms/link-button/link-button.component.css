@@ -1,0 +1,12 @@
+.btn {
+  text-decoration: none;
+}
+
+:host([data-layout='block']) {
+  display: flex;
+  width: 100%;
+}
+
+:host([data-layout='block']) .btn {
+  flex: 1 1 auto;
+}

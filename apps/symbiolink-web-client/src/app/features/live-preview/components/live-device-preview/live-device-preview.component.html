@@ -1,0 +1,47 @@
+<app-panel
+  title="Espejo móvil en vivo"
+  [description]="'Tema: ' + theme().name + ' (' + theme().studioAlias + ')'"
+>
+  <app-link-button
+    slot="actions"
+    variant="secondary"
+    size="sm"
+    [routerLink]="['/', profile().username]"
+    >Abrir ruta SSR</app-link-button
+  >
+  <p class="sl-visually-hidden">
+    Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema
+    {{ theme().name }}.
+  </p>
+  <div class="phone" data-ui="phone-viewport" [style]="themeVariables()" inert aria-hidden="true">
+    <div class="phone__content">
+      <header class="phone__identity">
+        <app-avatar
+          size="sm"
+          [src]="profile().avatarUrl"
+          [alt]="'Retrato de ' + profile().displayName"
+        />
+        <div>
+          <h3 class="phone__name">{{ profile().displayName }}</h3>
+          <p class="phone__url">{{ publicLabel() }}</p>
+        </div>
+      </header>
+      <p class="phone__bio">{{ profile().bio }}</p>
+      <div class="phone__rows">
+        @for (row of rows(); track row.id) {
+          @if (row.kind === 'heading') {
+            <h4 class="phone__heading">{{ row.title }}</h4>
+          } @else {
+            <app-public-link-row
+              density="compact"
+              [href]="row.href"
+              [title]="row.title"
+              [actionLabel]="row.actionLabel"
+            />
+          }
+        }
+      </div>
+    </div>
+    <footer class="phone__footer">Sincronizado con {{ activeCount() }} nodos activos</footer>
+  </div>
+</app-panel>

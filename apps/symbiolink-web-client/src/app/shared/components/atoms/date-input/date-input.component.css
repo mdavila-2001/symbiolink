@@ -1,0 +1,19 @@
+.control--trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger__text--empty {
+  color: var(--sl-color-ink-tertiary);
+}
+
+.trigger__icon {
+  flex: none;
+  width: var(--sl-space-5);
+  height: var(--sl-space-5);
+  color: var(--sl-color-ink-secondary);
+}

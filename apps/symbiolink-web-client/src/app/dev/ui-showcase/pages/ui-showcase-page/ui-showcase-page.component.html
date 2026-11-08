@@ -1,0 +1,851 @@
+<main class="showcase">
+  <h1 class="showcase__title">Componentes SymbioLink</h1>
+  <nav class="showcase__nav" aria-label="Secciones">
+    @for (group of groups; track group.level) {
+      <div class="showcase__group">
+        <span class="showcase__group-label">{{ group.label }}</span>
+        @for (section of group.sections; track section) {
+          <a [href]="'/dev/ui?section=' + section">{{ section }}</a>
+        }
+      </div>
+    }
+  </nav>
+
+  @if (isUnknown()) {
+    <p class="showcase__empty">Sección desconocida.</p>
+  }
+
+  @if (isVisible('button')) {
+    <section id="button" class="showcase__section">
+      <h2>Botón</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">variante</th>
+            @for (column of buttonColumns; track column.label) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (variant of buttonVariants; track variant) {
+            <tr>
+              <th scope="row">{{ variant }}</th>
+              @for (column of buttonColumns; track column.label) {
+                <td>
+                  <app-button
+                    [variant]="variant"
+                    [state]="column.state"
+                    [attr.data-preview]="column.preview ?? null"
+                    >Guardar</app-button
+                  >
+                </td>
+              }
+            </tr>
+          }
+          <tr>
+            <th scope="row">primary · sm</th>
+            @for (column of buttonColumns; track column.label) {
+              <td>
+                <app-button
+                  size="sm"
+                  [state]="column.state"
+                  [attr.data-preview]="column.preview ?? null"
+                  >Guardar</app-button
+                >
+              </td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('spinner')) {
+    <section id="spinner" class="showcase__section">
+      <h2>Indicador de carga</h2>
+      <div class="row">
+        <span class="cell"><app-spinner size="sm" /> sm</span>
+        <span class="cell"><app-spinner size="xs" /> xs</span>
+        <span class="cell cell--primary"><app-spinner size="sm" /> sobre primary</span>
+      </div>
+    </section>
+  }
+  @if (isVisible('badge')) {
+    <section id="badge" class="showcase__section">
+      <h2>Badge</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">tono</th>
+            @for (sample of badgeSamples; track sample.label) {
+              <th scope="col">{{ sample.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (tone of tones; track tone) {
+            <tr>
+              <th scope="row">{{ tone }}</th>
+              @for (sample of badgeSamples; track sample.label) {
+                <td><app-badge [tone]="tone" [count]="sample.count" [label]="sample.text" /></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('chip')) {
+    <section id="chip" class="showcase__section">
+      <h2>Chip</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">tono</th>
+            @for (column of chipColumns; track column.label) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (tone of tones; track tone) {
+            <tr>
+              <th scope="row">{{ tone }}</th>
+              @for (column of chipColumns; track column.label) {
+                <td>
+                  <app-chip
+                    label="Diseño"
+                    [tone]="tone"
+                    [state]="column.state"
+                    [selectable]="column.selectable"
+                    [selected]="column.selected"
+                    [removable]="column.removable"
+                    [attr.data-preview]="column.preview ?? null"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (isVisible('tab-list')) {
+    <section id="tab-list" class="showcase__section">
+      <h2>Tabs</h2>
+      <p class="showcase__caption">normal</p>
+      <app-tab-list
+        [tabs]="sampleTabs"
+        [activeId]="activeTab()"
+        (tabSelected)="activeTab.set($event)"
+      />
+      <p class="showcase__caption">hover (sobre una pestaña no activa)</p>
+      <app-tab-list
+        data-preview="hover"
+        [tabs]="sampleTabs"
+        [activeId]="activeTab()"
+        (tabSelected)="activeTab.set($event)"
+      />
+      <p class="showcase__caption">focus (sobre la pestaña activa)</p>
+      <app-tab-list
+        data-preview="focus"
+        [tabs]="sampleTabs"
+        [activeId]="activeTab()"
+        (tabSelected)="activeTab.set($event)"
+      />
+    </section>
+  }
+  @if (isVisible('text-input')) {
+    <section id="text-input" class="showcase__section">
+      <h2>text-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-text-input
+              [fieldId]="'ti-' + i"
+              label="Correo"
+              hint="Usa tu correo personal"
+              placeholder="tu@correo.com"
+              [value]="cell.filled ? 'valeria@symbiolink.io' : ''"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('number-input')) {
+    <section id="number-input" class="showcase__section">
+      <h2>number-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-number-input
+              [fieldId]="'ni-' + i"
+              label="Edad"
+              hint="Entre 18 y 99"
+              [value]="cell.filled ? 32 : undefined"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('textarea')) {
+    <section id="textarea" class="showcase__section">
+      <h2>textarea</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-textarea
+              [fieldId]="'ta-' + i"
+              label="Biografía"
+              hint="Máximo 250 caracteres"
+              [maxLength]="250"
+              [value]="cell.filled ? 'Arquitecta de sistemas distribuidos.' : ''"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('select')) {
+    <section id="select" class="showcase__section">
+      <h2>select</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-select
+              [fieldId]="'sel-' + i"
+              label="Plan"
+              hint="Puedes cambiarlo luego"
+              [options]="planOptions"
+              [value]="cell.filled ? 'pro' : ''"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('checkbox')) {
+    <section id="checkbox" class="showcase__section">
+      <h2>checkbox</h2>
+      <div class="fields">
+        @for (cell of checkboxCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-checkbox
+              [fieldId]="'cb-' + i"
+              label="Acepto los términos"
+              [checked]="cell.checked"
+              [error]="cell.error"
+              [disabled]="cell.state === 'disabled'"
+              [attr.data-preview]="cell.preview ?? null"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('radio-group')) {
+    <section id="radio-group" class="showcase__section">
+      <h2>radio-group</h2>
+      <div class="fields">
+        @for (cell of radioCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-radio-group
+              [fieldId]="'rg-' + i"
+              label="Plan"
+              hint="Puedes cambiarlo luego"
+              [options]="planOptions"
+              [value]="cell.checked ? 'pro' : ''"
+              [error]="cell.error"
+              [disabled]="cell.state === 'disabled'"
+              [attr.data-preview]="cell.preview ?? null"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isVisible('switch')) {
+    <section id="switch" class="showcase__section">
+      <h2>switch</h2>
+      <div class="fields">
+        @for (cell of switchCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-switch
+              [fieldId]="'sw-' + i"
+              label="Perfil público"
+              [checked]="cell.checked"
+              [state]="cell.state"
+              [attr.data-preview]="cell.preview ?? null"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('file-input')) {
+    <section id="file-input" class="showcase__section">
+      <h2>file-input</h2>
+      <div class="fields">
+        <div class="cell-field">
+          <p class="showcase__caption">vacío</p>
+          <app-file-input
+            fieldId="fi-0"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">hover</p>
+          <app-file-input
+            fieldId="fi-1"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+            data-preview="hover"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">focus</p>
+          <app-file-input
+            fieldId="fi-2"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+            data-preview="focus"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">con imagen</p>
+          <app-file-input
+            fieldId="fi-3"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+            #sampleFile
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">invalid</p>
+          <app-file-input
+            fieldId="fi-4"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+            [error]="fieldError"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">disabled</p>
+          <app-file-input
+            fieldId="fi-5"
+            label="Avatar"
+            hint="PNG, JPG o WebP de hasta 5 MB"
+            accept="image/*"
+            [disabled]="true"
+          />
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (isVisible('date-input')) {
+    <section id="date-input" class="showcase__section">
+      <h2>date-input</h2>
+      <div class="fields">
+        <div class="cell-field">
+          <p class="showcase__caption">vacío</p>
+          <app-date-input fieldId="di-0" label="Fecha de nacimiento" [today]="showcaseToday" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">con valor (calendario abierto en la captura)</p>
+          <app-date-input
+            fieldId="di-1"
+            label="Fecha de nacimiento"
+            [today]="showcaseToday"
+            [value]="sampleBirthDate"
+            #sampleDate
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">invalid</p>
+          <app-date-input
+            fieldId="di-2"
+            label="Fecha de nacimiento"
+            [today]="showcaseToday"
+            [error]="fieldError"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">disabled</p>
+          <app-date-input
+            fieldId="di-3"
+            label="Fecha de nacimiento"
+            [today]="showcaseToday"
+            [disabled]="true"
+          />
+        </div>
+      </div>
+    </section>
+  }
+  @if (isVisible('phone-input')) {
+    <section id="phone-input" class="showcase__section">
+      <h2>phone-input</h2>
+      <div class="fields">
+        @for (cell of fieldCells; track cell.label; let i = $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">{{ cell.label }}</p>
+            <app-phone-input
+              [fieldId]="'ph-' + i"
+              label="Celular"
+              hint="Sin espacios ni guiones"
+              [value]="cell.filled ? samplePhone : { iso2: 'BO', nationalNumber: '' }"
+              [attr.data-preview]="cell.preview ?? null"
+              [disabled]="cell.disabled"
+              [error]="cell.error"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('link-button')) {
+    <section id="link-button" class="showcase__section">
+      <h2>link-button</h2>
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">variante</th>
+            <th scope="col">md</th>
+            <th scope="col">sm</th>
+            <th scope="col">hover</th>
+            <th scope="col">focus</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (variant of buttonVariants; track variant) {
+            <tr>
+              <th scope="row">{{ variant }}</th>
+              <td>
+                <app-link-button [routerLink]="linkButtonTarget" [variant]="variant"
+                  >Ir al estudio</app-link-button
+                >
+              </td>
+              <td>
+                <app-link-button [routerLink]="linkButtonTarget" [variant]="variant" size="sm"
+                  >Ir al estudio</app-link-button
+                >
+              </td>
+              <td>
+                <app-link-button
+                  [routerLink]="linkButtonTarget"
+                  [variant]="variant"
+                  data-preview="hover"
+                  >Ir al estudio</app-link-button
+                >
+              </td>
+              <td>
+                <app-link-button
+                  [routerLink]="linkButtonTarget"
+                  [variant]="variant"
+                  data-preview="focus"
+                  >Ir al estudio</app-link-button
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="cell-field">
+        <p class="showcase__caption">layout block</p>
+        <app-link-button [routerLink]="linkButtonTarget" layout="block"
+          >Ver fachada pública</app-link-button
+        >
+      </div>
+    </section>
+  }
+  @if (isVisible('panel')) {
+    <section id="panel" class="showcase__section">
+      <h2>panel</h2>
+      <div class="showcase__grid-2">
+        @for (tone of panelTones; track tone) {
+          <app-panel
+            [tone]="tone"
+            [title]="'Panel ' + tone"
+            description="Cabecera con título, descripción y acciones."
+          >
+            <app-badge slot="actions" [label]="tone" />
+            <p>Cuerpo del panel con contenido proyectado.</p>
+            <app-button slot="footer" variant="secondary" size="sm">Acción de pie</app-button>
+          </app-panel>
+        }
+        <app-panel>
+          <p>Panel sin título: solo cuerpo.</p>
+        </app-panel>
+      </div>
+    </section>
+  }
+  @if (isVisible('page-header')) {
+    <section id="page-header" class="showcase__section">
+      <h2>page-header</h2>
+      <div class="cell-field">
+        <p class="showcase__caption">con subtítulo y acciones</p>
+        <app-page-header
+          title="Onboarding y reclamo de identificador"
+          subtitle="Registra tu cuenta y activa tu fachada pública."
+        >
+          <app-link-button [routerLink]="linkButtonTarget">Ver fachada pública</app-link-button>
+          <app-link-button [routerLink]="linkButtonTarget">Ir al estudio</app-link-button>
+        </app-page-header>
+      </div>
+      <div class="cell-field">
+        <p class="showcase__caption">solo título</p>
+        <app-page-header title="Estudio de presencia digital" />
+      </div>
+      <div class="cell-field">
+        <p class="showcase__caption">con badge</p>
+        <app-page-header title="Estudio · Valeria Montes" subtitle="Gestiona tus enlaces y temas.">
+          <app-badge tone="accent" label="Plan BASICO · $0.00 / mes" />
+        </app-page-header>
+      </div>
+    </section>
+  }
+  @if (isVisible('brand')) {
+    <section id="brand" class="showcase__section">
+      <h2>brand</h2>
+      <div class="row">
+        <span class="cell"><app-brand /></span>
+        <span class="cell"><app-brand homeLink="/dev/ui" /></span>
+        <span class="cell"><app-brand name="SymbioLink Studio" homeLink="/dashboard" /></span>
+      </div>
+    </section>
+  }
+  @if (isVisible('form-actions')) {
+    <section id="form-actions" class="showcase__section">
+      <h2>form-actions</h2>
+      @for (align of formActionsAligns; track align) {
+        <div class="cell-field">
+          <p class="showcase__caption">align = {{ align }}</p>
+          <app-form-actions [align]="align">
+            <app-button>Guardar cambios</app-button>
+            <app-button variant="secondary">Cancelar</app-button>
+          </app-form-actions>
+        </div>
+      }
+    </section>
+  }
+  @if (isVisible('password-field')) {
+    <section id="password-field" class="showcase__section">
+      <h2>password-field</h2>
+      <div class="fields">
+        <div class="cell-field">
+          <p class="showcase__caption">oculta</p>
+          <app-password-field fieldId="pf-0" label="Contraseña" hint="Mínimo 14 caracteres" />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">revelada</p>
+          <app-password-field
+            fieldId="pf-1"
+            label="Contraseña"
+            value="correct horse battery"
+            [revealed]="true"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">invalid</p>
+          <app-password-field
+            fieldId="pf-2"
+            label="Contraseña"
+            value="corta"
+            [error]="fieldError"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">disabled</p>
+          <app-password-field fieldId="pf-3" label="Contraseña" [disabled]="true" />
+        </div>
+      </div>
+    </section>
+  }
+  @if (isVisible('password-strength-meter')) {
+    <section id="password-strength-meter" class="showcase__section">
+      <h2>password-strength-meter</h2>
+      <div class="fields">
+        @for (sample of strengthSamples; track $index) {
+          <div class="cell-field">
+            <p class="showcase__caption">nivel {{ $index }}</p>
+            <app-password-strength-meter [password]="sample" />
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('public-link-row')) {
+    <section id="public-link-row" class="showcase__section">
+      <h2>public-link-row</h2>
+      @for (stage of themedStages; track stage.id) {
+        <div class="showcase__stage" [style]="stage.variables">
+          <p class="showcase__caption">tema {{ stage.id }}</p>
+          <app-public-link-row
+            href="#"
+            title="Arquitectura Hexagonal en Java 27"
+            subtitle="Guía práctica de puertos y adaptadores."
+            actionLabel="Leer guía"
+          />
+          <app-public-link-row
+            href="#"
+            title="Hover forzado"
+            actionLabel="Abrir"
+            data-preview="hover"
+          />
+          <app-public-link-row
+            href="#"
+            title="Foco forzado"
+            actionLabel="Abrir"
+            data-preview="focus"
+          />
+          <app-public-link-row
+            href="#"
+            title="Workshop en vivo"
+            subtitle="Entrega garantizada e idempotencia."
+            meta="Disponible el 24 nov, 18:00 CET"
+            actionLabel="Reservar plaza"
+          />
+          <app-public-link-row
+            href="#"
+            title="GitHub"
+            subtitle="github.com/valeria-arch"
+            actionLabel="Abrir"
+            density="compact"
+          />
+        </div>
+      }
+    </section>
+  }
+  @if (isVisible('template-card')) {
+    <section id="template-card" class="showcase__section">
+      <h2>template-card</h2>
+      <div class="showcase__grid-3">
+        @for (sample of templateSamples; track sample.template.id) {
+          <app-template-card [template]="sample.template" [availability]="sample.availability" />
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('skeleton-loader')) {
+    <section id="skeleton-loader" class="showcase__section">
+      <h2>skeleton-loader</h2>
+      <app-skeleton-loader [rows]="3" title="Sincronizando nodos y catálogo de temas" />
+    </section>
+  }
+  @if (isVisible('empty-state-card')) {
+    <section id="empty-state-card" class="showcase__section">
+      <h2>empty-state-card</h2>
+      <app-empty-state-card
+        title="Tu árbol de enlaces no tiene nodos publicados"
+        description="Restaura los recursos de ejemplo o agrega tu primer enlace verificado."
+        actionLabel="Restaurar árbol de enlaces inicial"
+      />
+    </section>
+  }
+  @if (isVisible('problem-details-banner')) {
+    <section id="problem-details-banner" class="showcase__section">
+      <h2>problem-details-banner</h2>
+      <app-problem-details-banner [problem]="sampleProblem" />
+    </section>
+  }
+  @if (isVisible('quota-upgrade-modal')) {
+    <section id="quota-upgrade-modal" class="showcase__section">
+      <h2>quota-upgrade-modal</h2>
+      @for (lock of sampleQuotaLocks; track lock.reason) {
+        <app-quota-upgrade-modal [quotaContext]="lock" />
+      }
+    </section>
+  }
+  @if (isVisible('login-form')) {
+    <section id="login-form" class="showcase__section">
+      <h2>login-form</h2>
+      <div class="showcase__grid-2">
+        <div class="cell-field">
+          <p class="showcase__caption">vacío</p>
+          <app-login-form />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">submitting</p>
+          <app-login-form [submitting]="true" />
+        </div>
+      </div>
+    </section>
+  }
+  @if (isVisible('register-form')) {
+    <section id="register-form" class="showcase__section">
+      <h2>register-form</h2>
+      <app-register-form />
+    </section>
+  }
+  @if (isVisible('link-create-form')) {
+    <section id="link-create-form" class="showcase__section">
+      <h2>link-create-form</h2>
+      <app-link-create-form [remainingLinksQuota]="1" />
+    </section>
+  }
+  @if (isVisible('link-item-card')) {
+    <section id="link-item-card" class="showcase__section">
+      <h2>link-item-card</h2>
+      @for (node of sampleNodes; track node.id; let first = $first; let last = $last) {
+        <app-link-item-card [node]="node" [isFirst]="first" [isLast]="last" />
+      }
+      <app-link-item-card [node]="samplePausedLink" [isLast]="true" />
+    </section>
+  }
+  @if (isVisible('profile-switcher-dropdown')) {
+    <section id="profile-switcher-dropdown" class="showcase__section">
+      <h2>profile-switcher-dropdown</h2>
+      <div class="showcase__grid-2">
+        <div class="cell-field">
+          <p class="showcase__caption">un perfil</p>
+          <app-profile-switcher-dropdown
+            [profiles]="[sampleProfile]"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuota"
+          />
+        </div>
+        <div class="cell-field">
+          <p class="showcase__caption">dos perfiles</p>
+          <app-profile-switcher-dropdown
+            [profiles]="sampleProfiles"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuotaPro"
+          />
+        </div>
+      </div>
+    </section>
+  }
+  @if (isVisible('dashboard-navbar')) {
+    <section id="dashboard-navbar" class="showcase__section">
+      <h2>dashboard-navbar</h2>
+      <div class="showcase__sidebars">
+        <div class="showcase__sidebar">
+          <p class="showcase__caption">LINKS activo</p>
+          <app-dashboard-navbar
+            [profiles]="[sampleProfile]"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuota"
+            activeTab="LINKS"
+            [catalogSize]="catalogSize"
+          />
+        </div>
+        <div class="showcase__sidebar">
+          <p class="showcase__caption">THEMES activo · Plan Pro</p>
+          <app-dashboard-navbar
+            [profiles]="sampleProfiles"
+            [activeProfile]="sampleProfile"
+            [quota]="sampleQuotaPro"
+            activeTab="THEMES"
+            [catalogSize]="catalogSize"
+          />
+        </div>
+      </div>
+    </section>
+  }
+  @if (isVisible('template-selector')) {
+    <section id="template-selector" class="showcase__section">
+      <h2>template-selector</h2>
+      <app-template-selector
+        [templates]="catalog"
+        activeTemplateId="minimal"
+        activeCategory="ALL"
+        currentPlan="BASICO"
+      />
+    </section>
+  }
+  @if (isVisible('live-device-preview')) {
+    <section id="live-device-preview" class="showcase__section">
+      <h2>live-device-preview</h2>
+      <div class="showcase__grid-2">
+        @for (stage of themedStages; track stage.id) {
+          <div class="cell-field">
+            <p class="showcase__caption">tema {{ stage.id }}</p>
+            <app-live-device-preview
+              [profile]="sampleProfile"
+              [nodes]="sampleNodes"
+              [theme]="stage.theme"
+              [themeVariables]="stage.variables"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('composite-block-renderer')) {
+    <section id="composite-block-renderer" class="showcase__section">
+      <h2>composite-block-renderer</h2>
+      <div class="showcase__stage" [style]="themedStages[0].variables">
+        @for (node of sampleNodes; track node.id; let idx = $index) {
+          <app-composite-block-renderer [node]="node" [index]="idx" />
+        }
+      </div>
+    </section>
+  }
+  @if (isVisible('public-profile-header')) {
+    <section id="public-profile-header" class="showcase__section">
+      <h2>public-profile-header</h2>
+      @for (stage of themedStages; track stage.id) {
+        <div class="showcase__stage" [style]="stage.variables">
+          <p class="showcase__caption">tema {{ stage.id }}</p>
+          <app-public-profile-header [profile]="sampleProfile" />
+        </div>
+      }
+    </section>
+  }
+  @if (isVisible('suspended-profile-notice')) {
+    <section id="suspended-profile-notice" class="showcase__section">
+      <h2>suspended-profile-notice</h2>
+      <div class="showcase__stage" [style]="themedStages[0].variables">
+        <app-suspended-profile-notice username="spam-account" />
+      </div>
+    </section>
+  }
+  @if (isVisible('avatar')) {
+    <section id="avatar" class="showcase__section">
+      <h2>avatar</h2>
+      <div class="row">
+        <span class="cell"
+          ><app-avatar [src]="sampleAvatarSrc" alt="Retrato de Valeria" size="sm"
+        /></span>
+        <span class="cell"
+          ><app-avatar [src]="sampleAvatarSrc" alt="Retrato de Valeria" size="lg"
+        /></span>
+      </div>
+    </section>
+  }
+</main>

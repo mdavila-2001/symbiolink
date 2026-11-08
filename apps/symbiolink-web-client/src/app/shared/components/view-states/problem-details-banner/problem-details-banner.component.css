@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+.trace {
+  padding: var(--sl-space-3) var(--sl-space-4);
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-surface);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-secondary);
+}

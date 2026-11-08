@@ -1,0 +1,41 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group__legend {
+  padding: 0;
+  margin-bottom: var(--sl-space-1-5);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-medium);
+  color: var(--sl-color-ink);
+}
+
+.group__hint {
+  margin-top: var(--sl-space-1);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-secondary);
+}
+
+.choice__input {
+  border-radius: var(--sl-radius-pill);
+}
+
+/* La vista previa de foco marca solo la opción activa, como ocurre con el teclado. */
+:host([data-preview='focus']) .choice__input:not(:checked) {
+  outline: none;
+}
+
+/* Punto central dibujado con CSS. */
+.choice__input:checked::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--sl-space-2);
+  height: var(--sl-space-2);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-ink-inverse);
+  transform: translate(-50%, -50%);
+}

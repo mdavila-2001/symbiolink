@@ -1,0 +1,10 @@
+.control {
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+.control::-webkit-inner-spin-button,
+.control::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}

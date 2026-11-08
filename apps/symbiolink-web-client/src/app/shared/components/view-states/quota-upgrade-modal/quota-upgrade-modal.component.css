@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.quota {
+  padding: var(--sl-space-4);
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-surface);
+}
+
+.quota__usage {
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink);
+}
+
+.quota__benefit {
+  margin-top: var(--sl-space-1-5);
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
+}
