@@ -1,0 +1,147 @@
+import {
+  DefaultTemplateDeactivationException,
+  InvalidTemplateDataException,
+  InvalidTemplateSlugException,
+} from '../exceptions/template-domain.exception.js';
+import { DesignTokensBuilder } from './design-tokens.builder.js';
+import { Template } from './template.model.js';
+import { FALLBACK_TEMPLATE_ID, TemplateId } from './template-id.model.js';
+
+function createValidDraft(overrides?: {
+  readonly id?: string;
+  readonly isPremium?: boolean;
+}) {
+  return Template.createDraft({
+    id: overrides?.id ?? 'neo_brutalist',
+    name: 'Neo Brutalist',
+    description: 'High contrast brutalist theme',
+    category: 'CREATOR',
+    isPremium: overrides?.isPremium ?? false,
+    previewImageUrl: 'https://assets.symbiolink.io/templates/neo.webp',
+    tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+  });
+}
+
+describe('Template Aggregate Root & Value Objects', () => {
+  it('validates and normalizes TemplateId slugs and rejects invalid slugs', () => {
+    const id = TemplateId.create('  Neo_Brutalist-01 ');
+    expect(id.value).toBe('neo_brutalist-01');
+    expect(id.isFallback()).toBe(false);
+    expect(TemplateId.create(FALLBACK_TEMPLATE_ID).isFallback()).toBe(true);
+
+    expect(() => TemplateId.create('ab')).toThrow(InvalidTemplateSlugException);
+    expect(() => TemplateId.create('invalid slug!')).toThrow(
+      InvalidTemplateSlugException,
+    );
+  });
+
+  it('creates a new template as draft (active = false, version = 1) per Option A', () => {
+    const draft = createValidDraft();
+
+    expect(draft.id.value).toBe('neo_brutalist');
+    expect(draft.active).toBe(false);
+    expect(draft.version).toBe(1);
+    expect(draft.isPremium).toBe(false);
+    expect(draft.studioAlias).toBe('Neo Brutalist');
+  });
+
+  it('rejects invalid name or non-http previewImageUrl with InvalidTemplateDataException', () => {
+    expect(() =>
+      Template.createDraft({
+        id: 'valid_slug',
+        name: 'ab',
+        category: 'MINIMAL',
+        isPremium: false,
+        tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+      }),
+    ).toThrow(InvalidTemplateDataException);
+
+    expect(() =>
+      Template.createDraft({
+        id: 'valid_slug',
+        name: 'Valid Name',
+        category: 'MINIMAL',
+        isPremium: false,
+        previewImageUrl: 'ftp://invalid-protocol.io/img.webp',
+        tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+      }),
+    ).toThrow(InvalidTemplateDataException);
+  });
+
+  it('supports Prototype Pattern via cloneWith creating a draft with new identity', () => {
+    const prototype = createValidDraft({ id: 'creator', isPremium: true });
+
+    const cloned = prototype.cloneWith({
+      id: 'creator_v2',
+      name: 'Creator Edition V2',
+      isPremium: false,
+    });
+
+    expect(cloned.id.value).toBe('creator_v2');
+    expect(cloned.name).toBe('Creator Edition V2');
+    expect(cloned.category).toBe('CREATOR');
+    expect(cloned.isPremium).toBe(false);
+    expect(cloned.active).toBe(false);
+    expect(cloned.version).toBe(1);
+    expect(cloned.tokens).toEqual(prototype.tokens);
+  });
+
+  it('publishes a draft without emitting template.policy.changed when isPremium does not change', () => {
+    const draft = createValidDraft({ isPremium: false });
+
+    const outcome = draft.publish();
+
+    expect(outcome.template.active).toBe(true);
+    expect(outcome.template.version).toBe(2);
+    expect(outcome.policyChangedEvent).toBeUndefined();
+  });
+
+  it('emits template.policy.changed ONLY when isPremium actually changes during publish', () => {
+    const draft = createValidDraft({ id: 'creator_pro', isPremium: false });
+
+    const promoted = draft.publish({ isPremium: true });
+    expect(promoted.template.active).toBe(true);
+    expect(promoted.template.isPremium).toBe(true);
+    expect(promoted.template.version).toBe(2);
+    expect(promoted.policyChangedEvent).toBeDefined();
+    expect(promoted.policyChangedEvent?.eventType).toBe(
+      'template.policy.changed',
+    );
+    expect(promoted.policyChangedEvent?.aggregateId).toBe('creator_pro');
+    expect(promoted.policyChangedEvent?.payload).toEqual({
+      templateId: 'creator_pro',
+      isPremium: true,
+      active: true,
+      version: 2,
+    });
+
+    const republishedSamePolicy = promoted.template.publish({
+      isPremium: true,
+    });
+    expect(republishedSamePolicy.template.version).toBe(2);
+    expect(republishedSamePolicy.policyChangedEvent).toBeUndefined();
+  });
+
+  it('deactivates an active template, increments version, and emits template.deactivated with fallback minimal', () => {
+    const active = createValidDraft({ id: 'dark' }).publish().template;
+
+    const outcome = active.deactivate();
+
+    expect(outcome.template.active).toBe(false);
+    expect(outcome.template.version).toBe(3);
+    expect(outcome.deactivatedEvent?.eventType).toBe('template.deactivated');
+    expect(outcome.deactivatedEvent?.payload).toEqual({
+      templateId: 'dark',
+      fallbackThemeId: 'minimal',
+    });
+  });
+
+  it('forbids deactivating the fallback minimal template with DefaultTemplateDeactivationException', () => {
+    const minimal = createValidDraft({ id: FALLBACK_TEMPLATE_ID }).publish()
+      .template;
+
+    expect(() => minimal.deactivate()).toThrow(
+      DefaultTemplateDeactivationException,
+    );
+  });
+});
