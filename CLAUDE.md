@@ -272,16 +272,19 @@ Before finalizing any task or requesting review, the agent MUST verify:
 
 ## 7. MEMORY MANAGEMENT & COGNITIVE PERSISTENCE (OBSIDIAN SECOND BRAIN)
 
-To prevent context drift between sessions or dependency on ephemeral chat memory, the **official technical and architectural memory** of the agent resides in the `SymbioLinkBrain/` Obsidian vault:
+> [!CRITICAL]
+> **THE OBSIDIAN SECOND BRAIN (`SymbioLinkBrain/`) IS THE SINGLE SOURCE OF TRUTH AND MEMORY:**
+> AI agents, subagents, terminal assistants, and automated workers do NOT maintain long-term memory across chat sessions or context truncations. Ephemeral prompt summaries and chat history are lossy. The **sole authoritative memory** of SymbioLink—containing all business invariants, architecture decisions (ADR-001 through ADR-015), Sprint states, OpenAPI contracts, and AMQP event matrices—resides exclusively in the `SymbioLinkBrain/` vault.
 
 ### 7.1. Memory Ingestion Protocol (Input)
-- **MANDATORY:** When starting a session or receiving a task involving domain models, inter-service flows, security, or contracts, the agent MUST read `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
-- Navigate via `[[wikilinks]]` to the relevant notes in `01-Projects/`, `02-Areas/`, or `03-Resources/`.
-- STRICTLY FORBIDDEN: Hallucinating contracts or inventing ports without verifying specifications recorded in the vault.
+- **MANDATORY:** Before executing ANY task, creating plans, implementing features, or answering questions on domain logic, the agent MUST read `SymbioLinkBrain/00-Inbox/MOC-SymbioLink.md`.
+- Navigate via `[[wikilinks]]` to the relevant notes in `01-Projects/`, `02-Areas/`, `03-Resources/`, or `07-Sprints/`.
+- STRICTLY FORBIDDEN: Hallucinating contracts, inventing DTOs/ports, or assuming requirements without verifying specifications explicitly recorded in the vault.
 
 ### 7.2. Cognitive Persistence Protocol (Output)
-- **MANDATORY:** Whenever the agent completes an architectural decision (ADR), designs a new entity, or creates an event flow, it must persist an atomic note in `SymbioLinkBrain/` with formal YAML frontmatter and `[[wikilinks]]` according to rule `07-obsidian-segundo-cerebro.mdc`.
+- **MANDATORY:** Whenever the agent completes an architectural decision (ADR), designs an entity, alters a contract, or closes a sprint task, it must persist an atomic note in `SymbioLinkBrain/` with formal YAML frontmatter and `[[wikilinks]]` according to rule `07-obsidian-segundo-cerebro.mdc`.
 - Topology and sequence diagrams must be persisted in JSON Canvas 1.0 format (`.canvas`) in `SymbioLinkBrain/05-Canvas/`.
+- Ensure zero orphan notes: every new note must connect back to `MOC-SymbioLink.md` or its parent area.
 
 ---
 
