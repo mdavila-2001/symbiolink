@@ -41,3 +41,44 @@ describe('WorkspaceFacadeService link creation', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 });
+
+describe('WorkspaceFacadeService positions', () => {
+  it('should keep positions sequential after removing a node from the middle and adding one', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.removeNode(FIRST_INITIAL_LINK_ID);
+    facade.addLinkNode(linkCommand('Nuevo'));
+
+    const positions = facade.nodes().map((node) => node.position);
+    expect(positions).toEqual(positions.map((_, index) => index + 1));
+  });
+});
+
+describe('WorkspaceFacadeService activation quota', () => {
+  it('should not reactivate a paused link when the plan limit is reached', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    facade.deactivateNode(FIRST_INITIAL_LINK_ID);
+    facade.addLinkNode(linkCommand('Ocupa el cupo'));
+
+    facade.activateNode(FIRST_INITIAL_LINK_ID);
+
+    const paused = facade.nodes().find((node) => node.id === FIRST_INITIAL_LINK_ID);
+    expect(paused?.isActive).toBe(false);
+    expect(facade.quota().usedActiveLinks).toBe(facade.quota().maxActiveLinks);
+    expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+  });
+
+  it('should reactivate a paused link while there is room in the plan', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    facade.deactivateNode(FIRST_INITIAL_LINK_ID);
+
+    facade.activateNode(FIRST_INITIAL_LINK_ID);
+
+    const reactivated = facade.nodes().find((node) => node.id === FIRST_INITIAL_LINK_ID);
+    expect(reactivated?.isActive).toBe(true);
+    expect(facade.viewState()).toBe('LOADED');
+  });
+});
