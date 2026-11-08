@@ -1,5 +1,5 @@
 ---
-title: "ADR-006: ms-profile identifica la cuenta por cabecera del Gateway y responde 409 si la cuota aún no está proyectada"
+title: "ADR-013: ms-profile identifica la cuenta por cabecera del Gateway y responde 409 si la cuota aún no está proyectada"
 type: adr
 status: accepted
 tags:
@@ -8,7 +8,7 @@ tags:
   - security/zero-trust
   - messaging/eventual-consistency
 aliases:
-  - "ADR-006"
+  - "ADR-013"
 date: 2026-11-06
 updated: 2026-11-06
 related:
@@ -20,7 +20,7 @@ related:
   - "[[Plan-ms-profile-Fase-1-Alta-Inicial]]"
 ---
 
-# ADR-006: Identidad por cabecera del Gateway y cuota "no lista" en `ms-profile`
+# ADR-013: Identidad por cabecera del Gateway y cuota "no lista" en `ms-profile`
 
 > [!IMPORTANT]
 > `ms-profile` **no revalida el JWT**: confía en `X-Account-Id` / `X-User-Role` que inyecta el API Gateway. Si la proyección de cuota de la cuenta aún no existe, `POST /api/v1/profiles` responde `409 ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After`; nunca la inventa.

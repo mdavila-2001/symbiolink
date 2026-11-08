@@ -85,7 +85,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]]: Una imagen y tres procesos (web, consumer, relay) en el compose, usuario no-root, `Host: ms-plan` en `ALLOWED_HOSTS` y flujo E2E verificado.
 - [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]: Imágenes del gateway y del web client, perfil `apps` completo con healthchecks, clave JWT pública de solo lectura y `NG_ALLOWED_HOSTS`; flujo verificado desde fuera con JWT.
 - [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]: `ms-identity` con Argon2id (perfil OWASP), JWT RS256 con los claims del gateway, refresh opaco rotativo con detección de reutilización, bloqueo 5/15 min (423), logout fail-closed en Redis y Outbox con relay confirmado.
-- [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
+- [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.

@@ -16,7 +16,7 @@ branch: "feat/ms-profile-fase-1-alta-inicial"
 related:
   - "[[Spec-ms-profile-Fase-1-Alta-Inicial]]"
   - "[[Tareas-ms-profile-Fase-1-Alta-Inicial]]"
-  - "[[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
+  - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
   - "[[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]"
   - "[[Sprint-01-identidad-planes-diseno-componentes]]"
   - "[[MOC-SymbioLink]]"
@@ -39,7 +39,7 @@ Tres capacidades sobre el scaffold vacío de `apps/symbiolink-ms-profile`: (1) c
 | Paquete raíz | `org.mdavila2001.symbiolinkmsprofile` (decisión PO) |
 | Persistencia | NeonDB `symbiolink_profile_db`, esquemas `profile_core` / `profile_infra`, rol `profile_app_user` (DML). `ddl-auto=none`, Flyway apagado |
 | Mensajería | `profile.user-registered.queue` (routing `identity.user.registered`), DLX `symbiolink.events.dlx` |
-| Identidad | Cabecera `X-Account-Id` (UUID) inyectada por el Gateway ([[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]) |
+| Identidad | Cabecera `X-Account-Id` (UUID) inyectada por el Gateway ([[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]) |
 | Tests | JUnit 5 + AssertJ + Mockito, ArchUnit 1.5.1, **Testcontainers** (PostgreSQL 16 con el DDL real + RabbitMQ) |
 | Calidad | SonarQube A, 0 warnings, reglas 00/02/06/09 |
 
@@ -159,4 +159,4 @@ Ninguno. `SymbiolinkMsProfileApplication.java` no cambia.
 | Sin `PlanLimitStrategy` por tier (regla 02 §3.4) | La cuota llega **como datos** en la proyección (`max_profiles`); en Fase 1 no hay comportamiento distinto por tier. Una estrategia por tier duplicaría los números que ya manda `ms-plan` (KISS/YAGNI, [[Diseno-Simple-Anti-Sobreingenieria-Ponytail]]) | `FreePlanLimitStrategy`/`ProPlanLimitStrategy` con límites fijos: dos fuentes de verdad. Se reevalúa en `US-07` cuando aparezcan reglas de downgrade por tier |
 
 ## 🔗 Navegación
-- [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]] · [[Sprint-01-identidad-planes-diseno-componentes]] · [[MOC-SymbioLink]]
+- [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]] · [[Sprint-01-identidad-planes-diseno-componentes]] · [[MOC-SymbioLink]]

@@ -17,7 +17,7 @@ related:
   - "[[Fase-1-Registro-y-Alta-Identity]]"
   - "[[Plan-ms-profile-Fase-1-Alta-Inicial]]"
   - "[[Tareas-ms-profile-Fase-1-Alta-Inicial]]"
-  - "[[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
+  - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
   - "[[MOC-SymbioLink]]"
 ---
 
@@ -45,7 +45,7 @@ Que una cuenta recién registrada reciba su cuota de plan `BASICO` en `ms-profil
 - **AC-P2.1** *Given* una cuenta con proyección `max_profiles = 1` y 0 perfiles *When* crea un perfil *Then* `201 Created`, cabecera `Location: /api/v1/profiles/{id}` y cuerpo `{ id, status: "PENDING", displayName, username: null }`.
 - **AC-P2.2** *Given* la cuenta ya tiene 1 perfil *When* crea otro *Then* `403` RFC 9457 con `code = ERR_PROFILE_QUOTA_403` (contrato de [[Catalogo-Contratos-Endpoints-REST]]).
 - **AC-P2.3** *Given* dos peticiones simultáneas de la misma cuenta con 0 perfiles y `max_profiles = 1` *When* llegan a la vez *Then* exactamente una responde `201` y la otra `403`; en BD queda 1 perfil.
-- **AC-P2.4** *Given* la cuenta todavía no tiene proyección (el evento aún no llegó) *When* crea un perfil *Then* `409` RFC 9457 `ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After` (ver [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]).
+- **AC-P2.4** *Given* la cuenta todavía no tiene proyección (el evento aún no llegó) *When* crea un perfil *Then* `409` RFC 9457 `ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After` (ver [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]).
 - **AC-P2.5** *Given* un `displayName` opcional de más de 128 caracteres *When* crea *Then* `422` RFC 9457.
 
 ### HU-P3: Reclamar `@username` (P1)

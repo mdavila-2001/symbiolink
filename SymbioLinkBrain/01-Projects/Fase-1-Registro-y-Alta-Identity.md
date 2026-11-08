@@ -51,4 +51,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
 - `ms-plan` (Sprint 01): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
 - `ms-identity` (Sprint 01): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]
-- `ms-profile` (Sprint 01): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]
+- `ms-profile` (Sprint 01): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]
