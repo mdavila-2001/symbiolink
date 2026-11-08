@@ -25,4 +25,6 @@ USER node
 EXPOSE 4000
 # NG_ALLOWED_HOSTS (comma separated) is required: angular.json ships `allowedHosts: []`,
 # so the SSR server answers 400 to every request until the public host names are listed.
+# API_GATEWAY_URL (default http://localhost:3000) is where the SSR server forwards `/api/*`: the browser only talks to
+# its own origin, so no CORS is involved. In compose it is http://api-gateway:3000.
 CMD ["node", "dist/symbiolink-web-client/server/server.mjs"]
