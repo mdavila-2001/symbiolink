@@ -98,3 +98,4 @@ En `ms-template`, los endpoints `GET /health`, `GET /api/v1/templates` y `GET /a
 - [[Catalogo-Contratos-Endpoints-REST]]
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[Fase-6-Administracion-Moderacion-y-Templates]]
+
