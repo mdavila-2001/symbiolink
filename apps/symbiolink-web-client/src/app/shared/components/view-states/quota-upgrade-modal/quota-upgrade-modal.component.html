@@ -1,0 +1,13 @@
+<app-panel tone="warning" [title]="quotaContext().title" [description]="quotaContext().detail">
+  <app-badge slot="actions" [label]="'Plan ' + quotaContext().currentPlan" />
+  <div class="quota">
+    <p class="quota__usage">Uso registrado: {{ quotaContext().currentUsageLabel }}</p>
+    <p class="quota__benefit">{{ quotaContext().proBenefitLabel }}</p>
+  </div>
+  <app-button slot="footer" (pressed)="requestUpgrade()"
+    >Actualizar a Plan Pro ({{ proPrice }})</app-button
+  >
+  <app-button slot="footer" variant="secondary" (pressed)="dismissed.emit()"
+    >Continuar con Plan Básico</app-button
+  >
+</app-panel>

@@ -15,6 +15,8 @@ related:
   - "[[MOC-SymbioLink]]"
   - "[[01-frontend-angular-ssr-csr]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
+  - "[[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]"
+  - "[[Catalogo-Componentes-Web-Client]]"
 ---
 
 # 🎨 Módulos de Interfaz UI/UX: Google Stitch y Arquitectura Angular
@@ -44,7 +46,7 @@ Este documento desglosa los **8 módulos de interfaz** de SymbioLink diseñados 
 - **Zona:** B (Público de entrada / CSR).
 - **Vistas:** Registro, Inicio de Sesión, Verificación de Correo.
 - **Componentes Dumb:** Formulario de credenciales, medidor de fuerza de contraseña, banner de estado.
-- **Smart Container:** `AuthContainerComponent` (Coordina JWT, cookies HttpOnly y navegación).
+- **Smart Container:** `AuthContainerComponent` (Coordina la sesión JWT en el cuerpo de la respuesta —no en cookie— y la navegación; ver [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]).
 
 ### Módulo 2 · Selector y Gestión Multi-Perfil
 - **Zona:** B (Dashboard).

@@ -4,6 +4,7 @@ import {
   TemplateId,
   TemplateTokens,
   ThemeTemplate,
+  toThemeCssVariables,
 } from '../models/theme-template.model';
 
 const HEX_COLOR_REGEX = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/;
@@ -217,21 +218,6 @@ export class ThemeEngineService {
   }
 
   toCssVariablesMap(tokens: TemplateTokens): Readonly<Record<string, string>> {
-    return {
-      '--theme-bg': tokens.global.backgroundColor,
-      '--theme-ink': tokens.global.textColor,
-      '--theme-accent': tokens.global.accentColor,
-      '--theme-font': tokens.global.fontFamily,
-      '--theme-card-bg': tokens.card.backgroundColor,
-      '--theme-card-ink': tokens.card.textColor,
-      '--theme-card-radius': tokens.card.borderRadius,
-      '--theme-btn-bg': tokens.button.backgroundColor,
-      '--theme-btn-ink': tokens.button.textColor,
-      '--theme-btn-hover-bg': tokens.button.hoverBackgroundColor,
-      '--theme-btn-hover-ink': tokens.button.hoverTextColor,
-      '--theme-btn-radius': tokens.button.borderRadius,
-      '--theme-avatar-radius': tokens.avatar.borderRadius,
-      '--theme-avatar-border': tokens.avatar.borderColor,
-    };
+    return toThemeCssVariables(tokens);
   }
 }

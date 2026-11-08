@@ -6,6 +6,7 @@ EXPECTED_TABLES = {
     "PlanFeatureModel": "plan_features",
     "SubscriptionModel": "subscriptions",
     "InboxEventModel": "inbox_events",
+    "OutboxMessageModel": "outbox_messages",
 }
 
 

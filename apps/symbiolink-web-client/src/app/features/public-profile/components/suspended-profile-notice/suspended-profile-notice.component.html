@@ -1,0 +1,20 @@
+<section class="hero sl-motion-item">
+  <h1 class="hero__title">Este perfil digital ya no se encuentra disponible</h1>
+  <p class="hero__bio">
+    El perfil solicitado ({{ username() }}) ha sido desactivado de forma permanente conforme a las
+    políticas de seguridad y moderación de SymbioLink. Esta ruta responde con estado HTTP 410 Gone y
+    directiva de exclusión para buscadores.
+  </p>
+  <div class="actions">
+    <app-public-link-row
+      [href]="examplePath"
+      title="Ver perfil verificado de ejemplo"
+      actionLabel="Abrir"
+    />
+    <app-public-link-row
+      href="/auth"
+      title="Reclamar mi propio identificador"
+      actionLabel="Registrarme"
+    />
+  </div>
+</section>

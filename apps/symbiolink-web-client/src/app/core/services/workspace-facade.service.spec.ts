@@ -26,7 +26,7 @@ describe('WorkspaceFacadeService link creation', () => {
   it('should keep node ids and redirect slugs unique after removing and adding links', () => {
     TestBed.configureTestingModule({});
     const facade = TestBed.inject(WorkspaceFacadeService);
-    facade.upgradeToProPlan();
+    facade.quota.update((current) => ({ ...current, planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY }));
 
     facade.addLinkNode(linkCommand('A'));
     facade.addLinkNode(linkCommand('B'));
@@ -39,5 +39,46 @@ describe('WorkspaceFacadeService link creation', () => {
       .flatMap((node) => (node.kind === 'LINK' ? [node.redirectSlug] : []));
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});
+
+describe('WorkspaceFacadeService positions', () => {
+  it('should keep positions sequential after removing a node from the middle and adding one', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.removeNode(FIRST_INITIAL_LINK_ID);
+    facade.addLinkNode(linkCommand('Nuevo'));
+
+    const positions = facade.nodes().map((node) => node.position);
+    expect(positions).toEqual(positions.map((_, index) => index + 1));
+  });
+});
+
+describe('WorkspaceFacadeService activation quota', () => {
+  it('should not reactivate a paused link when the plan limit is reached', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    facade.deactivateNode(FIRST_INITIAL_LINK_ID);
+    facade.addLinkNode(linkCommand('Ocupa el cupo'));
+
+    facade.activateNode(FIRST_INITIAL_LINK_ID);
+
+    const paused = facade.nodes().find((node) => node.id === FIRST_INITIAL_LINK_ID);
+    expect(paused?.isActive).toBe(false);
+    expect(facade.quota().usedActiveLinks).toBe(facade.quota().maxActiveLinks);
+    expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+  });
+
+  it('should reactivate a paused link while there is room in the plan', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    facade.deactivateNode(FIRST_INITIAL_LINK_ID);
+
+    facade.activateNode(FIRST_INITIAL_LINK_ID);
+
+    const reactivated = facade.nodes().find((node) => node.id === FIRST_INITIAL_LINK_ID);
+    expect(reactivated?.isActive).toBe(true);
+    expect(facade.viewState()).toBe('LOADED');
   });
 });

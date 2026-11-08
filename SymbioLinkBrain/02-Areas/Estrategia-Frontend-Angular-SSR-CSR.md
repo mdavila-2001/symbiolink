@@ -13,6 +13,8 @@ date: 2026-10-16
 updated: 2026-10-16
 related:
   - "[[MOC-SymbioLink]]"
+  - "[[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]"
+  - "[[Catalogo-Componentes-Web-Client]]"
   - "[[01-frontend-angular-ssr-csr]]"
   - "[[Modulos-UI-Stitch-Angular]]"
 ---
@@ -59,9 +61,19 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
   - Comunicación unidireccional estricta mediante `input()` y `output()` nativos de Angular.
   - Cero inyección de `HttpClient` o servicios HTTP.
   - 100% testeables y reutilizables en Storybook o Google Stitch.
+  - Organizados por nivel atómico: moléculas en `shared/components/molecules/` y organismos en `features/<feature>/components/` (ver [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]).
 - **Smart Containers (`containers/`):**
   - Inyectan servicios de fachada (`ProfileFacadeService`, `AuthService`).
   - Gestionan el ciclo de vida, llamadas al API Gateway y disparan eventos de interfaz.
+
+---
+
+## 🔐 4. Sesión y HTTP (Tarea 2.2)
+
+- **Estado de sesión:** `AuthStateService` con Signals; el access token vive en memoria y se espeja en `sessionStorage` **solo en navegador** (`isPlatformBrowser`). La Zona A (SSR) nunca lo toca.
+- **Interceptores funcionales:** `jwtAuthInterceptor` (Bearer solo en rutas privadas) y `rfc9457ErrorInterceptor` (todo fallo HTTP es un `Rfc9457ProblemError`; un 401 renueva y reintenta una vez).
+- **Guards:** `authSessionGuard` protege `/dashboard`; `guestOnlyGuard` protege `/auth`.
+- **Quién llama a la API:** los Smart Containers, a través de la fachada; los Dumb Components siguen sin `HttpClient`. Detalle y motivos en [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]].
 
 ---
 
@@ -69,4 +81,5 @@ El frontend de **SymbioLink** (`apps/web-client`) está desarrollado en **Angula
 - [[MOC-SymbioLink]]
 - [[01-frontend-angular-ssr-csr]]
 - [[Modulos-UI-Stitch-Angular]]
+- [[Catalogo-Componentes-Web-Client]]
 - [[Catalogo-Contratos-Endpoints-REST]]

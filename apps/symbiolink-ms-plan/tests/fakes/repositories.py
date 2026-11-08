@@ -55,8 +55,14 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
         found = self.by_account.get(account_id)
         return MissingSubscription(account_id) if found is None else found
 
+    def find_by_account_for_update(self, account_id: AccountId) -> SubscriptionLookup:
+        return self.find_by_account(account_id)
+
     def add_if_absent(self, subscription: Subscription) -> None:
         self.by_account.setdefault(subscription.account_id, subscription)
+
+    def replace_plan(self, subscription: Subscription) -> None:
+        self.by_account[subscription.account_id] = subscription
 
 
 class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):

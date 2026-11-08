@@ -11,7 +11,7 @@ aliases:
   - "Fase 4"
   - "Planes y Downgrade"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-06
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
@@ -21,7 +21,7 @@ related:
 
 # 💳 Fase 4: Planes, Cuotas y Políticas de Downgrade (SymbioLink)
 
-La **Fase 4** gobierna el licenciamiento por cuenta, la ampliación de cuotas (Upgrade a PRO) y la degradación automática controlada cuando un usuario vuelve al plan Básico.
+La **Fase 4** gobierna el licenciamiento por cuenta, la ampliación de cuotas (Upgrade a PRO / ENTERPRISE) y la degradación automática controlada cuando un usuario vuelve al plan Básico.
 
 ---
 
@@ -29,8 +29,9 @@ La **Fase 4** gobierna el licenciamiento por cuenta, la ampliación de cuotas (U
 
 - **Una cuenta (`account_id`)** posee una única suscripción en `ms-plan`.
 - La suscripción determina el *pool* de capacidades de la cuenta:
-  - **Plan BÁSICO ($0/mes):** 1 perfil público, 5 enlaces activos, templates estándar, branding visible de SymbioLink.
-  - **Plan PRO ($9.99/mes):** Hasta 10 perfiles públicos, enlaces activos ilimitados, templates premium, ocultación de marca (`hide_branding = true`), enlaces programados y analítica avanzada.
+  - **Plan BÁSICO (\$0.00/mes, ID `11111111-1111-1111-1111-111111111111`):** 1 perfil público, 5 enlaces activos, templates estándar, branding visible de SymbioLink.
+  - **Plan PRO (\$9.99/mes, ID `22222222-2222-2222-2222-222222222222`):** Hasta 10 perfiles públicos, enlaces activos ilimitados (`limit_value = NULL`), templates premium, ocultación de marca (`hide_branding = true`), enlaces programados y analítica avanzada.
+  - **Plan ENTERPRISE (\$29.99/mes, ID `33333333-3333-3333-3333-333333333333`):** Hasta 20 perfiles públicos, enlaces activos ilimitados (`limit_value = NULL`), templates premium, ocultación de marca (`hide_branding = true`), enlaces programados y analítica avanzada.
 
 ---
 

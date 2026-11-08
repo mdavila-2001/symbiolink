@@ -1,0 +1,97 @@
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  min-height: var(--sl-control-sm);
+  color: var(--sl-color-ink-secondary);
+}
+
+.switch__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-2-5);
+  cursor: pointer;
+}
+
+.switch__text {
+  font-size: var(--sl-text-base);
+  color: var(--sl-color-ink);
+}
+
+.switch__track {
+  position: relative;
+  flex: none;
+  width: var(--sl-switch-track-width);
+  height: var(--sl-switch-track-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-border-strong);
+  cursor: pointer;
+  transition: background-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.switch__thumb {
+  position: absolute;
+  top: var(--sl-space-0-5);
+  left: var(--sl-space-0-5);
+  width: calc(var(--sl-switch-track-height) - 2 * var(--sl-space-0-5));
+  height: calc(var(--sl-switch-track-height) - 2 * var(--sl-space-0-5));
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-ink-inverse);
+  transition: transform var(--sl-duration-base) var(--sl-ease-out);
+}
+
+.switch__track[aria-checked='true'] {
+  background-color: var(--sl-color-primary);
+}
+
+.switch__track[aria-checked='true'] .switch__thumb {
+  transform: translateX(calc(var(--sl-switch-track-width) - var(--sl-switch-track-height)));
+}
+
+@media (hover: hover) {
+  .switch__track:hover:not(:disabled) {
+    background-color: var(--sl-color-border-hover);
+  }
+
+  .switch__track[aria-checked='true']:hover:not(:disabled) {
+    background-color: var(--sl-color-primary-hover);
+  }
+}
+
+:host([data-preview='hover']) .switch__track {
+  background-color: var(--sl-color-border-hover);
+}
+
+:host([data-preview='hover']) .switch__track[aria-checked='true'] {
+  background-color: var(--sl-color-primary-hover);
+}
+
+.switch__track:focus-visible,
+:host([data-preview='focus']) .switch__track {
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.switch__track[aria-busy='true'] {
+  cursor: progress;
+}
+
+.switch__track:disabled {
+  opacity: var(--sl-opacity-disabled);
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .switch {
+    min-height: var(--sl-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__track,
+  .switch__thumb {
+    transition: none;
+  }
+}

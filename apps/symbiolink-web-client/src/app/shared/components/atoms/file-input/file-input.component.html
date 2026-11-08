@@ -1,0 +1,50 @@
+<app-field-shell
+  [fieldId]="fieldId()"
+  [label]="label()"
+  [hint]="hint()"
+  [error]="shownError()"
+  [required]="required()"
+>
+  <div
+    class="dropzone"
+    [class.dropzone--invalid]="isInvalid()"
+    [class.dropzone--disabled]="disabled()"
+  >
+    <label class="dropzone__target" [for]="fieldId()">
+      <input
+        #nativeInput
+        type="file"
+        class="visually-hidden"
+        [id]="fieldId()"
+        [accept]="accept()"
+        [disabled]="disabled()"
+        [required]="required()"
+        [attr.aria-invalid]="isInvalid() ? 'true' : null"
+        [attr.aria-describedby]="describedBy()"
+        (change)="onFileChange($event)"
+      />
+      <span class="dropzone__prompt">{{ buttonLabel() }}</span>
+    </label>
+
+    @if (file(); as selected) {
+      <div class="dropzone__selection">
+        @if (previewUrl(); as url) {
+          <img class="dropzone__preview" [src]="url" [alt]="'Vista previa de ' + selected.name" />
+        }
+        <p class="dropzone__meta">
+          <span class="dropzone__name">{{ selected.name }}</span>
+          <span class="dropzone__size">{{ sizeLabel() }}</span>
+        </p>
+        <span class="dropzone__clear">
+          <app-button
+            variant="secondary"
+            size="sm"
+            [state]="disabled() ? 'disabled' : 'idle'"
+            (pressed)="clear()"
+            >{{ clearLabel() }}</app-button
+          >
+        </span>
+      </div>
+    }
+  </div>
+</app-field-shell>

@@ -1,29 +1,60 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import {
   AccountQuotaSummary,
   BioLinkNode,
   CreateLinkCommand,
   LinkId,
+  LoginCredentialsCommand,
   ProfileId,
   PublicProfileReadModel,
   RegisterCredentialsCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
-import { TemplateId, ThemeTemplate } from '../models/theme-template.model';
-import { ProblemDetails, QuotaLockContext, ViewState } from '../models/view-state.model';
+import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
+import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
+import { toUserProfileSummary, type ProfileDto } from '../models/profile-api.model';
+import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
+import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
+import {
+  PlanCode,
+  PRO_MONTHLY_PRICE_LABEL,
+  ProblemDetails,
+  QuotaLockContext,
+  QuotaLockReason,
+  ViewState,
+} from '../models/view-state.model';
+import { AuthStateService } from './auth-state.service';
+import { retryWhileNotReady } from './not-ready-retry';
+import { PlanApiClient } from './plan-api.client';
+import { ProfileApiClient } from './profile-api.client';
 import { ThemeEngineService } from './theme-engine.service';
+
+const QUOTA_LOCKED_STATE: ViewState = 'QUOTA_LOCKED_403';
+
+/** Códigos 403 de cuota que los servicios devuelven y la UI traduce a `QUOTA_LOCKED_403`. */
+const QUOTA_REASON_BY_CODE: Readonly<Record<string, QuotaLockReason>> = {
+  ERR_PROFILE_QUOTA_403: 'PROFILE_LIMIT_REACHED',
+  ERR_LINK_QUOTA_403: 'LINK_LIMIT_REACHED',
+  ERR_TEMPLATE_QUOTA_403: 'PREMIUM_THEME_REQUIRED',
+};
+const UNEXPECTED_CLIENT_CODE = 'ERR_UNEXPECTED_CLIENT';
+const HTTP_INTERNAL_ERROR = 500;
+
+/** Planes a los que ms-plan sabe mover una cuenta (ENTERPRISE solo existe como destino administrativo). */
+export type ChangeablePlan = Extract<PlanCode, 'BASICO' | 'PRO'>;
 
 const INITIAL_PROFILE: UserProfileSummary = {
   id: 'prf-valeria-01',
   accountId: 'acc-9b1deb4d',
-  username: 'valeria.arch',
+  username: DEFAULT_PUBLIC_USERNAME,
   displayName: 'Valeria Montes',
   roleTitle: 'Arquitecta Principal de Sistemas Distribuidos',
   bio: 'Diseño infraestructuras resilientes con Java 27, arquitectura hexagonal, RabbitMQ Transactional Outbox y Angular SSR.',
   avatarUrl: '/assets/valeria-portrait.svg',
   locationLabel: 'Madrid · Sistemas Distribuidos',
   status: 'ACTIVE',
-  activeTemplateId: 'minimal',
+  activeTemplateId: DEFAULT_TEMPLATE_ID,
   totalViews: 12480,
   totalClicks: 4910,
 };
@@ -55,7 +86,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-hexagonal-book',
     kind: 'LINK',
     title: 'Arquitectura Hexagonal en Java 27 y Spring Boot',
-    subtitle: 'Guía práctica de puertos, adaptadores y dominio puro sin anotaciones de infraestructura.',
+    subtitle:
+      'Guía práctica de puertos, adaptadores y dominio puro sin anotaciones de infraestructura.',
     targetUrl: 'https://symbiolink.io/go/9b1deb4d',
     redirectSlug: '/go/9b1deb4d',
     actionLabel: 'Leer guía',
@@ -69,7 +101,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-outbox-workshop',
     kind: 'LINK',
     title: 'Workshop en Vivo: RabbitMQ Transactional Outbox Pattern',
-    subtitle: 'Sesión técnica sobre entrega garantizada, idempotencia en consumidores y trazabilidad.',
+    subtitle:
+      'Sesión técnica sobre entrega garantizada, idempotencia en consumidores y trazabilidad.',
     targetUrl: 'https://symbiolink.io/go/4c21a8f0',
     redirectSlug: '/go/4c21a8f0',
     actionLabel: 'Reservar plaza',
@@ -83,7 +116,8 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     id: 'lnk-django-clean',
     kind: 'LINK',
     title: 'Repositorio: Clean Architecture en Python 3.12 y Django',
-    subtitle: 'Implementación de referencia con dataclasses inmutables, patrón Strategy y tipado estricto.',
+    subtitle:
+      'Implementación de referencia con dataclasses inmutables, patrón Strategy y tipado estricto.',
     targetUrl: 'https://symbiolink.io/go/7e3b91c2',
     redirectSlug: '/go/7e3b91c2',
     actionLabel: 'Explorar código',
@@ -110,9 +144,21 @@ const INITIAL_NODES: readonly BioLinkNode[] = [
     position: 6,
     isActive: true,
     channels: [
-      { platformName: 'GitHub', handleLabel: 'github.com/valeria-arch', redirectSlug: '/go/gh-valeria' },
-      { platformName: 'LinkedIn', handleLabel: 'in/valeria-montes', redirectSlug: '/go/li-valeria' },
-      { platformName: ' Conferencias', handleLabel: 'Agenda de charlas 2026', redirectSlug: '/go/talks-valeria' },
+      {
+        platformName: 'GitHub',
+        handleLabel: 'github.com/valeria-arch',
+        redirectSlug: '/go/gh-valeria',
+      },
+      {
+        platformName: 'LinkedIn',
+        handleLabel: 'in/valeria-montes',
+        redirectSlug: '/go/li-valeria',
+      },
+      {
+        platformName: 'Conferencias',
+        handleLabel: 'Agenda de charlas 2026',
+        redirectSlug: '/go/talks-valeria',
+      },
     ],
   },
 ];
@@ -121,9 +167,16 @@ function countActiveLinks(nodes: readonly BioLinkNode[]): number {
   return nodes.filter((item) => item.isActive && item.kind !== 'SECTION').length;
 }
 
+function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLinkNode[] {
+  return nodes.map((item, index) => ({ ...item, position: index + 1 }));
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
+  private readonly auth = inject(AuthStateService);
+  private readonly planApi = inject(PlanApiClient);
+  private readonly profileApi = inject(ProfileApiClient);
   private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
@@ -144,7 +197,7 @@ export class WorkspaceFacadeService {
     title: 'Límite de cuota alcanzado en Plan Básico',
     detail: 'Tu suscripción actual permite 1 perfil activo y hasta 5 enlaces públicos simultáneos.',
     currentUsageLabel: '1 de 1 perfiles utilizados · 5 de 5 enlaces activos',
-    proBenefitLabel: 'El Plan Pro ($6.99/mes) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.',
+    proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) habilita 5 perfiles independientes, enlaces ilimitados y temas exclusivos.`,
   });
   readonly lastProblemDetails = signal<ProblemDetails>({
     type: 'https://errors.symbiolink.io/v1/resource-locked',
@@ -185,16 +238,18 @@ export class WorkspaceFacadeService {
         reason: 'PROFILE_LIMIT_REACHED',
         currentPlan: this.quota().planCode,
         title: 'Cuota de perfiles alcanzada (1 / 1)',
-        detail: 'El bloqueo pesimista de ms-profile impide crear un segundo perfil en el Plan Básico.',
+        detail:
+          'El bloqueo pesimista de ms-profile impide crear un segundo perfil en el Plan Básico.',
         currentUsageLabel: '1 de 1 perfiles activos en esta cuenta',
-        proBenefitLabel: 'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
+        proBenefitLabel:
+          'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
       });
-      this.viewState.set('QUOTA_LOCKED_403');
+      this.viewState.set(QUOTA_LOCKED_STATE);
     }
   }
 
   addLinkNode(command: CreateLinkCommand): void {
-    if (this.quota().usedActiveLinks >= this.quota().maxActiveLinks) {
+    if (this.hasReachedLinkLimit()) {
       this.openQuotaLockForLinks();
       return;
     }
@@ -211,6 +266,10 @@ export class WorkspaceFacadeService {
   }
 
   activateNode(nodeId: LinkId): void {
+    if (this.hasReachedLinkLimit()) {
+      this.openQuotaLockForLinks();
+      return;
+    }
     this.updateNodeActiveFlag(nodeId, true);
   }
 
@@ -219,33 +278,72 @@ export class WorkspaceFacadeService {
   }
 
   removeNode(nodeId: LinkId): void {
-    this.nodes.update((items) => items.filter((item) => item.id !== nodeId));
+    this.nodes.update((items) =>
+      withSequentialPositions(items.filter((item) => item.id !== nodeId)),
+    );
     this.recalculateLinkQuota();
     if (this.nodes().length === 0) {
       this.viewState.set('EMPTY');
     }
   }
 
-  upgradeToProPlan(): void {
-    this.quota.update((current) => ({
-      ...current,
-      planCode: 'PRO',
-      maxProfiles: 5,
-      maxActiveLinks: 50,
-      monthlyPriceLabel: '$6.99 / mes',
-    }));
+  /** Traduce un fallo HTTP al estado visual: cuota (403) → modal de upgrade; el resto → banner de error. */
+  recordProblem(error: unknown): void {
+    const problem = isRfc9457ProblemError(error)
+      ? error.problem
+      : localProblem(HTTP_INTERNAL_ERROR, UNEXPECTED_CLIENT_CODE, String(error)).problem;
+    this.lastProblemDetails.set(problem);
+    const reason = problem.status === 403 ? QUOTA_REASON_BY_CODE[problem.code] : undefined;
+    if (reason === undefined) {
+      this.viewState.set('ERROR');
+      return;
+    }
+    this.quotaLockContext.set(this.quotaContextFor(reason, problem));
+    this.viewState.set(QUOTA_LOCKED_STATE);
+  }
+
+  async signIn(credentials: LoginCredentialsCommand): Promise<void> {
+    await this.auth.login(credentials);
+    await this.loadAccountPlan();
     this.viewState.set('LOADED');
   }
 
-  registerAccountAndClaimUsername(command: RegisterCredentialsCommand): void {
-    this.profiles.update((list) =>
-      list.map((profile, index) =>
-        index === 0
-          ? { ...profile, username: command.username, displayName: command.displayName }
-          : profile,
-      ),
-    );
+  /** Registro → login → perfil → `@username` → plan. Los 409 "aún no listo" posteriores al registro se reintentan. */
+  async completeOnboarding(command: RegisterCredentialsCommand): Promise<void> {
+    const credentials = { email: command.email, password: command.password };
+    await this.auth.register(credentials);
+    await this.auth.login(credentials);
+    const profile = await this.provisionProfile(command);
+    const accountId = this.auth.accountId() ?? INITIAL_PROFILE.accountId;
+    this.profiles.set([toUserProfileSummary(profile, accountId, INITIAL_PROFILE)]);
+    this.activeProfileId.set(profile.id);
+    await this.loadAccountPlan();
     this.viewState.set('LOADED');
+  }
+
+  async loadAccountPlan(): Promise<void> {
+    const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
+    this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+  }
+
+  /** Al abrir el estudio: refresca el plan real si hay sesión (el guard ya lo garantiza; sin sesión no hace nada). */
+  async syncAccountPlan(): Promise<void> {
+    if (this.auth.isAuthenticated()) {
+      await this.loadAccountPlan();
+    }
+  }
+
+  async changePlan(target: ChangeablePlan): Promise<void> {
+    const request = target === 'PRO' ? this.planApi.upgrade() : this.planApi.downgrade();
+    const plan = await firstValueFrom(request);
+    this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+    this.viewState.set('LOADED');
+  }
+
+  async signOut(): Promise<void> {
+    await this.auth.logout();
+    this.profiles.set([INITIAL_PROFILE]);
+    this.activeProfileId.set(INITIAL_PROFILE.id);
   }
 
   resolvePublicProfileByUsername(username: string): PublicProfileReadModel {
@@ -263,6 +361,29 @@ export class WorkspaceFacadeService {
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
     this.viewState.set('LOADED');
+  }
+
+  private async provisionProfile(command: RegisterCredentialsCommand): Promise<ProfileDto> {
+    const created = await retryWhileNotReady(() =>
+      firstValueFrom(this.profileApi.createProfile({ displayName: command.displayName })),
+    );
+    return firstValueFrom(this.profileApi.claimUsername(created.id, { username: command.username }));
+  }
+
+  private currentUsage(): QuotaUsage {
+    return { usedProfiles: this.profiles().length, usedActiveLinks: countActiveLinks(this.nodes()) };
+  }
+
+  private quotaContextFor(reason: QuotaLockReason, problem: ProblemDetails): QuotaLockContext {
+    const quota = this.quota();
+    return {
+      reason,
+      currentPlan: quota.planCode,
+      title: problem.title,
+      detail: problem.detail,
+      currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles · ${quota.usedActiveLinks} de ${quotaLimitLabel(quota.maxActiveLinks)} enlaces activos`,
+      proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`,
+    };
   }
 
   private buildLinkNode(command: CreateLinkCommand, position: number): BioLinkNode {
@@ -299,9 +420,10 @@ export class WorkspaceFacadeService {
       title: `El tema ${template.name} requiere Plan Pro`,
       detail: `Los temas de categoría ${template.category} incluyen tokens avanzados exclusivos de la suscripción Pro.`,
       currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
-      proBenefitLabel: 'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
+      proBenefitLabel:
+        'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private openQuotaLockForLinks(): void {
@@ -311,9 +433,10 @@ export class WorkspaceFacadeService {
       title: 'Límite de 5 enlaces activos alcanzado',
       detail: 'Has alcanzado el tope de enlaces simultáneos permitidos en el Plan Básico.',
       currentUsageLabel: `${this.quota().usedActiveLinks} de ${this.quota().maxActiveLinks} enlaces activos`,
-      proBenefitLabel: 'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
+      proBenefitLabel:
+        'Actualiza a Plan Pro para publicar enlaces y secciones sin límite de cuota.',
     });
-    this.viewState.set('QUOTA_LOCKED_403');
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private swapNodeByOffset(nodeId: LinkId, offset: -1 | 1): void {
@@ -326,7 +449,7 @@ export class WorkspaceFacadeService {
     const temp = current[index];
     current[index] = current[targetIndex];
     current[targetIndex] = temp;
-    this.nodes.set(current.map((item, idx) => ({ ...item, position: idx + 1 })));
+    this.nodes.set(withSequentialPositions(current));
   }
 
   private updateNodeActiveFlag(nodeId: LinkId, nextActive: boolean): void {
@@ -334,6 +457,10 @@ export class WorkspaceFacadeService {
       items.map((item) => (item.id === nodeId ? { ...item, isActive: nextActive } : item)),
     );
     this.recalculateLinkQuota();
+  }
+
+  private hasReachedLinkLimit(): boolean {
+    return this.quota().usedActiveLinks >= this.quota().maxActiveLinks;
   }
 
   private recalculateLinkQuota(): void {

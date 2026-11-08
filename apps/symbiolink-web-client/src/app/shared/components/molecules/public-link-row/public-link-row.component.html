@@ -1,0 +1,14 @@
+<a class="row" [class.row--compact]="density() === 'compact'" [href]="href()">
+  <span class="row__text">
+    <span class="row__title">{{ title() }}</span>
+    @if (subtitle()) {
+      <span class="row__subtitle">{{ subtitle() }}</span>
+    }
+    @if (meta()) {
+      <span class="row__meta">{{ meta() }}</span>
+    }
+  </span>
+  @if (actionLabel()) {
+    <span class="row__cta">{{ actionLabel() }}</span>
+  }
+</a>

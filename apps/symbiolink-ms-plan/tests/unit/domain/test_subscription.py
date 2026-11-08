@@ -30,6 +30,27 @@ def test_given_account_and_plan_when_provision_then_active_and_open_ended() -> N
     assert subscription.period.is_open_ended is True
 
 
+def test_given_subscription_when_change_plan_then_same_identity_and_new_plan() -> None:
+    pro = PlanDefinition(
+        id=PlanDefinitionId(UUID("22222222-2222-2222-2222-222222222222")),
+        tier=PlanTier.PRO,
+        name="Plan Profesional",
+        price=Decimal("9.99"),
+        currency="USD",
+    )
+    original = Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT)
+
+    changed = original.change_plan(pro)
+
+    assert changed.plan == pro
+    assert (changed.id, changed.account_id, changed.period) == (
+        original.id,
+        original.account_id,
+        original.period,
+    )
+    assert original.plan == BASICO_PLAN
+
+
 def test_given_two_provisions_when_compared_then_ids_differ() -> None:
     account = AccountId(uuid4())
 

@@ -1,0 +1,47 @@
+package org.mdavila2001.symbiolinkmsprofile.presentation.handler;
+
+import java.net.URI;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
+
+public enum ProblemCode {
+
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Unauthenticated", "ERR_UNAUTHENTICATED_401"),
+    PROFILE_QUOTA_REACHED(HttpStatus.FORBIDDEN, "Profile Limit Reached", "ERR_PROFILE_QUOTA_403"),
+    PROFILE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "Profile Access Denied", "ERR_PROFILE_ACCESS_DENIED_403"),
+    ENTITLEMENTS_NOT_READY(HttpStatus.CONFLICT, "Entitlements Not Ready", "ERR_ENTITLEMENTS_NOT_READY_409"),
+    USERNAME_TAKEN(HttpStatus.CONFLICT, "Username Already Taken", "ERR_USERNAME_TAKEN_409"),
+    INVALID_STATE(HttpStatus.CONFLICT, "Invalid Profile State", "ERR_INVALID_STATE_409"),
+    VALIDATION_ERROR(HttpStatus.UNPROCESSABLE_ENTITY, "Validation Error", "ERR_VALIDATION_422"),
+    USERNAME_INVALID(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid Username", "ERR_USERNAME_INVALID_422"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", "ERR_INTERNAL_500");
+
+    private static final String ERROR_TYPE_BASE = "https://errors.symbiolink.io/v1/";
+
+    private final HttpStatus status;
+    private final String title;
+    private final String code;
+
+    ProblemCode(HttpStatus status, String title, String code) {
+        this.status = status;
+        this.title = title;
+        this.code = code;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String code() {
+        return code;
+    }
+
+    public URI typeUri() {
+        String slug = title.toLowerCase(Locale.ROOT).replace(' ', '-');
+        return URI.create(ERROR_TYPE_BASE + slug);
+    }
+}

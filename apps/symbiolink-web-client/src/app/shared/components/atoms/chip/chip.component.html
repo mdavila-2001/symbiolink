@@ -1,0 +1,52 @@
+<span
+  class="chip"
+  [class.chip--neutral]="tone() === 'neutral'"
+  [class.chip--accent]="tone() === 'accent'"
+  [class.chip--success]="tone() === 'success'"
+  [class.chip--warning]="tone() === 'warning'"
+  [class.chip--danger]="tone() === 'danger'"
+  [class.chip--selected]="selected()"
+  [class.chip--disabled]="isDisabled()"
+>
+  @if (selectable()) {
+    <button
+      type="button"
+      class="chip__body"
+      [attr.aria-pressed]="selected()"
+      [attr.aria-busy]="isLoading() ? 'true' : null"
+      [disabled]="isDisabled()"
+      (click)="requestToggle()"
+    >
+      @if (isLoading()) {
+        <app-spinner size="xs" />
+      }
+      <span class="chip__label">{{ label() }}</span>
+    </button>
+  } @else {
+    <span class="chip__body">
+      @if (isLoading()) {
+        <app-spinner size="xs" />
+      }
+      <span class="chip__label">{{ label() }}</span>
+    </span>
+  }
+  @if (removable()) {
+    <button
+      type="button"
+      class="chip__remove"
+      [attr.aria-label]="removeLabel()"
+      [disabled]="isBusyOrDisabled()"
+      (click)="requestRemove()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path
+          d="M4 4l8 8M12 4l-8 8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  }
+</span>

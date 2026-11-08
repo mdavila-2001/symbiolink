@@ -1,0 +1,96 @@
+:host {
+  display: inline-flex;
+}
+
+.btn {
+  --btn-bg: var(--sl-color-primary);
+  --btn-bg-hover: var(--sl-color-primary-hover);
+  --btn-ink: var(--sl-color-ink-inverse);
+  --btn-focus: var(--sl-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-2) var(--sl-space-4);
+  min-height: var(--sl-control-md);
+  border: 0;
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--sl-duration-base) var(--sl-ease-standard),
+    transform var(--sl-duration-fast) var(--sl-ease-standard);
+}
+
+.btn--secondary {
+  --btn-bg: var(--sl-color-surface-muted);
+  --btn-bg-hover: var(--sl-color-border);
+  --btn-ink: var(--sl-color-ink);
+  --btn-focus: var(--sl-color-ink-secondary);
+}
+
+.btn--tertiary {
+  --btn-bg: transparent;
+  --btn-bg-hover: var(--sl-color-primary-subtle);
+  --btn-ink: var(--sl-color-primary);
+}
+
+.btn--danger {
+  --btn-bg: var(--sl-color-danger);
+  --btn-bg-hover: var(--sl-color-danger-hover);
+  --btn-ink: var(--sl-color-ink-inverse);
+  --btn-focus: var(--sl-color-danger);
+}
+
+.btn--sm {
+  min-height: var(--sl-control-sm);
+  padding: var(--sl-space-1-5) var(--sl-space-3);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--btn-bg-hover);
+  }
+}
+
+:host([data-preview='hover']) .btn {
+  background-color: var(--btn-bg-hover);
+}
+
+.btn:focus-visible,
+:host([data-preview='focus']) .btn {
+  outline: var(--sl-focus-ring-width) solid var(--btn-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.btn:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.99);
+}
+
+.btn:disabled {
+  opacity: var(--sl-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+.btn[aria-busy='true'] .btn__label {
+  opacity: var(--sl-opacity-muted);
+}
+
+@media (max-width: 768px) {
+  .btn {
+    min-height: var(--sl-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

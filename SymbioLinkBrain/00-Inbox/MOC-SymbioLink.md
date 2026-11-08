@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-11-07
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -49,12 +49,16 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
 - [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
   - `ms-plan` Fase 1 (spec-kit): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]]
+  - `ms-plan` Fase 4 (cambio de plan, outbox y relay): [[Spec-ms-plan-Fase-4-Cambio-de-Plan]]
+  - `ms-identity` Fase 1 (spec-kit): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]]
+  - `ms-profile` Fase 1 (spec-kit): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
 - [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
 - [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).
 - [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
 - [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]]: Spec, plan y tareas de la UI del Sprint 01 (sub-tareas 1.1a y 1.1b, PR #23).
+- `web-client` Tarea 2.2 (spec-kit): [[Spec-web-client-Tarea-2-2-Auth-HTTP]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP]]
 
 ### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
 - [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
@@ -77,13 +81,27 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-004-Gestion-Variables-Entorno-Microservicios]]: Gestión modular de variables de entorno por microservicio, mínimo privilegio y preparación para Coolify.
 - [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]: Gateway con Redis como dependencia dura (503 RFC 9457 si cae), `/health` fuera de los guards, contador atómico y Layerbase 7.2.15 con SNI explícito.
 - [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]: `ms-plan` con dominio inmutable, Strategy como autoridad de derechos, inbox idempotente y tests contra el DDL real.
+- [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]]: Cambio de plan atómico con evento en el Outbox, relay con confirmaciones, versión por cuenta y hallazgo del pooler de Neon.
+- [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]]: Una imagen y tres procesos (web, consumer, relay) en el compose, usuario no-root, `Host: ms-plan` en `ALLOWED_HOSTS` y flujo E2E verificado.
+- [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]: Imágenes del gateway y del web client, perfil `apps` completo con healthchecks, clave JWT pública de solo lectura y `NG_ALLOWED_HOSTS`; flujo verificado desde fuera con JWT.
+- [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]: `ms-identity` con Argon2id (perfil OWASP), JWT RS256 con los claims del gateway, refresh opaco rotativo con detección de reutilización, bloqueo 5/15 min (423), logout fail-closed en Redis y Outbox con relay confirmado.
+- [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
+- [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]: Atomic Design en el web-client: 9 moléculas, organismos por feature, contenedores recompuestos y `styles.css` reducido a tokens y utilidades.
+- [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]: Sesión del web client con Signals y `sessionStorage` (solo navegador), interceptores `jwtAuth`/`rfc9457Error` con renovación única, guards de ruta y onboarding encadenado contra el gateway.
+- [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]: Integración E2E del Sprint 01: `ms-profile` en el Compose, proxy `/api/*` en el SSR del web client, Postgres desechable con los DDL oficiales y runner de 10 pasos (+ Playwright).
+- [[Guia-E2E-Local-Compose-Sprint-01]]: Cómo levantar el stack completo, ejecutar el runner y el spec de navegador, leer la evidencia y desmontar.
+- [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
 - [[Flujo-Aprovisionamiento-Plan-ms-plan-Fase-1.canvas]]: Flujo consumer → caso de uso → BD y Gateway → `GET /api/v1/plans/me` de `ms-plan` (Fase 1).
+- [[Flujo-Autenticacion-ms-identity-Fase-1.canvas]]: Flujo cliente → gateway → casos de uso → BD/Redis y relay del outbox hacia las colas de `ms-plan` y `ms-profile`.
+- [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
+- [[Flujo-Autenticacion-web-client-Tarea-2-2.canvas]]: Contenedores → fachada → `AuthStateService` → interceptores → gateway → `ms-identity`/`ms-plan`/`ms-profile`, con los guards de ruta.
+- [[Flujo-E2E-Sprint-01.canvas]]: Los 10 pasos del E2E (runner y navegador) a través del proxy SSR, el gateway, los tres servicios, RabbitMQ, Redis y el Postgres desechable.
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

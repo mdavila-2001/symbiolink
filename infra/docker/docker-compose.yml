@@ -10,11 +10,20 @@
 #
 # Perfiles:
 #   (ninguno)                 -> rabbitmq + redis
-#   --profile apps            -> api-gateway + web-client (requieren Dockerfile)
+#   --profile apps            -> api-gateway + web-client + ms-identity + ms-profile + ms-plan (web, consumer y relay)
+#                                Requiere keys/public.key y keys/private.key
+#                                (node infra/scripts/generate-jwt-keys.mjs), apps/symbiolink-ms-plan/.env
+#                                (plan_app_user), apps/symbiolink-ms-identity/.env (identity_app_user) y
+#                                apps/symbiolink-ms-profile/.env (profile_app_user).
+#                                Sin Neon: `-f infra/docker/docker-compose.e2e.yml --env-file infra/docker/e2e.env`
+#                                anade un Postgres desechable con los DDL oficiales (ver la guia E2E del vault).
 #   --profile offline         -> minio (S3 local sin conexion; alias: minio-offline)
 #
-# Los 6 microservicios se uniran a internal-tier con `expose:` cuando existan
-# sus Dockerfiles. Nunca deben mapear `ports:` al host.
+# api-gateway, web-client, ms-identity, ms-profile y ms-plan ya tienen Dockerfile; los demas microservicios se
+# uniran a internal-tier con `expose:` cuando existan los suyos. Nunca deben mapear
+# `ports:` al host.
+# ms-plan lee sus credenciales de apps/symbiolink-ms-plan/.env (rol plan_app_user,
+# ADR-003/004); aqui solo se sobrescribe lo que cambia dentro de la red de Docker.
 # ==============================================================================
 name: symbiolink
 
@@ -25,6 +34,24 @@ networks:
 volumes:
   rabbitmq-data: {}
   minio-data: {}
+
+# Una sola imagen para los tres procesos de ms-plan (web, consumer y relay).
+x-ms-plan: &ms-plan
+  profiles: ["apps"]
+  build:
+    context: ../../apps/symbiolink-ms-plan
+  image: symbiolink-ms-plan:local
+  env_file:
+    - path: ../../apps/symbiolink-ms-plan/.env
+      required: false
+  environment:
+    DEBUG: "False"
+    # El Gateway no reenvia la cabecera Host original: ms-plan recibe `Host: ms-plan:8000`.
+    ALLOWED_HOSTS: "ms-plan,localhost,127.0.0.1"
+    # Dentro de la red de Docker el broker es `rabbitmq`, no `localhost`.
+    AMQP_URL: "${AMQP_URL:?AMQP_URL es obligatoria (ejecuta con --env-file .env)}"
+  networks:
+    - internal-tier
 
 services:
   rabbitmq:
@@ -90,9 +117,32 @@ services:
       PORT: "3000"
       REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es obligatoria (ejecuta con --env-file .env)}"
+      MS_IDENTITY_URL: "http://ms-identity:8081"
+      MS_PROFILE_URL: "http://ms-profile:8082"
+      MS_PLAN_URL: "http://ms-plan:8000"
+      NODE_ENV: production
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.key
+    volumes:
+      # Solo la clave PUBLICA (la privada es de ms-identity). Si falta el archivo, Compose
+      # falla en vez de crear una carpeta vacia con ese nombre.
+      - type: bind
+        source: ../../keys/public.key
+        target: /run/keys/public.key
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - internal-tier
 
@@ -104,7 +154,130 @@ services:
       - "${WEB_CLIENT_PORT:-4200}:4000"
     environment:
       PORT: "4000"
+      NODE_ENV: production
+      # angular.json trae `allowedHosts: []`: sin esto el SSR responde 400 a todo.
+      NG_ALLOWED_HOSTS: "${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}"
+      # El servidor SSR reenvia `/api/*` al gateway: el navegador llama al mismo origen (sin CORS).
+      API_GATEWAY_URL: "http://api-gateway:3000"
     depends_on:
-      - api-gateway
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/', {headers: {host: 'localhost'}}).then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - internal-tier
+
+  ms-identity:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-identity
+    image: symbiolink-ms-identity:local
+    # Credenciales de identity_app_user en apps/symbiolink-ms-identity/.env (ADR-003/004).
+    env_file:
+      - path: ../../apps/symbiolink-ms-identity/.env
+        required: false
+    environment:
+      SERVER_PORT: "8081"
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      # El mismo Redis que usa el gateway: si no, la lista negra de jti no tendria efecto.
+      SPRING_DATA_REDIS_URL: "${REDIS_URL:?REDIS_URL es obligatoria (ejecuta con --env-file .env)}"
+      JWT_PRIVATE_KEY_PATH: /run/keys/private.key
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.key
+    expose:
+      - "8081"
+    volumes:
+      # Solo ms-identity ve la clave PRIVADA. Si falta el archivo, Compose falla en vez de crear una carpeta.
+      - type: bind
+        source: ../../keys/private.key
+        target: /run/keys/private.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../keys/public.key
+        target: /run/keys/public.key
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - internal-tier
+
+  ms-profile:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-profile
+    image: symbiolink-ms-profile:local
+    # Credenciales de profile_app_user en apps/symbiolink-ms-profile/.env (ADR-003/004).
+    env_file:
+      - path: ../../apps/symbiolink-ms-profile/.env
+        required: false
+    environment:
+      SERVER_PORT: "8082"
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_RABBITMQ_HOST: rabbitmq
+    expose:
+      - "8082"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # ms-profile no tiene /health propio: solo expone el endpoint de Actuator (permitAll).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - internal-tier
+
+  ms-plan:
+    <<: *ms-plan
+    expose:
+      - "8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ms-plan-consumer:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_user_registered_consumer"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  ms-plan-relay:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_outbox_relay"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy

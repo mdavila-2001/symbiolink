@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-11-07
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -43,6 +43,9 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
 | `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
 | `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
+
+> [!SUCCESS] Verificado en vivo (2026-11-07)
+> `identity.user.registered` llega a `plan.user-registered.queue` y `profile.user-registered.queue` con un consumidor cada una y sin mensajes pendientes; `symbiolink.dead-letter.queue` queda vacía. `profile.entitlements-changed.queue` está ligada, pero `ms-profile` todavía no la consume. Ver [[Guia-E2E-Local-Compose-Sprint-01]].
 
 ---
 

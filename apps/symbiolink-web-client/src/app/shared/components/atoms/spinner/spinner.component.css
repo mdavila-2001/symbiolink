@@ -1,0 +1,42 @@
+:host {
+  display: inline-flex;
+}
+
+.spinner {
+  --dot-size: var(--sl-space-1-5);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  color: inherit;
+}
+
+.spinner--xs {
+  --dot-size: var(--sl-space-1);
+  gap: var(--sl-space-0-5);
+}
+
+.spinner__dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--sl-radius-pill);
+  background-color: currentColor;
+  opacity: 0.3;
+  animation: spinnerPulse calc(var(--sl-duration-enter) * 2) var(--sl-ease-standard) infinite;
+}
+
+@keyframes spinnerPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner__dot {
+    animation: none;
+    opacity: var(--sl-opacity-muted);
+  }
+}

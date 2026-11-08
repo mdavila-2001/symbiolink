@@ -1,28 +1,20 @@
-from datetime import datetime
-
-from plans.application.dto.account_plan_view import (
-    OPEN_ENDED_PERIOD_END,
-    UNLIMITED_QUOTA_VALUE,
-    AccountPlanView,
-    EntitlementsView,
-)
+from plans.application.dto.account_plan_view import OPEN_ENDED_PERIOD_END, AccountPlanView
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
+from plans.application.entitlements_mapper import to_entitlements_view
+from plans.application.time_format import to_utc_iso
 from plans.domain.exceptions import SubscriptionNotReadyException
 from plans.domain.models.billing_period import BillingPeriod
-from plans.domain.models.entitlements import Entitlements
-from plans.domain.models.quota_limit import QuotaLimit
 from plans.domain.models.subscription import MissingSubscription, Subscription
 from plans.domain.ports.subscription_repository import SubscriptionRepository
 from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
-
-UTC_OFFSET_SUFFIX = "+00:00"
-UTC_DESIGNATOR = "Z"
 
 
 class GetAccountPlanUseCase:
     """Read model of the caller's plan; rights come from the tier's strategy."""
 
-    def __init__(self, subscriptions: SubscriptionRepository, strategies: PlanStrategyRegistry) -> None:
+    def __init__(
+        self, subscriptions: SubscriptionRepository, strategies: PlanStrategyRegistry
+    ) -> None:
         self._subscriptions = subscriptions
         self._strategies = strategies
 
@@ -44,30 +36,11 @@ class GetAccountPlanUseCase:
             status=subscription.status.value,
             price=float(plan.price),
             currency=plan.currency,
-            current_period_start=_utc_iso(subscription.period.start),
+            current_period_start=to_utc_iso(subscription.period.start),
             current_period_end=_period_end(subscription.period),
-            entitlements=_entitlements_view(rights),
+            entitlements=to_entitlements_view(rights),
         )
 
 
-def _entitlements_view(rights: Entitlements) -> EntitlementsView:
-    return EntitlementsView(
-        max_profiles=_quota_value(rights.max_profiles),
-        max_active_links=_quota_value(rights.max_active_links),
-        premium_templates=rights.premium_templates,
-        remove_branding=rights.remove_branding,
-        scheduled_links=rights.scheduled_links,
-        advanced_analytics=rights.advanced_analytics,
-    )
-
-
-def _quota_value(limit: QuotaLimit) -> int:
-    return UNLIMITED_QUOTA_VALUE if limit.unlimited else limit.value
-
-
 def _period_end(period: BillingPeriod) -> str:
-    return OPEN_ENDED_PERIOD_END if period.is_open_ended else _utc_iso(period.end)
-
-
-def _utc_iso(moment: datetime) -> str:
-    return moment.isoformat().replace(UTC_OFFSET_SUFFIX, UTC_DESIGNATOR)
+    return OPEN_ENDED_PERIOD_END if period.is_open_ended else to_utc_iso(period.end)

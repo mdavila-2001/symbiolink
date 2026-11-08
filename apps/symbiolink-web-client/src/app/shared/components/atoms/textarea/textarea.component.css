@@ -1,0 +1,5 @@
+.control {
+  min-height: calc(var(--sl-control-lg) * 2);
+  line-height: var(--sl-leading-base);
+  resize: vertical;
+}

@@ -1,0 +1,4 @@
+<app-panel tone="subtle" [title]="title()" [description]="description()">
+  <app-badge slot="actions" label="Colección vacía" />
+  <app-button slot="footer" (pressed)="actionTriggered.emit()">{{ actionLabel() }}</app-button>
+</app-panel>

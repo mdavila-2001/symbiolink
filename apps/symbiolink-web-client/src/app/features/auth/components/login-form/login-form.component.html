@@ -1,0 +1,32 @@
+<form (submit)="submitLogin($event)" novalidate>
+  <app-panel
+    title="Iniciar sesión en el estudio"
+    description="Autenticación asimétrica RSA con verificación de lista negra JTI en Redis."
+  >
+    <app-badge slot="actions" label="Acceso seguro" />
+    <div class="fields">
+      <app-text-input
+        [(value)]="email"
+        fieldId="login-email"
+        label="Correo electrónico"
+        hint="Introduce el correo asociado a tus perfiles de SymbioLink."
+        type="email"
+        autocomplete="email"
+        [required]="true"
+      />
+      <app-password-field
+        [(value)]="password"
+        fieldId="login-password"
+        label="Contraseña"
+        hint="Tu sesión se almacena con identificadores JTI revocables al instante."
+        [required]="true"
+      />
+    </div>
+    <app-form-actions align="between">
+      <app-button type="submit" [state]="submitState()">Entrar al panel de creador</app-button>
+      <app-button variant="secondary" (pressed)="switchToRegisterRequested.emit()"
+        >Crear nueva cuenta</app-button
+      >
+    </app-form-actions>
+  </app-panel>
+</form>

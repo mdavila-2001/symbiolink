@@ -9,6 +9,8 @@
   "scripts": {
     "health": "node verify-health.mjs",
     "health:test": "node --test health-targets.test.mjs",
+    "e2e:sprint-01": "node verify-sprint-01-e2e.mjs",
+    "e2e:sprint-01:test": "node --test sprint-01-e2e-flow.test.mjs",
     "db:apply": "node apply-migrations.mjs",
     "db:verify": "node verify-databases.mjs",
     "db:rotate-app-password": "node rotate-app-password.mjs",

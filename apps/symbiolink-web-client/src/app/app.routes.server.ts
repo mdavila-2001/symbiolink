@@ -1,4 +1,5 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
+import { devOnlyServerRoutes } from '../environments/environment';
 
 export const serverRoutes: ServerRoute[] = [
   {
@@ -9,6 +10,7 @@ export const serverRoutes: ServerRoute[] = [
     path: 'dashboard',
     renderMode: RenderMode.Client,
   },
+  ...devOnlyServerRoutes,
   {
     path: ':username',
     renderMode: RenderMode.Server,

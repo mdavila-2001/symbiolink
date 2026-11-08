@@ -1,0 +1,100 @@
+# ==============================================================================
+# SymbioLink - Override E2E (Sprint 01 / Hito 3)
+#
+# Anade un Postgres DESECHABLE con los DDL oficiales y reapunta ms-identity, ms-profile y ms-plan a el, para
+# verificar el flujo completo sin credenciales de Neon (ni `apps/*/.env` reales). Nada de esto es para produccion.
+#
+# Desde la raiz del monorepo (requiere keys/public.key y keys/private.key:
+# `node infra/scripts/generate-jwt-keys.mjs`):
+#   docker compose --env-file infra/docker/e2e.env \
+#     -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.e2e.yml \
+#     --profile apps up -d --build --wait
+#   node infra/scripts/verify-sprint-01-e2e.mjs
+#   docker compose --env-file infra/docker/e2e.env -f infra/docker/docker-compose.yml \
+#     -f infra/docker/docker-compose.e2e.yml --profile apps down -v
+#
+# Semantica de fusion de Compose: `environment` y `depends_on` son mapas -> se fusionan por clave y este archivo
+# gana sobre `env_file`; los servicios heredan `profiles: ["apps"]` del base (hay que pasar `--profile apps`).
+# ==============================================================================
+
+x-ms-plan-e2e-env: &ms-plan-e2e-env
+  DB_HOST: e2e-pg
+  DB_PORT: "5432"
+  DB_NAME: symbiolink_plan_db
+  DB_USER: plan_app_user
+  DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  DB_SSLMODE: disable
+  DJANGO_SECRET_KEY: "${E2E_DJANGO_SECRET_KEY:-e2e-only-not-a-secret-e2e-only-not-a-secret-e2e-only-not-a-secret}"
+  DEBUG: "False"
+
+services:
+  e2e-pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${E2E_PG_SUPERUSER_PASSWORD:-e2e-postgres}"
+      POSTGRES_DB: postgres
+      E2E_APP_USER_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      PGPASSWORD: "${E2E_PG_SUPERUSER_PASSWORD:-e2e-postgres}"
+    expose:
+      - "5432"
+    # Sin volumen: cada `up` parte de un cluster vacio y ejecuta los scripts de initdb.
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./e2e/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+      - ../database/migrations:/migrations:ro
+    healthcheck:
+      # Por TCP y con el seed del plan: durante initdb el servidor temporal solo escucha en el socket unix,
+      # asi que un `pg_isready` local daria "sano" antes de que los DDL terminen y de que el puerto 5432 exista.
+      test:
+        - CMD-SHELL
+        - "psql -h 127.0.0.1 -U postgres -d symbiolink_plan_db -tAc 'SELECT 1 FROM plan_core.plan_definitions LIMIT 1' | grep -q 1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - internal-tier
+
+  api-gateway:
+    environment:
+      # El navegador llega al gateway desde la IP del contenedor web-client (proxy SSR): un solo cubo de rate limit.
+      THROTTLE_LIMIT: "600"
+
+  ms-identity:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_identity_db
+      SPRING_DATASOURCE_USERNAME: identity_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      # REDIS_URL del e2e.env es redis:// (sin TLS); el .env de Neon/Layerbase suele activar SSL.
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-profile:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_profile_db
+      SPRING_DATASOURCE_USERNAME: profile_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-consumer:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-relay:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy

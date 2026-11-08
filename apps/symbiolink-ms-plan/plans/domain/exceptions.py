@@ -37,6 +37,18 @@ class DuplicatePlanStrategyException(PlanDomainException):
         self.tier = tier
 
 
+class InvalidPlanTransitionException(PlanDomainException):
+    def __init__(self, current: PlanTier, target: PlanTier) -> None:
+        super().__init__(f"Cannot move a '{current}' subscription to '{target}'.")
+        self.current = current
+        self.target = target
+
+
+class EventPublishFailedException(PlanDomainException):
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"The broker did not accept the event: {reason}")
+
+
 class InvalidQuotaLimitException(PlanDomainException):
     def __init__(self, value: int) -> None:
         super().__init__(f"Quota limit must not be negative, got {value}.")

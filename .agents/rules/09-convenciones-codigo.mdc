@@ -35,7 +35,7 @@ Applies to every file created or renamed in the SymbioLink monorepo. Clean Code 
 ### 1.3. Tool-Mandated Exceptions (do NOT rename)
 - **Java:** `package-info.java`, `module-info.java`.
 - **Python:** `__init__.py`, `__main__.py`, `manage.py`, `settings.py`, `conftest.py`, `apps.py`.
-- **TypeScript:** `index.ts` (barrel, Rule 08), `main.ts`, `main.server.ts`, `server.ts`, `app.config.ts`, `app.routes.ts`.
+- **TypeScript:** `index.ts` (barrel, Rule 08), `main.ts`, `main.server.ts`, `server.ts`, `app.config.ts`, `app.routes.ts`, `environment.ts` and `environment.<configuration>.ts` (the Angular CLI `fileReplacements` convention).
 - **Repository:** `.gitkeep`, `.editorconfig`, dotfiles, and ecosystem manifests (`pom.xml`, `package.json`, `tsconfig.json`, `requirements.txt`).
 
 ---

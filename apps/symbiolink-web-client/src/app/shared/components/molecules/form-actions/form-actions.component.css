@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sl-space-3);
+  margin-top: var(--sl-space-6);
+}
+
+:host([data-align='start']) .form-actions {
+  justify-content: flex-start;
+}
+
+:host([data-align='end']) .form-actions {
+  justify-content: flex-end;
+}
+
+:host([data-align='between']) .form-actions {
+  justify-content: space-between;
+}
+
+@media (max-width: 768px) {
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
