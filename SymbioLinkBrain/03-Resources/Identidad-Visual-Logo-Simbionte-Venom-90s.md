@@ -21,21 +21,24 @@ related:
 
 # 🧬 Identidad Visual: Logotipo e Iconografía Simbionte (Venom 90s)
 
-## 1. Concepto y Metáfora Visual
+## 1. Concepto y Metáfora Visual (Evolución V2 - 100% ADN Venom 90s)
 
-**SymbioLink** es una plataforma descentralizada de presencia digital y agregación/acortamiento de enlaces. La identidad visual se fundamenta en la metáfora de la **mente colmena simbionte** (inspirada en la icónica estética de *Venom* de los cómics y serie animada de Marvel de los años 90):
+**SymbioLink** es una plataforma descentralizada de presencia digital y agregación/acortamiento de enlaces. La identidad visual se fundamenta en la fusión visceral entre el **simbionte Venom de Marvel (era Todd McFarlane / Mark Bagley / Serie Animada 1994)** y la **arquitectura de hipervínculos**:
 
-1. **Núcleo Central (El Huésped / Identidad del Usuario):**
-   - Un nodo central orgánico y afilado con un "ojo" o pupila cibernética de energía luminiscente (`#00F0FF` / `#FFFFFF`).
-   - Representa la identidad soberana del usuario, el epicentro del que emanan todos sus canales digitales.
+1. **Los Ojos Blancos Dentados (Firma Inconfundible de Venom):**
+   - Dos enormes ojos blancos dentados, orgánicos y rasgados (`#FFFFFF`) con brillo perimetral cian eléctrico (`#00E5FF`).
+   - Son el rasgo anatómico más reconocible de Venom a cualquier escala (incluyendo favicons de 16x16px), transmitiendo una inteligencia alienígena imponente y vigilante.
 
-2. **Enlaces Simbióticos Entrelazados (The S-Link Body):**
-   - Filamentos y masa muscular fluida que se entrelazan formando un eslabón de cadena viviente y el trazo dinámico de la letra **"S"** (SymbioLink).
-   - Cel-shading clásico de cómic de los 90: contraste absoluto entre el negro obsidiana profundo (`#060913`) y el brillo perimetral azul eléctrico y cian (`#0052FF`, `#00D2FF`, `#38BDF8`).
+2. **El Doble Eslabón de Cadena Simbiótico (The Interlocking Bio-Links):**
+   - En el núcleo central, dos eslabones masivos de cadena física se entrelazan tridimensionalmente (rotados a -28° y +28°).
+   - Están forjados de masa muscular simbiótica negra obsidiana (`#04060B`) con uniones filamentosas vivas, sellando la metáfora del acortador/agregador de enlaces con la agresividad del simbionte.
 
-3. **Nodos Satélite de la Mente Colmena (Multi-Links):**
-   - 4 nodos satélite conectados mediante zarcillos de datos biomecánicos hacia el núcleo.
-   - Representan los múltiples enlaces, perfiles y bloques de contenido gobernados bajo la misma entidad.
+3. **Zarcillos Lashing y Nodos Satélite (La Mente Colmena):**
+   - 6 zarcillos fluidos que se desprenden lashing de los hombros, costados y base de la criatura.
+   - Cada zarcillo ancla directamente en un nodo de enlace satélite (`#00E5FF`, `#0052FF`), representando cómo la identidad central proyecta, controla y alimenta múltiples URLs externas.
+
+4. **Entintado Cel-Shading 90s:**
+   - Contraste absoluto entre negro obsidiana, azul cobalto eléctrico (`#0052FF`) y reflejos especulares de luz de luna cian (`#00E5FF`, `#38BDF8`).
 
 ---
 
@@ -79,3 +82,4 @@ related:
 - [[Modulos-UI-Stitch-Angular]]
 - [[Catalogo-Componentes-Web-Client]]
 - [[Estrategia-Frontend-Angular-SSR-CSR]]
+
