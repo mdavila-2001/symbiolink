@@ -1,0 +1,4 @@
+# Se montan dentro de contenedores Linux: un CRLF rompe `bash` (`$'\r': command not found`) y mete `\r` en las variables.
+*.sh text eol=lf
+*.env text eol=lf
+*.yml text eol=lf

@@ -43,5 +43,8 @@ jobs:
             node --check "$file"
           done
 
+      - name: Pruebas unitarias de los scripts (puras, sin red ni Docker)
+        run: node --test infra/scripts/*.test.mjs
+
       - name: Guardarrailes de plantillas y migraciones
         run: node infra/scripts/check-infra-guardrails.mjs
