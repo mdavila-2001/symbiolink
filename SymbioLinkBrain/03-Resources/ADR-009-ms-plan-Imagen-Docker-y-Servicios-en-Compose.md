@@ -48,12 +48,12 @@ Se levantó el stack real del compose (con un Postgres desechable con el DDL ofi
 
 **Negativas / deuda**
 - `docker compose build` construye la imagen tres veces (con caché, mismo resultado) porque cada servicio declara `build`.
-- Sin Dockerfile para `api-gateway` ni `web-client`: el perfil `apps` completo todavía no arranca entero.
+- `api-gateway` y `web-client` no tenían Dockerfile cuando se escribió este ADR; ya lo tienen ([[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]).
 - El relay corre como una sola instancia; admite varias gracias a `SKIP LOCKED`, pero no se probó con réplicas.
 - El consumer es un único proceso con `prefetch 1`: suficiente para el MVP, a revisar con carga.
 
 ## Diferido
-- Dockerfiles de los demás microservicios y del web-client.
+- Dockerfiles de los demás microservicios.
 - Réplicas y reinicios con backoff del consumer y el relay.
 
 ---

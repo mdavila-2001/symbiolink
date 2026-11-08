@@ -78,6 +78,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]: `ms-plan` con dominio inmutable, Strategy como autoridad de derechos, inbox idempotente y tests contra el DDL real.
 - [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]]: Cambio de plan atómico con evento en el Outbox, relay con confirmaciones, versión por cuenta y hallazgo del pooler de Neon.
 - [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]]: Una imagen y tres procesos (web, consumer, relay) en el compose, usuario no-root, `Host: ms-plan` en `ALLOWED_HOSTS` y flujo E2E verificado.
+- [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]: Imágenes del gateway y del web client, perfil `apps` completo con healthchecks, clave JWT pública de solo lectura y `NG_ALLOWED_HOSTS`; flujo verificado desde fuera con JWT.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.

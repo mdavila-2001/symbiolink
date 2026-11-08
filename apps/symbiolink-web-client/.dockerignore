@@ -1,0 +1,21 @@
+# Nothing here may reach the image: secrets, dependencies, build output, caches and screenshots.
+.env
+.env.*
+!.env.example
+.git/
+.yarn/
+.angular/
+.vscode/
+node_modules/
+dist/
+__screenshots__/
+tools/
+DESIGN.md
+*.md
+Dockerfile
+.dockerignore
+.gitignore
+.gitkeep
+.editorconfig
+.prettierrc
+tsconfig.spec.json
