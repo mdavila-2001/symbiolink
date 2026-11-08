@@ -17,6 +17,9 @@
 #                                apps/symbiolink-ms-profile/.env (profile_app_user).
 #                                Sin Neon: `-f infra/docker/docker-compose.e2e.yml --env-file infra/docker/e2e.env`
 #                                anade un Postgres desechable con los DDL oficiales (ver la guia E2E del vault).
+#   --profile templates       -> ms-template (NestJS). Aparte de `apps` porque necesita MongoDB Atlas
+#                                (apps/symbiolink-ms-template/.env con MONGODB_URI, replica set) y el stack E2E
+#                                con Postgres desechable no lo tiene. Se combina: --profile apps --profile templates
 #   --profile offline         -> minio (S3 local sin conexion; alias: minio-offline)
 #
 # api-gateway, web-client, ms-identity, ms-profile y ms-plan ya tienen Dockerfile; los demas microservicios se
@@ -120,6 +123,7 @@ services:
       MS_IDENTITY_URL: "http://ms-identity:8081"
       MS_PROFILE_URL: "http://ms-profile:8082"
       MS_PLAN_URL: "http://ms-plan:8000"
+      MS_TEMPLATE_URL: "http://ms-template:3001"
       NODE_ENV: production
       JWT_PUBLIC_KEY_PATH: /run/keys/public.key
     volumes:
@@ -246,6 +250,36 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+    networks:
+      - internal-tier
+
+  ms-template:
+    profiles: ["templates"]
+    build:
+      context: ../../apps/symbiolink-ms-template
+    image: symbiolink-ms-template:local
+    # MONGODB_URI (Atlas, replica set para las transacciones) y MONGODB_DB_NAME en apps/symbiolink-ms-template/.env.
+    env_file:
+      - path: ../../apps/symbiolink-ms-template/.env
+        required: false
+    environment:
+      PORT: "3001"
+      RABBITMQ_URL: "${AMQP_URL:?AMQP_URL es obligatoria (ejecuta con --env-file .env)}"
+    expose:
+      - "3001"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - internal-tier
 
