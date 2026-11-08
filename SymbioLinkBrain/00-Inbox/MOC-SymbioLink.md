@@ -51,6 +51,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
   - `ms-plan` Fase 1 (spec-kit): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]]
   - `ms-plan` Fase 4 (cambio de plan, outbox y relay): [[Spec-ms-plan-Fase-4-Cambio-de-Plan]]
   - `ms-identity` Fase 1 (spec-kit): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]]
+  - `ms-profile` Fase 1 (spec-kit): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
 - [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
@@ -81,6 +82,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]]: Una imagen y tres procesos (web, consumer, relay) en el compose, usuario no-root, `Host: ms-plan` en `ALLOWED_HOSTS` y flujo E2E verificado.
 - [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]]: Imágenes del gateway y del web client, perfil `apps` completo con healthchecks, clave JWT pública de solo lectura y `NG_ALLOWED_HOSTS`; flujo verificado desde fuera con JWT.
 - [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]: `ms-identity` con Argon2id (perfil OWASP), JWT RS256 con los claims del gateway, refresh opaco rotativo con detección de reutilización, bloqueo 5/15 min (423), logout fail-closed en Redis y Outbox con relay confirmado.
+- [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
@@ -89,6 +91,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Topologia-Sistemas-SymbioLink.canvas]]: Diagrama visual interactivo (JSON Canvas 1.0) conectando Gateway, los 6 microservicios, bases de datos y broker AMQP.
 - [[Flujo-Aprovisionamiento-Plan-ms-plan-Fase-1.canvas]]: Flujo consumer → caso de uso → BD y Gateway → `GET /api/v1/plans/me` de `ms-plan` (Fase 1).
 - [[Flujo-Autenticacion-ms-identity-Fase-1.canvas]]: Flujo cliente → gateway → casos de uso → BD/Redis y relay del outbox hacia las colas de `ms-plan` y `ms-profile`.
+- [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

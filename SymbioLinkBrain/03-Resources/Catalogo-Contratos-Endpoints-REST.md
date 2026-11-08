@@ -36,8 +36,8 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `POST` | `/api/v1/auth/login` | `ms-identity` | `LogIn` | `200 OK` (`accessToken` + `refreshToken` en el cuerpo) / `401 InvalidCredentials` / `403 UserSuspended` / `423 AccountLocked` |
 | `POST` | `/api/v1/auth/refresh` | `ms-identity` | `RefreshSession` | `200 OK` (par nuevo; el token usado queda revocado) / `401 InvalidRefreshToken` / `403 UserSuspended` |
 | `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` / `401 Unauthenticated` / `503 SessionStoreUnavailable` |
-| `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` |
-| `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+| `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` / `409 EntitlementsNotReady` / `422 ValidationError` |
+| `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `403 ProfileAccessDenied` / `409 UsernameAlreadyTaken` / `409 InvalidState` / `422 InvalidUsername` |
 | `GET`  | `/api/v1/plans/me` | `ms-plan` | `GetAccountPlan` | `200 OK` / `401 Unauthenticated` / `409 SubscriptionNotReady` |
 
 ### Códigos RFC 9457 en `ms-plan` (Fase 1)
@@ -150,6 +150,18 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `ERR_SESSION_STORE_UNAVAILABLE_503` | 503 | Redis no responde en el logout (fail-closed). |
 
 Respuesta de `login` y `refresh`: `{"accessToken": "…", "refreshToken": "…", "tokenType": "Bearer", "expiresIn": 900}`. El refresh token **no** viaja en cookie (ver [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]).
+### Códigos RFC 9457 en `ms-profile` (Fase 1)
+
+| HTTP | `code` | `type` | Cuándo ocurre |
+| :---: | :--- | :--- | :--- |
+| `401` | `ERR_AUTH_401` | `https://errors.symbiolink.io/v1/unauthorized` | Falta o no es UUID la cabecera interna `X-Account-Id` (ver [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]). |
+| `403` | `ERR_PROFILE_QUOTA_403` | `https://errors.symbiolink.io/v1/profile-limit-reached` | `currentProfiles >= max_profiles` bajo `LockModeType.PESSIMISTIC_WRITE`. |
+| `403` | `ERR_PROFILE_ACCESS_DENIED_403` | `https://errors.symbiolink.io/v1/profile-access-denied` | `{id}` no es UUID, no existe o pertenece a otra cuenta (`findByIdAndAccountId` vacío). |
+| `409` | `ERR_ENTITLEMENTS_NOT_READY_409` | `https://errors.symbiolink.io/v1/entitlements-not-ready` | Aún no llegó `UserRegisteredIntegrationEvent` a `profile_core.entitlements_projections` (incluye `Retry-After: 5`). |
+| `409` | `ERR_USERNAME_TAKEN_409` | `https://errors.symbiolink.io/v1/username-already-taken` | `@username` ya reclamado (prechequeo o colisión en `UNIQUE(username)`). |
+| `409` | `ERR_INVALID_STATE_409` | `https://errors.symbiolink.io/v1/invalid-profile-state` | Transición de estado inválida en `ProfileState` (ej. `claimUsername` sobre perfil `ACTIVE` o `SUSPENDED`). |
+| `422` | `ERR_USERNAME_INVALID_422` | `https://errors.symbiolink.io/v1/invalid-username` | Formato fuera de `^[a-z0-9_]{3,30}$` o palabra reservada. |
+| `422` | `ERR_VALIDATION_422` | `https://errors.symbiolink.io/v1/validation-error` | Cuerpo JSON mal formado o violación Bean Validation (`@NotBlank`, `@Size`). |
 
 ---
 
@@ -160,3 +172,5 @@ Respuesta de `login` y `refresh`: `{"accessToken": "…", "refreshToken": "…",
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
 - [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
 - [[Spec-ms-plan-Fase-1-Aprovisionamiento]]
+- [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]
+- [[Spec-ms-profile-Fase-1-Alta-Inicial]]

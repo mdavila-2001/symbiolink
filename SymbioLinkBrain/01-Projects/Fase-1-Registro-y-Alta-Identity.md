@@ -34,13 +34,13 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 2. **Reacción Asíncrona en `ms-plan` (`[x]` completado en Sprint 01, Tarea 1.4):**
    - La cola `plan.user-registered.queue` (`UserRegisteredInboxConsumer` → `ProvisionBasicSubscriptionUseCase`) consume el evento y crea de forma idempotente una suscripción con plan `BASICO` ($0.00) junto al registro en `plan_infra.inbox_events`.
    - `GET /api/v1/plans/me` devuelve el plan y los derechos de la cuenta autenticada, o `409 ERR_SUBSCRIPTION_NOT_READY_409` con `Retry-After: 5` si el evento aún no fue consumido.
-3. **Reacción Asíncrona en `ms-profile`:**
-   - La cola `profile.user-registered.queue` inicializa la proyección de derechos con `max_profiles = 1` y `max_active_links = 5`.
-4. **`CreateProfile` (`POST /api/v1/profiles`):**
-   - El usuario solicita la creación de un perfil.
-   - Adquiere bloqueo pesimista en `entitlements_projections` para certificar que no exceda su cuota.
-5. **`ClaimUsername` (`POST /api/v1/profiles/:id/claim-username`):**
-   - Asigna el slug único `@username`, transicionando el perfil de `PENDING` a `ACTIVE`.
+3. **Reacción Asíncrona en `ms-profile` (`[x]` completado en Sprint 01):**
+   - La cola `profile.user-registered.queue` (`UserRegisteredListener` -> `ProvisionEntitlementsUseCase`) inicializa de forma idempotente la proyección de derechos con `max_profiles = 1` y `max_active_links = 5` junto al registro en `profile_infra.inbox_events`.
+4. **`CreateProfile` (`POST /api/v1/profiles`, `[x]` completado en Sprint 01):**
+   - El usuario solicita la creación de un perfil (`CreateProfileUseCase`).
+   - Adquiere bloqueo pesimista (`LockModeType.PESSIMISTIC_WRITE`) en `profile_core.entitlements_projections` para certificar que no exceda su cuota (o responde `409 ERR_ENTITLEMENTS_NOT_READY_409` con `Retry-After: 5` si la proyección aún no llegó).
+5. **`ClaimUsername` (`POST /api/v1/profiles/:id/claim-username`, `[x]` completado en Sprint 01):**
+   - Verifica propiedad anti-IDOR por tupla `(id, accountId)` (`403 ERR_PROFILE_ACCESS_DENIED_403` uniforme) y asigna el slug único `@username` normalizado (`Username`), transicionando el perfil de `PENDING` a `ACTIVE` mediante el State Pattern (`ProfileState`).
 
 ---
 
@@ -51,3 +51,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
 - `ms-plan` (Sprint 01): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
 - `ms-identity` (Sprint 01): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]
+- `ms-profile` (Sprint 01): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]] · [[ADR-006-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]
