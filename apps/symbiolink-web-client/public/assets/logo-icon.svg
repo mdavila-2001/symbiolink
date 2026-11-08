@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- 90s Animated Series Comic Lighting -->
+    <linearGradient id="venomSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="40%" stop-color="#060913" />
+      <stop offset="100%" stop-color="#020307" />
+    </linearGradient>
+
+    <!-- 1994 Animated Venom Electric Cobalt Rim -->
+    <linearGradient id="cobaltRim" x1="0%" y1="0%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="25%" stop-color="#00D2FF" />
+      <stop offset="60%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#001866" />
+    </linearGradient>
+
+    <!-- Intense Specular Cyan Edge -->
+    <linearGradient id="cyanSpecular" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0044FF" />
+      <stop offset="45%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+
+    <!-- Pure White Eye Glow Filter -->
+    <filter id="eyeGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Bio-Fluid Aura -->
+    <radialGradient id="plasmaAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#0052FF" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#0052FF" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Ambient Plasma Aura of the Hive Mind -->
+  <circle cx="256" cy="256" r="220" fill="url(#plasmaAura)" />
+
+  <!-- WRITHING OUTWARD TENDRILLARY HIVE NETWORK (The Multi-Link Web) -->
+  <g id="outer-tendrils" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-Left Whipping Tendril -->
+    <path d="M 180 140 Q 110 90 60 70 Q 100 110 160 170" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4" />
+    <path d="M 80 84 Q 50 70 42 64 Q 68 88 100 110" fill="url(#venomSkin)" stroke="#00E5FF" stroke-width="2" />
+
+    <!-- Top-Right Whipping Tendril -->
+    <path d="M 332 140 Q 402 90 452 70 Q 412 110 352 170" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4" />
+    <path d="M 432 84 Q 462 70 470 64 Q 444 88 412 110" fill="url(#venomSkin)" stroke="#00E5FF" stroke-width="2" />
+
+    <!-- Mid-Left Lash Tendril -->
+    <path d="M 140 260 Q 70 270 30 250 Q 80 290 148 290" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4.5" />
+    <!-- Mid-Right Lash Tendril -->
+    <path d="M 372 260 Q 442 270 482 250 Q 432 290 364 290" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4.5" />
+
+    <!-- Bottom Lateral Tendril Roots -->
+    <path d="M 170 390 Q 100 420 54 448 Q 114 430 188 414" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4" />
+    <path d="M 342 390 Q 412 420 458 448 Q 398 430 324 414" fill="url(#venomSkin)" stroke="url(#cobaltRim)" stroke-width="4" />
+
+    <!-- Base Root Fang -->
+    <path d="M 236 430 Q 256 484 256 500 Q 256 484 276 430 Z" fill="url(#venomSkin)" stroke="#00E5FF" stroke-width="3" />
+  </g>
+
+  <!-- MAIN MASSIVE SYMBIOTE CHASSIS (Aggressive Muscular Form) -->
+  <g id="symbiote-torso">
+    <path d="M 256 60
+             C 210 60, 160 84, 134 128
+             C 114 162, 118 206, 126 244
+             C 134 282, 148 316, 166 348
+             C 188 388, 220 424, 256 444
+             C 292 424, 324 388, 346 348
+             C 364 316, 378 282, 386 244
+             C 394 206, 398 162, 378 128
+             C 352 84, 302 60, 256 60 Z"
+          fill="url(#venomSkin)"
+          stroke="url(#cobaltRim)"
+          stroke-width="8"
+          stroke-linejoin="round" />
+
+    <!-- 90s Cel-Shaded Shoulder & Lat Muscle Arcs -->
+    <path d="M 148 118 C 190 94, 230 84, 256 84 C 282 84, 322 94, 364 118 C 342 102, 304 94, 256 94 C 208 94, 170 102, 148 118 Z"
+          fill="#00E5FF"
+          opacity="0.8" />
+  </g>
+
+  <!-- THE INTERLOCKING SYMBIOTE CHAIN LINKS (The Core Link Metaphor) -->
+  <!-- Two massive living chain links gripping into each other in the center of the chest -->
+  <g id="interlocking-links" stroke-linecap="round" stroke-linejoin="round">
+    <!-- UPPER CHAIN LINK (Tilted -28deg) -->
+    <g transform="translate(230, 240) rotate(-28)">
+      <!-- Outer Ring -->
+      <rect x="-56" y="-88" width="112" height="176" rx="56"
+            fill="none"
+            stroke="url(#venomSkin)"
+            stroke-width="32" />
+      <rect x="-56" y="-88" width="112" height="176" rx="56"
+            fill="none"
+            stroke="url(#cobaltRim)"
+            stroke-width="8" />
+      <!-- Specular 90s Ridge Highlight -->
+      <path d="M -48 -40 C -48 -76, -20 -82, 0 -82 C 20 -82, 48 -76, 48 -40"
+            stroke="#00E5FF"
+            stroke-width="5"
+            fill="none" />
+    </g>
+
+    <!-- LOWER CHAIN LINK (Tilted +28deg) - Interlocking with Upper Link -->
+    <g transform="translate(282, 290) rotate(28)">
+      <!-- Outer Ring -->
+      <rect x="-56" y="-88" width="112" height="176" rx="56"
+            fill="none"
+            stroke="url(#venomSkin)"
+            stroke-width="32" />
+      <rect x="-56" y="-88" width="112" height="176" rx="56"
+            fill="none"
+            stroke="url(#cyanSpecular)"
+            stroke-width="7" />
+      <!-- Specular 90s Ridge Highlight -->
+      <path d="M -48 40 C -48 76, -20 82, 0 82 C 20 82, 48 76, 48 40"
+            stroke="#FFFFFF"
+            stroke-width="4.5"
+            fill="none" />
+    </g>
+
+    <!-- Viscous Symbiote Filaments Welding the Two Links Together -->
+    <path d="M 230 236 C 248 248, 264 268, 276 290 C 262 278, 244 258, 230 236 Z" fill="#00E5FF" />
+    <path d="M 284 246 C 274 266, 252 284, 238 296 C 248 280, 270 262, 284 246 Z" fill="#38BDF8" />
+  </g>
+
+  <!-- THE ICONIC 90s VENOM JAGGED WHITE EYES (The Soul of the Symbiote) -->
+  <g id="venom-eyes" filter="url(#eyeGlow)">
+    <!-- LEFT VENOM EYE -->
+    <!-- Distinctive jagged, sinuous, menacing white eye with multiple organic spikes -->
+    <path d="M 236 172
+             C 214 170, 186 178, 164 196
+             C 146 210, 134 232, 126 254
+             C 122 268, 122 282, 132 290
+             C 140 296, 154 290, 164 278
+             C 174 264, 184 250, 196 238
+             C 188 248, 180 262, 180 274
+             C 180 282, 188 286, 196 280
+             C 208 270, 218 252, 228 236
+             C 234 226, 240 212, 242 198
+             C 244 186, 242 176, 236 172 Z"
+          fill="#FFFFFF"
+          stroke="#00E5FF"
+          stroke-width="3"
+          stroke-linejoin="round" />
+
+    <!-- Left Eye Internal Specular Cel-Cut -->
+    <path d="M 226 182 C 206 186, 178 200, 158 222 C 146 236, 138 252, 136 268 C 142 248, 156 226, 176 210 C 194 196, 214 188, 226 182 Z"
+          fill="#E0F2FE"
+          opacity="0.75" />
+
+    <!-- RIGHT VENOM EYE -->
+    <!-- Symmetrical yet organically aggressive twin right eye -->
+    <path d="M 276 172
+             C 298 170, 326 178, 348 196
+             C 366 210, 378 232, 386 254
+             C 390 268, 390 282, 380 290
+             C 372 296, 358 290, 348 278
+             C 338 264, 328 250, 316 238
+             C 324 248, 332 262, 332 274
+             C 332 282, 324 286, 316 280
+             C 304 270, 294 252, 284 236
+             C 278 226, 272 212, 270 198
+             C 268 186, 270 176, 276 172 Z"
+          fill="#FFFFFF"
+          stroke="#00E5FF"
+          stroke-width="3"
+          stroke-linejoin="round" />
+
+    <!-- Right Eye Internal Specular Cel-Cut -->
+    <path d="M 286 182 C 306 186, 334 200, 354 222 C 366 236, 374 252, 376 268 C 370 248, 356 226, 336 210 C 318 196, 298 188, 286 182 Z"
+          fill="#E0F2FE"
+          opacity="0.75" />
+  </g>
+
+  <!-- SYMBIOTE SPIDER SATELLITE NODES (Multi-Link Anchor Points) -->
+  <g id="hive-link-nodes">
+    <!-- Top Left Node -->
+    <circle cx="56" cy="68" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="56" cy="68" r="6" fill="#FFFFFF" />
+
+    <!-- Top Right Node -->
+    <circle cx="456" cy="68" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="456" cy="68" r="6" fill="#FFFFFF" />
+
+    <!-- Mid Left Node -->
+    <circle cx="30" cy="250" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="30" cy="250" r="6" fill="#00D2FF" />
+
+    <!-- Mid Right Node -->
+    <circle cx="482" cy="250" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="482" cy="250" r="6" fill="#00D2FF" />
+
+    <!-- Bottom Left Node -->
+    <circle cx="54" cy="448" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="54" cy="448" r="6" fill="#0052FF" />
+
+    <!-- Bottom Right Node -->
+    <circle cx="458" cy="448" r="14" fill="#04060B" stroke="#00E5FF" stroke-width="3" />
+    <circle cx="458" cy="448" r="6" fill="#0052FF" />
+  </g>
+</svg>
