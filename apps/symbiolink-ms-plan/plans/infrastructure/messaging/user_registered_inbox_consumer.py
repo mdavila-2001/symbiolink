@@ -60,6 +60,7 @@ class UserRegisteredInboxConsumer:
         )
         channel.start_consuming()
 
+    # pika invokes the callback as (channel, method, properties, body): fixed by the library.
     def _on_message(
         self, channel: AckChannel, method: DeliveryMethod, properties: object, body: bytes
     ) -> None:

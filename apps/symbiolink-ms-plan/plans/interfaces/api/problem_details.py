@@ -24,6 +24,11 @@ class ProblemCode(Enum):
         "Subscription Not Ready",
         "ERR_SUBSCRIPTION_NOT_READY_409",
     )
+    INVALID_PLAN_TRANSITION = (
+        HTTPStatus.CONFLICT,
+        "Invalid Plan Transition",
+        "ERR_INVALID_PLAN_TRANSITION_409",
+    )
     NOT_FOUND = (HTTPStatus.NOT_FOUND, "Resource Not Found", "ERR_NOT_FOUND_404")
     INTERNAL_ERROR = (
         HTTPStatus.INTERNAL_SERVER_ERROR,

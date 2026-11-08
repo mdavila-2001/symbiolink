@@ -25,6 +25,7 @@ def body_of(response: object) -> dict[str, object]:
     [
         (ProblemCode.UNAUTHENTICATED, "unauthenticated"),
         (ProblemCode.SUBSCRIPTION_NOT_READY, "subscription-not-ready"),
+        (ProblemCode.INVALID_PLAN_TRANSITION, "invalid-plan-transition"),
         (ProblemCode.NOT_FOUND, "resource-not-found"),
         (ProblemCode.INTERNAL_ERROR, "internal-server-error"),
     ],

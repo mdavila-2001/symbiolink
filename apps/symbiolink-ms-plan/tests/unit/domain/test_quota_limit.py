@@ -26,5 +26,8 @@ def test_given_value_when_of_then_limited_with_that_value() -> None:
 
 
 def test_given_two_equal_limits_when_compared_then_equal() -> None:
-    assert QuotaLimit.of(FIVE) == QuotaLimit.of(FIVE)
-    assert QuotaLimit.of(FIVE) != QuotaLimit.unlimited_quota()
+    first = QuotaLimit.of(FIVE)
+    second = QuotaLimit.of(FIVE)
+
+    assert first == second
+    assert first != QuotaLimit.unlimited_quota()

@@ -77,3 +77,19 @@ class InboxEventModel(models.Model):
         managed = False
         db_table = "inbox_events"
         app_label = APP_LABEL
+
+
+class OutboxMessageModel(models.Model):
+    id = models.UUIDField(primary_key=True)
+    aggregate_type = models.CharField(max_length=64)
+    aggregate_id = models.CharField(max_length=64)
+    event_type = models.CharField(max_length=128)
+    payload = models.JSONField()
+    attempts = models.IntegerField()
+    published_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "outbox_messages"
+        app_label = APP_LABEL

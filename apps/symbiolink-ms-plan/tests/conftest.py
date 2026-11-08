@@ -7,28 +7,35 @@ constraints are exercised for real. When Docker is not reachable every test that
 needs the database is skipped with the reason instead of failing.
 """
 
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+import pika
 import psycopg
 import pytest
 from django.conf import settings
 from django.db import connections
 from psycopg import sql
 from testcontainers.community.postgres import PostgresContainer
+from testcontainers.community.rabbitmq import RabbitMqContainer
 
 POSTGRES_IMAGE: Final[str] = "postgres:16"
+# Same image as infra/docker/docker-compose.yml, so the broker behaves like the real one.
+RABBITMQ_IMAGE: Final[str] = "rabbitmq:3.13-management-alpine"
+RABBITMQ_PORT: Final[int] = 5672
+RABBITMQ_URL_TEMPLATE: Final[str] = "amqp://guest:guest@{host}:{port}/%2F"
 POSTGRES_PORT: Final[int] = 5432
 SUPERUSER: Final[str] = "test"
 SUPERUSER_PASSWORD: Final[str] = "test"
 DB_NAME: Final[str] = "symbiolink_plan_db"
 APP_ROLE: Final[str] = "plan_app_user"
 APP_ROLE_PASSWORD: Final[str] = "plan-test-password"
-DDL_PATH: Final[Path] = (
-    Path(__file__).resolve().parents[3] / "infra" / "database" / "migrations" / "03_symbiolink_plan_db.sql"
-)
+INFRA_ROOT: Final[Path] = Path(__file__).resolve().parents[3] / "infra"
+DDL_PATH: Final[Path] = INFRA_ROOT / "database" / "migrations" / "03_symbiolink_plan_db.sql"
+RABBITMQ_DEFINITIONS: Final[Path] = INFRA_ROOT / "rabbitmq" / "definitions.json"
 
 
 @dataclass(frozen=True)
@@ -103,3 +110,52 @@ def django_db_setup(plan_schema: ContainerDb) -> None:
     )
     for connection in connections.all(initialized_only=True):
         connection.close()
+
+
+@dataclass(frozen=True)
+class BrokerEndpoint:
+    amqp_url: str
+
+
+def _declare_topology(amqp_url: str) -> None:
+    """Declares exactly what infra/rabbitmq/definitions.json declares at broker boot.
+
+    The services never declare topology; the test broker plays the role of that file.
+    """
+    definitions = json.loads(RABBITMQ_DEFINITIONS.read_text(encoding="utf-8"))
+    connection = pika.BlockingConnection(pika.URLParameters(amqp_url))
+    try:
+        channel = connection.channel()
+        for exchange in definitions["exchanges"]:
+            channel.exchange_declare(
+                exchange["name"], exchange_type=exchange["type"], durable=exchange["durable"]
+            )
+        for queue in definitions["queues"]:
+            channel.queue_declare(
+                queue["name"], durable=queue["durable"], arguments=queue.get("arguments")
+            )
+        for binding in definitions["bindings"]:
+            channel.queue_bind(
+                binding["destination"], binding["source"], routing_key=binding["routing_key"]
+            )
+    finally:
+        connection.close()
+
+
+@pytest.fixture(scope="session")
+def rabbitmq_broker() -> Iterator[BrokerEndpoint]:
+    try:
+        container = RabbitMqContainer(RABBITMQ_IMAGE).start()
+    except Exception as exc:  # docker/requests/urllib3 raise many unrelated types here
+        pytest.skip(f"Docker is not available for the RabbitMQ tests: {exc!r}")
+    try:
+        endpoint = BrokerEndpoint(
+            RABBITMQ_URL_TEMPLATE.format(
+                host=container.get_container_host_ip(),
+                port=container.get_exposed_port(RABBITMQ_PORT),
+            )
+        )
+        _declare_topology(endpoint.amqp_url)
+        yield endpoint
+    finally:
+        container.stop()

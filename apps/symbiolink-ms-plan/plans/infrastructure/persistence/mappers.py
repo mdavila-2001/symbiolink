@@ -1,12 +1,22 @@
 from datetime import datetime
 
 from plans.domain.models.billing_period import NO_PERIOD_END, BillingPeriod
-from plans.domain.models.identifiers import AccountId, PlanDefinitionId, SubscriptionId
+from plans.domain.models.identifiers import (
+    AccountId,
+    OutboxMessageId,
+    PlanDefinitionId,
+    SubscriptionId,
+)
+from plans.domain.models.outbox_message import OutboxMessage
 from plans.domain.models.plan_definition import PlanDefinition
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import Subscription
 from plans.domain.models.subscription_status import SubscriptionStatus
-from plans.infrastructure.persistence.models import PlanDefinitionModel, SubscriptionModel
+from plans.infrastructure.persistence.models import (
+    OutboxMessageModel,
+    PlanDefinitionModel,
+    SubscriptionModel,
+)
 
 
 def to_plan_definition(row: PlanDefinitionModel) -> PlanDefinition:
@@ -36,4 +46,15 @@ def to_subscription(row: SubscriptionModel) -> Subscription:
         plan=to_plan_definition(row.plan_definition),
         status=SubscriptionStatus(row.status),
         period=to_billing_period(row.current_period_start, row.current_period_end),
+    )
+
+
+def to_outbox_message(row: OutboxMessageModel) -> OutboxMessage:
+    return OutboxMessage(
+        id=OutboxMessageId(row.id),
+        aggregate_type=row.aggregate_type,
+        aggregate_id=row.aggregate_id,
+        event_type=row.event_type,
+        payload=row.payload,
+        attempts=row.attempts,
     )

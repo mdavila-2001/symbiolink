@@ -87,12 +87,12 @@ related:
 - [x] **G.3** `manage.py check --deploy` con configuración de producción: 0 problemas (4 avisos que no aplican a una API interna, silenciados con justificación en `settings.py`).
 - [x] **G.4** `node infra/scripts/check-infra-guardrails.mjs`: 10/10.
 - [x] **G.5** Writeback: este conjunto de notas, [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]], el canvas y los enlaces en el MOC, el sprint y el catálogo REST.
-- [ ] **G.6** Revisión de Mario o Serres y SonarQube en CI (no se pudo ejecutar localmente).
+- [x] **G.6** SonarQube local (`sonarqube:community`): Fiabilidad A, Seguridad A, Mantenibilidad A, 0 issues, 95,6 % de cobertura; Quality Gate aprobada (detalle en [[Spec-ms-plan-Fase-4-Cambio-de-Plan]]).
+- [ ] **G.7** Revisión de Mario o Serres.
 
-## ⏭️ Pendiente de US-04 (segundo PR)
-- `POST /api/v1/plans/upgrade` y `POST /api/v1/plans/downgrade` con `EntitlementsChangedIntegrationEvent` en `plan_infra.outbox_messages` y relay.
-- Decidir dónde vive `version` del evento (no hay columna en `plan_core.subscriptions`).
-- Django Admin (requiere cambiar el DDL o el modelo de privilegios).
+## ⏭️ Resto de US-04
+- `upgrade`/`downgrade`, outbox, relay y versión del evento: hechos en [[Spec-ms-plan-Fase-4-Cambio-de-Plan]] y [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
+- Django Admin (requiere cambiar el DDL o el modelo de privilegios): pendiente de decisión del PO.
 
 ## 🔗 Navegación
 - [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Sprint-01-identidad-planes-diseno-componentes]] · [[MOC-SymbioLink]]

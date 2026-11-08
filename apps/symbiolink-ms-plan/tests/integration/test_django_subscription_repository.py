@@ -57,3 +57,44 @@ def test_given_unknown_account_when_find_then_missing_subscription() -> None:
     found = DjangoSubscriptionRepository().find_by_account(account)
 
     assert found == MissingSubscription(account)
+
+
+def test_given_a_subscription_when_replace_plan_then_only_the_plan_changes() -> None:
+    repository = DjangoSubscriptionRepository()
+    account = AccountId(uuid4())
+    original = provisioned(account)
+    repository.add_if_absent(original)
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+
+    repository.replace_plan(original.change_plan(pro))
+
+    found = repository.find_by_account(account)
+    assert isinstance(found, Subscription)
+    assert (found.id, found.plan.tier, found.period) == (original.id, PlanTier.PRO, original.period)
+
+
+def test_given_a_wrong_account_when_replace_plan_then_nothing_is_updated() -> None:
+    repository = DjangoSubscriptionRepository()
+    account = AccountId(uuid4())
+    original = provisioned(account)
+    repository.add_if_absent(original)
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+    impostor = Subscription(
+        id=original.id,
+        account_id=AccountId(uuid4()),
+        plan=pro,
+        status=original.status,
+        period=original.period,
+    )
+
+    repository.replace_plan(impostor)
+
+    assert SubscriptionModel.objects.get(account_id=account).plan_definition_id == BASICO_ID
+
+
+def test_given_a_subscription_when_found_for_update_then_it_is_the_same_as_a_plain_find() -> None:
+    repository = DjangoSubscriptionRepository()
+    account = AccountId(uuid4())
+    repository.add_if_absent(provisioned(account))
+
+    assert repository.find_by_account_for_update(account) == repository.find_by_account(account)
