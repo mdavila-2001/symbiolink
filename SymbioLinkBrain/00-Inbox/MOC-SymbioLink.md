@@ -77,6 +77,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]: Gateway con Redis como dependencia dura (503 RFC 9457 si cae), `/health` fuera de los guards, contador atómico y Layerbase 7.2.15 con SNI explícito.
 - [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]: `ms-plan` con dominio inmutable, Strategy como autoridad de derechos, inbox idempotente y tests contra el DDL real.
 - [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]]: Cambio de plan atómico con evento en el Outbox, relay con confirmaciones, versión por cuenta y hallazgo del pooler de Neon.
+- [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]]: Una imagen y tres procesos (web, consumer, relay) en el compose, usuario no-root, `Host: ms-plan` en `ALLOWED_HOSTS` y flujo E2E verificado.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.

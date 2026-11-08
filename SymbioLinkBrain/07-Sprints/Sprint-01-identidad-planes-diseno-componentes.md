@@ -96,6 +96,7 @@ related:
 
 - **2026-11-07 (Marcelo — `symbiolink-ms-plan` Fase 4 / cierre de `US-04`):**
   - *Hecho:* `POST /api/v1/plans/upgrade` y `/downgrade` con cambio de plan y `EntitlementsChangedIntegrationEvent` en una sola transacción (Outbox), relay a RabbitMQ con confirmaciones (`manage.py run_outbox_relay`), versión de evento por cuenta y bloqueo de fila. 158 tests, 34 de integración, 6 de ellos contra un RabbitMQ real con la topología de `definitions.json`. SonarQube local: Fiabilidad A, Seguridad A, Mantenibilidad A, 0 issues, 95,6 % de cobertura. Detalle en [[Spec-ms-plan-Fase-4-Cambio-de-Plan]] y [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
+  - *Docker:* `ms-plan` tiene `Dockerfile` y tres servicios en el compose (web, consumer y relay), listos para la Tarea 3.1; el flujo registro → plan BASICO → upgrade → evento en cola se verificó con el stack real. Ver [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]].
   - *En curso:* Revisión de Mario o Serres. `ms-profile` debe consumir `profile.entitlements-changed.queue` (hoy los eventos se acumulan ahí).
   - *Bloqueos:* Django Admin sigue sin hacerse: requiere tablas de `contrib` que el DDL no define y que `plan_app_user` no puede crear; queda pendiente de decisión del PO. Contra la base real de Neon apareció que su pooler rechaza `search_path` como opción de arranque; corregido.
 

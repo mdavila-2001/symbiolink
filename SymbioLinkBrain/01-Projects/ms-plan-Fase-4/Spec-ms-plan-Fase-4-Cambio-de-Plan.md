@@ -73,6 +73,7 @@ Que una cuenta pueda subir a `PRO` o volver a `BASICO`, y que `ms-profile` se en
 - [x] **Pruebas:** **158 tests** en verde: 124 unitarios y 34 de integración. De estos, 6 usan un **RabbitMQ real** (`rabbitmq:3.13-management-alpine`) con la topología cargada desde `infra/rabbitmq/definitions.json`, y el resto un Postgres 16 con el DDL oficial.
 - [x] **Calidad:** `mypy --strict` 0 errores en 128 archivos; sin `type: ignore` ni `noqa`; complejidad cognitiva máxima 5.
 - [x] **SonarQube local** (`sonarqube:community`): Fiabilidad A, Seguridad A, Mantenibilidad A; 0 bugs, 0 vulnerabilidades, 0 code smells, 0 hotspots, 0 % de duplicación, 95,6 % de cobertura; Quality Gate aprobada.
+- [x] **Docker:** `Dockerfile` de dos etapas (usuario no-root, solo dependencias de ejecución) y tres servicios en el compose (`ms-plan`, `ms-plan-consumer`, `ms-plan-relay`); flujo completo verificado con el stack real. Ver [[ADR-009-ms-plan-Imagen-Docker-y-Servicios-en-Compose]].
 - [ ] Revisión de Mario o Serres.
 - [ ] Decisión del PO sobre Django Admin.
 

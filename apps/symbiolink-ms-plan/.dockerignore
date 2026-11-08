@@ -1,0 +1,20 @@
+# Nothing here may reach the image: secrets, virtualenvs, tests and caches.
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+tests/
+requirements-dev.txt
+pyproject.toml
+Dockerfile
+.dockerignore
+.gitignore
+.gitkeep
