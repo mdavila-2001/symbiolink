@@ -6,6 +6,7 @@ import { BrandComponent } from './brand.component';
 interface BrandInputs {
   readonly name?: string;
   readonly homeLink?: string;
+  readonly showLogo?: boolean;
 }
 
 async function render(inputs: BrandInputs = {}): Promise<HTMLElement> {
@@ -46,5 +47,14 @@ describe('BrandComponent', () => {
     const root = await render({ name: 'SymbioLink Studio' });
 
     expect(root.querySelector('.brand__name')?.textContent?.trim()).toBe('SymbioLink Studio');
+  });
+
+  it('Given showLogo is true, When rendered, Then the symbiote logo icon image is rendered with src "/assets/logo-icon.svg"', async () => {
+    const root = await render({ showLogo: true });
+    const img = root.querySelector<HTMLImageElement>('.brand__icon');
+
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBe('/assets/logo-icon.svg');
+    expect(root.querySelector('.brand__mark--logo')).not.toBeNull();
   });
 });

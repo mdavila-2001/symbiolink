@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="favElectric" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="50%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="favGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#00F0FF" />
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Icon Container Base (90s Obsidian Black) -->
+  <rect width="64" height="64" rx="16" fill="#060913" stroke="#0052FF" stroke-width="2" />
+
+  <!-- Ambient Symbiote Aura -->
+  <circle cx="32" cy="32" r="18" fill="#0052FF" opacity="0.25" />
+
+  <!-- Satellite Hive Nodes -->
+  <circle cx="12" cy="14" r="3" fill="#00F0FF" />
+  <circle cx="52" cy="14" r="3" fill="#00F0FF" />
+  <circle cx="12" cy="50" r="3" fill="#00F0FF" />
+  <circle cx="52" cy="50" r="3" fill="#00F0FF" />
+
+  <!-- Tendril Connectors -->
+  <path d="M 14 16 L 25 24 M 50 16 L 39 24 M 14 48 L 25 40 M 50 48 L 39 40" stroke="#0052FF" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+
+  <!-- The Interlocking Symbiote S-Link Body -->
+  <path d="M 32 15
+           C 22 15, 17 21, 17 27
+           C 17 34, 25 36, 30 38
+           C 36 41, 41 43, 41 47
+           C 41 51, 37 54, 31 54
+           C 25 54, 21 50, 20 48
+           C 19 46, 17 47, 18 49
+           C 20 52, 25 56, 32 56
+           C 40 56, 46 51, 46 45
+           C 46 38, 38 36, 33 34
+           C 27 31, 22 29, 22 25
+           C 22 20, 26 17, 32 17
+           C 38 17, 42 21, 43 23
+           C 44 24, 46 23, 45 21
+           C 43 18, 38 15, 32 15 Z"
+        fill="#080C16"
+        stroke="url(#favGlow)"
+        stroke-width="1.8" />
+
+  <!-- Central Venom Eye / Cyber Nucleus -->
+  <path d="M 29 32 C 29 28, 32 26, 35 25 C 34 28, 35 30, 36 32 C 36 36, 33 38, 30 39 C 31 36, 30 34, 29 32 Z"
+        fill="#00F0FF" />
+  <circle cx="33" cy="31" r="1.2" fill="#FFFFFF" />
+</svg>

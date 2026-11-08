@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- 90s Venom Comic Lighting Gradients -->
+    <linearGradient id="symbioteDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="40%" stop-color="#070A12" />
+      <stop offset="100%" stop-color="#020408" />
+    </linearGradient>
+
+    <!-- Electric Blue Rim Light (Iconic 90s Animated Venom) -->
+    <linearGradient id="electricBlue" x1="0%" y1="0%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="30%" stop-color="#00D2FF" />
+      <stop offset="70%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#002277" />
+    </linearGradient>
+
+    <!-- Vibrant Cyan Plasma Highlight -->
+    <linearGradient id="cyanHighlight" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0052FF" />
+      <stop offset="50%" stop-color="#00F0FF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+
+    <!-- Tendril Link Gradient -->
+    <linearGradient id="tendrilGrad" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#00D2FF" />
+      <stop offset="25%" stop-color="#0052FF" />
+      <stop offset="60%" stop-color="#090E1A" />
+      <stop offset="100%" stop-color="#020408" />
+    </linearGradient>
+
+    <!-- Node Glow -->
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="25%" stop-color="#00F0FF" />
+      <stop offset="60%" stop-color="#0052FF" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#0052FF" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="satelliteGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="40%" stop-color="#00D2FF" />
+      <stop offset="80%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#020408" />
+    </radialGradient>
+
+    <!-- Filter for subtle organic plasma aura -->
+    <filter id="symbioteAura" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Ambient Hive Mind Glow -->
+  <circle cx="256" cy="256" r="140" fill="url(#coreGlow)" opacity="0.18" />
+
+  <!-- SATELLITE TENDRILLARY CONNECTIONS (Hive Network) -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tendril to Top-Left Node -->
+    <path d="M 210 190 Q 150 160 110 136" stroke="url(#electricBlue)" stroke-width="4.5" fill="none" opacity="0.85" />
+    <path d="M 224 204 Q 168 180 110 136" stroke="#00F0FF" stroke-width="1.8" fill="none" opacity="0.7" />
+
+    <!-- Tendril to Top-Right Node -->
+    <path d="M 302 190 Q 362 160 402 136" stroke="url(#electricBlue)" stroke-width="4.5" fill="none" opacity="0.85" />
+    <path d="M 288 204 Q 344 180 402 136" stroke="#00F0FF" stroke-width="1.8" fill="none" opacity="0.7" />
+
+    <!-- Tendril to Bottom-Left Node -->
+    <path d="M 210 322 Q 150 352 110 376" stroke="url(#electricBlue)" stroke-width="4.5" fill="none" opacity="0.85" />
+    <path d="M 224 308 Q 168 332 110 376" stroke="#00F0FF" stroke-width="1.8" fill="none" opacity="0.7" />
+
+    <!-- Tendril to Bottom-Right Node -->
+    <path d="M 302 322 Q 362 352 402 376" stroke="url(#electricBlue)" stroke-width="4.5" fill="none" opacity="0.85" />
+    <path d="M 288 308 Q 344 332 402 376" stroke="#00F0FF" stroke-width="1.8" fill="none" opacity="0.7" />
+
+    <!-- Vertical Tendril Spikes (Venom Tendril Crown) -->
+    <path d="M 256 160 Q 256 100 256 64" stroke="url(#electricBlue)" stroke-width="3.5" fill="none" opacity="0.75" />
+    <path d="M 256 352 Q 256 412 256 448" stroke="url(#electricBlue)" stroke-width="3.5" fill="none" opacity="0.75" />
+  </g>
+
+  <!-- SATELLITE LINK NODES (Hive Endpoints) -->
+  <g id="satellite-nodes">
+    <!-- Top Apex Node -->
+    <circle cx="256" cy="64" r="14" fill="#070A12" stroke="url(#electricBlue)" stroke-width="3.5" />
+    <circle cx="256" cy="64" r="6" fill="#00F0FF" />
+
+    <!-- Node 1: Top Left -->
+    <circle cx="110" cy="136" r="18" fill="#070A12" stroke="url(#electricBlue)" stroke-width="4" />
+    <circle cx="110" cy="136" r="8" fill="url(#satelliteGlow)" />
+    <circle cx="108" cy="134" r="3" fill="#FFFFFF" />
+
+    <!-- Node 2: Top Right -->
+    <circle cx="402" cy="136" r="18" fill="#070A12" stroke="url(#electricBlue)" stroke-width="4" />
+    <circle cx="402" cy="136" r="8" fill="url(#satelliteGlow)" />
+    <circle cx="400" cy="134" r="3" fill="#FFFFFF" />
+
+    <!-- Node 3: Bottom Left -->
+    <circle cx="110" cy="376" r="18" fill="#070A12" stroke="url(#electricBlue)" stroke-width="4" />
+    <circle cx="110" cy="376" r="8" fill="url(#satelliteGlow)" />
+    <circle cx="108" cy="374" r="3" fill="#FFFFFF" />
+
+    <!-- Node 4: Bottom Right -->
+    <circle cx="402" cy="376" r="18" fill="#070A12" stroke="url(#electricBlue)" stroke-width="4" />
+    <circle cx="402" cy="376" r="8" fill="url(#satelliteGlow)" />
+    <circle cx="400" cy="374" r="3" fill="#FFFFFF" />
+
+    <!-- Bottom Apex Node -->
+    <circle cx="256" cy="448" r="14" fill="#070A12" stroke="url(#electricBlue)" stroke-width="3.5" />
+    <circle cx="256" cy="448" r="6" fill="#00F0FF" />
+  </g>
+
+  <!-- MAIN SYMBIOTE BODY: INTERLOCKING CHAIN-LINK & "S" SILHOUETTE -->
+  <g id="symbiote-core">
+    <!-- Back Outer Tendril Rings / Muscular Mass -->
+    <path d="M 256 120
+             C 170 120, 130 170, 130 220
+             C 130 274, 190 290, 230 306
+             C 280 326, 320 346, 320 380
+             C 320 416, 284 440, 236 440
+             C 190 440, 160 410, 150 390
+             C 146 382, 136 380, 128 384
+             C 120 388, 118 398, 124 406
+             C 140 434, 180 464, 236 464
+             C 300 464, 346 428, 346 380
+             C 346 324, 284 306, 244 290
+             C 196 270, 156 250, 156 220
+             C 156 186, 188 144, 256 144
+             C 308 144, 342 174, 356 196
+             C 362 204, 372 206, 380 200
+             C 388 194, 390 184, 382 176
+             C 362 144, 318 120, 256 120 Z"
+          fill="url(#symbioteDark)"
+          stroke="url(#electricBlue)"
+          stroke-width="7"
+          stroke-linejoin="round" />
+
+    <!-- Interlocking Counter-Link (Forming the Closed Living Chain Loop) -->
+    <path d="M 256 144
+             C 324 144, 368 186, 368 236
+             C 368 280, 328 310, 288 326
+             C 248 342, 216 358, 216 384
+             C 216 406, 234 420, 260 420
+             C 284 420, 306 404, 314 388
+             C 318 380, 328 376, 336 380
+             C 344 384, 348 394, 344 402
+             C 330 426, 298 444, 260 444
+             C 218 444, 192 418, 192 384
+             C 192 344, 232 322, 272 306
+             C 312 290, 344 270, 344 236
+             C 344 200, 312 168, 256 168
+             C 220 168, 190 184, 174 204
+             C 168 212, 158 214, 150 208
+             C 142 202, 140 192, 148 184
+             C 170 156, 208 144, 256 144 Z"
+          fill="url(#symbioteDark)"
+          stroke="url(#cyanHighlight)"
+          stroke-width="4"
+          stroke-linejoin="round" />
+
+    <!-- 90s COMIC CEL-SHADED MUSCLE / TENDRIL HIGHLIGHTS -->
+    <!-- Top-Left Crest Highlight -->
+    <path d="M 220 134 C 170 144, 142 180, 140 216 C 146 186, 176 156, 224 144 Z"
+          fill="url(#cyanHighlight)" />
+
+    <!-- Central S-Spine Ridge (Electric Blue Energy Vein) -->
+    <path d="M 252 176
+             C 280 206, 310 240, 296 280
+             C 284 314, 244 334, 226 364
+             C 220 374, 218 390, 222 404
+             C 216 394, 214 380, 220 368
+             C 238 334, 278 316, 288 284
+             C 300 248, 274 214, 244 186 Z"
+          fill="#00F0FF"
+          opacity="0.9" />
+
+    <!-- Bottom-Right Outer Muscle Ridge Highlight -->
+    <path d="M 292 446 C 330 436, 354 408, 354 374 C 348 398, 324 426, 284 438 Z"
+          fill="url(#cyanHighlight)" />
+
+    <!-- ORGANIC SYMBIOTE SPIKES & FILAMENTS -->
+    <!-- Upper right tendril barb -->
+    <path d="M 334 160 Q 370 130 390 110 Q 366 148 344 172 Z" fill="url(#electricBlue)" />
+    <!-- Lower left tendril barb -->
+    <path d="M 178 352 Q 142 382 122 402 Q 146 364 168 340 Z" fill="url(#electricBlue)" />
+
+    <!-- Left inner barbed claw -->
+    <path d="M 148 240 Q 116 250 94 256 Q 124 266 154 260 Z" fill="#00D2FF" opacity="0.8" />
+    <!-- Right inner barbed claw -->
+    <path d="M 364 272 Q 396 262 418 256 Q 388 246 358 252 Z" fill="#00D2FF" opacity="0.8" />
+  </g>
+
+  <!-- CENTRAL SYMBIOTE HIVE NUCLEUS (The User Identity Nexus) -->
+  <g id="hive-nucleus">
+    <!-- Outer Glow Capsule -->
+    <ellipse cx="256" cy="256" rx="42" ry="54" fill="#050811" stroke="url(#electricBlue)" stroke-width="4" />
+    
+    <!-- Iconic Angled Symbiote Eye / Cyber Link Nucleus -->
+    <path d="M 230 256
+             C 230 232, 256 220, 276 214
+             C 268 230, 272 248, 282 256
+             C 282 280, 256 292, 236 298
+             C 244 282, 240 264, 230 256 Z"
+          fill="url(#cyanHighlight)"
+          filter="url(#symbioteAura)" />
+
+    <!-- Piercing White Specular Pupil Gleam -->
+    <ellipse cx="258" cy="254" rx="8" ry="14" fill="#FFFFFF" transform="rotate(-15 258 254)" />
+    <circle cx="264" cy="246" r="3.5" fill="#FFFFFF" />
+  </g>
+</svg>

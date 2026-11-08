@@ -543,9 +543,9 @@
     <section id="brand" class="showcase__section">
       <h2>brand</h2>
       <div class="row">
-        <span class="cell"><app-brand /></span>
-        <span class="cell"><app-brand homeLink="/dev/ui" /></span>
-        <span class="cell"><app-brand name="SymbioLink Studio" homeLink="/dashboard" /></span>
+        <span class="cell"><app-brand [showLogo]="true" /></span>
+        <span class="cell"><app-brand homeLink="/dev/ui" [showLogo]="true" /></span>
+        <span class="cell"><app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" /></span>
       </div>
     </section>
   }
