@@ -11,7 +11,7 @@ aliases:
   - "Fase 1"
   - "Registro e Identity"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-07
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
@@ -30,6 +30,7 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
    - Valida email no repetido en `identity_core.accounts`.
    - Genera hash criptoseguro Argon2id.
    - Persiste la cuenta y emite `UserRegisteredIntegrationEvent` mediante Transactional Outbox.
+   - ✅ Implementado en Sprint 01 (`ms-identity`, Tarea 1.3): además de registro, incluye `login` (JWT RS256 + sesión de refresco, bloqueo tras 5 fallos), `refresh` (rotación con detección de reutilización) y `logout` (`jwt:blacklist:<jti>` en Redis); un relay publica el outbox en `symbiolink.events.topic`.
 2. **Reacción Asíncrona en `ms-plan` (`[x]` completado en Sprint 01, Tarea 1.4):**
    - La cola `plan.user-registered.queue` (`UserRegisteredInboxConsumer` → `ProvisionBasicSubscriptionUseCase`) consume el evento y crea de forma idempotente una suscripción con plan `BASICO` ($0.00) junto al registro en `plan_infra.inbox_events`.
    - `GET /api/v1/plans/me` devuelve el plan y los derechos de la cuenta autenticada, o `409 ERR_SUBSCRIPTION_NOT_READY_409` con `Retry-After: 5` si el evento aún no fue consumido.
@@ -49,3 +50,4 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 - [[Catalogo-Eventos-AMQP-RabbitMQ]]
 - [[Seguridad-Zero-Trust-y-Anti-IDOR]]
 - `ms-plan` (Sprint 01): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]
+- `ms-identity` (Sprint 01): [[Spec-ms-identity-Fase-1-Autenticacion]] · [[Plan-ms-identity-Fase-1-Autenticacion]] · [[Tareas-ms-identity-Fase-1-Autenticacion]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]

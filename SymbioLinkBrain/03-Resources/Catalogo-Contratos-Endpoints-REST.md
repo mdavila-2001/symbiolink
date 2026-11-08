@@ -33,9 +33,9 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/auth/register` | `ms-identity` | `RegisterAccount` | `201 Created` / `409 EmailAlreadyExists` |
-| `POST` | `/api/v1/auth/login` | `ms-identity` | `LogIn` | `200 OK` (JWT + Cookie) / `401 InvalidCredentials` / `403 UserSuspended` |
-| `POST` | `/api/v1/auth/refresh` | `ms-identity` | `RefreshSession` | `200 OK` / `401 InvalidRefreshToken` |
-| `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` |
+| `POST` | `/api/v1/auth/login` | `ms-identity` | `LogIn` | `200 OK` (`accessToken` + `refreshToken` en el cuerpo) / `401 InvalidCredentials` / `403 UserSuspended` / `423 AccountLocked` |
+| `POST` | `/api/v1/auth/refresh` | `ms-identity` | `RefreshSession` | `200 OK` (par nuevo; el token usado queda revocado) / `401 InvalidRefreshToken` / `403 UserSuspended` |
+| `POST` | `/api/v1/auth/logout` | `ms-identity` | `LogOut` (JTI Blacklist) | `204 No Content` / `401 Unauthenticated` / `503 SessionStoreUnavailable` |
 | `POST` | `/api/v1/profiles` | `ms-profile` | `CreateProfile` | `201 Created` / `403 ProfileLimitReached` |
 | `POST` | `/api/v1/profiles/:id/claim-username` | `ms-profile` | `ClaimUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
 | `GET`  | `/api/v1/plans/me` | `ms-plan` | `GetAccountPlan` | `200 OK` / `401 Unauthenticated` / `409 SubscriptionNotReady` |
@@ -135,6 +135,21 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
   "traceId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 }
 ```
+
+### Códigos RFC 9457 en `ms-identity` (Fase 1)
+
+| Código | HTTP | Cuándo |
+| :--- | :--- | :--- |
+| `ERR_EMAIL_ALREADY_EXISTS_409` | 409 | Email ya registrado (sin distinguir mayúsculas ni espacios). |
+| `ERR_INVALID_CREDENTIALS_401` | 401 | Email inexistente o contraseña errónea (misma respuesta). |
+| `ERR_INVALID_REFRESH_TOKEN_401` | 401 | Refresh token inexistente, caducado o ya canjeado. |
+| `ERR_UNAUTHENTICATED_401` | 401 | Logout sin `X-Account-Id` del gateway, bearer inválido o de otra cuenta. |
+| `ERR_ACCOUNT_SUSPENDED_403` / `ERR_ACCOUNT_PENDING_VERIFICATION_403` | 403 | Contraseña correcta pero la cuenta no puede autenticarse. |
+| `ERR_VALIDATION_422` / `ERR_WEAK_PASSWORD_422` | 422 | Cuerpo ilegible, campos vacíos, email malformado o contraseña fuera de 8 a 128. |
+| `ERR_ACCOUNT_LOCKED_423` | 423 | 5 fallos seguidos: bloqueo de 15 minutos, con `Retry-After`. |
+| `ERR_SESSION_STORE_UNAVAILABLE_503` | 503 | Redis no responde en el logout (fail-closed). |
+
+Respuesta de `login` y `refresh`: `{"accessToken": "…", "refreshToken": "…", "tokenType": "Bearer", "expiresIn": 900}`. El refresh token **no** viaja en cookie (ver [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]).
 
 ---
 

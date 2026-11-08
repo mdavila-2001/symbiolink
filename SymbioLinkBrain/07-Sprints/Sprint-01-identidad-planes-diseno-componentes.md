@@ -26,6 +26,7 @@ related:
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
   - "[[Fase-1-Registro-y-Alta-Identity]]"
+  - "[[Spec-ms-identity-Fase-1-Autenticacion]]"
   - "[[Modulos-UI-Stitch-Angular]]"
   - "[[Estrategia-Frontend-Angular-SSR-CSR]]"
   - "[[Tareas-ms-plan-Fase-1-Aprovisionamiento]]"
@@ -72,7 +73,8 @@ related:
 ### 📍 Hito 1 (Días 1-6): Diseño UX/UI + Núcleo Backend (Identity y Plan)
 - [ ] **Tarea 1.1 (Laura & Sebastián):** Entregar diseño completo en Figma/Stitch con tokens CSS hexadecimales, los 8 módulos UI y los 5 estados de pantalla (`LOADING`, `LOADED`, `EMPTY`, `QUOTA_LOCKED_403`, `ERROR`).
 - [x] **Tarea 1.2 (Mario & Marcelo):** Cerrar `US-02` en `symbiolink-api-gateway` (Middlewares, Guards con Redis Layerbase, Reverse Proxy `/*path` y errores RFC 9457). *Hecha el 2026-11-04 dentro del [[Sprint-00-infraestructura-zero-trust-gateway|Sprint 00]] (PR #12 a #15, #18 y #20), con SonarQube Rating A.*
-- [ ] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
+- [x] **Tarea 1.3 (Mario):** Implementar `RegisterAccountUseCase`, `LoginUseCase`, `LogoutUseCase` y `OutboxRelay` en `symbiolink-ms-identity`.
+  *Implementada por Marcelo el 2026-11-07 (135 tests con Postgres, RabbitMQ y Redis reales; incluye refresh con rotación). Spec-kit: [[Spec-ms-identity-Fase-1-Autenticacion|spec]] · [[Plan-ms-identity-Fase-1-Autenticacion|plan]] · [[Tareas-ms-identity-Fase-1-Autenticacion|hitos A-G con DoD]] · [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox|ADR-011]]. Pendiente de revisión de Mario o Serres.*
 - [x] **Tarea 1.4 (Marcelo):** Implementar `BasicPlanStrategy`, `UserRegisteredInboxConsumer` y `GET /api/v1/plans/me` en `symbiolink-ms-plan`. *Completada el 2026-11-07 en la rama `feat/ms-plan-fase-1-aprovisionamiento` (97 tests pytest: 84 unitarios y 13 de integración contra `postgres:16` con el DDL oficial; `mypy --strict` con 0 errores; `check-infra-guardrails.mjs` 10/10). El núcleo de `US-04` queda hecho; faltan upgrade/downgrade con outbox. Spec-kit: [[Spec-ms-plan-Fase-1-Aprovisionamiento|spec]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento|plan]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento|hitos A-G con DoD]] · [[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente|ADR-007]].*
 
 ### 📍 Hito 2 (Días 7-12): Creación de Componentes Angular + Backend de Perfil y Temas
@@ -100,6 +102,11 @@ related:
   - *Perfil `apps` completo:* `api-gateway` y `web-client` ya tienen Dockerfile; `docker compose --profile apps up` arranca gateway, web client y los tres procesos de `ms-plan`. Verificado desde fuera con JWT RS256: planes por el gateway, suplantación de `X-Account-Id` bloqueada y SSR del web client. Ver [[ADR-010-Imagenes-de-Gateway-y-Web-Client-y-Perfil-Apps-Completo]].
   - *En curso:* Revisión de Mario o Serres. `ms-profile` debe consumir `profile.entitlements-changed.queue` (hoy los eventos se acumulan ahí).
   - *Bloqueos:* Django Admin sigue sin hacerse: requiere tablas de `contrib` que el DDL no define y que `plan_app_user` no puede crear; queda pendiente de decisión del PO. Contra la base real de Neon apareció que su pooler rechaza `search_path` como opción de arranque; corregido.
+
+- **2026-11-07 (Marcelo — `symbiolink-ms-identity` Fase 1 / Tarea 1.3):**
+  - *Hecho:* registro Argon2id con Outbox transaccional, login RS256 con bloqueo, refresh rotativo, logout con blacklist en Redis y relay a RabbitMQ; 135 tests; imagen Docker; ADR-011.
+  - *En curso:* servicio `ms-identity` en el compose (rama apilada sobre las imágenes del gateway) y recorrido E2E.
+  - *Bloqueos:* ninguno. El refresh viaja en el cuerpo JSON (el gateway no envía CORS con credenciales).
 
 ---
 
