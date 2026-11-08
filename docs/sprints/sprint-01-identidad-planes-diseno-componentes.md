@@ -5,7 +5,7 @@
 > **Periodo:** 2026-11-02 al 2026-11-15 (14 días / 2 semanas)  
 > **Capacidad / Equipo:** 4 Desarrolladores: Marcelo, Mario, Sebastián y Laura  
 > **Puntos Comprometidos:** 18 Story Points (la US-02, 5 pts, se cerró en el Sprint 00 el 2026-11-04)  
-> **Estado:** `active` / `in-sprint`
+> **Estado:** `active` / cierre técnico del Hito 3 hecho el 2026-11-07: **13/18 pts** (US-03 y US-04 `done`; US-05 `in-sprint` a la espera de `ms-template`, decisión del PO el 2026-11-09)
 
 ---
 
@@ -39,8 +39,8 @@ El equipo de 4 desarrolladores se organiza de forma secuenciada y cruzada para e
 | ID | Historia de Usuario / Alcance | Pts | Responsables | Servicio / Componente | Estado |
 | :--- | :--- | :---: | :--- | :--- | :---: |
 | ~~**US-02**~~ | *(Cerrada en el Sprint 00 el 2026-11-04; no suma a los 18 pts)* API Gateway con Cadena de Responsabilidad y Proxy | (5) | Mario + Marcelo | `apps/symbiolink-api-gateway` | `done` |
-| **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `symbiolink-ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `in-sprint` |
-| **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `symbiolink-ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `in-sprint` |
+| **US-03** | Registro, Autenticación Argon2id, JWT y Outbox en `symbiolink-ms-identity` | 8 | Mario | `apps/symbiolink-ms-identity` | `done` |
+| **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `symbiolink-ms-plan` | 5 | Marcelo | `apps/symbiolink-ms-plan` | `done` |
 | **US-05 (F1)**| Diseño UX/UI, Catálogo de Temas (`symbiolink-ms-template`), Alta Inicial (`symbiolink-ms-profile`) y Componentes Angular | 5 | Laura, Sebastián, Marcelo y Mario | `apps/symbiolink-ms-template`, `apps/symbiolink-ms-profile`, `apps/symbiolink-web-client` | `in-sprint` |
 
 ---
@@ -87,9 +87,9 @@ El equipo de 4 desarrolladores se organiza de forma secuenciada y cruzada para e
   - Revisión de fidelidad visual, accesibilidad WCAG AA y responsividad en `symbiolink-web-client`.
 
 ### Hito 3 (Días 13 - 14): Integración E2E y Quality Gate
-- **Tarea 3.1: Pruebas E2E de Extremo a Extremo (Los 4 Desarrolladores)**
+- **Tarea 3.1: Pruebas E2E de Extremo a Extremo (Los 4 Desarrolladores)** — *Hecha el 2026-11-07: runner `verify-sprint-01-e2e.mjs` 10/10 y Playwright 5/5 contra el stack real (ver `Guia-E2E-Local-Compose-Sprint-01` en el vault).*
   - Flujo: *Registro en UI -> Emisión AMQP -> Aprovisionamiento Plan BÁSICO -> Cuota Perfil inicializada -> Login JWT -> Dashboard con plan activo y reclamo de @username*.
-- **Tarea 3.2: Quality Gate y Cierre del Sprint**
+- **Tarea 3.2: Quality Gate y Cierre del Sprint** — *Hecha el 2026-11-07 con salidas reales de las suites; SonarQube no se ejecutó en este hito (detalle en la nota del vault).*
   - Cero warnings de linter, funciones <= 20 líneas, complejidad cognitiva <= 8, SonarQube Rating 'A'.
 
 ---

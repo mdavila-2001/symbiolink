@@ -150,6 +150,9 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `ERR_SESSION_STORE_UNAVAILABLE_503` | 503 | Redis no responde en el logout (fail-closed). |
 
 Respuesta de `login` y `refresh`: `{"accessToken": "…", "refreshToken": "…", "tokenType": "Bearer", "expiresIn": 900}`. El refresh token **no** viaja en cookie (ver [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]).
+> [!NOTE] Salud y acceso desde el navegador (verificado en el E2E)
+> `ms-profile` publica su salud solo en `/actuator/health` (no existe `/health`). El servidor SSR del web client reenvía `/api/*` al gateway (variable `API_GATEWAY_URL`), por lo que el navegador usa el mismo origen y no necesita CORS. Ver [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
+
 ### Códigos RFC 9457 en `ms-profile` (Fase 1)
 
 | HTTP | `code` | `type` | Cuándo ocurre |

@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-10-20
+updated: 2026-11-07
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -91,6 +91,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
 - [[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]: Atomic Design en el web-client: 9 moléculas, organismos por feature, contenedores recompuestos y `styles.css` reducido a tokens y utilidades.
 - [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]: Sesión del web client con Signals y `sessionStorage` (solo navegador), interceptores `jwtAuth`/`rfc9457Error` con renovación única, guards de ruta y onboarding encadenado contra el gateway.
+- [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]: Integración E2E del Sprint 01: `ms-profile` en el Compose, proxy `/api/*` en el SSR del web client, Postgres desechable con los DDL oficiales y runner de 10 pasos (+ Playwright).
+- [[Guia-E2E-Local-Compose-Sprint-01]]: Cómo levantar el stack completo, ejecutar el runner y el spec de navegador, leer la evidencia y desmontar.
 - [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
 
 ### 🗺️ 2.4. Mapas Espaciales Interactivos (`05-Canvas/`)
@@ -99,6 +101,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Flujo-Autenticacion-ms-identity-Fase-1.canvas]]: Flujo cliente → gateway → casos de uso → BD/Redis y relay del outbox hacia las colas de `ms-plan` y `ms-profile`.
 - [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
 - [[Flujo-Autenticacion-web-client-Tarea-2-2.canvas]]: Contenedores → fachada → `AuthStateService` → interceptores → gateway → `ms-identity`/`ms-plan`/`ms-profile`, con los guards de ruta.
+- [[Flujo-E2E-Sprint-01.canvas]]: Los 10 pasos del E2E (runner y navegador) a través del proxy SSR, el gateway, los tres servicios, RabbitMQ, Redis y el Postgres desechable.
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

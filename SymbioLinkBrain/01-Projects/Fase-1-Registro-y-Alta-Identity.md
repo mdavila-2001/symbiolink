@@ -42,6 +42,9 @@ La **Fase 1** implementa la gestión de identidades, emisión de credenciales y 
 5. **`ClaimUsername` (`POST /api/v1/profiles/:id/claim-username`, `[x]` completado en Sprint 01):**
    - Verifica propiedad anti-IDOR por tupla `(id, accountId)` (`403 ERR_PROFILE_ACCESS_DENIED_403` uniforme) y asigna el slug único `@username` normalizado (`Username`), transicionando el perfil de `PENDING` a `ACTIVE` mediante el State Pattern (`ProfileState`).
 
+> [!SUCCESS] Flujo verificado de punta a punta (2026-11-07)
+> Los cinco pasos corren juntos con las imágenes reales y sin stubs: `node infra/scripts/verify-sprint-01-e2e.mjs` da 10/10 y el spec Playwright 5/5. Detalle en [[Guia-E2E-Local-Compose-Sprint-01]], [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable|ADR-014]] y [[Flujo-E2E-Sprint-01.canvas]].
+
 ---
 
 ## 🔗 Referencias Cruzadas
