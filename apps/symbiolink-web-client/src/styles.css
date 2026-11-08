@@ -1,1 +1,253 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   DESIGN TOKENS DE SYMBIOLINK (fuente única de valores de diseño)
+   --------------------------------------------------------------------------
+   - Todo valor de diseño reutilizable vive aquí; las clases de styles.css y los
+     componentes lo consumen con var(--sl-*). No se escriben px/rem/hex sueltos.
+   - Prefijos: --sl-* = estudio y base (Zona B); --theme-* = tema del creador
+     (Zona A), proyectado por ThemeEngineService desde el catálogo de ms-template.
+   - Breakpoints (una media query no admite var()): 1024px tablet, 768px móvil.
+   ========================================================================== */
+
+:root {
+  /* ---- Color: superficies (Open Plane · Zona B) ---- */
+  --sl-color-canvas: #f2f4f7;
+  --sl-color-surface: #ffffff;
+  --sl-color-surface-subtle: #f7f8fa;
+  --sl-color-surface-muted: #e9edf3;
+  --sl-color-surface-disabled: #eef0f4;
+
+  /* ---- Color: tinta tipográfica (todas cumplen WCAG AA 4.5:1 sobre surface y canvas) ---- */
+  --sl-color-ink: #14181f;
+  --sl-color-ink-secondary: #525b6c;
+  --sl-color-ink-tertiary: #626b7d;
+  --sl-color-ink-inverse: #ffffff;
+
+  /* ---- Color: bordes ---- */
+  --sl-color-border: #dce0e8;
+  --sl-color-border-subtle: #e5e8ee;
+  --sl-color-border-focus: #2546f0;
+  --sl-color-border-strong: #7f8a9d; /* borde de controles en reposo (3:1 sobre surface) */
+  --sl-color-border-hover: #626b7d;
+
+  /* ---- Color: escalera de acento primario (Cobalt Precision) ---- */
+  --sl-color-primary: #2546f0;
+  --sl-color-primary-hover: #1d37c7;
+  --sl-color-primary-subtle: #eef2ff;
+  --sl-color-primary-border: #c7d2fe;
+
+  /* ---- Color: estados semánticos ---- */
+  --sl-color-success: #047857;
+  --sl-color-success-surface: #ecfdf5;
+  --sl-color-success-border: #a7f3d0;
+
+  --sl-color-warning: #b45309;
+  --sl-color-warning-surface: #fffbeb;
+  --sl-color-warning-border: #fde68a;
+
+  --sl-color-danger: #b91c1c;
+  --sl-color-danger-surface: #fef2f2;
+  --sl-color-danger-border: #fecaca;
+  --sl-color-danger-hover: #991b1b;
+
+  /* ---- Color: capa modal y elevación (el dialog es el único sitio con sombra) ---- */
+  --sl-color-overlay: #14181f7a;
+  --sl-shadow-dialog: 0 12px 32px -8px #14181f3d;
+
+  /* ---- Tipografía: familias (máximo 2) ---- */
+  --sl-font-sans:
+    'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --sl-font-serif: 'Merriweather', Georgia, serif;
+
+  /* ---- Tipografía: escala de tamaños ---- */
+  --sl-text-xs: 0.75rem; /* 12px */
+  --sl-text-sm: 0.8125rem; /* 13px · piso para texto secundario */
+  --sl-text-md: 0.875rem; /* 14px · controles de Zona B */
+  --sl-text-base: 0.9375rem; /* 15px */
+  --sl-text-lg: 1rem; /* 16px · mínimo para texto corrido en Zona A */
+  --sl-text-xl: 1.0625rem; /* 17px */
+  --sl-text-2xl: 1.25rem; /* 20px */
+  --sl-text-3xl: 1.375rem; /* 22px */
+  --sl-text-4xl: 1.5rem; /* 24px */
+  --sl-text-5xl: 1.75rem; /* 28px */
+  --sl-text-display: clamp(2rem, 4.5vw, 2.75rem);
+
+  /* ---- Tipografía: peso, interlineado y tracking ---- */
+  --sl-weight-medium: 500;
+  --sl-weight-semibold: 600;
+  --sl-weight-bold: 700;
+
+  --sl-leading-display: 1.05;
+  --sl-leading-tight: 1.2;
+  --sl-leading-base: 1.5;
+  --sl-leading-relaxed: 1.55;
+
+  --sl-tracking-tight: -0.02em;
+  --sl-tracking-tighter: -0.03em;
+
+  /* ---- Espaciado: base de 4px; el sufijo es px / 4 (1-5 = 1.5 pasos = 6px) ---- */
+  --sl-space-0-5: 2px;
+  --sl-space-1: 4px;
+  --sl-space-1-5: 6px;
+  --sl-space-2: 8px;
+  --sl-space-2-5: 10px;
+  --sl-space-3: 12px;
+  --sl-space-3-5: 14px;
+  --sl-space-4: 16px;
+  --sl-space-5: 20px;
+  --sl-space-6: 24px;
+  --sl-space-7: 28px;
+  --sl-space-8: 32px;
+  --sl-space-10: 40px;
+  --sl-space-12: 48px;
+  --sl-space-14: 56px;
+  --sl-space-16: 64px;
+  --sl-space-18: 72px;
+  --sl-space-20: 80px;
+  --sl-space-24: 96px;
+  --sl-space-30: 120px;
+
+  /* ---- Radios ---- */
+  --sl-radius-xs: 4px;
+  --sl-radius-sm: 6px;
+  --sl-radius-md: 8px;
+  --sl-radius-lg: 12px;
+  --sl-radius-xl: 16px;
+  --sl-radius-pill: 9999px;
+
+  /* ---- Bordes y anillo de foco ---- */
+  --sl-border-width: 1px;
+  --sl-border-width-strong: 2px;
+  --sl-focus-ring-width: 2px;
+  --sl-focus-ring-offset: 2px;
+
+  /* ---- Alturas mínimas de control ---- */
+  --sl-control-xs: 32px;
+  --sl-control-sm: 36px;
+  --sl-control-md: 38px;
+  --sl-control-lg: 40px;
+  --sl-touch-target: 44px;
+  --sl-chip-height-sm: 24px;
+  --sl-choice-size: 20px;
+  --sl-switch-track-width: 40px;
+  --sl-switch-track-height: 24px;
+  --sl-thumbnail-size: 96px;
+  --sl-avatar-size-sm: 52px;
+  --sl-avatar-size-lg: 88px;
+  --sl-brand-mark-size: 28px;
+  --sl-list-row-height: 64px;
+  --sl-public-row-height: 56px;
+  --sl-preview-min-height: 540px;
+  --sl-channel-min-width: 220px;
+  --sl-strength-segment-height: 6px;
+  --sl-dialog-width-sm: 340px;
+
+  /* ---- Layout ---- */
+  --sl-sidebar-width: 244px;
+  --sl-aside-width: 360px;
+  --sl-content-max-width: 1280px;
+  --sl-public-column-width: 520px;
+
+  /* ---- Movimiento ---- */
+  --sl-duration-fast: 120ms;
+  --sl-duration-base: 150ms;
+  --sl-duration-slow: 180ms;
+  --sl-duration-enter: 360ms;
+  --sl-stagger-step: 60ms;
+  --sl-ease-standard: ease;
+  --sl-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- Opacidad ---- */
+  --sl-opacity-disabled: 0.55;
+  --sl-opacity-muted: 0.82;
+
+  /* ---- Tema por defecto de Zona A (tema minimal) ---- */
+  --theme-bg: #ffffff;
+  --theme-ink: #111827;
+  --theme-accent: #2563eb;
+  --theme-font: var(--sl-font-sans);
+  --theme-card-bg: #f3f4f6;
+  --theme-card-ink: #111827;
+  --theme-card-radius: 8px;
+  --theme-btn-bg: #111827;
+  --theme-btn-ink: #ffffff;
+  --theme-btn-hover-bg: #1f2937;
+  --theme-btn-hover-ink: #ffffff;
+  --theme-btn-radius: 8px;
+  --theme-avatar-radius: 9999px;
+  --theme-avatar-border: #e5e7eb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
+  font-family: var(--sl-font-sans);
+  font-size: 16px;
+  line-height: var(--sl-leading-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.sl-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Utilidad de movimiento: entrada escalonada de la fachada pública (el retardo lo fija cada bloque). */
+@keyframes slRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sl-motion-item {
+  animation: slRiseIn var(--sl-duration-enter) var(--sl-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-motion-item {
+    animation: none;
+  }
+}

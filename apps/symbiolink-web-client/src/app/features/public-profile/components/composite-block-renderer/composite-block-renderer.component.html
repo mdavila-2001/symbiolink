@@ -1,0 +1,50 @@
+@switch (node().kind) {
+  @case ('SECTION') {
+    <section class="block">
+      <h2 class="block__heading">{{ node().title }}</h2>
+    </section>
+  }
+  @case ('LINK') {
+    @if (standardLink(); as link) {
+      <app-public-link-row
+        [href]="link.redirectSlug"
+        [title]="link.title"
+        [subtitle]="link.subtitle"
+        [meta]="link.scheduleLabel ?? ''"
+        [actionLabel]="link.actionLabel"
+      />
+    }
+  }
+  @case ('MEDIA_EMBED') {
+    @if (mediaEmbed(); as media) {
+      <section class="block">
+        <h2 class="block__heading">{{ media.title }}</h2>
+        <app-public-link-row
+          [href]="media.redirectSlug"
+          [title]="media.episodeLabel"
+          [subtitle]="media.durationLabel"
+          [actionLabel]="mediaActionLabel"
+        />
+      </section>
+    }
+  }
+  @case ('SOCIAL_GROUP') {
+    @if (socialGroup(); as social) {
+      <section class="block">
+        <h2 class="block__heading">{{ social.title }}</h2>
+        <ul class="channels">
+          @for (channel of social.channels; track channel.platformName) {
+            <li>
+              <app-public-link-row
+                density="compact"
+                [href]="channel.redirectSlug"
+                [title]="channel.platformName"
+                [actionLabel]="channelActionLabel"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

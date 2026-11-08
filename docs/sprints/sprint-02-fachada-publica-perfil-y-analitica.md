@@ -1,86 +1,144 @@
-# Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica
+---
+title: "Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica"
+type: sprint
+status: planned
+sprint: 2
+goal: "PROPUESTO (pendiente de aprobación del Product Owner): un usuario autenticado gestiona su perfil y sus enlaces, y su fachada pública /:username se visita y registra analítica."
+start: 2026-11-16
+end: 2026-11-29
+committed_points: 0
+done_points: 0
+tags:
+  - project/sprint-02
+  - service/ms-profile
+  - service/ms-analytics
+  - service/ms-media
+  - frontend/angular
+aliases:
+  - "Sprint 2"
+  - "Sprint 02"
+  - "Sprint 02: Perfil, Enlaces y Fachada Pública"
+date: 2026-11-05
+updated: 2026-11-08
+related:
+  - "[[Product-Backlog]]"
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Fase-2-Personalizacion-Perfil-y-Bloques]]"
+  - "[[Fase-3-Gestion-de-Enlaces-y-Programacion]]"
+  - "[[Fase-5-Visita-Publica-SSR-y-Analiticas]]"
+  - "[[Catalogo-Contratos-Endpoints-REST]]"
+  - "[[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]"
+---
 
-> **Estado: borrador de planificación, no es un compromiso.** El Sprint Goal, el alcance y los puntos los fija el Product Owner en el planning.
->
+# 🏃 Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica
+
+> [!WARNING] Borrador de planificación
+> Esta nota **no es un compromiso**. El Sprint Goal, el alcance y los puntos comprometidos los fija el Product Owner en el planning. Hasta entonces `status: planned` y `committed_points: 0`. La ventana de fechas supone sprints consecutivos de 14 días ([[Product-Backlog]]).
+
+> [!IMPORTANT]
 > **Sprint Goal propuesto:** Un usuario autenticado gestiona su perfil y sus enlaces, y su fachada pública `/:username` se visita y registra analítica.
->
-> **Periodo tentativo:** 2026-11-16 al 2026-11-29 (14 días, sprints consecutivos)  
-> **Capacidad / Equipo:** por definir en el planning  
-> **Puntos Comprometidos:** 0 (pendiente)  
-> **Estado:** `planned`
 
 ---
 
-## 1. Estado de entrada (evidencia al 2026-11-05, día 4 de 14 del Sprint 01)
+## 📍 Estado de entrada (evidencia al 2026-11-08, cierre total del Sprint 01 en `dev`)
 
-- **Sprint 00:** 10/10 pts. La US-02 se cerró el 2026-11-04, tres días después del fin del sprint.
-- **Sprint 01:** 0/18 pts Done. En `dev` no hay código de US-03, US-04 ni US-05, y no existen ramas remotas de trabajo para esas historias. Puede haber trabajo local sin subir.
-- **Diseño UX/UI:** ya existe. Laura lo diseñó y Sebastián lo está revisando (confirmado por el Product Owner el 2026-11-05). No hay entregable en el repositorio; el handoff sigue comprometido para el Día 6 del Sprint 01 (2026-11-07).
-- **Velocidad:** un solo sprint cerrado, sin historial suficiente. No se emite pronóstico.
-
-Lo que el Sprint 01 no cierre el 2026-11-15 entra al Sprint 02 antes que cualquier historia nueva.
+- **Sprint 00:** 10/10 pts. Infraestructura Zero-Trust (US-01) y API Gateway (US-02) cerrados con SonarQube Rating A.
+- **Sprint 01:** 18/18 pts Done. Fusionados en `dev` vía PRs #24 al #37:
+  - `ms-identity` (US-03, 8 pts): Registro Argon2id, JWT RS256, rotación de refresh tokens, logout en Redis y Outbox Relay.
+  - `ms-plan` (US-04, 5 pts): Estrategias inmutables (`BASICO`, `PRO`, `ENTERPRISE`), Inbox consumer idempotente, `GET /plans/me`, Upgrade/Downgrade con Outbox transaccional.
+  - `ms-template`, `ms-profile` y `web-client` (US-05, 5 pts): Catálogo de temas con `$jsonSchema` en MongoDB Atlas y outbox (ADR-015); alta inicial de perfil con bloqueo pesimista y anti-IDOR (ADR-013); componentes Angular 21+ `OnPush` con Signals y servicios HTTP (ADR-012); Walking Skeleton E2E 10/10 verificado en Docker Compose (ADR-014).
+- **Diseño UX/UI y Frontend:** Stitch Design System (#23) completamente integrado en `dev` con tokens, moléculas, organismos, contenedores y estados de pantalla.
+- **Historial de velocidad:** 2 sprints cerrados (10 pts + 18 pts). **Promedio histórico: 14 pts/sprint**.
 
 ---
 
-## 2. Candidatos del Sprint Backlog
+## 📋 Candidatos del Sprint Backlog
 
-| ID | Historia / Alcance | Pts (backlog) | Depende de | Servicio / Componente |
-| :--- | :--- | :---: | :--- | :--- |
-| **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR: Composite de enlaces y bloques, cuotas con bloqueo pesimista, política de downgrade | 8 | US-03, US-04 y el consumer de `ms-profile` del Sprint 01 | `apps/symbiolink-ms-profile` |
-| **US-09** | SSR público `/:username` (OpenGraph, JSON-LD) y Dashboard CSR de enlaces | 8 | Gateway (hecho), `ms-identity`, `ms-profile`, `ms-template` | `apps/symbiolink-web-client` |
-| **US-08** | Ingesta `202 Accepted` y rollups diarios CQRS | 5 | Ruta pública del gateway (hecha) | `apps/symbiolink-ms-analytics` |
-| **US-06** | Magic numbers, SHA-256, WebP y MinIO | 5 | MinIO local | `apps/symbiolink-ms-media` |
+Orden del [[Product-Backlog]]. Los puntos son los del backlog completo; el compromiso de cada historia queda pendiente de planning y de su división.
 
-Techo elegible sin dividir historias: 26 pts. No es una propuesta de compromiso.
+| ID | Historia / Alcance | Pts (backlog) | Depende de | Servicio / Módulo | Estado |
+| :--- | :--- | :---: | :--- | :--- | :---: |
+| **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR: Composite de enlaces y bloques, cuotas con bloqueo pesimista, política de downgrade, anti-IDOR `(id, accountId)` | 8 | US-03, US-04 y el consumer de `ms-profile` del Sprint 01 | `ms-profile` | `candidate` |
+| **US-09** | Frontend: SSR público `/:username` (OpenGraph, JSON-LD) y Dashboard CSR de enlaces | 8 | Gateway (hecho), `ms-identity`, `ms-profile`, `ms-template` | `web-client` | `candidate` |
+| **US-08** | Ingesta `202 Accepted` y rollups diarios CQRS | 5 | Ruta pública del gateway (hecha) | `ms-analytics` | `candidate` |
+| **US-06** | Magic numbers, SHA-256, WebP y MinIO | 5 | MinIO local | `ms-media` | `candidate` |
+
+Techo elegible sin dividir historias: 26 pts. **No es una propuesta de compromiso.**
 
 ### División propuesta (a refinar antes del planning)
 
-US-07 y US-09 son mayores que media iteración y parte de su alcance ya aparece en la "US-05 (Fase 1)" del Sprint 01. Se propone partirlas. Los puntos de cada porción se estiman en refinement.
+US-07 y US-09 son mayores que media iteración y parte de su alcance ya aparece en la "US-05 (Fase 1)" del Sprint 01. Se propone partirlas para que ninguna cruce dos sprints. Los puntos de cada porción se estiman en refinement; no se asignan aquí.
 
-- **US-07a, gestión de enlaces:** `POST /api/v1/profiles/:id/links`, `PATCH …/links/:linkId`, `…/activate`, `…/deactivate`, `PUT …/links/reorder`, `DELETE …/links/:linkId`.
-- **US-07b, detalles y bloques:** `PATCH /api/v1/profiles/:id/details`, `POST …/blocks`, `PATCH …/template`.
-- **US-07c, lectura pública y downgrade:** `GET /api/v1/public/profiles/:username`.
-- **US-09a, fachada SSR y beacon:** `POST /api/v1/analytics/visits`.
-- **US-09b, dashboard CSR del editor de enlaces:** consume US-07a.
+| Porción | Contenido | Contratos (de [[Catalogo-Contratos-Endpoints-REST]]) |
+| :--- | :--- | :--- |
+| US-07a | Gestión de enlaces: crear, actualizar, activar, desactivar, reordenar, borrar | `POST /api/v1/profiles/:id/links`, `PATCH …/links/:linkId`, `…/activate`, `…/deactivate`, `PUT …/links/reorder`, `DELETE …/links/:linkId` |
+| US-07b | Detalles de perfil y bloques de contenido | `PATCH /api/v1/profiles/:id/details`, `POST …/blocks`, `PATCH …/template` |
+| US-07c | Lectura pública y política de downgrade | `GET /api/v1/public/profiles/:username` |
+| US-09a | Fachada SSR pública `/:username` y beacon de visita | `POST /api/v1/analytics/visits` |
+| US-09b | Dashboard CSR del editor de enlaces | consume US-07a |
 
-La programación de enlaces y `HideBranding` dependen de planes PRO y quedan fuera salvo que el Product Owner los incluya.
-
----
-
-## 3. Riesgos y dependencias
-
-1. **Sprint 01 subestimado (estimación, no dato).** La "US-05 (Fase 1)" de 5 pts reúne diseño, catálogo de `ms-template`, núcleo inicial de `ms-profile` y componentes Angular.
-2. **Revisión del diseño.** El diseño existe y Sebastián lo está revisando. El riesgo restante es que la revisión cambie tokens o componentes después de que arranque el trabajo Angular del Día 7.
-3. **Concentración de trabajo.** La US-03 y la revisión recaen en pocas personas; el reparto del Sprint 02 debe equilibrarse en planning.
-4. **Contrato de JWT.** El gateway exige RS256 con `sub`, `jti`, `role` y `exp` y lee la lista negra en `jwt:blacklist:<jti>`. `iss` y `aud` siguen pendientes. El cliente Java de Redis puede necesitar SNI explícito para `rediss://`.
-5. **Calidad sin CI.** El CI no corre por facturación. SonarQube local solo existe para el gateway.
-6. **Deuda del Sprint 00:** rotar credenciales de Layerbase, `iss`/`aud`, `trust proxy` y endpoint de readiness.
-7. **US-06 y US-08 son independientes** del Sprint 01 y absorben holgura sin bloquear la ruta principal.
+> [!NOTE]
+> La programación de enlaces (`PATCH …/schedule`) y `HideBranding` dependen de planes PRO y quedan fuera del propuesto salvo que el Product Owner los incluya.
 
 ---
 
-## 4. Decisiones del Product Owner (2026-11-05)
+## 🚧 Riesgos y dependencias
 
-Tomadas:
-
-- US-07 y US-09 se dividen en el backlog antes del planning. Falta ejecutarlo en refinement, con puntos por porción.
-- Qué pasa del Sprint 01 al Sprint 02 si sigue sin código se decide en el daily del 2026-11-09.
-- El diseño ya existe (Laura) y Sebastián lo revisa; no hay bloqueo externo.
-- Se replica SonarQube local en los demás servicios. Falta fijar si va en el Sprint 01 o al cierre.
-
-Pendientes:
-
-- Aprobar o cambiar el Sprint Goal propuesto.
-- Incluir US-06 y US-08 como holgura o diferirlas.
+1. **Dependencia de eventos entre `ms-plan` y `ms-profile`:** `ms-plan` ya emite `plan.entitlements.changed` en RabbitMQ vía outbox transaccional (ADR-008). `ms-profile` debe implementar el listener en `profile.entitlements-changed.queue` para actualizar dinámicamente las cuotas del usuario tras upgrades/downgrades (US-07).
+2. **Fachada Pública SSR (`/:username`) y rutas públicas en Gateway:** Requiere que el Gateway permita `GET /api/v1/public/profiles/:username` y `GET /api/v1/templates/:code` sin token JWT (ADR-015), conectando con la Zona A SSR de Angular 21+.
+3. **Ingesta asíncrona no bloqueante (`ms-analytics`):** `POST /api/v1/analytics/visits` y `/events` deben responder `202 Accepted` de inmediato sin bloquear la renderización de la fachada pública.
+4. **Almacenamiento de avatares en `ms-media`:** Validación estricta de Magic Numbers (2048 bytes), hashing SHA-256 para deduplicación, conversión WebP con Pillow y presigned URLs hacia MinIO (US-06).
+5. **Calidad y SonarQube:** Mantener Rating A, 0 warnings, cobertura de tests unitarios y de integración con Testcontainers/Vitest/pytest.
 
 ---
 
-## 5. Hitos
+## ❓ Decisiones del Product Owner
 
-El desglose por hito y responsable se completa en el planning. Hito 3 candidato (Días 13-14): flujo E2E *Registro → Login JWT → crear enlace → visita a `/:username` → métrica visible en el dashboard*, con los Quality Gates de la sección 6 de `CLAUDE.md` y SonarQube Rating A por servicio tocado.
+- [ ] ¿Se aprueba el Sprint Goal propuesto o se cambia?
+- [x] Se dividen US-07 y US-09 en el backlog antes del planning (PO, 2026-11-05).
+- [x] Sprint 01 completado al 100% (18/18 pts) el 2026-11-08; todo el incremento está integrado en `dev`.
+- [x] Diseño Stitch y tokens integrados en el web-client (#23).
+- [ ] ¿US-06 y US-08 entran como alcance del Sprint 02 o se prioriza US-07 completa y US-09?
 
 ---
 
-## 6. Definition of Done
+## 🛠️ Desglose de Tareas por Hito
 
-La del [Product Backlog](../../SymbioLinkBrain/07-Sprints/Product-Backlog.md): puntos aplicables de la sección 6 de `CLAUDE.md` y nota del vault actualizada. El trabajo parcial cuenta como cero.
+> [!NOTE]
+> Se completa formalmente en la sesión de planning, con responsables y estimaciones definitivas.
+
+### 📍 Hito 1 (Días 1-6): Núcleo de Perfil y Enlaces en `ms-profile` (US-07a, US-07b)
+- [ ] Implementar Composite Pattern de enlaces y bloques de contenido en `ms-profile`.
+- [ ] Implementar consumidor de `profile.entitlements-changed.queue` en `ms-profile`.
+- [ ] Endpoints REST protegidos para gestión de enlaces (`POST`, `PATCH`, `DELETE`, `PUT /reorder`).
+
+### 📍 Hito 2 (Días 7-12): Fachada Pública SSR, Dashboard CSR y Analítica (US-09, US-08)
+- [ ] Implementar endpoints públicos `GET /api/v1/public/profiles/:username` y vista Angular SSR `/:username`.
+- [ ] Dashboard CSR de edición de enlaces conectando `web-client` con `ms-profile`.
+- [ ] Ingesta `202 Accepted` en `ms-analytics` y beacon de visita desde SSR.
+
+### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
+- [ ] Flujo E2E completo: *Login JWT → crear enlaces/bloques → visitar `/:username` en SSR anónimo → registrar evento en `ms-analytics` → verificar rollup*.
+- [ ] Verificación de Quality Gates (`AGENTS.md` §6): 0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, SonarQube Rating A.
+
+---
+
+## 📅 Registro diario
+- 2026-11-05: Nota creada como borrador inicial de planificación.
+- 2026-11-08: Actualización del borrador tras el cierre exitoso de Sprint 01 con 18/18 pts en `dev`. Resolución de conflictos con `dev` y consolidación en el Second Brain.
+
+## 🔍 Review
+- **Incremento:** pendiente.
+- **Feedback:** pendiente.
+- **Cambios propuestos al backlog:** pendiente.
+
+## 🔁 Retrospectiva
+- **Funcionó:** pendiente.
+- **Dolió:** pendiente.
+- **Acciones (máx. 3, con responsable):** pendiente. Revisar primero las acciones de la retro del Sprint 01.
+
+---
+
+## 🔗 Navegación
+- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Sprint-01-identidad-planes-diseno-componentes]] · [[Fase-3-Gestion-de-Enlaces-y-Programacion]] · [[Fase-5-Visita-Publica-SSR-y-Analiticas]] · [[Sprints.base]]

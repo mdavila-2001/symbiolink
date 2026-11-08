@@ -3,6 +3,11 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import {
+  MONGO_CONNECTION,
+  MONGO_OUTBOX_MODEL,
+  MONGO_TEMPLATE_MODEL,
+} from './../src/infrastructure/persistence/template-mongo.schema.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -10,10 +15,21 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MONGO_CONNECTION)
+      .useValue({ close: async () => undefined })
+      .overrideProvider(MONGO_TEMPLATE_MODEL)
+      .useValue({})
+      .overrideProvider(MONGO_OUTBOX_MODEL)
+      .useValue({})
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
+  });
+
+  afterEach(async () => {
+    await app.close();
   });
 
   it('/ (GET)', () => {
@@ -23,7 +39,10 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('/health (GET)', () => {
+    return request(app.getHttpServer())
+      .get('/health')
+      .expect(200)
+      .expect({ status: 'up' });
   });
 });

@@ -1,0 +1,45 @@
+<aside class="sidebar" aria-label="Navegación principal del estudio">
+  <div class="sidebar__top">
+    <app-brand name="SymbioLink Studio" homeLink="/dashboard" />
+
+    <app-profile-switcher-dropdown
+      [profiles]="profiles()"
+      [activeProfile]="activeProfile()"
+      [quota]="quota()"
+      (profileSelected)="profileSelected.emit($event)"
+      (createProfileRequested)="createProfileRequested.emit()"
+    />
+
+    <nav aria-label="Secciones del estudio">
+      <ul class="nav">
+        @for (item of navItems(); track item.id) {
+          <li>
+            <button
+              type="button"
+              class="nav__item"
+              [attr.aria-current]="item.id === activeTab() ? 'page' : null"
+              (click)="tabSelected.emit(item.id)"
+            >
+              <span>{{ item.label }}</span>
+              <app-badge [label]="item.detail" />
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+  </div>
+
+  <div class="sidebar__footer">
+    <app-link-button
+      variant="secondary"
+      layout="block"
+      [routerLink]="['/', activeProfile().username]"
+      >Ver fachada SSR pública</app-link-button
+    >
+    <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
+      planChangeLabel()
+    }}</app-button>
+    <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
+  </div>
+</aside>

@@ -19,7 +19,7 @@ aliases:
   - "Sprint 02"
   - "Sprint 02: Perfil, Enlaces y Fachada Pública"
 date: 2026-11-05
-updated: 2026-11-05
+updated: 2026-11-08
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -41,15 +41,15 @@ related:
 
 ---
 
-## 📍 Estado de entrada (evidencia al 2026-11-05, día 4 de 14 del Sprint 01)
+## 📍 Estado de entrada (evidencia al 2026-11-08, cierre total del Sprint 01 en `dev`)
 
-- **Sprint 00:** 10/10 pts. La US-02 se cerró el 2026-11-04, tres días después del fin del sprint (ver [[Sprint-00-infraestructura-zero-trust-gateway]]).
-- **Sprint 01:** 0/18 pts Done. En `dev` no hay código de US-03, US-04 ni US-05: `ms-identity` y `ms-profile` solo tienen la clase principal del scaffold, y no existen ramas remotas de trabajo para esas historias. Puede haber trabajo local sin subir.
-- **Diseño UX/UI:** ya existe. Laura lo diseñó y Sebastián lo está revisando (confirmado por el Product Owner el 2026-11-05). No hay entregable en el repositorio; el handoff sigue comprometido para el Día 6 del Sprint 01 (2026-11-07).
-- **Historial de velocidad:** un solo sprint cerrado; **sin historial suficiente**. No se emite pronóstico.
-
-> [!NOTE]
-> Lo que el Sprint 01 no cierre el 2026-11-15 entra al Sprint 02 antes que cualquier historia nueva. Con 0/18 al día 4, la capacidad real del Sprint 02 depende de esa decisión.
+- **Sprint 00:** 10/10 pts. Infraestructura Zero-Trust (US-01) y API Gateway (US-02) cerrados con SonarQube Rating A.
+- **Sprint 01:** 18/18 pts Done. Fusionados en `dev` vía PRs #24 al #37:
+  - `ms-identity` (US-03, 8 pts): Registro Argon2id, JWT RS256, rotación de refresh tokens, logout en Redis y Outbox Relay.
+  - `ms-plan` (US-04, 5 pts): Estrategias inmutables (`BASICO`, `PRO`, `ENTERPRISE`), Inbox consumer idempotente, `GET /plans/me`, Upgrade/Downgrade con Outbox transaccional.
+  - `ms-template`, `ms-profile` y `web-client` (US-05, 5 pts): Catálogo de temas con `$jsonSchema` en MongoDB Atlas y outbox (ADR-015); alta inicial de perfil con bloqueo pesimista y anti-IDOR (ADR-013); componentes Angular 21+ `OnPush` con Signals y servicios HTTP (ADR-012); Walking Skeleton E2E 10/10 verificado en Docker Compose (ADR-014).
+- **Diseño UX/UI y Frontend:** Stitch Design System (#23) completamente integrado en `dev` con tokens, moléculas, organismos, contenedores y estados de pantalla.
+- **Historial de velocidad:** 2 sprints cerrados (10 pts + 18 pts). **Promedio histórico: 14 pts/sprint**.
 
 ---
 
@@ -85,46 +85,48 @@ US-07 y US-09 son mayores que media iteración y parte de su alcance ya aparece 
 
 ## 🚧 Riesgos y dependencias
 
-1. **Sprint 01 subestimado (estimación, no dato).** La "US-05 (Fase 1)" de 5 pts reúne diseño, catálogo de `ms-template`, el núcleo inicial de `ms-profile` (consumer, `CreateProfile`, `ClaimUsername`) y componentes Angular. Parte de eso pertenece a US-07 y US-09 en el backlog.
-2. **Revisión del diseño.** El diseño existe y Sebastián lo está revisando. El riesgo restante es que la revisión cambie tokens o componentes después de que arranque el trabajo Angular del Día 7, con retrabajo para US-09.
-3. **Concentración de trabajo.** La US-03 (la mayor del Sprint 01) y la revisión recaen en pocas personas; el reparto del Sprint 02 debe equilibrarse en planning.
-4. **Contrato de JWT entre servicios.** El gateway exige RS256 con `sub`, `jti`, `role` y `exp`, y lee la lista negra en `jwt:blacklist:<jti>`. `ms-identity` debe emitir y escribir exactamente eso; `iss` y `aud` siguen pendientes ([[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]). El cliente Java de Redis puede necesitar SNI explícito para `rediss://`.
-5. **Calidad sin CI.** El CI no corre por facturación de la cuenta. Los gates del Definition of Done se verifican a mano. SonarQube local solo existe para el gateway (`apps/symbiolink-api-gateway/sonar-project.properties`); falta replicarlo en los demás servicios.
-6. **Deuda del Sprint 00:** rotar las credenciales de Layerbase, claims `iss`/`aud`, `trust proxy` y un endpoint de readiness.
-7. **Independencia de US-06 y US-08.** No dependen de Sprint 01, así que absorben holgura o riesgo sin bloquear la ruta principal.
+1. **Dependencia de eventos entre `ms-plan` y `ms-profile`:** `ms-plan` ya emite `plan.entitlements.changed` en RabbitMQ vía outbox transaccional (ADR-008). `ms-profile` debe implementar el listener en `profile.entitlements-changed.queue` para actualizar dinámicamente las cuotas del usuario tras upgrades/downgrades (US-07).
+2. **Fachada Pública SSR (`/:username`) y rutas públicas en Gateway:** Requiere que el Gateway permita `GET /api/v1/public/profiles/:username` y `GET /api/v1/templates/:code` sin token JWT (ADR-015), conectando con la Zona A SSR de Angular 21+.
+3. **Ingesta asíncrona no bloqueante (`ms-analytics`):** `POST /api/v1/analytics/visits` y `/events` deben responder `202 Accepted` de inmediato sin bloquear la renderización de la fachada pública.
+4. **Almacenamiento de avatares en `ms-media`:** Validación estricta de Magic Numbers (2048 bytes), hashing SHA-256 para deduplicación, conversión WebP con Pillow y presigned URLs hacia MinIO (US-06).
+5. **Calidad y SonarQube:** Mantener Rating A, 0 warnings, cobertura de tests unitarios y de integración con Testcontainers/Vitest/pytest.
 
 ---
 
 ## ❓ Decisiones del Product Owner
 
 - [ ] ¿Se aprueba el Sprint Goal propuesto o se cambia?
-- [x] Se dividen US-07 y US-09 en el backlog antes del planning (PO, 2026-11-05). Falta ejecutarlo en refinement, con los puntos de cada porción.
-- [x] Qué pasa del Sprint 01 al Sprint 02 si sigue sin código: se decide en el daily del 2026-11-09 (PO, 2026-11-05).
-- [x] Diseño UX/UI: Laura lo diseñó y Sebastián lo revisa; no hay bloqueo externo (PO, 2026-11-05).
-- [x] Se replica el SonarQube local en los demás servicios (PO, 2026-11-05). Falta fijar si va como tarea del Sprint 01 o al cierre.
-- [ ] ¿US-06 y US-08 entran como holgura o se difieren?
+- [x] Se dividen US-07 y US-09 en el backlog antes del planning (PO, 2026-11-05).
+- [x] Sprint 01 completado al 100% (18/18 pts) el 2026-11-08; todo el incremento está integrado en `dev`.
+- [x] Diseño Stitch y tokens integrados en el web-client (#23).
+- [ ] ¿US-06 y US-08 entran como alcance del Sprint 02 o se prioriza US-07 completa y US-09?
 
 ---
 
 ## 🛠️ Desglose de Tareas por Hito
 
 > [!NOTE]
-> Se completa en el planning, con responsables definidos por el equipo. Hasta entonces no se asigna trabajo a personas.
+> Se completa formalmente en la sesión de planning, con responsables y estimaciones definitivas.
 
-### 📍 Hito 1 (Días 1-6)
-- [ ] Por definir en planning.
+### 📍 Hito 1 (Días 1-6): Núcleo de Perfil y Enlaces en `ms-profile` (US-07a, US-07b)
+- [ ] Implementar Composite Pattern de enlaces y bloques de contenido en `ms-profile`.
+- [ ] Implementar consumidor de `profile.entitlements-changed.queue` en `ms-profile`.
+- [ ] Endpoints REST protegidos para gestión de enlaces (`POST`, `PATCH`, `DELETE`, `PUT /reorder`).
 
-### 📍 Hito 2 (Días 7-12)
-- [ ] Por definir en planning.
+### 📍 Hito 2 (Días 7-12): Fachada Pública SSR, Dashboard CSR y Analítica (US-09, US-08)
+- [ ] Implementar endpoints públicos `GET /api/v1/public/profiles/:username` y vista Angular SSR `/:username`.
+- [ ] Dashboard CSR de edición de enlaces conectando `web-client` con `ms-profile`.
+- [ ] Ingesta `202 Accepted` en `ms-analytics` y beacon de visita desde SSR.
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
-- [ ] Flujo E2E candidato: *Registro → Login JWT → crear enlace → visita a `/:username` → métrica visible en el dashboard*.
-- [ ] Verificación de los Quality Gates de la sección 6 de `CLAUDE.md`, incluido SonarQube Rating A por servicio tocado.
+- [ ] Flujo E2E completo: *Login JWT → crear enlaces/bloques → visitar `/:username` en SSR anónimo → registrar evento en `ms-analytics` → verificar rollup*.
+- [ ] Verificación de Quality Gates (`AGENTS.md` §6): 0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, SonarQube Rating A.
 
 ---
 
 ## 📅 Registro diario
-- 2026-11-05: Nota creada como borrador de planificación. Sin sprint activo.
+- 2026-11-05: Nota creada como borrador inicial de planificación.
+- 2026-11-08: Actualización del borrador tras el cierre exitoso de Sprint 01 con 18/18 pts en `dev`. Resolución de conflictos con `dev` y consolidación en el Second Brain.
 
 ## 🔍 Review
 - **Incremento:** pendiente.

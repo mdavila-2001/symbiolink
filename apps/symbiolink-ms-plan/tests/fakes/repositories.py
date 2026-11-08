@@ -1,0 +1,93 @@
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
+from datetime import UTC, datetime
+from decimal import Decimal
+from uuid import UUID
+
+from plans.domain.exceptions import PlanDefinitionNotFoundException
+from plans.domain.models.identifiers import AccountId, EventId, PlanDefinitionId
+from plans.domain.models.inbox_event import InboxEvent, InboxRegistration
+from plans.domain.models.plan_definition import PlanDefinition
+from plans.domain.models.plan_tier import PlanTier
+from plans.domain.models.subscription import (
+    MissingSubscription,
+    Subscription,
+    SubscriptionLookup,
+)
+from plans.domain.ports.plan_definition_repository import PlanDefinitionRepository
+from plans.domain.ports.processed_event_repository import ProcessedEventRepository
+from plans.domain.ports.subscription_repository import SubscriptionRepository
+from plans.domain.ports.unit_of_work import UnitOfWork
+
+STARTED_AT = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
+BASICO_PLAN = PlanDefinition(
+    id=PlanDefinitionId(UUID("11111111-1111-1111-1111-111111111111")),
+    tier=PlanTier.BASICO,
+    name="Plan Básico",
+    price=Decimal("0.00"),
+    currency="USD",
+)
+PRO_PLAN = PlanDefinition(
+    id=PlanDefinitionId(UUID("22222222-2222-2222-2222-222222222222")),
+    tier=PlanTier.PRO,
+    name="Plan Profesional",
+    price=Decimal("9.99"),
+    currency="USD",
+)
+
+
+class InMemoryProcessedEventRepository(ProcessedEventRepository):
+    def __init__(self) -> None:
+        self.event_ids: set[EventId] = set()
+
+    def register_if_new(self, event: InboxEvent) -> InboxRegistration:
+        if event.event_id in self.event_ids:
+            return InboxRegistration.DUPLICATE
+        self.event_ids.add(event.event_id)
+        return InboxRegistration.REGISTERED
+
+
+class InMemorySubscriptionRepository(SubscriptionRepository):
+    def __init__(self) -> None:
+        self.by_account: dict[AccountId, Subscription] = {}
+
+    def find_by_account(self, account_id: AccountId) -> SubscriptionLookup:
+        found = self.by_account.get(account_id)
+        return MissingSubscription(account_id) if found is None else found
+
+    def find_by_account_for_update(self, account_id: AccountId) -> SubscriptionLookup:
+        return self.find_by_account(account_id)
+
+    def add_if_absent(self, subscription: Subscription) -> None:
+        self.by_account.setdefault(subscription.account_id, subscription)
+
+    def replace_plan(self, subscription: Subscription) -> None:
+        self.by_account[subscription.account_id] = subscription
+
+
+class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
+    def __init__(self, *plans: PlanDefinition) -> None:
+        self.by_tier = {plan.tier: plan for plan in plans or (BASICO_PLAN, PRO_PLAN)}
+
+    def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
+        try:
+            return self.by_tier[tier]
+        except KeyError as exc:
+            raise PlanDefinitionNotFoundException(tier) from exc
+
+
+class RecordingUnitOfWork(UnitOfWork):
+    def __init__(self) -> None:
+        self.entered = 0
+        self.exited = 0
+
+    def transaction(self) -> AbstractContextManager[None]:
+        return self._scope()
+
+    @contextmanager
+    def _scope(self) -> Iterator[None]:
+        self.entered += 1
+        try:
+            yield
+        finally:
+            self.exited += 1

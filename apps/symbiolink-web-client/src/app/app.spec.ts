@@ -1,23 +1,100 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
 import { App } from './app';
+import { routes } from './app.routes';
+import { ThemeEngineService } from './core/services/theme-engine.service';
+import { WorkspaceFacadeService } from './core/services/workspace-facade.service';
+import { DashboardHomeContainerComponent } from './features/dashboard/containers/dashboard-home-container/dashboard-home-container.component';
+import { PublicProfilePageContainerComponent } from './features/public-profile/containers/public-profile-page-container/public-profile-page-container.component';
 
-describe('App', () => {
-  beforeEach(async () => {
+describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b Sebastián)', () => {
+  it('should create the root App shell', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter(routes)],
     }).compileComponents();
+
+    const fixture = TestBed.createComponent(App);
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  it('should validate all 4 foundational themes against MongoDB $jsonSchema hex rules (1.1a Laura)', () => {
+    TestBed.configureTestingModule({});
+    const themeEngine = TestBed.inject(ThemeEngineService);
+    const catalog = themeEngine.catalog();
+
+    expect(catalog.map((item) => item.id)).toEqual(['minimal', 'dark', 'creator', 'professional']);
+    for (const template of catalog) {
+      expect(themeEngine.isValidJsonSchemaTokens(template.tokens)).toBe(true);
+      const cssVars = themeEngine.toCssVariablesMap(template.tokens);
+      expect(cssVars['--theme-bg']).toBe(template.tokens.global.backgroundColor);
+      expect(cssVars['--theme-accent']).toBe(template.tokens.global.accentColor);
+    }
   });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, symbiolink-web-client');
+  it('should enforce QUOTA_LOCKED_403 when selecting a PRO theme on BASICO plan and apply after upgrade (1.1a & 1.1b)', () => {
+    TestBed.configureTestingModule({});
+    const themeEngine = TestBed.inject(ThemeEngineService);
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    const creatorTheme = themeEngine.findById('creator');
+    facade.selectTemplate(creatorTheme);
+    expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+
+    facade.quota.update((current) => ({ ...current, planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY }));
+    facade.viewState.set('LOADED');
+    expect(facade.viewState()).toBe('LOADED');
+    expect(facade.quota().planCode).toBe('PRO');
+
+    facade.selectTemplate(creatorTheme);
+    expect(facade.activeProfile().activeTemplateId).toBe('creator');
+  });
+
+  it('should render all 5 ViewState branches in DashboardHomeContainerComponent', async () => {
+    await TestBed.configureTestingModule({
+      imports: [DashboardHomeContainerComponent],
+      providers: [provideRouter(routes)],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DashboardHomeContainerComponent);
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.viewState.set('LOADING');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-skeleton-loader')).toBeTruthy();
+
+    facade.viewState.set('EMPTY');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-empty-state-card')).toBeTruthy();
+
+    facade.viewState.set('QUOTA_LOCKED_403');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-quota-upgrade-modal')).toBeTruthy();
+
+    facade.viewState.set('ERROR');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-problem-details-banner')).toBeTruthy();
+
+    facade.viewState.set('LOADED');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-live-device-preview')).toBeTruthy();
+  });
+
+  it('should render public SSR profile and inject Schema.org JSON-LD (1.1b Sebastián)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PublicProfilePageContainerComponent],
+      providers: [provideRouter(routes)],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    fixture.detectChanges();
+
+    const h1 = fixture.nativeElement.querySelector('h1') as HTMLElement | null;
+    expect(h1?.textContent).toContain('Valeria Montes');
+
+    const jsonLd = document.getElementById('symbiolink-jsonld');
+    expect(jsonLd).toBeTruthy();
+    expect(jsonLd?.textContent).toContain('ProfilePage');
   });
 });

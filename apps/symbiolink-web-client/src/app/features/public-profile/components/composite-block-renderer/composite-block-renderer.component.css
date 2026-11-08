@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+/* El retardo escalonado depende de la posición del bloque; gana a la regla global de .sl-motion-item. */
+:host(.sl-motion-item) {
+  animation-delay: calc(var(--sl-stagger-step) * var(--sl-stagger-index, 0));
+}
+
+.block {
+  margin-top: var(--sl-space-24);
+}
+
+.block__heading {
+  margin-bottom: var(--sl-space-5);
+  font-size: var(--sl-text-3xl);
+  line-height: var(--sl-leading-tight);
+  letter-spacing: var(--sl-tracking-tight);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--theme-ink);
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--sl-channel-min-width), 1fr));
+  gap: var(--sl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 768px) {
+  .block {
+    margin-top: var(--sl-space-18);
+  }
+}

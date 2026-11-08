@@ -1,0 +1,27 @@
+{
+  "nodes": [
+    {"id": "runner", "type": "text", "text": "**verify-sprint-01-e2e.mjs**\n10 pasos por el gateway\n+ Playwright (navegador)", "x": -900, "y": 0, "width": 260, "height": 120, "color": "4"},
+    {"id": "web", "type": "text", "text": "**web-client :4200**\nSSR Express + proxy `/api/*`\n`API_GATEWAY_URL`", "x": -560, "y": 0, "width": 260, "height": 120, "color": "6"},
+    {"id": "gateway", "type": "text", "text": "**api-gateway :3000**\nRS256 + `jwt:blacklist:<jti>` (fail-closed)\ninyecta `X-Account-Id` / `X-User-Role`", "x": -200, "y": 0, "width": 300, "height": 130, "color": "1"},
+    {"id": "identity", "type": "text", "text": "**ms-identity :8081**\n1 register · 2 login · 8 logout\noutbox → `identity.user.registered`", "x": 260, "y": -300, "width": 280, "height": 120, "color": "2"},
+    {"id": "profile", "type": "text", "text": "**ms-profile :8082**\n3 `POST /profiles` (PENDING, 409 NOT_READY)\n4 `claim-username` (ACTIVE, anti-IDOR)", "x": 260, "y": -120, "width": 300, "height": 130, "color": "2"},
+    {"id": "plan", "type": "text", "text": "**ms-plan :8000**\n5 `GET /plans/me` (BASICO)\n7 `POST /plans/upgrade` (PRO)", "x": 260, "y": 60, "width": 280, "height": 120, "color": "2"},
+    {"id": "rabbit", "type": "text", "text": "**RabbitMQ** `/symbiolink`\n`symbiolink.events.topic`\n6 colas `user-registered` drenadas, DLQ vacía", "x": 700, "y": -200, "width": 300, "height": 130, "color": "5"},
+    {"id": "redis", "type": "text", "text": "**Redis**\n8 `SET jwt:blacklist:<jti>`\n9 gateway → 401 · 10 `EXISTS` = 1", "x": 700, "y": 40, "width": 280, "height": 120, "color": "5"},
+    {"id": "pg", "type": "text", "text": "**e2e-pg** (postgres:16 en tmpfs)\n3 BD con los DDL oficiales\n`*_app_user` solo DML (ADR-003)", "x": 260, "y": 260, "width": 300, "height": 120, "color": "3"}
+  ],
+  "edges": [
+    {"id": "e1", "fromNode": "runner", "fromSide": "right", "toNode": "gateway", "toSide": "left", "label": "HTTP :3000"},
+    {"id": "e2", "fromNode": "runner", "fromSide": "bottom", "toNode": "web", "toSide": "bottom", "label": "navegador :4200"},
+    {"id": "e3", "fromNode": "web", "fromSide": "right", "toNode": "gateway", "toSide": "left", "label": "/api/* mismo origen"},
+    {"id": "e4", "fromNode": "gateway", "fromSide": "right", "toNode": "identity", "toSide": "left", "label": "/auth/*"},
+    {"id": "e5", "fromNode": "gateway", "fromSide": "right", "toNode": "profile", "toSide": "left", "label": "/profiles"},
+    {"id": "e6", "fromNode": "gateway", "fromSide": "right", "toNode": "plan", "toSide": "left", "label": "/plans/*"},
+    {"id": "e7", "fromNode": "identity", "fromSide": "right", "toNode": "rabbit", "toSide": "left", "label": "outbox relay"},
+    {"id": "e8", "fromNode": "rabbit", "fromSide": "bottom", "toNode": "profile", "toSide": "right", "label": "profile.user-registered.queue"},
+    {"id": "e9", "fromNode": "rabbit", "fromSide": "bottom", "toNode": "plan", "toSide": "right", "label": "plan.user-registered.queue"},
+    {"id": "e10", "fromNode": "identity", "fromSide": "bottom", "toNode": "redis", "toSide": "left", "label": "blacklist"},
+    {"id": "e11", "fromNode": "gateway", "fromSide": "bottom", "toNode": "redis", "toSide": "left", "label": "EXISTS jti"},
+    {"id": "e12", "fromNode": "plan", "fromSide": "bottom", "toNode": "pg", "toSide": "top"}
+  ]
+}

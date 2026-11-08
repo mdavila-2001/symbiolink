@@ -1,0 +1,33 @@
+:host {
+  display: inline-block;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2-5);
+}
+
+.brand__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sl-brand-mark-size);
+  height: var(--sl-brand-mark-size);
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+  font-weight: var(--sl-weight-bold);
+  font-size: var(--sl-text-md);
+}
+
+.brand__name {
+  font-size: var(--sl-text-lg);
+  font-weight: var(--sl-weight-bold);
+  color: var(--sl-color-ink);
+  text-decoration: none;
+}
+
+a.brand__name:hover {
+  text-decoration: underline;
+}

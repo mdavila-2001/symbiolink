@@ -1,0 +1,77 @@
+---
+title: "Guía: E2E local del Sprint 01 con Docker Compose"
+type: guide
+status: active
+tags:
+  - testing/e2e
+  - infra/docker
+  - project/sprint-01
+aliases:
+  - "Guía E2E Sprint 01"
+  - "Cómo correr el E2E"
+date: 2026-11-07
+updated: 2026-11-07
+related:
+  - "[[MOC-SymbioLink]]"
+  - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+  - "[[Gobernanza-Convenciones-Codigo]]"
+---
+
+# Guía: E2E local del Sprint 01
+
+Levanta el MVP completo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan` + RabbitMQ, Redis y un Postgres desechable) y verifica el flujo de punta a punta. Decisiones y límites en [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
+
+> [!WARNING] Usa un checkout sin `.env` reales
+> Compose carga `apps/*/.env` con `env_file` (puede traer credenciales de Neon). El override E2E los sobrescribe, pero lo más seguro es correr desde un worktree limpio: `git worktree add --detach ../symbiolink-e2e HEAD`.
+
+## 1. Requisitos
+Docker Desktop (Compose v2), Node ≥ 22 y, para el navegador, Chrome instalado y `yarn install` en `apps/symbiolink-web-client`.
+
+## 2. Levantar
+```bash
+node infra/scripts/generate-jwt-keys.mjs        # keys/public.key y keys/private.key (gitignored)
+docker compose --env-file infra/docker/e2e.env \
+  -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.e2e.yml \
+  --profile apps up -d --build --wait
+```
+`--wait` espera todos los healthchecks. Solo `localhost:3000` (gateway) y `localhost:4200` (web-client) quedan publicados.
+
+## 3. Verificar
+| Qué | Comando | Esperado |
+| :--- | :--- | :--- |
+| Flujo de API (10 pasos + evidencia RabbitMQ/Redis) | `node infra/scripts/verify-sprint-01-e2e.mjs` | `10 paso(s), 0 con fallo` · exit 0 |
+| Sin Docker (solo HTTP) | `node infra/scripts/verify-sprint-01-e2e.mjs --skip-docker-evidence` | pasos 6 y 10 `SKIP` |
+| Navegador (imagen real + proxy) | `yarn --cwd apps/symbiolink-web-client e2e` | 5 pruebas verdes |
+| Lógica pura del runner | `node --test infra/scripts/*.test.mjs` | todo verde |
+
+Códigos de salida del runner: `0` correcto · `1` algún paso falló · `2` precondición (argumento inválido o gateway inalcanzable).
+
+## 4. Qué prueba cada paso
+1. **Registro** (Argon2id + outbox) → `201`.
+2. **Login** → JWT RS256 con `sub`, `jti`, `role`, `exp`.
+3. **`POST /profiles`** → `PENDING`. Si el evento `identity.user.registered` aún no llegó a `ms-profile`: `409 ERR_ENTITLEMENTS_NOT_READY_409` + `Retry-After`; el runner reintenta (máx. 6).
+4. **`claim-username`** → `ACTIVE`; con un perfil ajeno → `403` (anti-IDOR).
+5. **`GET /plans/me`** → `BASICO · 1 perfil · 5 enlaces` (`ms-plan` consumió el evento).
+6. **RabbitMQ** → colas `plan.user-registered.queue` y `profile.user-registered.queue` con consumidor y sin mensajes; `symbiolink.dead-letter.queue` vacía.
+7. **`upgrade`** → `PRO · 10 perfiles · enlaces ilimitados (-1)`.
+8. **Logout** → `204`.
+9. **Token revocado** → el gateway responde `401`.
+10. **Redis** → `EXISTS jwt:blacklist:<jti>` = `1`.
+
+## 5. Problemas conocidos
+- **`403 Origin not allowed`** al abrir `http://127.0.0.1:4200`: el origen debe estar en `CORS_ALLOWED_ORIGINS` (ya están `localhost` y `127.0.0.1` en `e2e.env`).
+- **`429`** en ráfagas: el proxy comparte la IP del web-client; el override fija `THROTTLE_LIMIT=600`.
+- **`ms-profile` tarda en estar `healthy`** (~40 s de `start_period`): usa `--wait`.
+- **Claves ausentes**: Compose falla con "bind source path does not exist" (`create_host_path: false`); ejecuta el generador del paso 2.
+
+## 6. Desmontar
+```bash
+docker compose --env-file infra/docker/e2e.env -f infra/docker/docker-compose.yml \
+  -f infra/docker/docker-compose.e2e.yml --profile apps down -v --rmi local
+rm -rf keys && git worktree remove --force ../symbiolink-e2e
+```
+
+---
+[[MOC-SymbioLink]] · [[Flujo-E2E-Sprint-01.canvas]]

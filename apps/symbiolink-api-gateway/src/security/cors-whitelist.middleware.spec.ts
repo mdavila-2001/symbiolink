@@ -50,6 +50,25 @@ describe('CorsWhitelistMiddleware', () => {
     expect(next).toHaveBeenCalledOnce();
   });
 
+  it('exposes Retry-After and Location so browser clients can read them', () => {
+    const response = buildResponse();
+
+    middleware.use(buildRequest('GET', ALLOWED_ORIGIN), response, next);
+
+    expect(response.headers['Access-Control-Expose-Headers']).toBe(
+      'Retry-After,Location',
+    );
+  });
+
+  it('never exposes headers to an untrusted origin', () => {
+    const response = buildResponse();
+
+    expect(() =>
+      middleware.use(buildRequest('GET', EVIL_ORIGIN), response, next),
+    ).toThrow(ForbiddenException);
+    expect(response.headers['Access-Control-Expose-Headers']).toBeUndefined();
+  });
+
   it('rejects an untrusted origin with 403 and never reaches next', () => {
     const attempt = () =>
       middleware.use(buildRequest('GET', EVIL_ORIGIN), buildResponse(), next);

@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {"id": "b7c1d2e3f4a50001", "type": "group", "x": -60, "y": -60, "width": 1720, "height": 640, "label": "ms-plan Fase 1: Aprovisionamiento y consulta de plan"},
+    {"id": "b7c1d2e3f4a50002", "type": "text", "x": 0, "y": 0, "width": 300, "height": 120, "color": "4", "text": "**RabbitMQ**\n`symbiolink.events.topic`\nrouting `identity.user.registered`"},
+    {"id": "b7c1d2e3f4a50003", "type": "text", "x": 400, "y": 0, "width": 320, "height": 120, "text": "**UserRegisteredInboxConsumer**\n`plan.user-registered.queue`\nprefetch 1, ack manual, sin declarar topología"},
+    {"id": "b7c1d2e3f4a50004", "type": "text", "x": 820, "y": 0, "width": 340, "height": 140, "text": "**UserRegisteredMessageHandler**\nparse → caso de uso\nack | reintento (3) | nack sin requeue → DLX"},
+    {"id": "b7c1d2e3f4a50005", "type": "text", "x": 1260, "y": 0, "width": 340, "height": 140, "text": "**ProvisionBasicSubscriptionUseCase**\n`inbox_events` + `subscriptions` BASICO\n`ON CONFLICT DO NOTHING`, 1 transacción"},
+    {"id": "b7c1d2e3f4a50006", "type": "text", "x": 0, "y": 320, "width": 300, "height": 120, "color": "5", "text": "**API Gateway :3000**\nJWT + JTI → `X-Account-Id`"},
+    {"id": "b7c1d2e3f4a50007", "type": "text", "x": 400, "y": 320, "width": 320, "height": 140, "text": "**PlanMeView**\n`GET /api/v1/plans/me`\n401 sin cabecera · 409 + `Retry-After: 5`"},
+    {"id": "b7c1d2e3f4a50008", "type": "text", "x": 820, "y": 320, "width": 340, "height": 140, "text": "**GetAccountPlanUseCase**\nsuscripción + `PlanStrategyRegistry`\nderechos de la Strategy, `-1` = ilimitado"},
+    {"id": "b7c1d2e3f4a50009", "type": "text", "x": 1260, "y": 320, "width": 340, "height": 160, "color": "6", "text": "**NeonDB plan_db**\n`plan_core.plan_definitions`\n`plan_core.subscriptions`\n`plan_infra.inbox_events`\nrol `plan_app_user` (DML)"},
+    {"id": "b7c1d2e3f4a50010", "type": "file", "x": 400, "y": 500, "width": 360, "height": 60, "file": "SymbioLinkBrain/03-Resources/ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente.md"}
+  ],
+  "edges": [
+    {"id": "b7c1d2e3f4a60001", "fromNode": "b7c1d2e3f4a50002", "fromSide": "right", "toNode": "b7c1d2e3f4a50003", "toSide": "left", "label": "entrega"},
+    {"id": "b7c1d2e3f4a60002", "fromNode": "b7c1d2e3f4a50003", "fromSide": "right", "toNode": "b7c1d2e3f4a50004", "toSide": "left"},
+    {"id": "b7c1d2e3f4a60003", "fromNode": "b7c1d2e3f4a50004", "fromSide": "right", "toNode": "b7c1d2e3f4a50005", "toSide": "left", "label": "command"},
+    {"id": "b7c1d2e3f4a60004", "fromNode": "b7c1d2e3f4a50005", "fromSide": "bottom", "toNode": "b7c1d2e3f4a50009", "toSide": "top", "label": "escribe"},
+    {"id": "b7c1d2e3f4a60005", "fromNode": "b7c1d2e3f4a50006", "fromSide": "right", "toNode": "b7c1d2e3f4a50007", "toSide": "left", "label": "proxy"},
+    {"id": "b7c1d2e3f4a60006", "fromNode": "b7c1d2e3f4a50007", "fromSide": "right", "toNode": "b7c1d2e3f4a50008", "toSide": "left"},
+    {"id": "b7c1d2e3f4a60007", "fromNode": "b7c1d2e3f4a50008", "fromSide": "right", "toNode": "b7c1d2e3f4a50009", "toSide": "left", "label": "lee"}
+  ]
+}

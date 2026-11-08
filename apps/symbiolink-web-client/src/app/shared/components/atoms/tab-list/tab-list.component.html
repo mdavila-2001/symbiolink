@@ -1,0 +1,16 @@
+<div class="tabs" role="tablist" [attr.aria-label]="ariaLabel()" (keydown)="onKeydown($event)">
+  @for (tab of tabs(); track tab.id) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [attr.data-tab-id]="tab.id"
+      [attr.aria-selected]="tab.id === activeId()"
+      [attr.tabindex]="tab.id === activeId() ? 0 : -1"
+      [disabled]="tab.disabled === true"
+      (click)="select(tab.id)"
+    >
+      {{ tab.label }}
+    </button>
+  }
+</div>

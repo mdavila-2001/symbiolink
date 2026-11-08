@@ -1,0 +1,10 @@
+import { describe, expect, it } from 'vitest';
+import { routes } from './app.routes';
+
+describe('app routes', () => {
+  it('Given the route table, When searched, Then ":username" is the last route so dev routes match first', () => {
+    const paths = routes.map((route) => route.path);
+
+    expect(paths[paths.length - 1]).toBe(':username');
+  });
+});

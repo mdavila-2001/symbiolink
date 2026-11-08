@@ -1,0 +1,110 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { StudioSectionTab } from '../../../../core/models/studio.model';
+import {
+  TemplateCategoryFilter,
+  ThemeTemplate,
+} from '../../../../core/models/theme-template.model';
+import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
+import { Router } from '@angular/router';
+import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
+import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../../shared/components/view-states';
+import { LinkCreateFormComponent } from '../../../link-editor/components/link-create-form/link-create-form.component';
+import { LinkItemCardComponent } from '../../../link-editor/components/link-item-card/link-item-card.component';
+import { LiveDevicePreviewComponent } from '../../../live-preview/components/live-device-preview/live-device-preview.component';
+import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
+import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
+
+@Component({
+  selector: 'app-dashboard-home-container',
+  standalone: true,
+  imports: [
+    DashboardNavbarComponent,
+    PageHeaderComponent,
+    PanelComponent,
+    BadgeComponent,
+    LinkCreateFormComponent,
+    LinkItemCardComponent,
+    LiveDevicePreviewComponent,
+    TemplateSelectorComponent,
+    SkeletonLoaderComponent,
+    EmptyStateCardComponent,
+    QuotaUpgradeModalComponent,
+    ProblemDetailsBannerComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './dashboard-home-container.component.html',
+  styleUrl: './dashboard-home-container.component.css',
+})
+export class DashboardHomeContainerComponent implements OnInit {
+  protected readonly facade = inject(WorkspaceFacadeService);
+  private readonly router = inject(Router);
+  private readonly themeEngine = inject(ThemeEngineService);
+  private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
+
+  protected readonly state = this.facade.viewState;
+  protected readonly activeTab = signal<StudioSectionTab>('LINKS');
+  protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
+
+  protected readonly pageTitle = computed(
+    () => `Estudio de presencia digital · ${this.facade.activeProfile().displayName}`,
+  );
+
+  protected readonly planLabel = computed(
+    () => `Plan ${this.facade.quota().planCode} · ${this.facade.quota().monthlyPriceLabel}`,
+  );
+
+  protected readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
+
+  protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() =>
+    this.themeEngine.toCssVariablesMap(this.facade.activeTheme().tokens),
+  );
+
+  protected readonly filteredTemplates = computed<readonly ThemeTemplate[]>(() =>
+    this.themeEngine.filterByCategory(this.categoryFilter()),
+  );
+
+  protected readonly remainingLinksQuota = computed<number>(() =>
+    Math.max(0, this.facade.quota().maxActiveLinks - this.facade.quota().usedActiveLinks),
+  );
+
+  ngOnInit(): void {
+    this.titleService.setTitle('SymbioLink Studio · Panel del Creador');
+    this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    void this.guarded(() => this.facade.syncAccountPlan());
+  }
+
+  protected changePlan(target: ChangeablePlan): Promise<void> {
+    return this.guarded(() => this.facade.changePlan(target));
+  }
+
+  protected async handleLogout(): Promise<void> {
+    await this.guarded(() => this.facade.signOut());
+    await this.router.navigateByUrl('/auth');
+  }
+
+  /** Los fallos HTTP llegan como Rfc9457ProblemError y se reflejan en los estados ERROR / QUOTA_LOCKED_403. */
+  private async guarded(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch (error) {
+      this.facade.recordProblem(error);
+    }
+  }
+}

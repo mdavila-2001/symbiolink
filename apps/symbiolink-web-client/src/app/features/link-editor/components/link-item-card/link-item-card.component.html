@@ -1,0 +1,57 @@
+<article class="card">
+  <div class="card__main">
+    <div class="card__heading">
+      <h3 class="card__title">{{ node().title }}</h3>
+      @if (node().isActive) {
+        <app-badge tone="success" label="Visible" />
+      } @else {
+        <app-badge tone="warning" label="Pausado" />
+      }
+      @if (scheduleBadge(); as badgeText) {
+        <app-badge tone="accent" [label]="badgeText" />
+      }
+    </div>
+
+    <p class="card__meta">
+      @if (standardLink(); as link) {
+        {{ link.subtitle }} · Redirección {{ link.redirectSlug }} ·
+        <span class="sl-tabular">{{ link.clicksCount }} clics registrados</span>
+      } @else if (mediaEmbed(); as media) {
+        {{ media.episodeLabel }} · {{ media.durationLabel }}
+      } @else if (socialGroup(); as social) {
+        Grupo de canales verificados ({{ social.channels.length }} destinos activos)
+      } @else {
+        Divisor de sección temática en la fachada pública
+      }
+    </p>
+  </div>
+
+  <div class="card__actions">
+    <app-button
+      variant="secondary"
+      size="sm"
+      [state]="isFirst() ? 'disabled' : 'idle'"
+      [ariaLabel]="'Subir posición de ' + node().title"
+      (pressed)="moveUpRequested.emit(node().id)"
+      >Subir</app-button
+    >
+    <app-button
+      variant="secondary"
+      size="sm"
+      [state]="isLast() ? 'disabled' : 'idle'"
+      [ariaLabel]="'Bajar posición de ' + node().title"
+      (pressed)="moveDownRequested.emit(node().id)"
+      >Bajar</app-button
+    >
+    <app-button variant="secondary" size="sm" (pressed)="requestToggle()">{{
+      node().isActive ? 'Pausar' : 'Activar'
+    }}</app-button>
+    <app-button
+      variant="danger"
+      size="sm"
+      [ariaLabel]="'Eliminar ' + node().title"
+      (pressed)="deleteRequested.emit(node().id)"
+      >Eliminar</app-button
+    >
+  </div>
+</article>
