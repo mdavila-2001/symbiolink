@@ -15,7 +15,6 @@ related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
 ---
-
 # 🧠 MOC Maestro: Plataforma SymbioLink (Segundo Cerebro)
 
 Bienvenido al centro neurálgico del conocimiento y memoria técnica de **SymbioLink**. Este Map of Content (MOC) es el punto de partida oficial para cualquier agente de IA o ingeniero de software antes de planificar, refactorizar o codificar en el monorepo.
