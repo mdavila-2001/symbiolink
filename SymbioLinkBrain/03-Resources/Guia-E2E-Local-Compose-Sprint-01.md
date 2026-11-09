@@ -21,7 +21,7 @@ related:
 
 # Guía: E2E local del Sprint 01
 
-Levanta el MVP completo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan` + RabbitMQ, Redis y un Postgres desechable) y verifica el flujo de punta a punta. Decisiones y límites en [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
+Levanta el MVP completo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan`, `ms-media` + RabbitMQ, Redis, MinIO y un Postgres desechable) y verifica el flujo de punta a punta. Decisiones y límites en [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
 
 > [!WARNING] Usa un checkout sin `.env` reales
 > Compose carga `apps/*/.env` con `env_file` (puede traer credenciales de Neon). El override E2E los sobrescribe, pero lo más seguro es correr desde un worktree limpio: `git worktree add --detach ../symbiolink-e2e HEAD`.
@@ -59,6 +59,9 @@ Códigos de salida del runner: `0` correcto · `1` algún paso falló · `2` pre
 8. **Logout** → `204`.
 9. **Token revocado** → el gateway responde `401`.
 10. **Redis** → `EXISTS jwt:blacklist:<jti>` = `1`.
+
+## 4.1. `ms-media` y MinIO en el E2E
+El override levanta también `ms-media` contra el Postgres desechable (`symbiolink_media_db`) y un **MinIO local**; el contenedor de un solo uso `e2e-minio-init` crea el bucket `symbiolink-media`. En producción el almacenamiento es Neon Storage: solo cambia `AWS_ENDPOINT_URL_S3` (ver [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]). La URL prefirmada que devuelve apunta a `http://minio:9000` y solo se abre dentro de la red de Docker.
 
 ## 5. Problemas conocidos
 - **`403 Origin not allowed`** al abrir `http://127.0.0.1:4200`: el origen debe estar en `CORS_ALLOWED_ORIGINS` (ya están `localhost` y `127.0.0.1` en `e2e.env`).
