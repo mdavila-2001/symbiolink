@@ -27,8 +27,8 @@ La **Fase 2** permite a los usuarios personalizar la apariencia visual de su per
 ## 🎯 Componentes Clave
 
 1. **Subida y Procesamiento de Imágenes (`ms-media`):**
-   - Validación de tipos MIME mediante Magic Numbers (`python-magic`), rechazando extensiones falseadas.
-   - Deduplicación con hash SHA-256 en `media_core.media_assets`.
+   - Validación de tipos MIME mediante Magic Numbers (`python-magic`): JPEG, PNG, WebP y GIF (animado), rechazando extensiones falseadas.
+   - Deduplicación con hash SHA-256 en `media_core.media_assets`, por cuenta y perfil (`/<cuenta>/<perfil>/<hash>.webp`).
    - Conversión a formato WebP moderno con Pillow y subida a MinIO S3 local.
 2. **Árbol de Bloques de Contenido (`ms-profile`):**
    - Implementación del patrón **Composite GoF** en `profile_core.content_blocks`.
