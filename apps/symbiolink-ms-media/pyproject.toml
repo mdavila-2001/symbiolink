@@ -5,10 +5,10 @@ plugins = ["mypy_django_plugin.main"]
 exclude = ["^\\.venv/"]
 
 [[tool.mypy.overrides]]
-# python-magic ships neither py.typed nor maintained stubs. It is confined to
-# media_assets.infrastructure.adapters.libmagic_mime_detector behind the MimeDetector port,
+# python-magic and boto3 ship neither py.typed nor maintained stubs. They are confined to
+# media_assets.infrastructure.adapters behind the MimeDetector and ObjectStorage ports,
 # so no Any leaks out.
-module = ["magic", "magic.*"]
+module = ["magic", "magic.*", "boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]
@@ -25,3 +25,6 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 pythonpath = ["."]
 python_files = ["test_*.py"]
+markers = [
+    "integration: needs Docker (testcontainers postgres:16 with the real DDL)",
+]

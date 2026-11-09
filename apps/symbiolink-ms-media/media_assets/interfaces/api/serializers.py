@@ -1,0 +1,20 @@
+from typing import Final
+
+from media_assets.application.dto.upload_result import UploadResult
+from media_assets.domain.models.media_asset import STORED_MIME_TYPE
+
+PRESIGNED_URL_TTL_SECONDS: Final[int] = 900
+
+
+def serialize_upload(result: UploadResult, download_url: str) -> dict[str, object]:
+    asset = result.asset
+    return {
+        "assetId": str(asset.id),
+        "profileId": str(asset.profile_id),
+        "path": asset.public_path,
+        "url": download_url,
+        "urlExpiresInSeconds": PRESIGNED_URL_TTL_SECONDS,
+        "mimeType": STORED_MIME_TYPE.value,
+        "sizeBytes": asset.size_bytes,
+        "deduplicated": result.deduplicated,
+    }

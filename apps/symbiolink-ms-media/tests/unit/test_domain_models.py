@@ -16,7 +16,7 @@ def test_given_valid_digest_when_built_then_kept() -> None:
     assert ContentHash("a" * 64).value == "a" * 64
 
 
-@pytest.mark.parametrize("mime", ["image/jpeg", "image/png", "image/webp"])
+@pytest.mark.parametrize("mime", ["image/jpeg", "image/png", "image/webp", "image/gif"])
 def test_given_permitted_mime_when_resolved_then_accepted(mime: str) -> None:
     assert AllowedMimeType.from_detected(mime).value == mime
 

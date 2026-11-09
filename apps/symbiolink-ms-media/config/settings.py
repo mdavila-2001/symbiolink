@@ -22,6 +22,7 @@ DEFAULT_ALLOWED_HOSTS = "localhost,127.0.0.1"
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_MAX_UPLOAD_BYTES = "5242880"
 DEFAULT_BUCKET = "symbiolink-media"
+DEFAULT_AWS_REGION = "us-east-2"
 TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 # search_path is NOT sent as a startup option: Neon's pooler rejects it. The DDL already
 # fixes it on the runtime role (ALTER ROLE media_app_user SET search_path = ...).
@@ -93,6 +94,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MAX_UPLOAD_SIZE_BYTES = _env_int("MAX_UPLOAD_SIZE_BYTES", DEFAULT_MAX_UPLOAD_BYTES)
 AWS_STORAGE_BUCKET_NAME = _env("AWS_STORAGE_BUCKET_NAME", DEFAULT_BUCKET)
+AWS_ENDPOINT_URL_S3 = _env("AWS_ENDPOINT_URL_S3", "")
+AWS_REGION = _env("AWS_REGION", DEFAULT_AWS_REGION)
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

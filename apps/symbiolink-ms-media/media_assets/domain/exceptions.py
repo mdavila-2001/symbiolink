@@ -10,3 +10,7 @@ class PayloadTooLargeException(MediaDomainException):
     def __init__(self, limit_bytes: int) -> None:
         super().__init__(f"The upload exceeds the {limit_bytes} byte limit.")
         self.limit_bytes = limit_bytes
+
+
+class DuplicateMediaAssetException(MediaDomainException):
+    """Another upload registered the same content for the profile first (lost race)."""

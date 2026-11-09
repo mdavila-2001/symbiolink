@@ -5,6 +5,7 @@ django-storages==1.14.6
 Django==6.1.2
 jmespath==1.1.0
 pillow==12.3.0
+psycopg[binary]==3.3.8
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
 python-magic==0.4.27

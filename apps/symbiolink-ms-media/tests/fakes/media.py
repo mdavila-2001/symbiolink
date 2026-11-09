@@ -1,7 +1,11 @@
 from media_assets.domain.models.asset_category import ImageBounds
 from media_assets.domain.models.content_hash import ContentHash
-from media_assets.domain.models.identifiers import AccountId
-from media_assets.domain.models.media_asset import MediaAsset, MediaAssetLookup, MissingMediaAsset
+from media_assets.domain.models.media_asset import (
+    AssetOwner,
+    MediaAsset,
+    MediaAssetLookup,
+    MissingMediaAsset,
+)
 
 WEBP_OUTPUT = b"RIFF....WEBPfake"
 
@@ -34,16 +38,20 @@ class FakeObjectStorage:
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = (data, content_type)
 
+    def presigned_url(self, key: str) -> str:
+        return f"https://storage.test/{key}?X-Amz-Expires=900"
+
 
 class InMemoryMediaAssets:
     def __init__(self) -> None:
         self.saved: list[MediaAsset] = []
 
-    def find_by_hash(self, account_id: AccountId, content_hash: ContentHash) -> MediaAssetLookup:
+    def find_by_hash(self, owner: AssetOwner, content_hash: ContentHash) -> MediaAssetLookup:
         for asset in self.saved:
-            if asset.account_id == account_id and asset.content_hash == content_hash:
+            same_owner = (asset.account_id, asset.profile_id) == (owner.account_id, owner.profile_id)
+            if same_owner and asset.content_hash == content_hash:
                 return asset
-        return MissingMediaAsset(account_id, content_hash)
+        return MissingMediaAsset(owner, content_hash)
 
     def save(self, asset: MediaAsset) -> None:
         self.saved.append(asset)
