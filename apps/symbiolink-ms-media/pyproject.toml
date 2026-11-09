@@ -1,0 +1,27 @@
+[tool.mypy]
+strict = true
+python_version = "3.14"
+plugins = ["mypy_django_plugin.main"]
+exclude = ["^\\.venv/"]
+
+[[tool.mypy.overrides]]
+# python-magic ships neither py.typed nor maintained stubs. It is confined to
+# media_assets.infrastructure.adapters.libmagic_mime_detector behind the MimeDetector port,
+# so no Any leaks out.
+module = ["magic", "magic.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[tool.coverage.run]
+source = ["media_assets", "config"]
+branch = true
+relative_files = true
+omit = ["*/tests/*", "config/asgi.py", "config/wsgi.py"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
