@@ -1,6 +1,8 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Identity } from '../auth/identity.js';
 
+const TRANSFER_ENCODING = 'transfer-encoding';
+const CONTENT_LENGTH = 'content-length';
 const HOP_BY_HOP = new Set([
   'connection',
   'keep-alive',
@@ -8,17 +10,21 @@ const HOP_BY_HOP = new Set([
   'proxy-authorization',
   'te',
   'trailer',
-  'transfer-encoding',
+  TRANSFER_ENCODING,
   'upgrade',
   'host',
-  'content-length',
 ]);
 const INTERNAL_HEADERS = new Set([
   'x-account-id',
   'x-user-role',
   'x-client-ip',
 ]);
-const DROPPED_FROM_RESPONSE = new Set([...HOP_BY_HOP, 'content-encoding']);
+// The response length changes when fetch decodes content-encoding, so it is never copied back.
+const DROPPED_FROM_RESPONSE = new Set([
+  ...HOP_BY_HOP,
+  CONTENT_LENGTH,
+  'content-encoding',
+]);
 const SET_COOKIE = 'set-cookie';
 const CLIENT_IP_HEADER = 'x-client-ip';
 const ACCOUNT_ID_HEADER = 'x-account-id';
@@ -53,6 +59,9 @@ export function buildUpstreamHeaders(
     if (isForwardable(name, value))
       headers.set(name, [value].flat().join(', '));
   }
+  // The body is streamed untouched, so the client's length stays valid and lets the upstream parse
+  // multipart uploads (Django ignores a chunked form). A chunked client has no length to keep.
+  if (incoming[TRANSFER_ENCODING] !== undefined) headers.delete(CONTENT_LENGTH);
   headers.set(CLIENT_IP_HEADER, clientIp);
   applyIdentity(headers, identity);
   return headers;
