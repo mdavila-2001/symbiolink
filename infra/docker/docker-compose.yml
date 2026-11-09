@@ -124,6 +124,7 @@ services:
       MS_PROFILE_URL: "http://ms-profile:8082"
       MS_PLAN_URL: "http://ms-plan:8000"
       MS_TEMPLATE_URL: "http://ms-template:3001"
+      MS_MEDIA_URL: "http://ms-media:8001"
       NODE_ENV: production
       JWT_PUBLIC_KEY_PATH: /run/keys/public.key
     volumes:
@@ -250,6 +251,34 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+    networks:
+      - internal-tier
+
+  ms-media:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-media
+    image: symbiolink-ms-media:local
+    # Base de datos y almacenamiento S3 (Neon Storage) en apps/symbiolink-ms-media/.env (ADR-001/003/004).
+    # Para probar sin Internet usa el override E2E: apunta el endpoint a MinIO.
+    env_file:
+      - path: ../../apps/symbiolink-ms-media/.env
+        required: false
+    environment:
+      DEBUG: "False"
+      # El Gateway no reenvia la cabecera Host original: ms-media recibe `Host: ms-media:8001`.
+      ALLOWED_HOSTS: "ms-media,localhost,127.0.0.1"
+    expose:
+      - "8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - internal-tier
 
