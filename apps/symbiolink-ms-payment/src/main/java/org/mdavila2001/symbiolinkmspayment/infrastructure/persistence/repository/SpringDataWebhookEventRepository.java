@@ -11,3 +11,4 @@ public interface SpringDataWebhookEventRepository extends JpaRepository<WebhookE
 
     Optional<WebhookEventJpaEntity> findByProviderAndProviderEventId(String provider, String providerEventId);
 }
+

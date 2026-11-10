@@ -96,3 +96,4 @@ public class GlobalExceptionHandler {
         return error.getField() + ": " + (error.getDefaultMessage() != null ? error.getDefaultMessage() : "invalid");
     }
 }
+

@@ -9,3 +9,4 @@ public interface OutboxRepository {
 
     List<OutboxMessage> findPendingMessages(int limit);
 }
+

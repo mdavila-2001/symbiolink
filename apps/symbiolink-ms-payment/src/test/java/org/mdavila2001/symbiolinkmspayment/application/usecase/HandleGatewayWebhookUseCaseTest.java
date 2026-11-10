@@ -172,3 +172,4 @@ class HandleGatewayWebhookUseCaseTest {
         public List<OutboxMessage> findPendingMessages(int limit) { return messages; }
     }
 }
+

@@ -36,3 +36,4 @@ public class SucceededState implements PaymentState {
         payment.transitionTo(new RefundedState());
     }
 }
+

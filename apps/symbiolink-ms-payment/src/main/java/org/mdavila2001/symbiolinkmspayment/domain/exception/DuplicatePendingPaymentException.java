@@ -9,3 +9,4 @@ public class DuplicatePendingPaymentException extends RuntimeException {
         super("An active PENDING checkout already exists for account " + accountId + " and plan " + planCode);
     }
 }
+

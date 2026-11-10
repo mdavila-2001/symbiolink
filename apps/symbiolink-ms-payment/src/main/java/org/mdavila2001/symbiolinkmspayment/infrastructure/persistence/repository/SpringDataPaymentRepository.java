@@ -22,3 +22,4 @@ public interface SpringDataPaymentRepository extends JpaRepository<PaymentJpaEnt
             @Param("accountId") UUID accountId,
             @Param("planCode") String planCode);
 }
+

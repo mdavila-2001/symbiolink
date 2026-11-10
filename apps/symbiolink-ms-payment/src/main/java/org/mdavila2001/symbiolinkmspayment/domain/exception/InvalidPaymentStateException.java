@@ -8,3 +8,4 @@ public class InvalidPaymentStateException extends RuntimeException {
         super("Cannot execute '" + operation + "' when payment is in state: " + current);
     }
 }
+

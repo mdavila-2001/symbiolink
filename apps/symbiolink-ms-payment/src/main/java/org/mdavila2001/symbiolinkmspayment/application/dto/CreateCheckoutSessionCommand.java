@@ -9,3 +9,4 @@ public record CreateCheckoutSessionCommand(
         PlanCode planCode,
         BillingPeriod billingPeriod,
         String idempotencyKey) {}
+

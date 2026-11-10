@@ -57,3 +57,4 @@ public class JpaWebhookEventRepositoryAdapter implements WebhookEventRepository 
                 .orElse(false);
     }
 }
+

@@ -19,3 +19,4 @@ public record AuthenticatedAccount(UUID accountId, String role) {
         return candidate.trim();
     }
 }
+

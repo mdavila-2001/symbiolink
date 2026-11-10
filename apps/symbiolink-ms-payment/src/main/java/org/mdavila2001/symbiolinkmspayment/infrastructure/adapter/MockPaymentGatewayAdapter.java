@@ -38,3 +38,4 @@ public class MockPaymentGatewayAdapter implements PaymentGateway {
         return signatureHeader.equals(webhookSecret) || signatureHeader.startsWith("mock_sig_");
     }
 }
+

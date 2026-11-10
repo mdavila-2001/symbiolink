@@ -38,3 +38,4 @@ public class PaymentBeanConfig {
         return new HandleGatewayWebhookUseCase(paymentRepository, webhookEventRepository, outboxRepository, paymentGateway);
     }
 }
+

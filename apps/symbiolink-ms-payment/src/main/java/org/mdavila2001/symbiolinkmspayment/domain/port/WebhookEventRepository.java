@@ -10,3 +10,4 @@ public interface WebhookEventRepository {
 
     boolean isProcessed(String provider, String providerEventId);
 }
+

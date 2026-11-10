@@ -59,3 +59,4 @@ public class WebhookEventJpaEntity {
     public Instant getProcessedAt() { return processedAt; }
     public void setProcessedAt(Instant processedAt) { this.processedAt = processedAt; }
 }
+

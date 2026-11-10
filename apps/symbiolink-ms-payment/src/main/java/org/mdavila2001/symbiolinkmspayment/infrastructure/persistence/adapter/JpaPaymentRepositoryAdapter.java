@@ -58,3 +58,4 @@ public class JpaPaymentRepositoryAdapter implements PaymentRepository {
         return PaymentMapper.toDomain(saved);
     }
 }
+

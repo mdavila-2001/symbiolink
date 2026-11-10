@@ -46,3 +46,4 @@ public class FailedState implements PaymentState {
         throw new InvalidPaymentStateException(status(), "markRefunded");
     }
 }
+

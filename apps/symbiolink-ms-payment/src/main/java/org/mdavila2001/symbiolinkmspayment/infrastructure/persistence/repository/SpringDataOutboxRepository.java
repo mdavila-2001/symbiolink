@@ -14,3 +14,4 @@ public interface SpringDataOutboxRepository extends JpaRepository<OutboxMessageJ
     @Query("SELECT m FROM OutboxMessageJpaEntity m WHERE m.publishedAt IS NULL ORDER BY m.createdAt ASC")
     List<OutboxMessageJpaEntity> findPending(Pageable pageable);
 }
+

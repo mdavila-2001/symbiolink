@@ -14,3 +14,4 @@ public record CreateCheckoutSessionRequest(
 
         @NotBlank(message = "idempotencyKey is required")
         String idempotencyKey) {}
+

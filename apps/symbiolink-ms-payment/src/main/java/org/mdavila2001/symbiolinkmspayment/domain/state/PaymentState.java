@@ -17,3 +17,4 @@ public interface PaymentState {
 
     void markRefunded(Payment payment);
 }
+

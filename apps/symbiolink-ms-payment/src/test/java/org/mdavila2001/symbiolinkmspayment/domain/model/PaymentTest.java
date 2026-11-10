@@ -127,3 +127,4 @@ class PaymentTest {
         assertThrows(InvalidPaymentStateException.class, () -> payment.markSucceeded("pi_123"));
     }
 }
+

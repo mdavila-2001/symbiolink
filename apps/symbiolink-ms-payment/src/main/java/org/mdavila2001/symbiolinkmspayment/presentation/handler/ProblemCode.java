@@ -57,3 +57,4 @@ public enum ProblemCode {
     public String code() { return code; }
     public URI type() { return type; }
 }
+

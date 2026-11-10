@@ -52,3 +52,4 @@ public final class GatewayIdentityFilter extends OncePerRequestFilter {
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }
+

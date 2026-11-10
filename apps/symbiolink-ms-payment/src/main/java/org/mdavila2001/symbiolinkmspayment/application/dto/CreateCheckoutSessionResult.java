@@ -14,3 +14,4 @@ public record CreateCheckoutSessionResult(
         PaymentStatus status,
         String checkoutUrl,
         String providerSessionId) {}
+

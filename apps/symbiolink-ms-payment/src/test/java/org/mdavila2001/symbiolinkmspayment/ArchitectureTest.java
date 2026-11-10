@@ -44,3 +44,4 @@ class ArchitectureTest {
                     .resideInAnyPackage(INFRASTRUCTURE_PACKAGE, PRESENTATION_PACKAGE)
                     .allowEmptyShould(true);
 }
+

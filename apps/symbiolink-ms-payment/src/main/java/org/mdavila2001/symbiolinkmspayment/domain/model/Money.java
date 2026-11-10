@@ -21,3 +21,4 @@ public record Money(long amountMinor, String currency) {
         return new Money(amountMinor, "USD");
     }
 }
+

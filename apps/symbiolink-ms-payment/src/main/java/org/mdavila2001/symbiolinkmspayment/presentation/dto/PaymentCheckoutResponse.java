@@ -14,3 +14,4 @@ public record PaymentCheckoutResponse(
         PaymentStatus status,
         String checkoutUrl,
         String providerSessionId) {}
+

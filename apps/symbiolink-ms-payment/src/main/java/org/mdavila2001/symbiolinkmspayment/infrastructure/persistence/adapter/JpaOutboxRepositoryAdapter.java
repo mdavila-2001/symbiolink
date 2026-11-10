@@ -49,3 +49,4 @@ public class JpaOutboxRepositoryAdapter implements OutboxRepository {
                 .toList();
     }
 }
+
