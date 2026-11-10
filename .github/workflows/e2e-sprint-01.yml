@@ -51,8 +51,13 @@ jobs:
       - name: Construir y levantar el stack (espera los healthchecks)
         run: $COMPOSE up -d --build --wait
 
-      - name: Runner E2E (10 pasos)
+      - name: Runner E2E Sprint 01 (10 pasos)
         run: node infra/scripts/verify-sprint-01-e2e.mjs
+
+      # Subida de imagenes de ms-media contra MinIO local; los pasos de enlaces, fachada y analitica
+      # figuran como pendientes (SKIP) hasta que existan US-07, US-08 y US-09.
+      - name: Runner E2E Sprint 02 (subida de imagenes)
+        run: node infra/scripts/verify-sprint-02-e2e.mjs
 
       - name: Estado y logs si algo fallo
         if: failure()
