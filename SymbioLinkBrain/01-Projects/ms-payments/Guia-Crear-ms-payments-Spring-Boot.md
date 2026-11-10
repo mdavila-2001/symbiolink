@@ -99,14 +99,36 @@ El asistente deja un proyecto que arranca, pero no cumple las convenciones del r
 - **Base local (opcional):** la pestaña *Database* (Ultimate) sirve para mirar `payments_core` en un Postgres local con el DDL `07` aplicado; usa credenciales de propietario solo en local.
 - **Commits y ramas:** `feat/ms-payments-scaffold` y mensajes `feat(payments): ...` (ver `CLAUDE.md` §4).
 
-## 4. Antes de aplicar el DDL
-`infra/database/migrations/07_symbiolink_payments_db.sql` ya está en el repo y declarado en `infra/scripts/database-env.mjs`. Para usarlo en Neon:
-1. Crear la base `symbiolink_payments_db` en el proyecto de Neon.
-2. Añadir `PAYMENTS_DATABASE_URL` al `.env` (plantilla en `.env.example`).
-3. `yarn --cwd infra/scripts db:apply` y luego `db:verify`.
+## 4. Neon: crear la base y aplicar el DDL
 
-> [!WARNING]
-> Desde este cambio, `db:apply`, `db:verify` y los scripts de rotación **fallan con un mensaje claro si falta `PAYMENTS_DATABASE_URL`**. Cada persona que los use debe definirla.
+**¿Hay que configurar Storage u otra cosa en Neon? No.** Neon Storage (el S3) es solo para objetos y lo usa únicamente `ms-media` ([[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]); `ms-payments` no guarda archivos y su DDL no lo menciona. Tampoco hay que activar Neon Auth ni la Data API, ni crear roles a mano: el DDL crea el rol `payments_app_user` (`NOLOGIN`), el esquema `extensions` con `pgcrypto` y los esquemas `payments_core` y `payments_infra`. Lo único que hay que crear en Neon es **una base de datos vacía**.
+
+Los nombres de los menús de la consola de Neon pueden cambiar; la secuencia es esta:
+1. **Crear la base** `symbiolink_payments_db` en el mismo proyecto y rama donde están las otras cinco, con el **mismo propietario** (`neondb_owner`). Consola: *Branches ▸ (rama) ▸ Databases ▸ New database*. Con la CLI: `neon databases create --name symbiolink_payments_db --role-name neondb_owner`.
+2. **Copiar la cadena de conexión** del propietario para esa base (*Connect*, eligiendo rama, base y rol). Neon da dos hosts: el **directo** y el del **pooler** (lleva `-pooler`). Para `db:apply` usa el **directo**; el `.env.example` ya lo recomienda si el pooler da problemas, y con `ms-plan` el pooler rechazó `search_path` como opción de arranque ([[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]]).
+3. **Pegarla en el `.env` de la raíz** (ignorado por git), con el mismo formato de las demás:
+   `PAYMENTS_DATABASE_URL=postgresql://<propietario>:<password>@<host-directo>/symbiolink_payments_db?sslmode=verify-full&channel_binding=require`
+4. **Aplicar el DDL:** `yarn --cwd infra/scripts db:apply`.
+   > [!WARNING]
+   > `db:apply` **no tiene filtro por servicio**: recorre las seis bases y MongoDB. Exige las seis `*_DATABASE_URL`, `MONGODB_URI`, `SYMBIOLINK_APP_USER_PASSWORD` y `mongosh` instalado. Es idempotente, pero **también reaplica el DDL de `ms-media`**, que cambió el 2026-11-09 (`profile_id` y nuevo `UNIQUE`): en Neon esa tabla debería estar vacía porque el servicio nunca guardó datos allí; si tuviera filas sin perfil, la migración aborta con un error claro en vez de inventar un perfil.
+5. **Verificar:** `yarn --cwd infra/scripts db:verify`. Debe quedar todo en verde; el servicio nuevo añade su suite de 8 comprobaciones (esquemas, tablas, UUID por defecto, `42501` en `public`, `search_path`).
+6. **Credenciales del servicio** (en `apps/symbiolink-ms-payments/.env`):
+   - `SPRING_DATASOURCE_URL=jdbc:postgresql://<host>/symbiolink_payments_db?sslmode=verify-full`
+   - `SPRING_DATASOURCE_USERNAME=payments_app_user`
+   - `SPRING_DATASOURCE_PASSWORD=` el valor de `SYMBIOLINK_APP_USER_PASSWORD`, que `db:apply` asigna al rol. Neon exige **≥ 60 bits de entropía** (12 o más caracteres con mayúsculas, minúsculas, dígitos y símbolos). En producción, un secreto distinto por servicio (ADR-003).
+   - El servicio **nunca** usa la URL del propietario: solo el rol DML, que no puede crear tablas ni borrar pagos.
+
+**Alternativa sin `mongosh`:** si solo quieres crear la base de pagos, aplica el archivo con `psql` y fija la contraseña de forma interactiva, para que no quede en el historial del shell:
+```bash
+psql "$PAYMENTS_DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/database/migrations/07_symbiolink_payments_db.sql
+psql "$PAYMENTS_DATABASE_URL" -c "ALTER ROLE payments_app_user WITH LOGIN"
+psql "$PAYMENTS_DATABASE_URL"   # y dentro: \password payments_app_user
+```
+
+**Si algo sale mal:** la base es nueva y no tiene datos, así que basta con borrarla en la consola y repetir. El procedimiento de reset de [[Procedimiento-Reset-y-Reaplicacion-DDL]] es para bases que ya existían con otro esquema.
+
+> [!NOTE]
+> Los scripts `db:rotate-app-password` y `db:rotate-neon-owners` también recorren todos los servicios, así que desde ahora incluyen `payments` y piden `PAYMENTS_DATABASE_URL`.
 
 ## 5. Preguntas abiertas para el Product Owner
 - ¿Qué pasarela y qué monedas o países se cobran? (el puerto `PaymentGateway` lo deja abierto).
