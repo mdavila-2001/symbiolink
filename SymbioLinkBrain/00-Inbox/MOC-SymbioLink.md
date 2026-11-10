@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-09
+updated: 2026-11-10
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -114,7 +114,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
-- [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (borrador de planificación, pendiente de aprobación del Product Owner) - Perfil, enlaces, fachada pública y analítica.
+- [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (activo, 26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
