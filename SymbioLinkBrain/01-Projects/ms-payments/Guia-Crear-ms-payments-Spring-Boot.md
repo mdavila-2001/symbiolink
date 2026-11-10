@@ -83,12 +83,39 @@ No marques Lombok (el proyecto usa `record` para los value objects) ni JWT: **es
 
 ### B. Alinear lo generado con `ms-identity` (obligatorio)
 El asistente deja un proyecto que arranca, pero no cumple las convenciones del repo. Antes del primer commit:
-1. **`pom.xml`:** compáralo con el de `ms-identity`. Deben coincidir `groupId` (`org.mdavila-2001`), `<name>`, `<description>` (`symbiolink-ms-payments`) y `<java.version>` (`27`). Spring Boot 4 modularizó los starters, así que el asistente puede generar **nombres distintos** a los de `ms-identity`: deja los mismos que usa `ms-identity` (`spring-boot-starter-web`, `spring-boot-starter-data-jpa-test`, `spring-boot-testcontainers`...). Añade `archunit-junit5` (`1.5.1`), `awaitility` y los Testcontainers de PostgreSQL, RabbitMQ y JUnit.
+1. **`pom.xml`:** compáralo con el de `ms-identity`. Deben coincidir `groupId` (`org.mdavila-2001`), `<name>`, `<description>` (`symbiolink-ms-payments`) y `<java.version>` (`27`). Spring Boot 4 modularizó los starters, así que el asistente puede generar **nombres distintos** a los de `ms-identity`: deja los mismos que usa `ms-identity`. El detalle de qué dependencias, plugins y propiedades llevar está en el apartado **Dependencias del `pom.xml`** de más abajo.
 2. **Archivos auxiliares:** copia de `ms-identity` `.gitignore`, `.gitattributes`, `.dockerignore` y `Dockerfile` (cambia el nombre del jar y el puerto). Conserva el `.mvn/` y `mvnw` que generó IntelliJ (`maven-wrapper.jar` ya está ignorado). Borra `HELP.md`.
 3. **`application.properties`:** mismo patrón que `ms-identity`: todo como `${VARIABLE:valor-por-defecto}`, **sin contraseña por defecto**, `spring.jpa.hibernate.ddl-auto=none`, `spring.jpa.open-in-view=false`, `spring.jpa.properties.hibernate.default_schema=payments_core` y `server.port=${SERVER_PORT:8083}` (puerto propuesto). Acompáñalo de un `application.properties.example`.
 4. **`.env.example`** en `apps/symbiolink-ms-payments/`: **`check-infra-guardrails.mjs` falla si falta**. Incluye `SERVER_PORT`, `SPRING_DATASOURCE_URL/USERNAME/PASSWORD` (rol `payments_app_user`), la URL de RabbitMQ y los secretos de la pasarela solo como *placeholders* (nunca valores reales, ADR-004).
 5. **Rutas:** todos los endpoints bajo `/api/v1/...` (hay un guardrail de endpoints versionados).
 6. Corre `node infra/scripts/check-infra-guardrails.mjs` y exige 10/10 antes de commitear.
+
+### Dependencias del `pom.xml`
+Referencia: `ms-identity` (el servicio Java más limpio). Lo que el asistente deja y lo que falta:
+
+| Dependencia | Alcance | Nota |
+| :--- | :--- | :--- |
+| `spring-boot-starter-web`, `-validation`, `-security`, `-data-jpa`, `-amqp`, `-actuator` | compile | Las del asistente. Security es para el filtro de identidad por cabecera, no para JWT. |
+| `org.postgresql:postgresql` | runtime | Driver. |
+| `spring-boot-devtools` | runtime, `optional` | Opcional, como en `ms-identity` y `ms-profile`. |
+| `spring-boot-starter-test`, `spring-security-test`, `spring-boot-starter-data-jpa-test` | test | Las pruebas. |
+| `spring-boot-testcontainers`, `org.testcontainers:testcontainers-junit-jupiter`, `testcontainers-postgresql`, `testcontainers-rabbitmq` | test | El asistente solo añade `spring-boot-testcontainers`: **faltan los tres de `org.testcontainers`**. |
+| `org.awaitility:awaitility` | test | Esperas en las pruebas del relay y del consumer. |
+| `com.tngtech.archunit:archunit-junit5` | test | Versión `1.5.1` en la propiedad `<archunit.version>`. **No la añade el asistente.** |
+
+**Plugins y propiedades (cópialos del `<build>` de `ms-identity`):**
+- `maven-compiler-plugin` con `-Xlint:all,-processing,-serial` y **`-Werror`**: cualquier *warning* rompe el build (regla 06, cero avisos). Si IntelliJ marca algo al compilar, corrígelo en vez de silenciarlo.
+- `spring-boot-maven-plugin` y `jacoco-maven-plugin` (propiedad `<jacoco.version>0.8.16</jacoco.version>`, `prepare-agent` y `report` en `verify`).
+
+**No añadas** lo que otros servicios traen y este no usa:
+- `spring-boot-starter-data-redis`: es de `ms-identity` para la lista negra de tokens; payments no valida tokens.
+- `jjwt` y `bouncycastle`: tampoco hay JWT aquí.
+- `flyway`: el DDL es el archivo `07` y se aplica con `db:apply`. `ms-profile` lo declara pero lo deja desactivado (`spring.flyway.enabled=false`).
+- `lombok` y `mapstruct`: `ms-profile` los declara pero **ningún archivo los importa**; `ms-identity` los quitó por inútiles (commit `3dcf056`). El dominio usa `record` y mapeo manual.
+
+**Más adelante, no ahora:**
+- **SDK de la pasarela** (por ejemplo `com.stripe:stripe-java`) con versión fija, detrás del puerto `PaymentGateway`. Se añade cuando el Product Owner elija pasarela. Sin SDK, la firma del webhook se verifica con `javax.crypto.Mac` (HMAC-SHA256) del JDK, comparando en tiempo constante (`MessageDigest.isEqual`).
+- **WireMock** solo si algún día se prueba el adaptador HTTP real de la pasarela; ningún servicio Java lo usa hoy y la pasarela simulada basta.
 
 ### C. Configurar IntelliJ
 - **Abre el monorepo completo** (`symbiolink/`), no solo la carpeta del servicio, y añade el módulo desde la ventana **Maven** (➕ ▸ `apps/symbiolink-ms-payments/pom.xml`). Así tienes `ms-identity` y `ms-profile` a mano como referencia.
