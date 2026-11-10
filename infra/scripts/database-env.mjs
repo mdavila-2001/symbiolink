@@ -1,5 +1,5 @@
 // Configuracion compartida de apply-migrations.mjs y verify-databases.mjs.
-// Carga .env (sin pisar variables ya definidas) y describe los 5 servicios SQL.
+// Carga .env (sin pisar variables ya definidas) y describe los 6 servicios SQL.
 // Nunca imprime credenciales: solo host/base de cada destino.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -65,6 +65,13 @@ export const SERVICES = [
       analytics_infra: INFRA_TABLES
     },
     probeInsert: outboxProbe("analytics_infra")
+  },
+  {
+    name: "payments",
+    envVar: "PAYMENTS_DATABASE_URL",
+    migration: "07_symbiolink_payments_db.sql",
+    tables: { payments_core: ["payments"], payments_infra: ["outbox_messages", "webhook_events"] },
+    probeInsert: outboxProbe("payments_infra")
   }
 ];
 
