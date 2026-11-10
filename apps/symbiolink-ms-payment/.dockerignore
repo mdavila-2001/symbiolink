@@ -1,0 +1,13 @@
+.git
+.gitignore
+.gradle
+.idea
+*.iml
+build
+target
+out
+.env
+.env.*
+!*.example
+Dockerfile
+*.md

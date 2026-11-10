@@ -1,0 +1,40 @@
+package org.mdavila2001.symbiolinkmspayment.infrastructure.config;
+
+import org.mdavila2001.symbiolinkmspayment.application.usecase.CreateCheckoutSessionUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.HandleGatewayWebhookUseCase;
+import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
+import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
+import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentRepository;
+import org.mdavila2001.symbiolinkmspayment.domain.port.WebhookEventRepository;
+import org.mdavila2001.symbiolinkmspayment.infrastructure.adapter.MockPaymentGatewayAdapter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class PaymentBeanConfig {
+
+    @Bean
+    public PaymentGateway paymentGateway(
+            @Value("${payment.mock.checkout-base-url:http://localhost:4200/dashboard/payments/mock-checkout}") String checkoutUrl,
+            @Value("${payment.webhook.secret:mock-webhook-secret-32-bytes-minimum}") String webhookSecret) {
+        return new MockPaymentGatewayAdapter(checkoutUrl, webhookSecret);
+    }
+
+    @Bean
+    public CreateCheckoutSessionUseCase createCheckoutSessionUseCase(
+            PaymentRepository paymentRepository,
+            PaymentGateway paymentGateway,
+            @Value("${payment.gateway.provider:mock}") String defaultProvider) {
+        return new CreateCheckoutSessionUseCase(paymentRepository, paymentGateway, defaultProvider);
+    }
+
+    @Bean
+    public HandleGatewayWebhookUseCase handleGatewayWebhookUseCase(
+            PaymentRepository paymentRepository,
+            WebhookEventRepository webhookEventRepository,
+            OutboxRepository outboxRepository,
+            PaymentGateway paymentGateway) {
+        return new HandleGatewayWebhookUseCase(paymentRepository, webhookEventRepository, outboxRepository, paymentGateway);
+    }
+}
