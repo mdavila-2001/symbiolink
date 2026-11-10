@@ -120,6 +120,7 @@ US-07 y US-09 son mayores que media iteración y parte de su alcance ya aparece 
 
 ### 📍 Hito 3 (Días 13-14): Integración E2E y Quality Gate
 - [ ] Flujo E2E completo: *Login JWT → crear enlaces/bloques → visitar `/:username` en SSR anónimo → registrar evento en `ms-analytics` → verificar rollup*.
+  - *Avance (2026-11-10):* el runner `infra/scripts/verify-sprint-02-e2e.mjs` ya existe (ver [[Guia-E2E-Local-Compose-Sprint-01]]). Los 14 pasos de registro, perfil y subida de imágenes (`ms-media`, US-06) pasan contra el stack real con MinIO; los 5 pasos de enlaces, fachada pública y analítica figuran como `SKIP` pendientes. Con `--strict-pending` fallan, para exigir el sprint completo.
 - [ ] Verificación de Quality Gates (`AGENTS.md` §6): 0 warnings, funciones <= 20 líneas, complejidad cognitiva <= 8, SonarQube Rating A.
 
 ---

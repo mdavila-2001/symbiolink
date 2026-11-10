@@ -70,8 +70,10 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 ### 4. `04_symbiolink_media_db.sql`
 - **Deduplicación & Integridad:**
-  - `media_core.media_assets`: Hash `file_hash_sha256 UNIQUE` que evita almacenar imágenes repetidas en MinIO.
-  - Restricción estricta de tipos MIME permitidos (`image/jpeg`, `image/png`, `image/webp`, `image/gif`).
+  - `media_core.media_assets`: cada activo pertenece a una cuenta **y a un perfil** (`profile_id`). `UNIQUE (account_id, profile_id, file_hash_sha256)` evita repetir la misma imagen dentro de un perfil, y permite que la misma imagen exista en varios perfiles de la cuenta o en otras cuentas (decisión de Marcelo, 2026-11-09).
+  - `public_url` guarda la ruta estable `/<account_id>/<profile_id>/<hash>.webp`; el bucket sigue privado y la URL prefirmada de 15 min se genera al leer, no se guarda.
+  - Restricción estricta de tipos MIME (`image/jpeg`, `image/png`, `image/webp`, `image/gif`). Todo objeto almacenado es WebP; GIF se admite como entrada y conserva la animación.
+  - Migración idempotente sobre la tabla anterior: añade `profile_id` con `SET NOT NULL` (si hubiera filas antiguas sin perfil, falla en voz alta) y reemplaza `uk_media_hash` por `uk_media_profile_hash`.
 
 ### 5. `05_symbiolink_analytics_db.sql`
 - **Arquitectura CQRS & Ingesta Asíncrona:**
@@ -97,8 +99,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 > - `max_active_links` exige `>= 1`, pero el evento `EntitlementsChanged` usa `-1` para ilimitado y `plan_features.limit_value` usa `NULL`: definir un único mapeo.
 > - `daily_profile_rollups.unique_visitors` no tiene columna fuente en `analytics_raw.profile_visits` (falta un identificador o hash de visitante).
 > - `ROLE_MODERATOR` (CHECK de `accounts.role`) no tiene especificación ni seed (`ENTERPRISE` quedó especificado y sembrado en `symbiolink_plan_db` el 2026-11-06 con 20 perfiles, links ilimitados y precio \$29.99 USD).
-> - `media_assets.public_url NOT NULL` choca con el bucket `private` de [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].
-> - `UNIQUE (file_hash_sha256)` es global aunque la tabla lleva `account_id`: dos cuentas no pueden subir la misma imagen.
+> - ~~`media_assets.public_url NOT NULL` choca con el bucket `private`~~ y ~~`UNIQUE (file_hash_sha256)` global~~: resueltos el 2026-11-09 (ver sección 4 y [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]).
 
 ---
 

@@ -58,13 +58,40 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/media/upload` | `ms-media` | `UploadImage` | `201 Created` / `415 ImageRejected` |
+| `POST` | `/api/v1/media/upload` | `ms-media` | `UploadImage` | `201 Created` / `200 OK` (ya existía) / `401 Unauthenticated` / `413 PayloadTooLarge` / `415 ImageRejected` / `422 ValidationError` |
 | `PATCH`| `/api/v1/profiles/:id/details` | `ms-profile` | `UpdateProfileDetails` | `200 OK` / `403 Forbidden` (Anti-IDOR) |
 | `PATCH`| `/api/v1/profiles/:id/avatar` | `ms-profile` | `ChangeAvatar` | `200 OK` / `422 InvalidAvatarUrl` |
 | `PUT`  | `/api/v1/profiles/:id/social-links` | `ms-profile` | `UpdateSocialLinks` | `200 OK` |
 | `POST` | `/api/v1/profiles/:id/blocks` | `ms-profile` | `AddContentBlock` | `201 Created` |
 | `PATCH`| `/api/v1/profiles/:id/template` | `ms-profile` | `SelectTemplate` | `200 OK` / `403 TemplateSelectionRejected` |
 | `PATCH`| `/api/v1/profiles/:id/username` | `ms-profile` | `ChangeUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+
+
+#### Contrato de `POST /api/v1/media/upload` (`ms-media`, US-06)
+
+`multipart/form-data`. La identidad sale de `X-Account-Id` (la inyecta el gateway); el cuerpo nunca puede elegir cuenta.
+
+| Campo | Obligatorio | Valores |
+| :--- | :---: | :--- |
+| `file` | sí | Imagen JPEG, PNG, WebP o **GIF** (el tipo real se verifica por magic number, no por `Content-Type` ni extensión). Máximo `MAX_UPLOAD_SIZE_BYTES` (5 MiB por defecto). |
+| `category` | sí | `avatar` (máx. 400x400) o `banner` (máx. 1920x1080). |
+| `profileId` | sí | UUID del perfil de la cuenta al que pertenece la imagen (identificador `/<cuenta>/<perfil>`). |
+
+Todo se almacena como **WebP** (calidad 85, sin EXIF); un GIF animado queda como WebP animado (máx. 300 fotogramas y 50 M de píxeles sumando todos los fotogramas). La misma imagen en el mismo perfil no se reprocesa: devuelve el activo existente.
+
+Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
+`{ assetId, profileId, path, url, urlExpiresInSeconds, mimeType, sizeBytes, deduplicated }`, donde `path` es `/<accountId>/<profileId>/<hash>.webp`, `url` es una URL prefirmada de 15 min (`urlExpiresInSeconds: 900`) y `mimeType` es siempre `image/webp`.
+
+| HTTP | `code` | Cuándo ocurre |
+| :---: | :--- | :--- |
+| `401` | `ERR_UNAUTHENTICATED_401` | Falta o no es UUID la cabecera `X-Account-Id`. |
+| `413` | `ERR_PAYLOAD_TOO_LARGE_413` | El archivo supera el máximo (se corta mientras se lee, y por `Content-Length` antes de procesar). |
+| `415` | `ERR_IMAGE_REJECTED_415` | Vacío, corrupto, tipo real no permitido, bomba de descompresión o animación excesiva. |
+| `422` | `ERR_VALIDATION_422` | Falta `file`, `category` no válida o `profileId` no es UUID. |
+| `500` | `ERR_INTERNAL_500` | Error no controlado. |
+
+> [!NOTE]
+> `ms-media` no consulta a `ms-profile`: no comprueba que `profileId` exista. Como la cuenta sale siempre del gateway, solo se puede escribir en el propio espacio `/<cuenta>/...`. `PATCH /profiles/:id/avatar` de `ms-profile` es quien valida que la URL del avatar pertenezca a la cuenta.
 
 ---
 

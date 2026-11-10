@@ -27,6 +27,22 @@ x-ms-plan-e2e-env: &ms-plan-e2e-env
   DJANGO_SECRET_KEY: "${E2E_DJANGO_SECRET_KEY:-e2e-only-not-a-secret-e2e-only-not-a-secret-e2e-only-not-a-secret}"
   DEBUG: "False"
 
+# ms-media contra el Postgres desechable y un MinIO local. En produccion el almacenamiento es Neon Storage
+# (AWS_ENDPOINT_URL_S3 en apps/symbiolink-ms-media/.env); aqui solo cambia el endpoint, el codigo es el mismo.
+x-ms-media-e2e-env: &ms-media-e2e-env
+  DB_HOST: e2e-pg
+  DB_PORT: "5432"
+  DB_NAME: symbiolink_media_db
+  DB_USER: media_app_user
+  DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  DB_SSLMODE: disable
+  DJANGO_SECRET_KEY: "${E2E_DJANGO_SECRET_KEY:-e2e-only-not-a-secret-e2e-only-not-a-secret-e2e-only-not-a-secret}"
+  AWS_ENDPOINT_URL_S3: http://minio:9000
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: "${MINIO_ROOT_USER:?MINIO_ROOT_USER es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  AWS_SECRET_ACCESS_KEY: "${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  AWS_STORAGE_BUCKET_NAME: symbiolink-media
+
 services:
   e2e-pg:
     image: postgres:16-alpine
@@ -98,3 +114,47 @@ services:
     depends_on:
       e2e-pg:
         condition: service_healthy
+
+  # MinIO local (misma imagen y credenciales que el perfil `minio-offline`), activo tambien con `--profile apps`.
+  minio:
+    profiles: !override ["apps"]
+
+  # Un solo uso: espera a MinIO y crea el bucket (idempotente). Usa la imagen de ms-media, que ya trae boto3.
+  e2e-minio-init:
+    profiles: ["apps"]
+    image: symbiolink-ms-media:local
+    environment: *ms-media-e2e-env
+    command:
+      - python
+      - -c
+      - |
+        import os, time, boto3
+        from botocore.exceptions import ClientError, EndpointConnectionError
+        s3 = boto3.client("s3", endpoint_url=os.environ["AWS_ENDPOINT_URL_S3"], region_name=os.environ["AWS_REGION"])
+        bucket = os.environ["AWS_STORAGE_BUCKET_NAME"]
+        for _ in range(60):
+            try:
+                s3.create_bucket(Bucket=bucket)
+                break
+            except ClientError as error:
+                if error.response["Error"]["Code"] in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+                    break
+                time.sleep(1)
+            except EndpointConnectionError:
+                time.sleep(1)
+        else:
+            raise SystemExit("MinIO no respondio a tiempo")
+        print("bucket listo:", bucket)
+    restart: "no"
+    depends_on:
+      - minio
+    networks:
+      - internal-tier
+
+  ms-media:
+    environment: *ms-media-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+      e2e-minio-init:
+        condition: service_completed_successfully
