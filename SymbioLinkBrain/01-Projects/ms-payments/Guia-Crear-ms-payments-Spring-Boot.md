@@ -130,12 +130,12 @@ psql "$PAYMENTS_DATABASE_URL"   # y dentro: \password payments_app_user
 > [!NOTE]
 > Los scripts `db:rotate-app-password` y `db:rotate-neon-owners` también recorren todos los servicios, así que desde ahora incluyen `payments` y piden `PAYMENTS_DATABASE_URL`.
 
-## 5. Preguntas abiertas para el Product Owner
-- ¿Qué pasarela y qué monedas o países se cobran? (el puerto `PaymentGateway` lo deja abierto).
-- ¿Cobro mensual solamente o también anual? (`BillingPeriod` ya existe en `ms-plan`).
-- ¿Periodo de gracia ante un pago fallido antes de bajar de plan (`PAST_DUE`)?
-- ¿`ENTERPRISE` se contrata por checkout o con contacto comercial?
-- ¿Reembolsos? El DDL ya admite `REFUNDED`, pero el flujo no está definido.
+## 5. Decisiones Oficiales del Product Owner (2026-11-10)
+- **Pasarela Mockeada:** No se integrará una pasarela externa real de pago; el puerto `PaymentGateway` será implementado por un `MockPaymentGatewayAdapter` que simula la sesión de checkout alojado y los callbacks de webhook firmados.
+- **Facturación Anual:** Se habilita la opción de cobro anual (`BillingPeriod.ANNUAL`) además del mensual (`BillingPeriod.MONTHLY`).
+- **Periodo de Gracia:** Ventana estricta de **24 horas** en estado `PAST_DUE` tras un fallo de cobro antes de aplicar el downgrade automático a `BASICO`.
+- **Nivel ENTERPRISE:** Disponible por **autoservicio** directo mediante el mismo flujo de checkout que `PRO`.
+- **Reembolsos:** Permitidos en el modelo (`REFUNDED`), emitiendo evento de compensación si aplica.
 
 ---
 [[MOC-SymbioLink]] · [[Especificacion-DDL-Bases-de-Datos]] · [[Catalogo-Contratos-Endpoints-REST]]

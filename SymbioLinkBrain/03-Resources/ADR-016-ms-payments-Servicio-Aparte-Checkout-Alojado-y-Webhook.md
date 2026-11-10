@@ -1,7 +1,7 @@
 ---
 title: "ADR-016: Cobro de suscripciones en ms-payments, un servicio aparte con checkout alojado y webhook idempotente"
 type: adr
-status: proposed
+status: accepted
 tags:
   - architecture/payments
   - service/ms-payments
@@ -28,8 +28,8 @@ related:
 
 # ADR-016: Cobro de suscripciones en `ms-payments`, un servicio aparte con checkout alojado y webhook idempotente
 
-> [!WARNING] Propuesta, con dos decisiones ya tomadas
-> **Decididas por Marcelo el 2026-11-10:** (1) el cobro es un **servicio aparte** (`ms-payments`) y (2) se construye con **Spring Boot** (Java 27). Todo lo demás (endpoints, eventos, estados, pasarela) sigue siendo **propuesta**: la nota queda en `status: proposed` hasta que el Product Owner y el equipo la acepten, y ningún contrato depende de ella todavía.
+> [!NOTE] Aprobado por el Product Owner (2026-11-10)
+> **Decisiones tomadas:** (1) El cobro es un **servicio aparte** (`ms-payments` / `symbiolink-ms-payment`). (2) Se construye con **Spring Boot** (Java 27). (3) La pasarela será **mockeada** (`MockPaymentGatewayAdapter`) para entornos de desarrollo y pruebas determinísticas. (4) Se habilita facturación **anual** además de mensual. (5) Periodo de gracia de **24 horas** en `PAST_DUE` antes de downgrade. (6) Nivel `ENTERPRISE` en **autoservicio** directo.
 
 > [!NOTE] Historial
 > La versión del 2026-11-09 (PR #40) proponía poner el cobro **dentro de `ms-plan`** y dejaba `ms-payments` para más adelante. El 2026-11-10 se decidió lo contrario; esta versión recoge ese cambio y corrige lo que dejaba de ser cierto.
@@ -71,12 +71,12 @@ Los planes tienen precio (`PRO` $9.99, `ENTERPRISE` $29.99), pero hoy el cambio 
 - Hay que decidir pagos fallidos, reintentos, cancelaciones y reembolsos (`PAST_DUE`, periodo de gracia, cascada de downgrade).
 - Los E2E necesitan una pasarela simulada o en modo de prueba detrás del puerto `PaymentGateway`.
 
-## Preguntas abiertas para el Product Owner
-- ¿Qué pasarela, y qué países o monedas se cobran?
-- ¿Mensual solamente o también anual? (`BillingPeriod` ya existe en el dominio de `ms-plan`.)
-- ¿Periodo de gracia ante un pago fallido antes de bajar de plan?
-- ¿`ENTERPRISE` se contrata por checkout o con contacto comercial?
-- ¿Se admiten reembolsos? El DDL ya permite el estado `REFUNDED`, pero el flujo no está definido.
+## Decisiones del Product Owner (2026-11-10)
+- **Pasarela mockeada:** No se integrará una pasarela externa real; se implementará un `MockPaymentGatewayAdapter` que simula la sesión de checkout alojado y la emisión de webhooks de éxito/fallo. Esto elimina costos, secretos bancarios de terceros y asegura pruebas E2E 100% determinísticas.
+- **Periodos de cobro:** Se habilita la facturación **anual** (`BillingPeriod.ANNUAL`) además de la mensual (`BillingPeriod.MONTHLY`).
+- **Periodo de gracia:** Ventana estricta de **24 horas** en estado `PAST_DUE` ante un fallo de cobro antes de disparar la cascada reactiva de downgrade a `BASICO`.
+- **Nivel ENTERPRISE:** Se contrata por **autoservicio** directo a través del mismo flujo de checkout que `PRO`.
+- **Reembolsos:** Permitidos a nivel de modelo (`REFUNDED`), emitiendo evento de ajuste si aplica.
 
 ---
 [[MOC-SymbioLink]] · [[Guia-Crear-ms-payments-Spring-Boot]] · [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] · [[Seguridad-Zero-Trust-y-Anti-IDOR]]
