@@ -53,6 +53,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
   - `ms-profile` Fase 1 (spec-kit): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
   - `ms-media` Fase 2 (US-06): [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]: hitos A a F hechos (procesamiento, GIF, persistencia por perfil, endpoint, imagen Docker y prueba local con MinIO a través del gateway), pendiente G.
+- [[Guia-Crear-ms-payments-Spring-Boot]]: **Propuesta**: guía para crear `ms-payments` (servicio aparte, Spring Boot) y su DDL `07_symbiolink_payments_db.sql` (dinero en centavos, webhooks idempotentes, sin `DELETE` en pagos).
 - [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
 - [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).

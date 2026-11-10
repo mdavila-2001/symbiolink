@@ -38,6 +38,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 | **`ms-profile`** | NeonDB PostgreSQL 16+ | `symbiolink_profile_db` | `profile_core`, `profile_infra`, `extensions` | Perfiles 1:N, árbol Composite de bloques/links, proyecciones locales. |
 | **`ms-plan`** | NeonDB PostgreSQL 16+ | `symbiolink_plan_db` | `plan_core`, `plan_infra`, `extensions` | Catálogo de planes, cuotas (`MAX_PROFILES`), suscripciones activas. |
 | **`ms-media`** | NeonDB PostgreSQL 16+ | `symbiolink_media_db` | `media_core`, `media_infra`, `extensions` | Metadatos de archivos, hash SHA-256 deduplicado, punteros a MinIO S3. |
+| **`ms-payments`** | NeonDB PostgreSQL 16+ | `symbiolink_payments_db` | `payments_core`, `payments_infra`, `extensions` | Pagos de suscripción (dinero en centavos), eventos de webhook idempotentes, outbox. **Propuesto** (ver [[Guia-Crear-ms-payments-Spring-Boot]]). |
 | **`ms-template`**| MongoDB Atlas (NoSQL) | `symbiolink_template_db` | `templates`, `template_outbox` | Design Tokens, variables CSS, validación `$jsonSchema`, purga TTL 7 días. |
 | **`ms-analytics`**| NeonDB PostgreSQL 16+ | `symbiolink_analytics_db` | `analytics_raw`, `analytics_cqrs`, `analytics_infra`, `extensions` | Mapeo de cuentas, visitas/clics crudos, tablas de Rollup diario O(1). |
 | **`api-gateway`** | Redis 7.4 In-Memory | N/A (Cache/Keys) | `jwt:blacklist:*`, `ratelimit:*`, `cache:profile:*` | Lista negra JTI en logout/suspensión, limitador de tasa perimetral. |
@@ -84,6 +85,18 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ### 6. `06_symbiolink_template_mongo.js`
 - **Colección `templates`:** Validación estricta `$jsonSchema` BSON para garantizar que ningún token de color corrupto rompa el renderizado de Angular SSR.
 - **Colección `template_outbox`:** Índice TTL `expireAfterSeconds: 604800` (7 días) para purga automática de disco y filtro parcial para consultas O(1) del worker relay.
+
+---
+
+### 7. `07_symbiolink_payments_db.sql`
+Propuesto el 2026-11-10 para `ms-payments` ([[Guia-Crear-ms-payments-Spring-Boot]]); aún no hay servicio que lo use. Probado en Postgres 16 local: aplicado dos veces (idempotente), reglas ejercitadas con el rol `payments_app_user` y `db:verify` 8/8.
+- **`payments_core.payments`:** un intento de pago de una cuenta hacia `PRO` o `ENTERPRISE`. **Dinero en centavos** (`amount_minor BIGINT > 0`, `999` = USD 9.99) y `currency` de tres letras mayúsculas. `status` en `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELED`, `EXPIRED`, `REFUNDED`, con `paid_at` presente exactamente cuando el dinero llegó (`SUCCEEDED` o `REFUNDED`). `version` para el `@Version` de JPA.
+- **Idempotencia y doble cobro:** `UNIQUE (account_id, idempotency_key)` (reintentar "pagar" no crea otro cobro), `UNIQUE (provider, provider_session_id)` y un índice único parcial que impide **dos pagos `PENDING` de la misma cuenta y plan**. Un pago abandonado debe pasar a `EXPIRED` o `CANCELED` para liberar el siguiente intento.
+- **Sin datos de tarjeta:** el cobro ocurre en el checkout alojado de la pasarela; aquí solo quedan sus identificadores. El estado de la suscripción (`ACTIVE`, `PAST_DUE`...) sigue siendo de `ms-plan`.
+- **`payments_infra.webhook_events`:** `UNIQUE (provider, provider_event_id)` para que un webhook reenviado no se procese dos veces (`INSERT ... ON CONFLICT DO NOTHING`), con el cuerpo en `JSONB`.
+- **`payments_infra.outbox_messages`:** Outbox transaccional con el mismo formato que el resto de servicios.
+- **Privilegios más estrictos:** `payments_app_user` recibe `SELECT`, `INSERT` y `UPDATE`, **sin `DELETE`** (un cobro no se borra, se corrige con un estado), salvo en `outbox_messages`, que sí se purga.
+- **Operación:** `db:apply` y `db:verify` ahora exigen `PAYMENTS_DATABASE_URL` (ver `.env.example`): hay que crear antes la base `symbiolink_payments_db` en Neon.
 
 ---
 
