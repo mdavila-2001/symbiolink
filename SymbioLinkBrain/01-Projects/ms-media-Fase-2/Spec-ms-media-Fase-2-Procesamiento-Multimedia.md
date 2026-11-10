@@ -68,7 +68,7 @@ related:
 - **Neon real:** la migración `04_symbiolink_media_db.sql` está probada en Postgres local; falta aplicarla con `yarn --cwd infra/scripts db:apply` y `db:verify` con credenciales (quien las tenga). No toca datos: si hay filas antiguas sin perfil, aborta.
 - **`profileId` sin verificar:** `ms-media` no valida con `ms-profile` que el perfil exista ni pertenezca a la cuenta; solo puede escribir en el propio espacio. Si se quiere esa garantía, haría falta una consulta o un evento.
 - **Neon Storage real:** `apps/symbiolink-ms-media/.env` con `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` y el bucket `symbiolink-media` (ya verificado con `verify-s3-storage` en el Sprint 00). Solo se probó contra MinIO.
-- **Hito G:** SonarQube y la ampliación del E2E del Sprint 02 con la subida de imágenes.
+- **Hito G:** SonarQube. El E2E con la subida de imágenes ya está en `infra/scripts/verify-sprint-02-e2e.mjs` (14 pasos reales, 2026-11-10) y corre en el workflow `e2e-sprint-01`.
 
 ---
 [[MOC-SymbioLink]] · [[Fase-2-Personalizacion-Perfil-y-Bloques]] · [[Sprint-02-fachada-publica-perfil-y-analitica]]
