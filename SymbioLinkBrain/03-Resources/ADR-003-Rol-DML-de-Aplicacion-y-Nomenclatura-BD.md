@@ -37,5 +37,8 @@ related:
 
 **Local:** `yarn --cwd infra/scripts db:verify` (51 aserciones) contra PostgreSQL 16 y MongoDB 8 locales, con un dueño no superusuario que imita a `neondb_owner`: 51/51 en verde y `db:apply` idempotente en dos ejecuciones. Comprobaciones manuales: el dueño **sí** puede `CREATE TABLE public.x`; `identity_app_user` recibe `permission denied for schema public` y `permission denied for schema profile_core`.
 
+> [!NOTE] Actualización 2026-11-10
+> Se añade `payments_app_user` para `ms-payments` (propuesto en [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]). Es la excepción a la regla de DML completo: recibe `SELECT, INSERT, UPDATE` pero **no `DELETE`** (un cobro no se borra; solo el outbox se purga). La contraseña sale igualmente de `SYMBIOLINK_APP_USER_PASSWORD`.
+
 ## Navegación
 [[MOC-SymbioLink]] · [[Especificacion-DDL-Bases-de-Datos]] · [[Procedimiento-Reset-y-Reaplicacion-DDL]] · [[Persistencia-Multi-Schema-SQL-NoSQL]] · [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]] · [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]]

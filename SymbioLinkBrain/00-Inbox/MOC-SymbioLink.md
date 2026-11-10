@@ -53,6 +53,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
   - `ms-profile` Fase 1 (spec-kit): [[Spec-ms-profile-Fase-1-Alta-Inicial]] · [[Plan-ms-profile-Fase-1-Alta-Inicial]] · [[Tareas-ms-profile-Fase-1-Alta-Inicial]]
 - [[Fase-2-Personalizacion-Perfil-y-Bloques]]: Subida WebP a MinIO, árbol Composite de bloques y selección de temas.
   - `ms-media` Fase 2 (US-06): [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]: hitos A a F hechos (procesamiento, GIF, persistencia por perfil, endpoint, imagen Docker y prueba local con MinIO a través del gateway), pendiente G.
+- [[Guia-Crear-ms-payments-Spring-Boot]]: **Propuesta**: guía para crear `ms-payments` (servicio aparte, Spring Boot) y su DDL `07_symbiolink_payments_db.sql` (dinero en centavos, webhooks idempotentes, sin `DELETE` en pagos).
 - [[Fase-3-Gestion-de-Enlaces-y-Programacion]]: CRUD de enlaces, reordenamiento drag-and-drop y programación de fechas.
 - [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]: Licenciamiento 1:N, pool de capacidades PRO y cascada reactiva de downgrade.
 - [[Fase-5-Visita-Publica-SSR-y-Analiticas]]: Fachada Angular SSR `/:username`, redirección `/go/:linkId` 302 y rollups O(1).
@@ -87,7 +88,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]: `ms-identity` con Argon2id (perfil OWASP), JWT RS256 con los claims del gateway, refresh opaco rotativo con detección de reutilización, bloqueo 5/15 min (423), logout fail-closed en Redis y Outbox con relay confirmado.
 - [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]: Arquitectura Hexagonal en `ms-template`, `CreateTemplate` como borrador (`active: false`), emisión condicional de `template.policy.changed`, transacciones Mongoose y coordinación de rutas públicas con el Gateway.
-- [[ADR-016-Pasarela-de-Pago-en-ms-plan-Checkout-Alojado-y-Webhook]]: **Propuesta** (sin aceptar): cobro de suscripciones en `ms-plan` con checkout alojado, webhook firmado e idempotente y estados `PENDING_PAYMENT`/`PAST_DUE`; hoy el upgrade no cobra.
+- [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]: **Propuesta** (servicio aparte y Spring Boot decididos el 2026-11-10; el resto sin aceptar): `ms-payments` cobra con checkout alojado y webhook firmado e idempotente, y `ms-plan` cambia el plan al recibir `payment.succeeded`; hoy el upgrade no cobra.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
