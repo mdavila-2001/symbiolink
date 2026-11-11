@@ -2,6 +2,10 @@
 
 from django.conf import settings
 
+from plans.application.use_cases.apply_payment_result_use_case import (
+    ApplyPaymentResultUseCase,
+    PaymentResultPorts,
+)
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
 from plans.application.use_cases.provision_basic_subscription_use_case import (
@@ -27,12 +31,13 @@ from plans.infrastructure.messaging.amqp_event_publisher import (
     AmqpPublisherSettings,
 )
 from plans.infrastructure.messaging.outbox_relay_worker import OutboxRelayWorker
+from plans.infrastructure.messaging.inbox_queue_consumer import (
+    AmqpConsumerSettings,
+    InboxQueueConsumer,
+)
+from plans.infrastructure.messaging.payment_result_handler import PaymentResultMessageHandler
 from plans.infrastructure.messaging.user_registered_handler import (
     UserRegisteredMessageHandler,
-)
-from plans.infrastructure.messaging.user_registered_inbox_consumer import (
-    AmqpConsumerSettings,
-    UserRegisteredInboxConsumer,
 )
 
 
@@ -64,13 +69,33 @@ def build_provision_basic_subscription_use_case() -> ProvisionBasicSubscriptionU
     )
 
 
-def build_user_registered_consumer() -> UserRegisteredInboxConsumer:
+def build_apply_payment_result_use_case() -> ApplyPaymentResultUseCase:
+    return ApplyPaymentResultUseCase(
+        PaymentResultPorts(
+            inbox=DjangoProcessedEventRepository(),
+            subscriptions=DjangoSubscriptionRepository(),
+            unit_of_work=DjangoUnitOfWork(),
+        ),
+        build_change_plan_use_case(),
+    )
+
+
+def build_user_registered_consumer() -> InboxQueueConsumer:
     consumer_settings = AmqpConsumerSettings(
         amqp_url=settings.AMQP_URL,
         queue_name=settings.RABBITMQ_QUEUE_USER_REGISTERED,
     )
     handler = UserRegisteredMessageHandler(build_provision_basic_subscription_use_case())
-    return UserRegisteredInboxConsumer(consumer_settings, handler)
+    return InboxQueueConsumer(consumer_settings, handler)
+
+
+def build_payment_result_consumer() -> InboxQueueConsumer:
+    consumer_settings = AmqpConsumerSettings(
+        amqp_url=settings.AMQP_URL,
+        queue_name=settings.RABBITMQ_QUEUE_PAYMENT_RESULT,
+    )
+    handler = PaymentResultMessageHandler(build_apply_payment_result_use_case())
+    return InboxQueueConsumer(consumer_settings, handler)
 
 
 def build_amqp_event_publisher() -> AmqpEventPublisher:

@@ -22,6 +22,11 @@ UPDATE_PLAN_SQL = """
     SET plan_definition_id = %s, updated_at = CURRENT_TIMESTAMP
     WHERE id = %s AND account_id = %s
 """
+UPDATE_STATUS_SQL = """
+    UPDATE plan_core.subscriptions
+    SET status = %s, updated_at = CURRENT_TIMESTAMP
+    WHERE id = %s AND account_id = %s
+"""
 
 
 class DjangoSubscriptionRepository(SubscriptionRepository):
@@ -44,6 +49,11 @@ class DjangoSubscriptionRepository(SubscriptionRepository):
         )
         with connection.cursor() as cursor:
             cursor.execute(INSERT_SUBSCRIPTION_SQL, parameters)
+
+    def replace_status(self, subscription: Subscription) -> None:
+        parameters = (subscription.status.value, subscription.id, subscription.account_id)
+        with connection.cursor() as cursor:
+            cursor.execute(UPDATE_STATUS_SQL, parameters)
 
     def replace_plan(self, subscription: Subscription) -> None:
         # Matched by (id, account_id): never by id alone (anti-IDOR tuple).

@@ -1,7 +1,8 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from plans.domain.exceptions import InvalidPlanTransitionException
+from plans.domain.exceptions import InvalidPlanTransitionException, UnsupportedPlanTierException
 from plans.domain.models.plan_tier import PlanTier
 
 
@@ -25,3 +26,19 @@ UPGRADE_TO_PRO: Final = PlanTransition(
 DOWNGRADE_TO_BASICO: Final = PlanTransition(
     target=PlanTier.BASICO, allowed_from=frozenset({PlanTier.PRO, PlanTier.ENTERPRISE})
 )
+# Not a REST endpoint: only a confirmed ENTERPRISE payment (payment.succeeded) moves an account here.
+UPGRADE_TO_ENTERPRISE: Final = PlanTransition(
+    target=PlanTier.ENTERPRISE, allowed_from=frozenset({PlanTier.BASICO, PlanTier.PRO})
+)
+PAID_TRANSITIONS: Final[Mapping[PlanTier, PlanTransition]] = {
+    PlanTier.PRO: UPGRADE_TO_PRO,
+    PlanTier.ENTERPRISE: UPGRADE_TO_ENTERPRISE,
+}
+
+
+def transition_to_paid(tier: PlanTier) -> PlanTransition:
+    """The transition a successful payment of `tier` triggers; BASICO is free, so it is never paid."""
+    try:
+        return PAID_TRANSITIONS[tier]
+    except KeyError as exc:
+        raise UnsupportedPlanTierException(tier) from exc

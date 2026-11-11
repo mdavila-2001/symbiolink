@@ -48,6 +48,16 @@ class AmqpConnection(Protocol):
 ConnectionFactory = Callable[[str], AmqpConnection]
 
 
+@dataclass(frozen=True)
+class InboundMessage:
+    delivery_tag: int
+    body: bytes
+
+
+class DeliveryHandler(Protocol):
+    def handle(self, channel: AckChannel, message: InboundMessage) -> None: ...
+
+
 class PublishChannel(Protocol):
     def confirm_delivery(self) -> None: ...
 
@@ -72,9 +82,3 @@ class PublishConnection(Protocol):
 
 
 PublishConnectionFactory = Callable[[str], PublishConnection]
-
-
-@dataclass(frozen=True)
-class InboundMessage:
-    delivery_tag: int
-    body: bytes

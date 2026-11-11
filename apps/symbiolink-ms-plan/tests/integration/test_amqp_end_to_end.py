@@ -32,9 +32,9 @@ from plans.infrastructure.messaging.amqp_event_publisher import (
 from plans.infrastructure.messaging.amqp_types import AckChannel, AmqpConnection, InboundMessage
 from plans.infrastructure.messaging.retry_policy import RetryPolicy
 from plans.infrastructure.messaging.user_registered_handler import UserRegisteredMessageHandler
-from plans.infrastructure.messaging.user_registered_inbox_consumer import (
+from plans.infrastructure.messaging.inbox_queue_consumer import (
     AmqpConsumerSettings,
-    UserRegisteredInboxConsumer,
+    InboxQueueConsumer,
     open_pika_connection,
 )
 from plans.infrastructure.persistence.models import OutboxMessageModel, SubscriptionModel
@@ -113,7 +113,7 @@ def consume(broker: BrokerEndpoint, expected: int) -> None:
         opened.append(open_pika_connection(url))
         return opened[0]
 
-    consumer = UserRegisteredInboxConsumer(
+    consumer = InboxQueueConsumer(
         AmqpConsumerSettings(broker.amqp_url, USER_REGISTERED_QUEUE), StopAfter(expected), connect
     )
     watchdog = threading.Timer(

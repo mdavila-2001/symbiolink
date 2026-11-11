@@ -10,7 +10,7 @@
 #
 # Perfiles:
 #   (ninguno)                 -> rabbitmq + redis
-#   --profile apps            -> api-gateway + web-client + ms-identity + ms-profile + ms-plan (web, consumer y relay)
+#   --profile apps            -> api-gateway + web-client + ms-identity + ms-profile + ms-plan (web, consumer, consumer de pagos y relay)
 #                                Requiere keys/public.key y keys/private.key
 #                                (node infra/scripts/generate-jwt-keys.mjs), apps/symbiolink-ms-plan/.env
 #                                (plan_app_user), apps/symbiolink-ms-identity/.env (identity_app_user) y
@@ -38,7 +38,7 @@ volumes:
   rabbitmq-data: {}
   minio-data: {}
 
-# Una sola imagen para los tres procesos de ms-plan (web, consumer y relay).
+# Una sola imagen para los tres procesos de ms-plan (web, consumer, consumer de pagos y relay).
 x-ms-plan: &ms-plan
   profiles: ["apps"]
   build:
@@ -333,6 +333,14 @@ services:
   ms-plan-consumer:
     <<: *ms-plan
     command: ["python", "manage.py", "run_user_registered_consumer"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  ms-plan-payment-consumer:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_payment_result_consumer"]
     restart: unless-stopped
     depends_on:
       rabbitmq:
