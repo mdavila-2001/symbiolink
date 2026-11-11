@@ -1,0 +1,17 @@
+.git
+.gitignore
+.gradle
+.idea
+*.iml
+build
+target
+out
+.env
+.env.*
+!*.example
+Dockerfile
+*.md
+application-local.properties
+**/application-local.properties
+src/main/resources/application-local.properties
+

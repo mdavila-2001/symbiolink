@@ -72,6 +72,16 @@
       }
     },
     {
+      "name": "plan.payment-result.queue",
+      "vhost": "/symbiolink",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "symbiolink.events.dlx"
+      }
+    },
+    {
       "name": "profile.user-registered.queue",
       "vhost": "/symbiolink",
       "durable": true,
@@ -158,6 +168,22 @@
       "destination": "plan.user-registered.queue",
       "destination_type": "queue",
       "routing_key": "identity.user.registered",
+      "arguments": {}
+    },
+    {
+      "source": "symbiolink.events.topic",
+      "vhost": "/symbiolink",
+      "destination": "plan.payment-result.queue",
+      "destination_type": "queue",
+      "routing_key": "payment.succeeded",
+      "arguments": {}
+    },
+    {
+      "source": "symbiolink.events.topic",
+      "vhost": "/symbiolink",
+      "destination": "plan.payment-result.queue",
+      "destination_type": "queue",
+      "routing_key": "payment.failed",
       "arguments": {}
     },
     {
