@@ -38,6 +38,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+application-local.properties
+**/application-local.properties
 *.pem
 *.key
 *.cert

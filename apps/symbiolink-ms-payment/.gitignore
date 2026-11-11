@@ -5,6 +5,10 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+# Local configuration with secrets (NEVER commit)
+application-local.properties
+**/application-local.properties
+
 ### STS ###
 .apt_generated
 .classpath
