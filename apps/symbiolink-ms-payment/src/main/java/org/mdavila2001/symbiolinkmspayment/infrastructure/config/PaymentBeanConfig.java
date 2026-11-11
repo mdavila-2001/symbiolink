@@ -2,7 +2,9 @@ package org.mdavila2001.symbiolinkmspayment.infrastructure.config;
 
 import java.time.Clock;
 import java.time.Duration;
+import org.mdavila2001.symbiolinkmspayment.application.port.EventPublisher;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaymentsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.PublishOutboxMessagesUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -62,5 +64,14 @@ public class PaymentBeanConfig {
             Clock clock,
             @Value("${payment.pending-ttl.minutes:30}") long pendingTtlMinutes) {
         return new ExpirePendingPaymentsUseCase(paymentRepository, Duration.ofMinutes(pendingTtlMinutes), clock);
+    }
+
+    @Bean
+    public PublishOutboxMessagesUseCase publishOutboxMessagesUseCase(
+            OutboxRepository outboxRepository,
+            EventPublisher eventPublisher,
+            Clock clock,
+            @Value("${outbox.relay.batch-size:50}") int batchSize) {
+        return new PublishOutboxMessagesUseCase(outboxRepository, eventPublisher, batchSize, clock);
     }
 }

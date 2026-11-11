@@ -1,11 +1,12 @@
 package org.mdavila2001.symbiolinkmspayment.infrastructure.persistence.adapter;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.mdavila2001.symbiolinkmspayment.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.persistence.entity.OutboxMessageJpaEntity;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.persistence.repository.SpringDataOutboxRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,9 +35,9 @@ public class JpaOutboxRepositoryAdapter implements OutboxRepository {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<OutboxMessage> findPendingMessages(int limit) {
-        return repository.findPending(PageRequest.of(0, limit)).stream()
+    @Transactional
+    public List<OutboxMessage> lockPendingBatch(int limit) {
+        return repository.lockPending(limit).stream()
                 .map(e -> new OutboxMessage(
                         e.getId(),
                         e.getAggregateType(),
@@ -48,5 +49,16 @@ public class JpaOutboxRepositoryAdapter implements OutboxRepository {
                         e.getCreatedAt()))
                 .toList();
     }
-}
 
+    @Override
+    @Transactional
+    public void markPublished(UUID id, Instant publishedAt) {
+        repository.markPublished(id, publishedAt);
+    }
+
+    @Override
+    @Transactional
+    public void recordFailedAttempt(UUID id) {
+        repository.recordFailedAttempt(id);
+    }
+}

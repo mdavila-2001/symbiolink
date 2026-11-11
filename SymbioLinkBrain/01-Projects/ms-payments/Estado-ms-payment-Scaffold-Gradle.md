@@ -17,10 +17,11 @@ related: ["[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]", 
 - `POST /api/v1/payments/webhooks/mock` (firma `X-Payment-Signature`, eventos idempotentes).
 - Expiración de pagos `PENDING` por TTL (`payment.pending-ttl.minutes`, 30 por defecto) con scheduler.
 - Outbox transaccional (`payment.succeeded`) en `payments_infra.outbox_messages`.
+- Relay del outbox a RabbitMQ (`payment.succeeded` / `payment.failed`, confirms + `mandatory`, `SKIP LOCKED`), con la cola `plan.payment-result.queue` declarada en `infra/rabbitmq/definitions.json` y documentada en [[Catalogo-Eventos-AMQP-RabbitMQ]]. Verificado en vivo contra RabbitMQ 3.13.
 - DDL: `billing_period` añadido a `payments` en `07_symbiolink_payments_db.sql` (idempotente).
 
 ## Pendiente
-- Relay del outbox a RabbitMQ + topología AMQP + consumidor en `ms-plan`.
+- Consumidor de `plan.payment-result.queue` en `ms-plan` (inbox por `eventId`).
 - Servicio en `docker-compose`, ruta en el gateway y ruta pública del webhook.
 - Página `/dashboard/payments/mock-checkout` en el web-client.
 - Paso en el runner E2E del Sprint 02.
@@ -29,10 +30,13 @@ related: ["[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]", 
 ## Probar en local
 ```bash
 # Postgres desechable con el DDL v1 aplicado (rol DML payments_app_user)
-# Tests (37, con -Werror y JaCoCo):
+# Tests (44, con -Werror y JaCoCo):
 cd apps/symbiolink-ms-payment && ./gradlew clean test
 ```
 Los tests de integración se saltan solos si no hay Postgres en `localhost:5432` (`@RequiresLocalPostgres`).
 
 ---
 [[MOC-SymbioLink]]
+
+> [!WARNING] Evento sin cola
+> Si se escribe en el outbox un `event_type` sin binding, el relay no lo da por publicado y **detiene el lote** (orden estricto). Todo evento nuevo necesita su binding en `definitions.json` en el mismo cambio.

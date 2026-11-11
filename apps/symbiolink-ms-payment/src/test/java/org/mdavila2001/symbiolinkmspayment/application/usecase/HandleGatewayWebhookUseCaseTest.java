@@ -141,7 +141,7 @@ class HandleGatewayWebhookUseCaseTest {
 
         assertEquals(PaymentStatus.SUCCEEDED, paymentRepository.findById(payment.id()).orElseThrow().status());
         assertTrue(webhookEventRepository.isProcessed("mock", "evt_retry"));
-        assertEquals(1, outboxRepository.findPendingMessages(10).size());
+        assertEquals(1, outboxRepository.lockPendingBatch(10).size());
     }
 
     private static class InMemoryPaymentRepository implements PaymentRepository {
@@ -203,7 +203,11 @@ class HandleGatewayWebhookUseCaseTest {
         @Override
         public void save(OutboxMessage message) { messages.add(message); }
         @Override
-        public List<OutboxMessage> findPendingMessages(int limit) { return messages; }
+        public List<OutboxMessage> lockPendingBatch(int limit) { return messages; }
+        @Override
+        public void markPublished(java.util.UUID id, java.time.Instant publishedAt) { }
+        @Override
+        public void recordFailedAttempt(java.util.UUID id) { }
     }
 }
 
