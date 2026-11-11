@@ -153,3 +153,26 @@ describe("database evidence", () => {
     assert.throws(() => flow.assertMediaRows("4|2|image/gif|image/webp", { rows: 4, profiles: 2 }), /mime_type/);
   });
 });
+
+describe("sprint-02 domain assertions", () => {
+  it("assertCreatedLinks validates list of active links", () => {
+    const links = [
+      { id: "11111111-1111-4111-8111-111111111111", active: true },
+      { id: "22222222-2222-4222-8222-222222222222", isActive: true },
+    ];
+    flow.assertCreatedLinks(links, 2);
+    assert.throws(() => flow.assertCreatedLinks(links, 3), /cantidad/);
+  });
+
+  it("assertPublicProfile validates public username and links", () => {
+    const profile = { username: "seba", links: [{ id: "link-1" }] };
+    flow.assertPublicProfile(profile, "seba");
+    assert.throws(() => flow.assertPublicProfile(profile, "other"), /username/);
+  });
+
+  it("assertDashboardAnalytics validates rollups", () => {
+    const dashboard = { profileId: PROFILE, todayVisits: 1, totalVisits: 1, todayClicks: 0, totalClicks: 0, links: [] };
+    flow.assertDashboardAnalytics(dashboard, PROFILE);
+    assert.throws(() => flow.assertDashboardAnalytics({ ...dashboard, totalVisits: 0 }, PROFILE), /visitas/);
+  });
+});

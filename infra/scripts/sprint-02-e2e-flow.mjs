@@ -164,3 +164,24 @@ export function assertMediaRows(stdout, { rows, profiles }) {
   base.expectEqual(Number(distinctProfiles), profiles, "perfiles distintos");
   base.expectEqual([minMime, maxMime].join(), [MEDIA_MIME, MEDIA_MIME].join(), "mime_type almacenado");
 }
+
+export function assertCreatedLinks(links, expectedCount) {
+  base.expectEqual(links.length, expectedCount, "cantidad de enlaces creados");
+  for (const link of links) {
+    assertUuid(link.id, "link.id");
+    base.expectEqual(link.isActive ?? link.active, true, "enlace activo");
+  }
+}
+
+export function assertPublicProfile(profile, expectedUsername) {
+  base.expectEqual(profile.username, expectedUsername, "username en perfil publico");
+  base.expectEqual(Array.isArray(profile.links), true, "lista de enlaces");
+  base.expectEqual(profile.links.length > 0, true, "al menos un enlace");
+}
+
+export function assertDashboardAnalytics(dashboard, expectedProfileId) {
+  base.expectEqual(dashboard.profileId, expectedProfileId, "profileId en dashboard analitica");
+  base.expectEqual(typeof dashboard.todayVisits, "number", "todayVisits es un numero");
+  base.expectEqual(typeof dashboard.totalVisits, "number", "totalVisits es un numero");
+  base.expectEqual(dashboard.totalVisits >= 1, true, "visitas registradas >= 1");
+}
