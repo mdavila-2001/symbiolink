@@ -37,6 +37,8 @@ cd apps/symbiolink-ms-payment && ./gradlew clean test
 ```
 Los tests de integración se saltan solos si no hay Postgres en `localhost:5432` (`@RequiresLocalPostgres`).
 
+Plan detallado y orden de trabajo: [[Plan-Pendientes-ms-payments]].
+
 ---
 [[MOC-SymbioLink]]
 
