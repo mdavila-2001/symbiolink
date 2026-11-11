@@ -30,12 +30,29 @@ public class ProfileController {
 
     private final CreateProfileUseCase createProfileUseCase;
     private final ClaimUsernameUseCase claimUsernameUseCase;
+    private final org.mdavila2001.symbiolinkmsprofile.application.usecase.ListProfilesUseCase listProfilesUseCase;
+    private final org.mdavila2001.symbiolinkmsprofile.application.usecase.UpdateProfileCustomizationUseCase updateProfileCustomizationUseCase;
+    private final org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateContentBlockUseCase createContentBlockUseCase;
 
     public ProfileController(
             CreateProfileUseCase createProfileUseCase,
-            ClaimUsernameUseCase claimUsernameUseCase) {
+            ClaimUsernameUseCase claimUsernameUseCase,
+            org.mdavila2001.symbiolinkmsprofile.application.usecase.ListProfilesUseCase listProfilesUseCase,
+            org.mdavila2001.symbiolinkmsprofile.application.usecase.UpdateProfileCustomizationUseCase updateProfileCustomizationUseCase,
+            org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateContentBlockUseCase createContentBlockUseCase) {
         this.createProfileUseCase = createProfileUseCase;
         this.claimUsernameUseCase = claimUsernameUseCase;
+        this.listProfilesUseCase = listProfilesUseCase;
+        this.updateProfileCustomizationUseCase = updateProfileCustomizationUseCase;
+        this.createContentBlockUseCase = createContentBlockUseCase;
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping
+    public ResponseEntity<java.util.List<ProfileResponse>> listProfiles(
+            @AuthenticationPrincipal AuthenticatedAccount principal) {
+        var views = listProfilesUseCase.execute(principal.accountId());
+        var responses = views.stream().map(ProfileResponse::from).toList();
+        return ResponseEntity.ok(responses);
     }
 
     @PostMapping
@@ -62,6 +79,55 @@ public class ProfileController {
                 profileId, principal.accountId(), request.username());
         ProfileView view = claimUsernameUseCase.execute(command);
         return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/details")
+    public ResponseEntity<ProfileResponse> updateDetails(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @Valid @RequestBody org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateDetailsRequest request) {
+        UUID profileId = parseProfileIdOrDeny(rawProfileId);
+        ProfileView view = updateProfileCustomizationUseCase.updateDetails(
+                principal.accountId(), profileId, request.displayName(), request.bio());
+        return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/avatar")
+    public ResponseEntity<ProfileResponse> updateAvatar(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @RequestBody org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateAvatarRequest request) {
+        UUID profileId = parseProfileIdOrDeny(rawProfileId);
+        ProfileView view = updateProfileCustomizationUseCase.updateAvatar(
+                principal.accountId(), profileId, request.avatarUrl());
+        return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/template")
+    public ResponseEntity<ProfileResponse> selectTemplate(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @Valid @RequestBody org.mdavila2001.symbiolinkmsprofile.presentation.dto.SelectTemplateRequest request) {
+        UUID profileId = parseProfileIdOrDeny(rawProfileId);
+        ProfileView view = updateProfileCustomizationUseCase.selectTemplate(
+                principal.accountId(), profileId, request.themeId());
+        return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @PostMapping("/{id}/blocks")
+    public ResponseEntity<Void> createBlock(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @Valid @RequestBody org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateBlockRequest request) {
+        UUID profileId = parseProfileIdOrDeny(rawProfileId);
+        createContentBlockUseCase.execute(
+                principal.accountId(),
+                profileId,
+                request.parentBlockId(),
+                request.type(),
+                request.sortOrder(),
+                request.configuration() != null ? request.configuration() : "{}");
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
     }
 
     private UUID parseProfileIdOrDeny(String rawProfileId) {

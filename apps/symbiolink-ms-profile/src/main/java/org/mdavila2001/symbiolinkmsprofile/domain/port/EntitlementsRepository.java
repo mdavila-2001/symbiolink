@@ -8,5 +8,7 @@ public interface EntitlementsRepository {
 
     Optional<Entitlements> findForUpdate(AccountId accountId);
 
+    void save(Entitlements entitlements);
+
     void createIfAbsent(Entitlements entitlements);
 }

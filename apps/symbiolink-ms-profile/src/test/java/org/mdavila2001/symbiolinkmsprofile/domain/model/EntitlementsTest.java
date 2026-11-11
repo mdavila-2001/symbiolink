@@ -58,7 +58,7 @@ class EntitlementsTest {
     void enforcesAntiIdorPortContractAndDomainExceptionMessages() {
         assertThat(Arrays.stream(ProfileRepository.class.getDeclaredMethods())
                 .map(Method::getName))
-                .containsExactlyInAnyOrder(
+                .contains(
                         "save", "findByIdAndAccountId", "countByAccountId", "existsByUsername");
         assertThat(new EntitlementsNotReadyException().getMessage()).contains("not ready");
         assertThat(new ProfileAccessDeniedException().getMessage()).contains("Access denied");

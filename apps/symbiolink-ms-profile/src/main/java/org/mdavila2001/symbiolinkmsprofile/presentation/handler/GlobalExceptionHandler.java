@@ -39,6 +39,27 @@ public class GlobalExceptionHandler {
         return buildAndWrap(ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException.class)
+    public ResponseEntity<ProblemDetail> handleLinkQuotaReached(
+            org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_QUOTA_REACHED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleProfileNotFound(
+            org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(org.mdavila2001.symbiolinkmsprofile.application.usecase.ResolveGoLinkUseCase.LinkNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleLinkNotFound(
+            org.mdavila2001.symbiolinkmsprofile.application.usecase.ResolveGoLinkUseCase.LinkNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_NOT_FOUND, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(ProfileAccessDeniedException.class)
     public ResponseEntity<ProblemDetail> handleProfileAccessDenied(
             ProfileAccessDeniedException ex,

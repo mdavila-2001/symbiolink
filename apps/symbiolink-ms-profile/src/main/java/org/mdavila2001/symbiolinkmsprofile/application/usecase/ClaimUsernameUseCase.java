@@ -17,9 +17,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClaimUsernameUseCase {
 
     private final ProfileRepository profileRepository;
+    private final org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService outboxService;
 
     public ClaimUsernameUseCase(ProfileRepository profileRepository) {
+        this(profileRepository, (aggType, aggId, eventType, payload) -> {});
+    }
+
+    public ClaimUsernameUseCase(
+            ProfileRepository profileRepository,
+            org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService outboxService) {
         this.profileRepository = profileRepository;
+        this.outboxService = outboxService != null ? outboxService : (aggType, aggId, eventType, payload) -> {};
     }
 
     @Transactional
@@ -35,6 +43,15 @@ public class ClaimUsernameUseCase {
             throw new UsernameAlreadyTakenException(username);
         }
         profile.claimUsername(username);
-        return ProfileView.from(profileRepository.save(profile));
+        Profile saved = profileRepository.save(profile);
+
+        String payload = String.format(
+                "{\"profileId\":\"%s\",\"accountId\":\"%s\",\"username\":\"%s\"}",
+                saved.id().value(),
+                saved.accountId().value(),
+                username.value());
+        outboxService.recordEvent("PROFILE", saved.id().value().toString(), "profile.created", payload);
+
+        return ProfileView.from(saved);
     }
 }

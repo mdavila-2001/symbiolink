@@ -32,6 +32,20 @@ public class JpaEntitlementsRepositoryAdapter implements EntitlementsRepository 
 
     @Override
     @Transactional
+    public void save(Entitlements entitlements) {
+        var entity = jpaRepository.findById(entitlements.accountId().value())
+                .orElseGet(() -> {
+                    var e = new org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.EntitlementsProjectionJpaEntity();
+                    e.setAccountId(entitlements.accountId().value());
+                    return e;
+                });
+        entity.setMaxProfiles(entitlements.maxProfiles());
+        entity.setMaxActiveLinks(entitlements.maxActiveLinks());
+        jpaRepository.save(entity);
+    }
+
+    @Override
+    @Transactional
     public void createIfAbsent(Entitlements entitlements) {
         jpaRepository.insertBasicIfAbsent(
                 entitlements.accountId().value(),
