@@ -10,6 +10,10 @@ export const serverRoutes: ServerRoute[] = [
     path: 'dashboard',
     renderMode: RenderMode.Client,
   },
+  {
+    path: 'dashboard/links',
+    renderMode: RenderMode.Client,
+  },
   ...devOnlyServerRoutes,
   {
     path: ':username',

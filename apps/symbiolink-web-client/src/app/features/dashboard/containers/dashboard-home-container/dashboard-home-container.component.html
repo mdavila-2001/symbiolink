@@ -71,11 +71,15 @@
                           [node]="node"
                           [isFirst]="idx === 0"
                           [isLast]="idx === count - 1"
+                          [isDragging]="draggedNodeId() === node.id"
                           (moveUpRequested)="facade.moveNodeUp($event)"
                           (moveDownRequested)="facade.moveNodeDown($event)"
                           (activationRequested)="facade.activateNode($event)"
                           (deactivationRequested)="facade.deactivateNode($event)"
                           (deleteRequested)="facade.removeNode($event)"
+                          (dragStarted)="handleDragStart($event)"
+                          (dragDroppedOn)="handleDropOn($event)"
+                          (dragEnded)="handleDragEnd()"
                         />
                       </li>
                     }

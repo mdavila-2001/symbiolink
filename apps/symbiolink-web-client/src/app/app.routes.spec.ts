@@ -7,4 +7,11 @@ describe('app routes', () => {
 
     expect(paths[paths.length - 1]).toBe(':username');
   });
+
+  it('Given the route table, When /dashboard/links is inspected, Then it is registered and protected by authSessionGuard', () => {
+    const linksRoute = routes.find((route) => route.path === 'dashboard/links');
+
+    expect(linksRoute).toBeDefined();
+    expect(linksRoute?.canActivate?.length).toBeGreaterThan(0);
+  });
 });

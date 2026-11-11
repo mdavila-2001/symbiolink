@@ -1,5 +1,10 @@
 /** Mismas rutas públicas que el gateway (`auth/public-routes.ts`): ahí no se envía token. */
-const PUBLIC_POST_PATHS: readonly string[] = ['/auth/register', '/auth/login', '/auth/refresh'];
+const PUBLIC_POST_PATHS: readonly string[] = [
+  '/auth/register',
+  '/auth/login',
+  '/auth/refresh',
+  '/analytics/visits',
+];
 const PUBLIC_GET_PREFIX = '/public/profiles/';
 const AUTH_ENTRY_POINTS: readonly string[] = ['/auth/register', '/auth/login', '/auth/refresh'];
 

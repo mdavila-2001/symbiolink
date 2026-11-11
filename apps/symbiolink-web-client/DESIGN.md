@@ -3,7 +3,7 @@
 **Proyecto:** SymbioLink — Enterprise Bio-Link & Digital Presence (`apps/symbiolink-web-client`)  
 **Stitch Project ID:** `projects/17511111020017948289`  
 **Sprint / Hito:** Sprint 01 · Hito 1 (Sub-tareas **1.1a Laura** y **1.1b Sebastián**)  
-**Framework:** Angular 21+ (100% Standalone, Signals, `ChangeDetectionStrategy.OnPush`, SSR/CSR Híbrido)  
+**Framework:** Angular 22+ (100% Standalone, Signals, `ChangeDetectionStrategy.OnPush`, SSR/CSR Híbrido)  
 **Estándar Estético:** `design-taste-frontend` (tasteskill v2 — House Rules & App-Screen Rules)
 
 ---

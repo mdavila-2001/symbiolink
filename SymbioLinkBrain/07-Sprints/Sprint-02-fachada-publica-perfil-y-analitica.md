@@ -7,7 +7,7 @@ goal: "Un usuario autenticado gestiona su perfil y sus enlaces (creación, edici
 start: 2026-11-16
 end: 2026-11-29
 committed_points: 26
-done_points: 0
+done_points: 8
 tags:
   - project/sprint-02
   - service/ms-profile
@@ -50,7 +50,7 @@ related:
 - **Sprint 01:** 18/18 pts Done. Integrado y verificado en `dev`:
   - `ms-identity` ([[US-03]], 8 pts): Registro Argon2id, JWT RS256, rotación de refresh tokens, logout en Redis y Outbox Relay.
   - `ms-plan` ([[US-04]], 5 pts): Estrategias (`BASICO`, `PRO`, `ENTERPRISE`), Inbox consumer idempotente, `GET /plans/me`, Upgrade/Downgrade con Outbox transaccional.
-  - `ms-template`, `ms-profile` y `web-client` ([[US-05]], 5 pts): Catálogo de temas con `$jsonSchema` en MongoDB Atlas y outbox ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]); alta inicial de perfil con bloqueo pesimista y anti-IDOR ([[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]); componentes Angular 21+ `OnPush` con Signals y servicios HTTP ([[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]).
+  - `ms-template`, `ms-profile` y `web-client` ([[US-05]], 5 pts): Catálogo de temas con `$jsonSchema` en MongoDB Atlas y outbox ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]); alta inicial de perfil con bloqueo pesimista y anti-IDOR ([[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]); componentes Angular 22+ `OnPush` con Signals y servicios HTTP ([[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]).
   - Walking Skeleton E2E 10/10 verificado en Docker Compose ([[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]).
 - **Identidad de Marca y Favicon:** Sistema de identidad visual del simbionte Venom de los 90s, vector SVG y favicon multirresolución integrados en `dev` ([[Identidad-Visual-Logo-Simbionte-Venom-90s]]).
 - **Historial de velocidad:** 2 sprints cerrados (10 pts + 18 pts). **Promedio histórico: 14 pts/sprint**.
@@ -62,7 +62,7 @@ related:
 
 El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinadas por hitos para eliminar cuellos de botella:
 
-### 1. Sebastián (Backend `ms-profile` — Lead de Dominio de Perfil)
+### 1. Sebastián (Backend `ms-profile` en Java 27 + Spring Boot 4.x — Lead de Dominio de Perfil)
 - **Semana 1 (Núcleo de Dominio & Enlaces):**
   - Implementación del patrón Composite para enlaces y bloques de contenido en `ms-profile` (**US-07a**, **US-07b**).
   - Consumidor AMQP de `profile.entitlements-changed.queue` para actualizar cuotas dinámicamente con bloqueo pesimista `PESSIMISTIC_WRITE`.
@@ -88,7 +88,7 @@ El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinada
   - Endpoint `POST /api/v1/media/upload` con tipado estricto `mypy --strict` al 100% y tests con `pytest`.
   - Integración del avatar de perfil entre `ms-profile` y las URLs de `ms-media`.
 
-### 4. Marcelo (Frontend `symbiolink-web-client` — Lead de Frontend Angular)
+### 4. Marcelo (Frontend `symbiolink-web-client` en Angular 22+ — Lead de Frontend Angular)
 - **Semana 1 (Dashboard de Enlaces CSR):**
   - Contenedor y Smart Component de gestión de enlaces en `/dashboard/links` (Zona B CSR).
   - Integración de los componentes Stitch creados en Sprint 01, drag-and-drop para reordenamiento y feedback visual de cuota reactiva con Signals (`computed()`).
@@ -103,7 +103,7 @@ El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinada
 | ID | Historia de Usuario | Pts | Responsable | Servicio Principal | Estado |
 | :--- | :--- | :---: | :--- | :--- | :---: |
 | **US-07** | **Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR**<br>Composite de enlaces y bloques, bloqueo pesimista de cuotas, listener AMQP `entitlements.changed` y anti-IDOR `(id, accountId)`. | 8 | Sebastián | `apps/symbiolink-ms-profile` | `in-progress` |
-| **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `in-progress` |
+| **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `done` |
 | **US-08** | **Ingesta 202 y Rollups Analíticos CQRS**<br>Ingesta no bloqueante `202 Accepted` de visitas/clics en Postgres y rollups diarios agregados para consulta O(1). | 5 | Mario | `apps/symbiolink-ms-analytics` | `in-progress` |
 | **US-06** | **Procesamiento y Deduplicación Multimedia**<br>Magic numbers (2048 B), hash SHA-256 en chunks 64KB, compresión WebP con Pillow y upload S3 en MinIO. | 5 | Laura | `apps/symbiolink-ms-media` | `in-progress` |
 
@@ -166,7 +166,7 @@ flowchart TD
 | **T-02.4** | **`ms-analytics` (US-08): Ingesta 202 y Rollup**<br>Recepción no bloqueante en NestJS `POST /api/v1/analytics/visits` respondiendo `202 Accepted` de inmediato con almacenamiento en `analytics_raw.event_logs`. Rollups periódicos a `daily_profile_metrics`. | **Mario** | Ninguna (Inicia Día 1) | T-02.6, T-02.8 |
 | **T-02.5** | **`ms-media` (US-06): Aduana Multimedia**<br>Inspección MIME con Magic Numbers (2048 B), hash SHA-256 en chunks 64KB, pipeline WebP con Pillow y presigned URLs hacia MinIO local. Endpoint `POST /api/v1/media/upload`. | **Laura** | MinIO local (infraestructura) | T-02.9 |
 | **T-02.6** | **`ms-profile` (US-07c): Consulta Pública de Perfil**<br>Endpoint `GET /api/v1/public/profiles/:username` resolviendo perfil activo, plantilla asociada y enlaces ordenados (excluyendo datos sensibles). Retorna `404` si está suspendido o no existe. | **Sebastián** | T-02.1, T-02.2 | T-02.6 |
-| **T-02.7** | **`web-client` (US-09a): Fachada Pública SSR**<br>Ruta Angular 21+ `/:username` renderizada en servidor (`@angular/ssr`), inyección dinámica de meta-tags OpenGraph y JSON-LD, diseño mobile-first y beacon no bloqueante a `ms-analytics`. | **Marcelo** | T-02.1, T-02.6 | T-02.9 |
+| **T-02.7** | **`web-client` (US-09a): Fachada Pública SSR**<br>Ruta Angular 22+ `/:username` renderizada en servidor (`@angular/ssr`), inyección dinámica de meta-tags OpenGraph y JSON-LD, diseño mobile-first y beacon no bloqueante a `ms-analytics`. | **Marcelo** | T-02.1, T-02.6 | T-02.9 |
 | **T-02.8** | **`web-client` (US-09b): Dashboard CSR de Enlaces**<br>Ruta `/dashboard/links` en Zona B CSR: listado reactivo con Signals, switch de activación, drag-and-drop de reordenamiento e indicador visual de cuota (ej. 3/5 enlaces). | **Marcelo** | T-02.2 | T-02.9 |
 | **T-02.9** | **Redirección `/go/:linkId` (302) y Telemetría de Clics**<br>Resolución de enlace por ID en `ms-profile`, redirección HTTP 302 Found al destino real y disparo de evento asíncrono de clic hacia `ms-analytics`. | **Sebastián + Mario** | T-02.2, T-02.4 | T-02.9 |
 | **T-02.10** | **Integración E2E Completa y Quality Gate**<br>Ejecución del runner `infra/scripts/verify-sprint-02-e2e.mjs` contra Docker Compose real. Verificación de Quality Gates (`AGENTS.md` §6): SonarQube Rating A, 0 warnings, cobertura F.I.R.S.T. | **Todo el equipo** | Todas las anteriores | Cierre Sprint 02 |
@@ -200,6 +200,7 @@ flowchart TD
 - **2026-11-05:** Creación del borrador inicial de planificación.
 - **2026-11-08:** Consolidación de aprendizajes tras el cierre del Sprint 01 con 18/18 pts en `dev`. Fusión de identidad de marca Venom 90s.
 - **2026-11-10:** Aprobación oficial del plan de ejecución y distribución del Sprint 02 con 26 puntos comprometidos. Creación de la rama `docs/sprint-02-execution-plan-and-team-division` y apertura de PR hacia `dev`.
+- **2026-11-11:** Completada **US-09** (8 pts — Marcelo): `LinksApiClient` HTTP para operaciones de enlaces (`ms-profile`), reordenamiento nativo drag-and-drop accesible en `LinkItemCardComponent` y `DashboardHomeContainerComponent`, ruta protegida `/dashboard/links`, servicio `AnalyticsBeaconService` no bloqueante (`sendBeacon` + fallback `202 Accepted`) y metadatos OpenGraph/Twitter completos en `PublicProfilePageContainerComponent`. Suite de 652 tests en verde y build SSR limpio.
 
 ## 🔍 Review
 - **Incremento:** Pendiente de desarrollo.

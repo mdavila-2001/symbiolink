@@ -24,6 +24,14 @@ export const routes: Routes = [
         (m) => m.DashboardHomeContainerComponent,
       ),
   },
+  {
+    path: 'dashboard/links',
+    canActivate: [authSessionGuard],
+    loadComponent: () =>
+      import('./features/dashboard/containers/dashboard-home-container/dashboard-home-container.component').then(
+        (m) => m.DashboardHomeContainerComponent,
+      ),
+  },
   ...devOnlyRoutes,
   {
     path: ':username',

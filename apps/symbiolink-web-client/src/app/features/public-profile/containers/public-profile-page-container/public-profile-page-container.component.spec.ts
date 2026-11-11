@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../../app.routes';
+import { AnalyticsBeaconService } from '../../../../core/services/analytics-beacon.service';
 import { PublicProfilePageContainerComponent } from './public-profile-page-container.component';
 
 async function render(username: string) {
@@ -96,5 +97,56 @@ describe('PublicProfilePageContainerComponent', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.stage__footer')?.textContent,
     ).toContain('Valeria Montes');
+  });
+
+  it('Given an active profile, When initialised, Then it dispatches a visit beacon and sets OpenGraph tags', async () => {
+    const sendBeaconMock = vi.fn().mockReturnValue(true);
+    await TestBed.configureTestingModule({
+      imports: [PublicProfilePageContainerComponent],
+      providers: [
+        provideRouter(routes),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ username: 'valeria.arch' }) } },
+        },
+        {
+          provide: AnalyticsBeaconService,
+          useValue: { sendVisitBeacon: sendBeaconMock },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    fixture.detectChanges();
+
+    expect(sendBeaconMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'prf-valeria-01',
+        username: 'valeria.arch',
+      }),
+    );
+    expect(TestBed.inject(Meta).getTag('property="og:type"')?.content).toBe('profile');
+    expect(TestBed.inject(Meta).getTag('name="twitter:card"')?.content).toBe('summary_large_image');
+  });
+
+  it('Given a suspended profile, When initialised, Then it does not dispatch a visit beacon', async () => {
+    const sendBeaconMock = vi.fn().mockReturnValue(true);
+    await TestBed.configureTestingModule({
+      imports: [PublicProfilePageContainerComponent],
+      providers: [
+        provideRouter(routes),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ username: 'spam-account' }) } },
+        },
+        {
+          provide: AnalyticsBeaconService,
+          useValue: { sendVisitBeacon: sendBeaconMock },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    fixture.detectChanges();
+
+    expect(sendBeaconMock).not.toHaveBeenCalled();
   });
 });

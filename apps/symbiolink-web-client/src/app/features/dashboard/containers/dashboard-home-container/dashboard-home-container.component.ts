@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { LinkId } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
 import {
   TemplateCategoryFilter,
@@ -61,6 +62,7 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected readonly state = this.facade.viewState;
   protected readonly activeTab = signal<StudioSectionTab>('LINKS');
   protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
+  protected readonly draggedNodeId = signal<LinkId | undefined>(undefined);
 
   protected readonly pageTitle = computed(
     () => `Estudio de presencia digital · ${this.facade.activeProfile().displayName}`,
@@ -97,6 +99,22 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected async handleLogout(): Promise<void> {
     await this.guarded(() => this.facade.signOut());
     await this.router.navigateByUrl('/auth');
+  }
+
+  protected handleDragStart(nodeId: LinkId): void {
+    this.draggedNodeId.set(nodeId);
+  }
+
+  protected handleDropOn(targetNodeId: LinkId): void {
+    const sourceId = this.draggedNodeId();
+    if (sourceId !== undefined) {
+      this.facade.reorderNodes(sourceId, targetNodeId);
+    }
+    this.draggedNodeId.set(undefined);
+  }
+
+  protected handleDragEnd(): void {
+    this.draggedNodeId.set(undefined);
   }
 
   /** Los fallos HTTP llegan como Rfc9457ProblemError y se reflejan en los estados ERROR / QUOTA_LOCKED_403. */

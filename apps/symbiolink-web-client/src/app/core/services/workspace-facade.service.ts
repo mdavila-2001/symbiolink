@@ -265,6 +265,21 @@ export class WorkspaceFacadeService {
     this.swapNodeByOffset(nodeId, 1);
   }
 
+  reorderNodes(sourceId: LinkId, targetId: LinkId): void {
+    if (sourceId === targetId) {
+      return;
+    }
+    const current = [...this.nodes()];
+    const fromIndex = current.findIndex((item) => item.id === sourceId);
+    const toIndex = current.findIndex((item) => item.id === targetId);
+    if (fromIndex < 0 || toIndex < 0) {
+      return;
+    }
+    const [moved] = current.splice(fromIndex, 1);
+    current.splice(toIndex, 0, moved);
+    this.nodes.set(withSequentialPositions(current));
+  }
+
   activateNode(nodeId: LinkId): void {
     if (this.hasReachedLinkLimit()) {
       this.openQuotaLockForLinks();

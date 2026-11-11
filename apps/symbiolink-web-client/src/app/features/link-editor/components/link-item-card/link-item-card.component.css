@@ -12,6 +12,30 @@
   padding: var(--sl-space-3-5) var(--sl-space-4);
   border-radius: var(--sl-radius-sm);
   background-color: var(--sl-color-surface-subtle);
+  cursor: grab;
+  transition:
+    opacity var(--sl-duration-fast) var(--sl-ease-standard),
+    transform var(--sl-duration-fast) var(--sl-ease-standard);
+}
+
+.card:active,
+.card--dragging {
+  cursor: grabbing;
+}
+
+.card--dragging {
+  opacity: var(--sl-opacity-disabled);
+  outline: var(--sl-border-width) dashed var(--sl-color-primary);
+}
+
+.card__drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--sl-text-base);
+  color: var(--sl-color-ink-tertiary);
+  user-select: none;
+  padding-inline: var(--sl-space-1);
 }
 
 .card__main {
