@@ -36,7 +36,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | Nombre de Cola | Microservicio Consumidor | Routing Key (Binding) | Evento de Integración |
 | :--- | :--- | :--- | :--- |
 | `plan.user-registered.queue` | `ms-plan` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Crea suscripción BÁSICO) |
-| `plan.payment-result.queue` | `ms-plan` (consumer pendiente) | `payment.succeeded`<br>`payment.failed` | `PaymentResultIntegrationEvent` (publicado por `ms-payment` desde su outbox; ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) |
+| `plan.payment-result.queue` | `ms-plan` (`run_payment_result_consumer`) | `payment.succeeded`<br>`payment.failed` | `PaymentResultIntegrationEvent` (`succeeded` → pasa al plan pagado y reactiva; `failed` → `PAST_DUE`; publicado por `ms-payment` desde su outbox; ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) |
 | `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
 | `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
@@ -119,7 +119,11 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
   "status": "SUCCEEDED"
 }
 ```
-`eventType` también puede ser `payment.failed`. `ms-plan` debe deduplicar por `eventId` en su inbox (el relay es *at-least-once*).
+`eventType` también puede ser `payment.failed`. `ms-plan` deduplica por `eventId` en su inbox (el relay es *at-least-once*).
+
+**Efecto en `ms-plan`** (decidido por Marcelo el 2026-11-11):
+- `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE`. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
+- `payment.failed`: una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE` y **conserva sus derechos** (sin periodo de gracia definido todavía, no se emite evento). Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se tocan.
 
 ---
 

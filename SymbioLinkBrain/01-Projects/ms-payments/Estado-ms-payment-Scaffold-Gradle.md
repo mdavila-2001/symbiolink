@@ -18,10 +18,12 @@ related: ["[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]", 
 - Expiración de pagos `PENDING` por TTL (`payment.pending-ttl.minutes`, 30 por defecto) con scheduler.
 - Outbox transaccional (`payment.succeeded`) en `payments_infra.outbox_messages`.
 - Relay del outbox a RabbitMQ (`payment.succeeded` / `payment.failed`, confirms + `mandatory`, `SKIP LOCKED`), con la cola `plan.payment-result.queue` declarada en `infra/rabbitmq/definitions.json` y documentada en [[Catalogo-Eventos-AMQP-RabbitMQ]]. Verificado en vivo contra RabbitMQ 3.13.
+- Consumidor en `ms-plan` (`python manage.py run_payment_result_consumer`, servicio `ms-plan-payment-consumer` del compose): `payment.succeeded` → plan pagado y `ACTIVE`; `payment.failed` → `PAST_DUE` si el plan es pagado. Inbox idempotente y dead-letter. Ver [[Catalogo-Eventos-AMQP-RabbitMQ]].
 - DDL: `billing_period` añadido a `payments` en `07_symbiolink_payments_db.sql` (idempotente).
 
 ## Pendiente
-- Consumidor de `plan.payment-result.queue` en `ms-plan` (inbox por `eventId`).
+- Periodo de gracia ante `PAST_DUE` (hoy conserva los derechos sin límite de tiempo) y qué hace el web-client con `status = PAST_DUE`.
+- Cerrar el upgrade directo `POST /api/v1/plans/upgrade` (ADR-016 §8): sigue abierto.
 - Servicio en `docker-compose`, ruta en el gateway y ruta pública del webhook.
 - Página `/dashboard/payments/mock-checkout` en el web-client.
 - Paso en el runner E2E del Sprint 02.

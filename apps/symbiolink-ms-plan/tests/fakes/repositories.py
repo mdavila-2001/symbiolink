@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from dataclasses import replace
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -34,6 +35,13 @@ PRO_PLAN = PlanDefinition(
     price=Decimal("9.99"),
     currency="USD",
 )
+ENTERPRISE_PLAN = PlanDefinition(
+    id=PlanDefinitionId(UUID("33333333-3333-3333-3333-333333333333")),
+    tier=PlanTier.ENTERPRISE,
+    name="Plan Empresarial",
+    price=Decimal("29.99"),
+    currency="USD",
+)
 
 
 class InMemoryProcessedEventRepository(ProcessedEventRepository):
@@ -63,6 +71,11 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
 
     def replace_plan(self, subscription: Subscription) -> None:
         self.by_account[subscription.account_id] = subscription
+
+    def replace_status(self, subscription: Subscription) -> None:
+        # Like the SQL adapter: only the status column changes, never the plan.
+        stored = self.by_account[subscription.account_id]
+        self.by_account[subscription.account_id] = replace(stored, status=subscription.status)
 
 
 class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):

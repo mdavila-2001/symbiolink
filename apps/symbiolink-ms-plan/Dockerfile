@@ -2,6 +2,7 @@
 # symbiolink-ms-plan: one image, three processes (see infra/docker/docker-compose.yml):
 #   web       gunicorn config.wsgi:application          (default CMD)
 #   consumer  python manage.py run_user_registered_consumer
+#   payments  python manage.py run_payment_result_consumer
 #   relay     python manage.py run_outbox_relay
 # Only runtime dependencies are installed: no pytest, mypy or testcontainers.
 

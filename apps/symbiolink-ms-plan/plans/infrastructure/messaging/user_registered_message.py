@@ -7,6 +7,7 @@ from plans.application.dto.provision_basic_subscription_command import (
     ProvisionBasicSubscriptionCommand,
 )
 from plans.domain.models.identifiers import AccountId, EventId
+from plans.infrastructure.messaging.inbox_message_handler import MalformedMessage
 
 DEFAULT_EVENT_TYPE = "identity.user.registered"
 EVENT_ID_FIELD = "eventId"
@@ -16,7 +17,7 @@ PAYLOAD_FIELD = "payload"
 ACCOUNT_ID_FIELD = "accountId"
 
 
-class MalformedUserRegisteredMessage(ValueError):
+class MalformedUserRegisteredMessage(MalformedMessage):
     """The body cannot be turned into a command; retrying will never help."""
 
 

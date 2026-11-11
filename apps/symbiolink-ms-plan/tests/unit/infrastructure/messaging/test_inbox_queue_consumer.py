@@ -12,10 +12,10 @@ from plans.infrastructure.messaging.retry_policy import RetryPolicy
 from plans.infrastructure.messaging.user_registered_handler import (
     UserRegisteredMessageHandler,
 )
-from plans.infrastructure.messaging.user_registered_inbox_consumer import (
+from plans.infrastructure.messaging.inbox_queue_consumer import (
     PREFETCH_COUNT,
     AmqpConsumerSettings,
-    UserRegisteredInboxConsumer,
+    InboxQueueConsumer,
 )
 from tests.fakes.messaging import FakeConnection, FakeConsumerChannel
 from tests.fakes.repositories import (
@@ -33,7 +33,7 @@ class BrokerDown(Exception):
     pass
 
 
-def build(channel: FakeConsumerChannel) -> tuple[UserRegisteredInboxConsumer, FakeConnection, list[str]]:
+def build(channel: FakeConsumerChannel) -> tuple[InboxQueueConsumer, FakeConnection, list[str]]:
     connection = FakeConnection(channel)
     urls: list[str] = []
 
@@ -50,7 +50,7 @@ def build(channel: FakeConsumerChannel) -> tuple[UserRegisteredInboxConsumer, Fa
         )
     )
     handler = UserRegisteredMessageHandler(use_case, RetryPolicy(max_attempts=1, backoff_seconds=0.0))
-    consumer = UserRegisteredInboxConsumer(AmqpConsumerSettings(URL, QUEUE), handler, connect)
+    consumer = InboxQueueConsumer(AmqpConsumerSettings(URL, QUEUE), handler, connect)
     return consumer, connection, urls
 
 

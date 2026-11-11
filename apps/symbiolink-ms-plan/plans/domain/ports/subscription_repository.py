@@ -17,5 +17,9 @@ class SubscriptionRepository(ABC):
         """Insert unless the account already has a subscription (idempotent)."""
 
     @abstractmethod
+    def replace_status(self, subscription: Subscription) -> None:
+        """Persist the status of an existing subscription, matched by (id, account_id)."""
+
+    @abstractmethod
     def replace_plan(self, subscription: Subscription) -> None:
         """Persist the plan of an existing subscription, matched by (id, account_id)."""
