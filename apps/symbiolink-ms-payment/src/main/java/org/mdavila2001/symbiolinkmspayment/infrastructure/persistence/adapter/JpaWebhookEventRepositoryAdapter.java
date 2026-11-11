@@ -6,7 +6,6 @@ import java.util.UUID;
 import org.mdavila2001.symbiolinkmspayment.domain.port.WebhookEventRepository;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.persistence.entity.WebhookEventJpaEntity;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.persistence.repository.SpringDataWebhookEventRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,22 +21,9 @@ public class JpaWebhookEventRepositoryAdapter implements WebhookEventRepository 
     @Override
     @Transactional
     public boolean registerEvent(String provider, String providerEventId, String eventType, String payload) {
-        if (repository.findByProviderAndProviderEventId(provider, providerEventId).isPresent()) {
-            return false;
-        }
-        try {
-            WebhookEventJpaEntity entity = new WebhookEventJpaEntity();
-            entity.setId(UUID.randomUUID());
-            entity.setProvider(provider);
-            entity.setProviderEventId(providerEventId);
-            entity.setEventType(eventType);
-            entity.setPayload(payload);
-            entity.setReceivedAt(Instant.now());
-            repository.save(entity);
-            return true;
-        } catch (DataIntegrityViolationException e) {
-            return false;
-        }
+        int inserted = repository.insertIgnoringDuplicate(
+                UUID.randomUUID(), provider, providerEventId, eventType, payload, Instant.now());
+        return inserted == 1;
     }
 
     @Override

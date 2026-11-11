@@ -16,8 +16,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -69,6 +71,21 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.MALFORMED_PAYLOAD, "Malformed request payload", request);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemDetail> handleMissingHeader(
+            MissingRequestHeaderException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(
+                ProblemCode.MALFORMED_PAYLOAD, "Missing required header: " + ex.getHeaderName(), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleBadPathOrParameter(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.MALFORMED_PAYLOAD, "Invalid value for: " + ex.getName(), request);
     }
 
     @ExceptionHandler(Exception.class)

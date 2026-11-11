@@ -117,6 +117,14 @@ class CreateCheckoutSessionUseCaseTest {
         }
 
         @Override
+        public java.util.List<Payment> findPendingCreatedBefore(java.time.Instant cutoff, int limit) {
+            return storage.values().stream()
+                    .filter(p -> p.status() == PaymentStatus.PENDING && p.createdAt().isBefore(cutoff))
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
         public Payment save(Payment payment) {
             storage.put(payment.id(), payment);
             return payment;

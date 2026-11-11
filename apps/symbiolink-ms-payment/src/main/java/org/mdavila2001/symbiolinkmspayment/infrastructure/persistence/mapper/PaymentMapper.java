@@ -24,6 +24,7 @@ public final class PaymentMapper {
         entity.setPlanCode(domain.planCode().name());
         entity.setAmountMinor(domain.money().amountMinor());
         entity.setCurrency(domain.money().currency());
+        entity.setBillingPeriod(domain.billingPeriod().name());
         entity.setStatus(domain.status().name());
         entity.setProvider(domain.provider());
         entity.setProviderSessionId(domain.providerSessionId());
@@ -41,7 +42,7 @@ public final class PaymentMapper {
     public static Payment toDomain(PaymentJpaEntity entity) {
         PlanCode plan = PlanCode.valueOf(entity.getPlanCode());
         Money money = new Money(entity.getAmountMinor(), entity.getCurrency());
-        BillingPeriod period = entity.getAmountMinor() > 5000L ? BillingPeriod.ANNUAL : BillingPeriod.MONTHLY;
+        BillingPeriod period = BillingPeriod.valueOf(entity.getBillingPeriod());
         PaymentState state = toState(entity.getStatus(), entity.getFailureCode());
 
         return new Payment(

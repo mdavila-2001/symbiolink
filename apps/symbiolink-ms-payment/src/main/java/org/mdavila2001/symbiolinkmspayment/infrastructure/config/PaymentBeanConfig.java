@@ -1,5 +1,11 @@
 package org.mdavila2001.symbiolinkmspayment.infrastructure.config;
 
+import java.time.Clock;
+import java.time.Duration;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaymentsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.CreateCheckoutSessionUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.HandleGatewayWebhookUseCase;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
@@ -12,9 +18,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableScheduling
 public class PaymentBeanConfig {
 
     @Bean
+    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
     public PaymentGateway paymentGateway(
             @Value("${payment.mock.checkout-base-url:http://localhost:4200/dashboard/payments/mock-checkout}") String checkoutUrl,
             @Value("${payment.webhook.secret:mock-webhook-secret-32-bytes-minimum}") String webhookSecret) {
@@ -37,5 +45,22 @@ public class PaymentBeanConfig {
             PaymentGateway paymentGateway) {
         return new HandleGatewayWebhookUseCase(paymentRepository, webhookEventRepository, outboxRepository, paymentGateway);
     }
-}
 
+    @Bean
+    public GetPaymentUseCase getPaymentUseCase(PaymentRepository paymentRepository) {
+        return new GetPaymentUseCase(paymentRepository);
+    }
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public ExpirePendingPaymentsUseCase expirePendingPaymentsUseCase(
+            PaymentRepository paymentRepository,
+            Clock clock,
+            @Value("${payment.pending-ttl.minutes:30}") long pendingTtlMinutes) {
+        return new ExpirePendingPaymentsUseCase(paymentRepository, Duration.ofMinutes(pendingTtlMinutes), clock);
+    }
+}

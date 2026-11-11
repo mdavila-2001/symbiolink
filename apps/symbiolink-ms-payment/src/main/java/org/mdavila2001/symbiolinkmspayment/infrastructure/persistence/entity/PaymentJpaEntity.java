@@ -28,6 +28,9 @@ public class PaymentJpaEntity {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
+    @Column(name = "billing_period", nullable = false, length = 8)
+    private String billingPeriod;
+
     @Column(name = "status", nullable = false, length = 16)
     private String status;
 
@@ -78,6 +81,9 @@ public class PaymentJpaEntity {
 
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
+
+    public String getBillingPeriod() { return billingPeriod; }
+    public void setBillingPeriod(String billingPeriod) { this.billingPeriod = billingPeriod; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

@@ -25,7 +25,7 @@ public enum ProblemCode {
             "ERR_INVALID_WEBHOOK_SIGNATURE_401",
             "https://errors.symbiolink.io/v1/invalid-webhook-signature"),
     VALIDATION_FAILED(
-            HttpStatus.UNPROCESSABLE_ENTITY,
+            HttpStatus.UNPROCESSABLE_CONTENT,
             "Validation Failed",
             "ERR_VALIDATION_422",
             "https://errors.symbiolink.io/v1/validation-failed"),

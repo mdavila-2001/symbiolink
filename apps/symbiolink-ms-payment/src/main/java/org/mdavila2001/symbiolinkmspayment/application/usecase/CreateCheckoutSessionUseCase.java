@@ -4,6 +4,7 @@ import java.util.Optional;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionCommand;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionResult;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.DuplicatePendingPaymentException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.IdempotencyKeyConflictException;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentRepository;
@@ -42,8 +43,20 @@ public class CreateCheckoutSessionUseCase {
         PaymentGateway.CheckoutSessionResult session = paymentGateway.createCheckoutSession(payment);
         payment.attachCheckoutSession(session.sessionId(), session.checkoutUrl());
 
-        Payment saved = paymentRepository.save(payment);
-        return toResult(saved);
+        return toResult(saveOrReplay(payment, command));
+    }
+
+    /**
+     * Not @Transactional on purpose: a lost race fails inside save()'s own transaction, which rolls back, and the
+     * replay below then reads the winner in a fresh one. An outer transaction would be left aborted by Postgres.
+     */
+    private Payment saveOrReplay(Payment payment, CreateCheckoutSessionCommand command) {
+        try {
+            return paymentRepository.save(payment);
+        } catch (IdempotencyKeyConflictException conflict) {
+            return paymentRepository.findByAccountIdAndIdempotencyKey(command.accountId(), command.idempotencyKey())
+                    .orElseThrow(() -> conflict);
+        }
     }
 
     private void validateNoPendingPayment(CreateCheckoutSessionCommand cmd) {

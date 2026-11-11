@@ -9,6 +9,7 @@ import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.WebhookEventRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 public class HandleGatewayWebhookUseCase {
 
@@ -28,15 +29,21 @@ public class HandleGatewayWebhookUseCase {
         this.paymentGateway = paymentGateway;
     }
 
+    /**
+     * One transaction: the payment change, its outbox event and the "processed" mark commit together or not at
+     * all, so a crash can never leave a paid payment without its event. The event is registered idempotently and
+     * only a PROCESSED event is skipped: if an earlier delivery failed after registering, the retry still runs.
+     */
+    @Transactional
     public void execute(HandleGatewayWebhookCommand command) {
         validateSignature(command);
 
-        boolean registered = webhookEventRepository.registerEvent(
+        webhookEventRepository.registerEvent(
                 command.provider(),
                 command.eventId(),
                 command.eventType(),
                 command.rawPayload());
-        if (!registered || webhookEventRepository.isProcessed(command.provider(), command.eventId())) {
+        if (webhookEventRepository.isProcessed(command.provider(), command.eventId())) {
             return;
         }
 

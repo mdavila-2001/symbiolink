@@ -1,5 +1,11 @@
 package org.mdavila2001.symbiolinkmspayment.presentation.controller;
 
+import org.mdavila2001.symbiolinkmspayment.application.dto.PaymentStatusResult;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
+import org.mdavila2001.symbiolinkmspayment.presentation.dto.PaymentStatusResponse;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.validation.Valid;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionCommand;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionResult;
@@ -20,9 +26,30 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaymentCheckoutController {
 
     private final CreateCheckoutSessionUseCase createCheckoutSessionUseCase;
+    private final GetPaymentUseCase getPaymentUseCase;
 
-    public PaymentCheckoutController(CreateCheckoutSessionUseCase createCheckoutSessionUseCase) {
+    public PaymentCheckoutController(
+            CreateCheckoutSessionUseCase createCheckoutSessionUseCase,
+            GetPaymentUseCase getPaymentUseCase) {
         this.createCheckoutSessionUseCase = createCheckoutSessionUseCase;
+        this.getPaymentUseCase = getPaymentUseCase;
+    }
+
+    /** The web client polls this after coming back from the checkout page, until the status leaves PENDING. */
+    @GetMapping("/{paymentId}")
+    public PaymentStatusResponse getPayment(
+            @AuthenticationPrincipal AuthenticatedAccount account,
+            @PathVariable UUID paymentId) {
+        PaymentStatusResult result = getPaymentUseCase.execute(paymentId, account.accountId());
+        return new PaymentStatusResponse(
+                result.paymentId(),
+                result.planCode(),
+                result.billingPeriod(),
+                result.amountMinor(),
+                result.currency(),
+                result.status(),
+                result.paidAt(),
+                result.createdAt());
     }
 
     @PostMapping("/checkout-sessions")

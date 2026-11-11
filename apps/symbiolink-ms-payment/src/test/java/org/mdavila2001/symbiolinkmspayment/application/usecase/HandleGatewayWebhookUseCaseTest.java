@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmspayment.application.dto.HandleGatewayWebhookCommand;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidWebhookSignatureException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.PaymentNotFoundException;
 import org.mdavila2001.symbiolinkmspayment.domain.model.BillingPeriod;
 import org.mdavila2001.symbiolinkmspayment.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
@@ -118,6 +119,31 @@ class HandleGatewayWebhookUseCaseTest {
         assertEquals(1, outboxRepository.messages.size());
     }
 
+    @Test
+    @DisplayName("Should still process an event whose earlier delivery registered it but failed before finishing")
+    void shouldProcessOnRetryAfterAFailedFirstDelivery() {
+        HandleGatewayWebhookCommand cmd = new HandleGatewayWebhookCommand(
+                "mock", "{\"raw\":\"data\"}", "mock-secret-123", "evt_retry",
+                "checkout.session.completed", "sess_retry", "pi_retry", null);
+
+        // First delivery: the payment is not there yet. The event gets registered, then processing fails.
+        org.junit.jupiter.api.Assertions.assertThrows(
+                PaymentNotFoundException.class, () -> useCase.execute(cmd));
+        assertFalse(webhookEventRepository.isProcessed("mock", "evt_retry"));
+
+        // The payment shows up and the provider retries the SAME event: it must be processed, not swallowed.
+        Payment payment = Payment.create(
+                UUID.randomUUID(), PlanCode.PRO, BillingPeriod.MONTHLY, "mock", "idemp-retry");
+        payment.attachCheckoutSession("sess_retry", "http://checkout/url");
+        paymentRepository.save(payment);
+
+        useCase.execute(cmd);
+
+        assertEquals(PaymentStatus.SUCCEEDED, paymentRepository.findById(payment.id()).orElseThrow().status());
+        assertTrue(webhookEventRepository.isProcessed("mock", "evt_retry"));
+        assertEquals(1, outboxRepository.findPendingMessages(10).size());
+    }
+
     private static class InMemoryPaymentRepository implements PaymentRepository {
         private final Map<UUID, Payment> storage = new HashMap<>();
 
@@ -139,6 +165,14 @@ class HandleGatewayWebhookUseCaseTest {
         public Optional<Payment> findPendingByAccountAndPlan(UUID accountId, PlanCode planCode) {
             return storage.values().stream().filter(p -> p.isOwnedBy(accountId) && p.planCode() == planCode && p.status() == PaymentStatus.PENDING).findFirst();
         }
+        @Override
+        public java.util.List<Payment> findPendingCreatedBefore(java.time.Instant cutoff, int limit) {
+            return storage.values().stream()
+                    .filter(p -> p.status() == PaymentStatus.PENDING && p.createdAt().isBefore(cutoff))
+                    .limit(limit)
+                    .toList();
+        }
+
         @Override
         public Payment save(Payment payment) {
             storage.put(payment.id(), payment);
