@@ -1,0 +1,152 @@
+package org.mdavila2001.symbiolinkmspayment.domain.model;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+import org.mdavila2001.symbiolinkmspayment.domain.state.FailedState;
+import org.mdavila2001.symbiolinkmspayment.domain.state.PaymentState;
+import org.mdavila2001.symbiolinkmspayment.domain.state.PendingState;
+import org.mdavila2001.symbiolinkmspayment.domain.state.RefundedState;
+import org.mdavila2001.symbiolinkmspayment.domain.state.SucceededState;
+
+public class Payment {
+
+    private final UUID id;
+    private final UUID accountId;
+    private final PlanCode planCode;
+    private final BillingPeriod billingPeriod;
+    private final Money money;
+    private PaymentState state;
+    private final String provider;
+    private String providerSessionId;
+    private String providerPaymentId;
+    private String checkoutUrl;
+    private final String idempotencyKey;
+    private String failureCode;
+    private long version;
+    private Instant paidAt;
+    private final Instant createdAt;
+    private Instant updatedAt;
+
+    public Payment(
+            UUID id,
+            UUID accountId,
+            PlanCode planCode,
+            BillingPeriod billingPeriod,
+            Money money,
+            PaymentState state,
+            String provider,
+            String providerSessionId,
+            String providerPaymentId,
+            String checkoutUrl,
+            String idempotencyKey,
+            String failureCode,
+            long version,
+            Instant paidAt,
+            Instant createdAt,
+            Instant updatedAt) {
+        this.id = Objects.requireNonNull(id, "id must not be null");
+        this.accountId = Objects.requireNonNull(accountId, "accountId must not be null");
+        this.planCode = Objects.requireNonNull(planCode, "planCode must not be null");
+        this.billingPeriod = Objects.requireNonNull(billingPeriod, "billingPeriod must not be null");
+        this.money = Objects.requireNonNull(money, "money must not be null");
+        this.state = Objects.requireNonNull(state, "state must not be null");
+        this.provider = Objects.requireNonNull(provider, "provider must not be null");
+        this.providerSessionId = providerSessionId;
+        this.providerPaymentId = providerPaymentId;
+        this.checkoutUrl = checkoutUrl;
+        this.idempotencyKey = Objects.requireNonNull(idempotencyKey, "idempotencyKey must not be null");
+        this.failureCode = failureCode;
+        this.version = version;
+        this.paidAt = paidAt;
+        this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public static Payment create(
+            UUID accountId,
+            PlanCode planCode,
+            BillingPeriod billingPeriod,
+            String provider,
+            String idempotencyKey) {
+        Instant now = Instant.now();
+        Money price = billingPeriod.calculatePrice(planCode);
+        return new Payment(
+                UUID.randomUUID(),
+                accountId,
+                planCode,
+                billingPeriod,
+                price,
+                new PendingState(),
+                provider,
+                null,
+                null,
+                null,
+                idempotencyKey,
+                null,
+                0L,
+                null,
+                now,
+                now);
+    }
+
+    public void attachCheckoutSession(String sessionId, String checkoutUrl) {
+        this.providerSessionId = sessionId;
+        this.checkoutUrl = checkoutUrl;
+        this.updatedAt = Instant.now();
+    }
+
+    public void transitionTo(PaymentState newState) {
+        this.state = Objects.requireNonNull(newState, "newState must not be null");
+        this.updatedAt = Instant.now();
+        if (newState instanceof SucceededState && this.paidAt == null) {
+            this.paidAt = this.updatedAt;
+        } else if (newState instanceof FailedState failedState) {
+            this.failureCode = failedState.reason();
+        }
+    }
+
+    public void markSucceeded(String providerPaymentId) {
+        this.providerPaymentId = providerPaymentId;
+        this.state.markSucceeded(this);
+    }
+
+    public void markFailed(String reason) {
+        this.state.markFailed(this, reason);
+    }
+
+    public void markCanceled() {
+        this.state.markCanceled(this);
+    }
+
+    public void markExpired() {
+        this.state.markExpired(this);
+    }
+
+    public void markRefunded() {
+        this.state.markRefunded(this);
+    }
+
+    public boolean isOwnedBy(UUID accountId) {
+        return this.accountId.equals(accountId);
+    }
+
+    public UUID id() { return id; }
+    public UUID accountId() { return accountId; }
+    public PlanCode planCode() { return planCode; }
+    public BillingPeriod billingPeriod() { return billingPeriod; }
+    public Money money() { return money; }
+    public PaymentStatus status() { return state.status(); }
+    public PaymentState state() { return state; }
+    public String provider() { return provider; }
+    public String providerSessionId() { return providerSessionId; }
+    public String providerPaymentId() { return providerPaymentId; }
+    public String checkoutUrl() { return checkoutUrl; }
+    public String idempotencyKey() { return idempotencyKey; }
+    public String failureCode() { return failureCode; }
+    public long version() { return version; }
+    public Instant paidAt() { return paidAt; }
+    public Instant createdAt() { return createdAt; }
+    public Instant updatedAt() { return updatedAt; }
+}
+
