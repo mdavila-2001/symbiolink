@@ -53,6 +53,22 @@ describe('WorkspaceFacadeService positions', () => {
     const positions = facade.nodes().map((node) => node.position);
     expect(positions).toEqual(positions.map((_, index) => index + 1));
   });
+
+  it('should reorder nodes via drag and drop and reassign sequential positions', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    const initialIds = facade.nodes().map((n) => n.id);
+    const firstId = initialIds[0];
+    const thirdId = initialIds[2];
+
+    facade.reorderNodes(firstId, thirdId);
+
+    const updatedIds = facade.nodes().map((n) => n.id);
+    expect(updatedIds[2]).toBe(firstId);
+    expect(facade.nodes().map((n) => n.position)).toEqual(
+      updatedIds.map((_, idx) => idx + 1),
+    );
+  });
 });
 
 describe('WorkspaceFacadeService activation quota', () => {

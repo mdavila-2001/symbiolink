@@ -7,7 +7,7 @@ goal: "Un usuario autenticado gestiona su perfil y sus enlaces (creación, edici
 start: 2026-11-16
 end: 2026-11-29
 committed_points: 26
-done_points: 0
+done_points: 8
 tags:
   - project/sprint-02
   - service/ms-profile
@@ -103,7 +103,7 @@ El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinada
 | ID | Historia de Usuario | Pts | Responsable | Servicio Principal | Estado |
 | :--- | :--- | :---: | :--- | :--- | :---: |
 | **US-07** | **Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR**<br>Composite de enlaces y bloques, bloqueo pesimista de cuotas, listener AMQP `entitlements.changed` y anti-IDOR `(id, accountId)`. | 8 | Sebastián | `apps/symbiolink-ms-profile` | `in-progress` |
-| **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `in-progress` |
+| **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `done` |
 | **US-08** | **Ingesta 202 y Rollups Analíticos CQRS**<br>Ingesta no bloqueante `202 Accepted` de visitas/clics en Postgres y rollups diarios agregados para consulta O(1). | 5 | Mario | `apps/symbiolink-ms-analytics` | `in-progress` |
 | **US-06** | **Procesamiento y Deduplicación Multimedia**<br>Magic numbers (2048 B), hash SHA-256 en chunks 64KB, compresión WebP con Pillow y upload S3 en MinIO. | 5 | Laura | `apps/symbiolink-ms-media` | `in-progress` |
 
@@ -200,6 +200,7 @@ flowchart TD
 - **2026-11-05:** Creación del borrador inicial de planificación.
 - **2026-11-08:** Consolidación de aprendizajes tras el cierre del Sprint 01 con 18/18 pts en `dev`. Fusión de identidad de marca Venom 90s.
 - **2026-11-10:** Aprobación oficial del plan de ejecución y distribución del Sprint 02 con 26 puntos comprometidos. Creación de la rama `docs/sprint-02-execution-plan-and-team-division` y apertura de PR hacia `dev`.
+- **2026-11-11:** Completada **US-09** (8 pts — Marcelo): `LinksApiClient` HTTP para operaciones de enlaces (`ms-profile`), reordenamiento nativo drag-and-drop accesible en `LinkItemCardComponent` y `DashboardHomeContainerComponent`, ruta protegida `/dashboard/links`, servicio `AnalyticsBeaconService` no bloqueante (`sendBeacon` + fallback `202 Accepted`) y metadatos OpenGraph/Twitter completos en `PublicProfilePageContainerComponent`. Suite de 652 tests en verde y build SSR limpio.
 
 ## 🔍 Review
 - **Incremento:** Pendiente de desarrollo.

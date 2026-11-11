@@ -20,6 +20,7 @@ import {
 } from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { ViewState } from '../../../../core/models/view-state.model';
+import { AnalyticsBeaconService } from '../../../../core/services/analytics-beacon.service';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import {
@@ -53,6 +54,7 @@ import { buildProfileJsonLd, JSON_LD_SCRIPT_ID } from './profile-json-ld.model';
 export class PublicProfilePageContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly themeEngine = inject(ThemeEngineService);
+  private readonly analyticsBeacon = inject(AnalyticsBeaconService);
   private readonly route = inject(ActivatedRoute);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
@@ -80,7 +82,9 @@ export class PublicProfilePageContainerComponent implements OnInit {
   ngOnInit(): void {
     const username = (this.route.snapshot.paramMap.get('username') ?? '').trim();
     this.requestedUsername.set(username || DEFAULT_PUBLIC_USERNAME);
-    this.configureSeoMetadata(this.profileModel().profile);
+    const profile = this.profileModel().profile;
+    this.configureSeoMetadata(profile);
+    this.emitVisitBeaconIfActive(profile);
   }
 
   protected restorePublicView(): void {
@@ -96,6 +100,11 @@ export class PublicProfilePageContainerComponent implements OnInit {
     }
     this.titleService.setTitle(`${profile.displayName} (@${profile.username}) · SymbioLink`);
     this.metaService.updateTag({ name: 'robots', content: 'index, follow' });
+    this.applyOpenGraphTags(profile);
+    this.injectSchemaOrgJsonLd(profile);
+  }
+
+  private applyOpenGraphTags(profile: UserProfileSummary): void {
     this.metaService.updateTag({
       property: 'og:title',
       content: `${profile.displayName} · ${profile.roleTitle}`,
@@ -103,7 +112,20 @@ export class PublicProfilePageContainerComponent implements OnInit {
     this.metaService.updateTag({ property: 'og:description', content: profile.bio });
     this.metaService.updateTag({ property: 'og:image', content: profile.avatarUrl });
     this.metaService.updateTag({ property: 'og:url', content: publicProfileUrl(profile.username) });
-    this.injectSchemaOrgJsonLd(profile);
+    this.metaService.updateTag({ property: 'og:type', content: 'profile' });
+    this.metaService.updateTag({ property: 'og:site_name', content: 'SymbioLink' });
+    this.metaService.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
+  }
+
+  private emitVisitBeaconIfActive(profile: UserProfileSummary): void {
+    if (profile.status === 'SUSPENDED') {
+      return;
+    }
+    this.analyticsBeacon.sendVisitBeacon({
+      profileId: profile.id,
+      username: profile.username,
+      referrer: this.document.referrer || undefined,
+    });
   }
 
   private injectSchemaOrgJsonLd(profile: UserProfileSummary): void {

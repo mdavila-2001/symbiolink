@@ -40,6 +40,7 @@ interface CardInputs {
   readonly node: BioLinkNode;
   readonly isFirst?: boolean;
   readonly isLast?: boolean;
+  readonly isDragging?: boolean;
 }
 
 async function render(inputs: CardInputs) {
@@ -48,13 +49,23 @@ async function render(inputs: CardInputs) {
   for (const [name, value] of Object.entries(inputs)) {
     fixture.componentRef.setInput(name, value);
   }
-  const events: Record<string, LinkId[]> = { up: [], down: [], on: [], off: [], remove: [] };
+  const events: Record<string, LinkId[]> = {
+    up: [],
+    down: [],
+    on: [],
+    off: [],
+    remove: [],
+    dragStart: [],
+    dropOn: [],
+  };
   const card = fixture.componentInstance;
   card.moveUpRequested.subscribe((id) => events['up'].push(id));
   card.moveDownRequested.subscribe((id) => events['down'].push(id));
   card.activationRequested.subscribe((id) => events['on'].push(id));
   card.deactivationRequested.subscribe((id) => events['off'].push(id));
   card.deleteRequested.subscribe((id) => events['remove'].push(id));
+  card.dragStarted.subscribe((id) => events['dragStart'].push(id));
+  card.dragDroppedOn.subscribe((id) => events['dropOn'].push(id));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const byLabel = (prefix: string): HTMLButtonElement | null =>
@@ -124,5 +135,21 @@ describe('LinkItemCardComponent', () => {
 
     expect(events['up']).toEqual(['lnk-1']);
     expect(events['down']).toEqual(['lnk-1']);
+  });
+
+  it('Given a card, When dragged and dropped, Then dragStarted and dragDroppedOn emit the node id', async () => {
+    const { root, events } = await render({ node: LINK, isDragging: true });
+    const article = root.querySelector('article.card') as HTMLElement;
+
+    expect(article.getAttribute('draggable')).toBe('true');
+    expect(article.classList.contains('card--dragging')).toBe(true);
+    expect(root.querySelector('.card__drag-handle')).toBeTruthy();
+
+    article.dispatchEvent(new Event('dragstart'));
+    article.dispatchEvent(new Event('dragover', { cancelable: true }));
+    article.dispatchEvent(new Event('drop', { cancelable: true }));
+
+    expect(events['dragStart']).toEqual(['lnk-1']);
+    expect(events['dropOn']).toEqual(['lnk-1']);
   });
 });
