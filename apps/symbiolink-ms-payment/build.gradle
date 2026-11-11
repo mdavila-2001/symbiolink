@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
 }
 
 group = 'org.mdavila-2001'
@@ -47,6 +48,22 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Cero avisos del compilador (regla 06), igual que ms-identity: cualquier warning rompe el build.
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:all,-processing,-serial', '-Werror']
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    reports {
+        xml.required = true
+    }
 }
