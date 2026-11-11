@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT ck_entitlements_max_profiles CHECK (max_profiles >= 1),
-    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links >= 1)
+    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1)
 );
 
 -- 3. TABLAS DE INFRAESTRUCTURA (profile_infra)
