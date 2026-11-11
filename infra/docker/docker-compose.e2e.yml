@@ -158,3 +158,16 @@ services:
         condition: service_healthy
       e2e-minio-init:
         condition: service_completed_successfully
+
+  ms-analytics:
+    environment:
+      DATABASE_URL: "postgresql://analytics_app_user:${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria}@e2e-pg:5432/symbiolink_analytics_db?sslmode=disable"
+      DB_HOST: e2e-pg
+      DB_PORT: "5432"
+      DB_USER: analytics_app_user
+      DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria}"
+      DB_NAME: symbiolink_analytics_db
+      DB_SSL: "false"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
