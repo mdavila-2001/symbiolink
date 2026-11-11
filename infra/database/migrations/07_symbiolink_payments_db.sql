@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS payments_core.payments (
     -- Dinero en la unidad minima de la moneda (centavos): sin decimales ni redondeos. 999 = USD 9.99.
     amount_minor BIGINT NOT NULL,
     currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+    -- MONTHLY o ANNUAL: define el monto y el periodo que ms-plan activa. Se guarda, no se deduce del monto.
+    billing_period VARCHAR(8) NOT NULL DEFAULT 'MONTHLY',
     status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
     provider VARCHAR(32) NOT NULL,
     provider_session_id VARCHAR(255) NULL,
@@ -63,11 +65,25 @@ CREATE TABLE IF NOT EXISTS payments_core.payments (
     CONSTRAINT uk_payments_provider_session UNIQUE (provider, provider_session_id),
     CONSTRAINT ck_payments_plan CHECK (plan_code IN ('PRO', 'ENTERPRISE')),
     CONSTRAINT ck_payments_amount CHECK (amount_minor > 0),
+    CONSTRAINT ck_payments_billing_period CHECK (billing_period IN ('MONTHLY', 'ANNUAL')),
     CONSTRAINT ck_payments_currency CHECK (currency ~ '^[A-Z]{3}$'),
     CONSTRAINT ck_payments_status CHECK (status IN ('PENDING', 'SUCCEEDED', 'FAILED', 'CANCELED', 'EXPIRED', 'REFUNDED')),
     -- paid_at existe exactamente cuando el dinero llego: SUCCEEDED, o REFUNDED (se cobro y luego se devolvio).
     CONSTRAINT ck_payments_paid_at CHECK ((paid_at IS NOT NULL) = (status IN ('SUCCEEDED', 'REFUNDED')))
 );
+
+-- Migracion de una tabla creada con la version anterior (sin billing_period). ADD COLUMN IF NOT EXISTS es
+-- idempotente; las filas previas quedan como MONTHLY por el DEFAULT. La restriccion se anade solo si falta.
+ALTER TABLE payments_core.payments ADD COLUMN IF NOT EXISTS billing_period VARCHAR(8) NOT NULL DEFAULT 'MONTHLY';
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'payments_core.payments'::regclass AND conname = 'ck_payments_billing_period'
+    ) THEN
+        ALTER TABLE payments_core.payments
+            ADD CONSTRAINT ck_payments_billing_period CHECK (billing_period IN ('MONTHLY', 'ANNUAL'));
+    END IF;
+END $$;
 
 -- Una cuenta no puede tener dos cobros abiertos para el mismo plan (doble clic, dos pestanas, reintento).
 -- Un pago abandonado debe pasar a EXPIRED o CANCELED para liberar el siguiente intento.
