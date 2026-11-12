@@ -8,7 +8,7 @@ tags:
 aliases:
   - "Product Backlog"
 date: 2026-10-16
-updated: 2026-11-10
+updated: 2026-11-11
 sprint_length_days: 14
 related:
   - "[[MOC-SymbioLink]]"
@@ -27,7 +27,7 @@ Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando
 
 ## ⏱️ Parámetros de Sprint
 - **Duración del sprint:** 14 días (`sprint_length_days: 14`).
-- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02 activo con 26 pts comprometidos ([[Sprint-02-fachada-publica-perfil-y-analitica]]). Promedio histórico completado: 14 pts/sprint.
+- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02: 26/26 pts completados el 2026-11-11: US-06 (5 pts), US-07 (8 pts), US-08 (5 pts) y US-09 (8 pts) todas `done` con runner E2E de 19 pasos y auditoría de Quality Gates aprobada (ver [[Sprint-02-fachada-publica-perfil-y-analitica]]). Promedio histórico completado: 18 pts/sprint (54 pts en 3 sprints).
 
 ## ✅ Definition of Done
 Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.

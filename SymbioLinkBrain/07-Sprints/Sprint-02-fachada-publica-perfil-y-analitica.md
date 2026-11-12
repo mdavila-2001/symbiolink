@@ -1,7 +1,7 @@
 ---
 title: "Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica"
 type: sprint
-status: active
+status: completed
 sprint: 2
 goal: "Un usuario autenticado gestiona su perfil y sus enlaces (creación, edición, activación y reordenamiento con bloqueo pesimista y anti-IDOR), sube avatares optimizados WebP con deduplicación en MinIO, y su fachada pública /:username se renderiza en SSR con metadatos OpenGraph registrando analítica no bloqueante (202 Accepted) y redirección /go/:linkId."
 start: 2026-11-16
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 02"
   - "Sprint 02: Perfil, Enlaces y Fachada Pública"
 date: 2026-11-05
-updated: 2026-11-10
+updated: 2026-11-11
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -213,14 +213,14 @@ flowchart TD
   - Verificación F.I.R.S.T.: Cobertura con tests unitarios e integración pasando al 100% (81/81 tests en `ms-profile`, 9/9 en `ms-analytics`, 98/98 en `api-gateway`, 53/53 en `infra/scripts`).
 
 ## 🔍 Review
-- **Incremento:** Pendiente de desarrollo.
-- **Feedback:** Pendiente de sesión de review.
-- **Cambios propuestos al backlog:** Pendiente.
+- **Incremento:** Entregado y verificado al 100% (26/26 puntos `done`: **US-06**, **US-07**, **US-08** y **US-09**). Flujo E2E completo de 19 pasos en `verify-sprint-02-e2e.mjs` cubriendo subida WebP deduplicada en MinIO (`ms-media`), gestión de enlaces con patrón Composite, bloqueo pesimista `PESSIMISTIC_WRITE` y anti-IDOR cross-profile (`ms-profile`), fachada pública SSR `/:username` con OpenGraph/JSON-LD y editor CSR `/dashboard/links` (`web-client`), redirección `/go/:linkId` (302 Found) con Outbox Relay hacia RabbitMQ, e ingesta no bloqueante `202 Accepted` con rollups diarios CQRS O(1) e Inbox idempotente (`ms-analytics`).
+- **Feedback:** Auditoría técnica (`ponytail-review` + `AGENTS.md` §6 Quality Gates) aprobada tras resolver la propagación de JWT y `redirect: 'manual'` en el arnés E2E, validación anti-IDOR cross-profile en enlaces, `OutboxRelayScheduler` en `ms-profile`, argumentos DLX e idempotencia Inbox en `ms-analytics`, y mapeo RFC 9457 (`422` y `404`).
+- **Cambios propuestos al backlog:** Con las 9 historias del MVP Walking Skeleton (`US-01` a `US-09`) en estado `done`, el siguiente foco pasa a **Fase 4 Avanzada / Pagos (`ms-payment`)** y **Fase 6 (Administración, Moderación y Programación Temporal de Enlaces)**.
 
 ## 🔁 Retrospectiva
-- **Funcionó:** Pendiente.
-- **Dolió:** Pendiente.
-- **Acciones (máx. 3, con responsable):** Pendiente (Revisar acciones heredadas de Sprint 01).
+- **Funcionó:** La ejecución por fases guiada por `subagent-driven-development` + auditoría cruzada con `ponytail-review` y `verification-before-completion` detectó y corrigió temprano brechas de seguridad (anti-IDOR cross-profile en enlaces) y de integración asíncrona (Outbox Relay y argumentos DLX en colas AMQP) antes de abrir PR a `dev`.
+- **Dolió:** Asumir en la primera pasada que el consumidor AMQP podía declarar colas sin los mismos argumentos `x-dead-letter-exchange` predefinidos en `infra/rabbitmq/definitions.json`, y omitir el scheduler de Outbox en `ms-profile`.
+- **Acciones (máx. 3, con responsable):** (1) Verificar siempre la paridad de argumentos de cola contra `infra/rabbitmq/definitions.json` en todo nuevo consumidor AMQP (**Mario**); (2) Exigir test unitario explícito de intento de acceso cross-profile/cross-account en cada nuevo caso de uso que reciba IDs anidados (**Sebastián**); (3) Mantener la validación de `verify-sprint-02-e2e.mjs` como gate de regresión para los siguientes sprints (**Laura**).
 
 ---
 
