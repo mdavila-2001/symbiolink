@@ -16,9 +16,12 @@ public class EntitlementsChangedListener {
 
     @RabbitListener(queues = "${rabbitmq.queue.entitlements-changed:profile.entitlements-changed.queue}")
     public void onEntitlementsChanged(EntitlementsChangedEvent event) {
-        syncEntitlementsUseCase.execute(
-                event.accountId(),
-                event.maxProfiles(),
-                event.maxActiveLinks());
+        event.resolvedAccountId().ifPresent(accountId ->
+                syncEntitlementsUseCase.execute(
+                        event.resolvedEventId(),
+                        accountId,
+                        event.resolvedMaxProfiles(),
+                        event.resolvedMaxActiveLinks())
+        );
     }
 }
