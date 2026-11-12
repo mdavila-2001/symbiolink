@@ -6,6 +6,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,13 @@ public class DeleteLinkUseCase {
             throw new ProfileAccessDeniedException(accountIdRaw, profileIdRaw);
         }
 
-        linkRepository.delete(new LinkId(linkIdRaw));
+        LinkId linkId = new LinkId(linkIdRaw);
+        ProfileLink link = linkRepository.findById(linkId)
+                .orElseThrow(() -> new ProfileAccessDeniedException(accountIdRaw, profileIdRaw));
+        if (!link.profileId().equals(profile.id())) {
+            throw new ProfileAccessDeniedException(accountIdRaw, profileIdRaw);
+        }
+
+        linkRepository.delete(linkId);
     }
 }

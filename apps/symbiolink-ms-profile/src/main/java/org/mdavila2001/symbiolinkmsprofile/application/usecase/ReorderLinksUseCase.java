@@ -1,11 +1,14 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ReorderLinksCommand;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
-import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
@@ -28,18 +31,40 @@ public class ReorderLinksUseCase {
     @Transactional
     public void execute(ReorderLinksCommand command) {
         ProfileId profileId = new ProfileId(command.profileId());
-        AccountId accountId = new AccountId(command.accountId());
+        validateOwnership(new AccountId(command.accountId()), profileId);
+
+        List<ProfileLink> existingLinks = linkRepository.findByProfileId(profileId);
+        validateLinkIdsMatch(existingLinks, command.linkIds(), command);
+
+        applyNewOrder(command.linkIds(), existingLinks);
+    }
+
+    private void validateOwnership(AccountId accountId, ProfileId profileId) {
         Profile profile = profileRepository.findById(profileId)
-                .orElseThrow(() -> new ProfileAccessDeniedException(command.accountId(), command.profileId()));
+                .orElseThrow(() -> new ProfileAccessDeniedException(accountId.value(), profileId.value()));
         if (!profile.accountId().equals(accountId)) {
+            throw new ProfileAccessDeniedException(accountId.value(), profileId.value());
+        }
+    }
+
+    private void validateLinkIdsMatch(
+            List<ProfileLink> existingLinks,
+            List<UUID> requestedIds,
+            ReorderLinksCommand command) {
+        Set<UUID> existingSet = existingLinks.stream()
+                .map(link -> link.id().value())
+                .collect(Collectors.toSet());
+        Set<UUID> requestedSet = new HashSet<>(requestedIds);
+        if (requestedIds.size() != requestedSet.size() || !existingSet.equals(requestedSet)) {
             throw new ProfileAccessDeniedException(command.accountId(), command.profileId());
         }
+    }
 
-        List<UUID> linkIds = command.linkIds();
-        for (int i = 0; i < linkIds.size(); i++) {
-            UUID id = linkIds.get(i);
-            ProfileLink link = linkRepository.findById(new LinkId(id))
-                    .orElseThrow(() -> new ProfileAccessDeniedException(command.accountId(), command.profileId()));
+    private void applyNewOrder(List<UUID> requestedIds, List<ProfileLink> existingLinks) {
+        Map<UUID, ProfileLink> linkMap = existingLinks.stream()
+                .collect(Collectors.toMap(link -> link.id().value(), link -> link));
+        for (int i = 0; i < requestedIds.size(); i++) {
+            ProfileLink link = linkMap.get(requestedIds.get(i));
             link.reorder(i);
             linkRepository.save(link);
         }

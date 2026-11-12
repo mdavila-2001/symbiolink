@@ -40,6 +40,9 @@ public class UpdateLinkUseCase {
         LinkId linkId = new LinkId(command.linkId());
         ProfileLink link = linkRepository.findById(linkId)
                 .orElseThrow(() -> new ProfileAccessDeniedException(command.accountId(), command.profileId()));
+        if (!link.profileId().equals(profile.id())) {
+            throw new ProfileAccessDeniedException(command.accountId(), command.profileId());
+        }
 
         LinkTitle newTitle = command.title().map(LinkTitle::of).orElse(link.title());
         LinkUrl newUrl = command.targetUrl().map(LinkUrl::of).orElse(link.url());

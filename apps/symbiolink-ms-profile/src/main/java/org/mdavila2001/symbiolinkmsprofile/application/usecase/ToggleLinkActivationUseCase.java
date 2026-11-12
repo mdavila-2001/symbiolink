@@ -37,11 +37,14 @@ public class ToggleLinkActivationUseCase {
         AccountId accountId = new AccountId(accountIdRaw);
         validateOwnership(accountId, profileId);
 
-        Entitlements entitlements = entitlementsRepository.findForUpdate(accountId)
-                .orElseThrow(EntitlementsNotReadyException::new);
-
         ProfileLink link = linkRepository.findById(new LinkId(linkIdRaw))
                 .orElseThrow(() -> new ProfileAccessDeniedException(accountIdRaw, profileIdRaw));
+        if (!link.profileId().equals(profileId)) {
+            throw new ProfileAccessDeniedException(accountIdRaw, profileIdRaw);
+        }
+
+        Entitlements entitlements = entitlementsRepository.findForUpdate(accountId)
+                .orElseThrow(EntitlementsNotReadyException::new);
 
         if (!link.isActive()) {
             long activeCount = linkRepository.countActiveByProfileId(profileId);
@@ -59,6 +62,9 @@ public class ToggleLinkActivationUseCase {
 
         ProfileLink link = linkRepository.findById(new LinkId(linkIdRaw))
                 .orElseThrow(() -> new ProfileAccessDeniedException(accountIdRaw, profileIdRaw));
+        if (!link.profileId().equals(profileId)) {
+            throw new ProfileAccessDeniedException(accountIdRaw, profileIdRaw);
+        }
 
         if (link.isActive()) {
             link.deactivate();

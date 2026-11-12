@@ -6,6 +6,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "content_blocks", schema = "profile_core")
@@ -30,6 +32,7 @@ public class ContentBlockJpaEntity {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "configuration", nullable = false, columnDefinition = "jsonb")
     private String configuration;
 
