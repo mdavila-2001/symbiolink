@@ -26,7 +26,7 @@ const MS_PER_SECOND = 1000;
 const PNG_BLUE = { width: 64, height: 48, rgb: [30, 120, 200] };
 const PNG_CLEAR_RED = { width: 120, height: 120, rgb: [255, 0, 0], alpha: 100 };
 
-async function call(api, path, { method = "GET", token, headers = {}, body } = {}) {
+async function call(api, path, { method = "GET", token, headers = {}, body, redirect } = {}) {
   const all = { ...headers };
   if (token !== undefined) all.authorization = `Bearer ${token}`;
   const isForm = body instanceof FormData;
@@ -36,6 +36,7 @@ async function call(api, path, { method = "GET", token, headers = {}, body } = {
       method,
       headers: all,
       body: body === undefined || isForm ? body : JSON.stringify(body),
+      redirect: redirect ?? "follow",
     });
     const text = await response.text();
     return { status: response.status, headers: response.headers, body: parseJson(text) };
@@ -221,7 +222,7 @@ async function createLinksStep(ctx) {
     };
     const res = await call(ctx.api, `/profiles/${ctx.profileId}/links`, {
       method: "POST",
-      token: ctx.token,
+      ...authed(ctx),
       body: payload,
     });
     base.expectStatus(res, 201, `crear enlace ${i}`);
@@ -238,7 +239,7 @@ async function linkQuotaExceededStep(ctx) {
   };
   const res = await call(ctx.api, `/profiles/${ctx.profileId}/links`, {
     method: "POST",
-    token: ctx.token,
+    ...authed(ctx),
     body: excessPayload,
   });
   base.expectStatus(res, 403, "limite de 5 enlaces en plan BASICO");
@@ -251,7 +252,7 @@ async function publicProfileAndRedirectStep(ctx) {
   flow.assertPublicProfile(publicRes.body, ctx.identity.username);
 
   const firstLinkId = ctx.createdLinks[0].id;
-  const redirectRes = await call(ctx.api, `/go/${firstLinkId}`);
+  const redirectRes = await call(ctx.api, `/go/${firstLinkId}`, { redirect: "manual" });
   // Gateway o ms-profile responde 302 Found
   if (redirectRes.status !== 302 && redirectRes.status !== 200) {
     base.expectStatus(redirectRes, 302, "redireccion de go link");
@@ -277,7 +278,7 @@ async function analyticsBeaconStep(ctx) {
 async function analyticsDashboardStep(ctx) {
   const res = await call(ctx.api, `/analytics/profiles/${ctx.profileId}/dashboard`, {
     method: "GET",
-    token: ctx.token,
+    ...authed(ctx),
   });
   base.expectStatus(res, 200, "consulta de dashboard analitica");
   flow.assertDashboardAnalytics(res.body, ctx.profileId);

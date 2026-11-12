@@ -175,4 +175,30 @@ describe("sprint-02 domain assertions", () => {
     flow.assertDashboardAnalytics(dashboard, PROFILE);
     assert.throws(() => flow.assertDashboardAnalytics({ ...dashboard, totalVisits: 0 }, PROFILE), /visitas/);
   });
+
+  it("authed helper extracts accessToken into token property", () => {
+    const ctx = { tokens: { accessToken: "jwt.token.here" } };
+    assert.deepEqual(flow.authed(ctx), { token: "jwt.token.here" });
+  });
+
+  it("buildRequestOptions configures headers, authorization and manual redirect", () => {
+    const options = flow.buildRequestOptions({
+      method: "GET",
+      token: "secret-token",
+      redirect: "manual",
+    });
+    assert.equal(options.method, "GET");
+    assert.equal(options.headers.authorization, "Bearer secret-token");
+    assert.equal(options.redirect, "manual");
+  });
+
+  it("buildRequestOptions defaults to redirect follow and serializes JSON body", () => {
+    const options = flow.buildRequestOptions({
+      method: "POST",
+      body: { title: "Test Link" },
+    });
+    assert.equal(options.headers["content-type"], "application/json");
+    assert.equal(options.body, JSON.stringify({ title: "Test Link" }));
+    assert.equal(options.redirect, "follow");
+  });
 });

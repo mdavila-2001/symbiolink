@@ -185,3 +185,20 @@ export function assertDashboardAnalytics(dashboard, expectedProfileId) {
   base.expectEqual(typeof dashboard.totalVisits, "number", "totalVisits es un numero");
   base.expectEqual(dashboard.totalVisits >= 1, true, "visitas registradas >= 1");
 }
+
+export function authed(ctx) {
+  return { token: ctx.tokens?.accessToken };
+}
+
+export function buildRequestOptions({ method = "GET", token, headers = {}, body, redirect } = {}) {
+  const all = { ...headers };
+  if (token !== undefined) all.authorization = `Bearer ${token}`;
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) all["content-type"] = "application/json";
+  return {
+    method,
+    headers: all,
+    body: body === undefined || isForm ? body : JSON.stringify(body),
+    redirect: redirect ?? "follow",
+  };
+}
