@@ -1,8 +1,10 @@
 package org.mdavila2001.symbiolinkmsprofile.application.port;
 
-import java.util.UUID;
-
 public interface ProfileOutboxService {
 
-    void recordEvent(String aggregateType, String aggregateId, String eventType, String payloadJson);
+    void recordEvent(OutboxRecord record);
+
+    default void recordEvent(String aggregateType, String aggregateId, String eventType, String payloadJson) {
+        recordEvent(new OutboxRecord(aggregateType, aggregateId, eventType, payloadJson));
+    }
 }

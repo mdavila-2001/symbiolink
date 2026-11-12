@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 import java.util.Optional;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateProfileDetailsCommand;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
@@ -22,10 +23,15 @@ public class UpdateProfileCustomizationUseCase {
     }
 
     @Transactional
-    public ProfileView updateDetails(UUID accountIdRaw, UUID profileIdRaw, String displayName, Optional<String> bio) {
-        Profile profile = loadOwned(accountIdRaw, profileIdRaw);
-        profile.updateDetails(new DisplayName(displayName), bio);
+    public ProfileView updateDetails(UpdateProfileDetailsCommand command) {
+        Profile profile = loadOwned(command.accountId(), command.profileId());
+        profile.updateDetails(new DisplayName(command.displayName()), command.bio());
         return ProfileView.from(profileRepository.save(profile));
+    }
+
+    @Transactional
+    public ProfileView updateDetails(UUID accountIdRaw, UUID profileIdRaw, String displayName, Optional<String> bio) {
+        return updateDetails(new UpdateProfileDetailsCommand(accountIdRaw, profileIdRaw, displayName, bio));
     }
 
     @Transactional

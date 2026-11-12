@@ -2,6 +2,7 @@ package org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxRecord;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaEntity;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaRepository;
@@ -17,13 +18,13 @@ public class JpaProfileOutboxServiceAdapter implements ProfileOutboxService {
     }
 
     @Override
-    public void recordEvent(String aggregateType, String aggregateId, String eventType, String payloadJson) {
+    public void recordEvent(OutboxRecord record) {
         OutboxMessageJpaEntity entity = new OutboxMessageJpaEntity();
         entity.setId(UUID.randomUUID());
-        entity.setAggregateType(aggregateType);
-        entity.setAggregateId(aggregateId);
-        entity.setEventType(eventType);
-        entity.setPayload(payloadJson);
+        entity.setAggregateType(record.aggregateType());
+        entity.setAggregateId(record.aggregateId());
+        entity.setEventType(record.eventType());
+        entity.setPayload(record.payloadJson());
         entity.setAttempts(0);
         entity.setCreatedAt(Instant.now());
         repository.save(entity);

@@ -16,6 +16,12 @@ export class AnalyticsService {
   constructor(@Inject(DB_POOL) private readonly pool: pg.Pool) {}
 
   async recordVisit(dto: VisitBeaconDto): Promise<{ status: string }> {
+    this.validateVisitBeacon(dto);
+    await this.persistVisitAndRollup(dto.profileId, dto.referrer);
+    return { status: 'QUEUED' };
+  }
+
+  private validateVisitBeacon(dto: VisitBeaconDto): void {
     if (!dto || !dto.profileId || !UUID_REGEX.test(dto.profileId)) {
       throw new UnprocessableEntityException({
         type: 'https://errors.symbiolink.io/v1/validation-error',
@@ -25,14 +31,16 @@ export class AnalyticsService {
         code: 'ERR_VALIDATION_422',
       });
     }
+  }
 
+  private async persistVisitAndRollup(profileId: string, referrer?: string): Promise<void> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(
         `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)
          VALUES ($1, $2)`,
-        [dto.profileId, dto.referrer || null],
+        [profileId, referrer || null],
       );
 
       await client.query(
@@ -41,7 +49,7 @@ export class AnalyticsService {
          ON CONFLICT (profile_id, date)
          DO UPDATE SET total_visits = daily_profile_rollups.total_visits + 1,
                        updated_at = CURRENT_TIMESTAMP`,
-        [dto.profileId],
+        [profileId],
       );
       await client.query('COMMIT');
     } catch (err) {
@@ -50,11 +58,26 @@ export class AnalyticsService {
     } finally {
       client.release();
     }
-
-    return { status: 'QUEUED' };
   }
 
   async getDashboard(profileId: string, accountId?: string): Promise<DashboardResponse> {
+    this.assertAuthenticated(accountId);
+    await this.assertProfileOwnership(profileId, accountId);
+
+    const profileMetrics = await this.fetchProfileMetrics(profileId);
+    const linkMetrics = await this.fetchLinkMetrics(profileId);
+
+    return {
+      profileId,
+      todayVisits: profileMetrics.todayVisits,
+      totalVisits: profileMetrics.totalVisits,
+      todayClicks: linkMetrics.todayClicks,
+      totalClicks: linkMetrics.totalClicks,
+      links: linkMetrics.links,
+    };
+  }
+
+  private assertAuthenticated(accountId?: string): asserts accountId is string {
     if (!accountId) {
       throw new UnauthorizedException({
         type: 'https://errors.symbiolink.io/v1/unauthenticated',
@@ -64,7 +87,9 @@ export class AnalyticsService {
         code: 'ERR_UNAUTHENTICATED_401',
       });
     }
+  }
 
+  private async assertProfileOwnership(profileId: string, accountId: string): Promise<void> {
     const mapping = await this.pool.query(
       `SELECT account_id FROM analytics_cqrs.account_profile_mappings WHERE profile_id = $1`,
       [profileId],
@@ -79,8 +104,12 @@ export class AnalyticsService {
         code: 'ERR_PROFILE_ACCESS_DENIED_403',
       });
     }
+  }
 
-    const profileRollupRes = await this.pool.query(
+  private async fetchProfileMetrics(
+    profileId: string,
+  ): Promise<{ todayVisits: number; totalVisits: number }> {
+    const res = await this.pool.query(
       `SELECT
          COALESCE(SUM(CASE WHEN date = CURRENT_DATE THEN total_visits ELSE 0 END), 0) AS today_visits,
          COALESCE(SUM(total_visits), 0) AS total_visits
@@ -88,8 +117,18 @@ export class AnalyticsService {
        WHERE profile_id = $1`,
       [profileId],
     );
+    return {
+      todayVisits: Number(res.rows[0]?.today_visits ?? 0),
+      totalVisits: Number(res.rows[0]?.total_visits ?? 0),
+    };
+  }
 
-    const linkRollupRes = await this.pool.query(
+  private async fetchLinkMetrics(profileId: string): Promise<{
+    todayClicks: number;
+    totalClicks: number;
+    links: Array<{ linkId: string; todayClicks: number; totalClicks: number }>;
+  }> {
+    const res = await this.pool.query(
       `SELECT
          link_id,
          COALESCE(SUM(CASE WHEN date = CURRENT_DATE THEN total_clicks ELSE 0 END), 0) AS today_clicks,
@@ -100,31 +139,17 @@ export class AnalyticsService {
       [profileId],
     );
 
-    const todayVisits = Number(profileRollupRes.rows[0]?.today_visits ?? 0);
-    const totalVisits = Number(profileRollupRes.rows[0]?.total_visits ?? 0);
-
     let todayClicks = 0;
     let totalClicks = 0;
-    const links = linkRollupRes.rows.map((row) => {
+    const links = res.rows.map((row) => {
       const tc = Number(row.today_clicks);
       const tt = Number(row.total_clicks);
       todayClicks += tc;
       totalClicks += tt;
-      return {
-        linkId: row.link_id,
-        todayClicks: tc,
-        totalClicks: tt,
-      };
+      return { linkId: row.link_id, todayClicks: tc, totalClicks: tt };
     });
 
-    return {
-      profileId,
-      todayVisits,
-      totalVisits,
-      todayClicks,
-      totalClicks,
-      links,
-    };
+    return { todayClicks, totalClicks, links };
   }
 
   async recordClick(linkId: string, profileId: string, referrer?: string): Promise<void> {

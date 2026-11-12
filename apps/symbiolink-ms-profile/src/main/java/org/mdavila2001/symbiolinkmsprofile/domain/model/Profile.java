@@ -49,16 +49,22 @@ public final class Profile {
         return this;
     }
 
+    public Profile restoreCustomization(ProfileCustomizationSnapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot must not be null");
+        this.bio = Objects.requireNonNull(snapshot.bio(), "restoredBio must not be null");
+        this.avatarUrl = Objects.requireNonNull(snapshot.avatarUrl(), "restoredAvatarUrl must not be null");
+        this.themeId = Objects.requireNonNull(snapshot.themeId(), "restoredThemeId must not be null");
+        this.hideBranding = snapshot.hideBranding();
+        return this;
+    }
+
     public Profile restoreCustomization(
             Optional<String> restoredBio,
             Optional<String> restoredAvatarUrl,
             String restoredThemeId,
             boolean restoredHideBranding) {
-        this.bio = Objects.requireNonNull(restoredBio, "restoredBio must not be null");
-        this.avatarUrl = Objects.requireNonNull(restoredAvatarUrl, "restoredAvatarUrl must not be null");
-        this.themeId = Objects.requireNonNull(restoredThemeId, "restoredThemeId must not be null");
-        this.hideBranding = restoredHideBranding;
-        return this;
+        return restoreCustomization(new ProfileCustomizationSnapshot(
+                restoredBio, restoredAvatarUrl, restoredThemeId, restoredHideBranding));
     }
 
     public void updateDetails(DisplayName newDisplayName, Optional<String> newBio) {

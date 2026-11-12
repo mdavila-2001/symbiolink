@@ -1,8 +1,10 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.time.Instant;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxRecord;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService;
-import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
@@ -35,16 +37,10 @@ public class ResolveGoLinkUseCase {
                 link.id().value(),
                 link.profileId().value(),
                 link.url().value(),
-                java.time.Instant.now().toString());
+                Instant.now().toString());
 
-        outboxService.recordEvent("LINK", link.id().value().toString(), "analytics.link.clicked", payload);
+        outboxService.recordEvent(new OutboxRecord("LINK", link.id().value().toString(), "analytics.link.clicked", payload));
 
         return link.url().value();
-    }
-
-    public static class LinkNotFoundException extends ProfileDomainException {
-        public LinkNotFoundException(UUID linkId) {
-            super("Enlace " + linkId + " no encontrado o inactivo");
-        }
     }
 }
