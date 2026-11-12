@@ -5,9 +5,15 @@ const { Pool } = pg;
 export const DB_POOL = 'DB_POOL';
 
 export function createDbPool(): pg.Pool {
+  const databaseUrl = process.env['DATABASE_URL'];
+  const dbPassword = process.env['DB_PASSWORD'];
+  if (!databaseUrl && !dbPassword) {
+    throw new Error('Database password must be configured via DATABASE_URL or DB_PASSWORD environment variable.');
+  }
+
   const connectionString =
-    process.env['DATABASE_URL'] ||
-    `postgresql://${process.env['DB_USER'] || 'analytics_app_user'}:${process.env['DB_PASSWORD'] || 'change-me-Min12-Mixed-Chars-9!'}@${process.env['DB_HOST'] || 'localhost'}:${process.env['DB_PORT'] || '5432'}/${process.env['DB_NAME'] || 'symbiolink_analytics_db'}`;
+    databaseUrl ||
+    `postgresql://${process.env['DB_USER'] || 'analytics_app_user'}:${dbPassword}@${process.env['DB_HOST'] || 'localhost'}:${process.env['DB_PORT'] || '5432'}/${process.env['DB_NAME'] || 'symbiolink_analytics_db'}`;
 
   const ssl =
     process.env['DB_SSL'] === 'true'
