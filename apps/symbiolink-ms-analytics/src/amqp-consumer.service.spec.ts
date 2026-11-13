@@ -235,5 +235,60 @@ describe('AmqpConsumerService', () => {
       expect(amqp.connect).toHaveBeenCalledTimes(2);
       expect((service as any).getHealthStatus()).toBe('connected');
     });
+
+    it('closes leaked connection when createChannel fails before scheduling reconnect', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const channel = {
+        checkQueue: vi.fn().mockResolvedValue({}),
+        consume: vi.fn().mockResolvedValue({}),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      const brokenConn = {
+        createChannel: vi.fn().mockRejectedValue(new Error('channel open failed')),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      const healthyConn = {
+        createChannel: vi.fn().mockResolvedValue(channel),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      vi.mocked(amqp.connect)
+        .mockResolvedValueOnce(brokenConn as unknown as amqp.ChannelModel)
+        .mockResolvedValueOnce(healthyConn as unknown as amqp.ChannelModel);
+
+      await service.onModuleInit();
+
+      expect(brokenConn.close).toHaveBeenCalledTimes(1);
+      expect((service as any).getHealthStatus()).toBe('disconnected');
+
+      await vi.advanceTimersByTimeAsync(1500);
+      expect((service as any).getHealthStatus()).toBe('connected');
+    });
+
+    it('closes channel and connection when checkQueue fails before retry', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const brokenChannel = {
+        checkQueue: vi.fn().mockRejectedValue(new Error('NOT_FOUND')),
+        consume: vi.fn(),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      const brokenConn = {
+        createChannel: vi.fn().mockResolvedValue(brokenChannel),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      vi.mocked(amqp.connect).mockResolvedValueOnce(
+        brokenConn as unknown as amqp.ChannelModel,
+      );
+
+      await service.onModuleInit();
+
+      expect(brokenChannel.close).toHaveBeenCalledTimes(1);
+      expect(brokenConn.close).toHaveBeenCalledTimes(1);
+      expect((service as any).getHealthStatus()).toBe('disconnected');
+    });
   });
 });

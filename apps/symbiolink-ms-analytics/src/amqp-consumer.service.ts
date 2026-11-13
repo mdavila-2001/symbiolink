@@ -117,22 +117,37 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async initBrokerConnection(url: string): Promise<void> {
-    const conn = await amqp.connect(url);
-    this.connection = conn;
-    conn.on('error', (err) => this.handleDisconnect(url, err));
-    conn.on('close', () => this.handleDisconnect(url));
+    await this.closeHandles();
+    try {
+      const conn = await amqp.connect(url);
+      this.connection = conn;
+      conn.on('error', (err) => this.handleDisconnect(url, err));
+      conn.on('close', () => this.handleDisconnect(url));
 
-    const ch = await conn.createChannel();
-    this.channel = ch;
-    ch.on('error', (err) => this.handleDisconnect(url, err));
-    ch.on('close', () => this.handleDisconnect(url));
+      const ch = await conn.createChannel();
+      this.channel = ch;
+      ch.on('error', (err) => this.handleDisconnect(url, err));
+      ch.on('close', () => this.handleDisconnect(url));
 
-    const mappingQueue = process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] || PROFILE_MAPPING_QUEUE_DEFAULT;
-    const clicksQueue = process.env['RABBITMQ_QUEUE_CLICKS'] || CLICKS_QUEUE_DEFAULT;
+      await this.subscribeQueues(ch);
+    } catch (error: unknown) {
+      await this.closeHandles();
+      throw error;
+    }
+  }
+
+  private async subscribeQueues(ch: amqp.Channel): Promise<void> {
+    const mappingQueue =
+      process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] ||
+      PROFILE_MAPPING_QUEUE_DEFAULT;
+    const clicksQueue =
+      process.env['RABBITMQ_QUEUE_CLICKS'] || CLICKS_QUEUE_DEFAULT;
     await ch.checkQueue(mappingQueue);
     await ch.checkQueue(clicksQueue);
 
-    await ch.consume(mappingQueue, (msg) => this.handleProfileMappingMessage(ch, msg));
+    await ch.consume(mappingQueue, (msg) =>
+      this.handleProfileMappingMessage(ch, msg),
+    );
     await ch.consume(clicksQueue, (msg) => this.handleClickMessage(ch, msg));
   }
 
