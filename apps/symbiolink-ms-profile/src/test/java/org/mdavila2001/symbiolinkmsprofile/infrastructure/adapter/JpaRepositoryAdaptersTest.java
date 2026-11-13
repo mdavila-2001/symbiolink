@@ -3,6 +3,8 @@ package org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
@@ -15,10 +17,13 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaEntity;
+import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaRepository;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.ProfileJpaEntity;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.ProfilePersistenceMapper;
 import org.mdavila2001.symbiolinkmsprofile.support.IntegrationTestBase;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class JpaRepositoryAdaptersTest extends IntegrationTestBase {
 
@@ -33,6 +38,12 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
 
     @Autowired
     private ProcessedEventRepository processedEventRepository;
+
+    @Autowired
+    private OutboxMessageJpaRepository outboxRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Test
     void mapsPendingAndActiveProfileBetweenDomainAndJpaEntity() {
@@ -101,5 +112,34 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
         processedEventRepository.markProcessed(eventId, "identity.user.registered");
         processedEventRepository.markProcessed(eventId, "identity.user.registered");
         assertThat(processedEventRepository.existsByEventId(eventId)).isTrue();
+    }
+
+    @Test
+    void locksOnlyPendingOutboxMessagesUnderMaxAttemptsAndWithinBatchSize() {
+        outboxRepository.deleteAll();
+        UUID pendingId = saveOutboxRow(0, null);
+        saveOutboxRow(5, null); // exhausted maxAttempts
+        saveOutboxRow(0, Instant.now()); // already published
+
+        List<OutboxMessageJpaEntity> locked = transactionTemplate.execute(
+                status -> outboxRepository.lockPendingBatch(5, 1));
+
+        assertThat(locked).hasSize(1);
+        assertThat(locked.getFirst().getId()).isEqualTo(pendingId);
+    }
+
+    private UUID saveOutboxRow(int attempts, Instant publishedAt) {
+        UUID id = UUID.randomUUID();
+        OutboxMessageJpaEntity entity = new OutboxMessageJpaEntity();
+        entity.setId(id);
+        entity.setAggregateType("PROFILE");
+        entity.setAggregateId(UUID.randomUUID().toString());
+        entity.setEventType("profile.created");
+        entity.setPayload("{\"ok\":true}");
+        entity.setAttempts(attempts);
+        entity.setPublishedAt(publishedAt);
+        entity.setCreatedAt(Instant.now());
+        outboxRepository.save(entity);
+        return id;
     }
 }
