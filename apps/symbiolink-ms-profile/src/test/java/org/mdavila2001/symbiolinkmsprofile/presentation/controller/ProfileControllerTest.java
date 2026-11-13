@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -214,6 +215,64 @@ class ProfileControllerTest extends IntegrationTestBase {
         assertThat(statuses).containsExactlyInAnyOrder(
                 HttpStatus.OK.value(),
                 HttpStatus.CONFLICT.value());
+    }
+
+    @Test
+    void createBlockReturns201WithBodyAndLocationAndRejectsInvalidOrForeignInput() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        UUID otherAccountId = UUID.randomUUID();
+        Profile ownedProfile = profileRepository.save(
+                Profile.createPending(new AccountId(accountId), DisplayName.defaultName()));
+        Profile otherProfile = profileRepository.save(
+                Profile.createPending(new AccountId(otherAccountId), DisplayName.defaultName()));
+
+        MvcResult containerResult = mockMvc.perform(
+                        post(PROFILES_PATH + "/" + ownedProfile.id().value() + "/blocks")
+                                .header(ACCOUNT_ID_HEADER, accountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"type\":\"CONTAINER\",\"sortOrder\":0,\"configuration\":\"{\\\"cols\\\":2}\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.LOCATION,
+                        startsWith("/api/v1/profiles/" + ownedProfile.id().value() + "/blocks/")))
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.type").value("CONTAINER"))
+                .andReturn();
+
+        String createdBlockJson = containerResult.getResponse().getContentAsString();
+        String foreignBlockId = createdBlockJson.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(
+                        post(PROFILES_PATH + "/" + otherProfile.id().value() + "/blocks")
+                                .header(ACCOUNT_ID_HEADER, otherAccountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"parentBlockId\":\"" + foreignBlockId
+                                        + "\",\"type\":\"HEADER\",\"sortOrder\":0,\"configuration\":\"{}\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ERR_PROFILE_ACCESS_DENIED_403"));
+
+        mockMvc.perform(
+                        post(PROFILES_PATH + "/" + ownedProfile.id().value() + "/blocks")
+                                .header(ACCOUNT_ID_HEADER, accountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"type\":\"INVALID_BLOCK\",\"sortOrder\":0,\"configuration\":\"{}\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+
+        mockMvc.perform(
+                        post(PROFILES_PATH + "/" + ownedProfile.id().value() + "/blocks")
+                                .header(ACCOUNT_ID_HEADER, accountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"type\":\"HEADER\",\"sortOrder\":0,\"configuration\":\"not-json\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+
+        mockMvc.perform(
+                        put(PROFILES_PATH + "/" + ownedProfile.id().value() + "/links/reorder")
+                                .header(ACCOUNT_ID_HEADER, accountId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
     }
 
     private void assertAccessDenied403(String path, UUID callerAccountId) throws Exception {

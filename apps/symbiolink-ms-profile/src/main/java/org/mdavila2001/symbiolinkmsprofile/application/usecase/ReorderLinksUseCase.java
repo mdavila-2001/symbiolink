@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -33,11 +34,18 @@ public class ReorderLinksUseCase {
     public void execute(ReorderLinksCommand command) {
         ProfileId profileId = new ProfileId(command.profileId());
         validateOwnership(new AccountId(command.accountId()), profileId);
+        validateRequestedIdsPresent(command.linkIds());
 
         List<ProfileLink> existingLinks = linkRepository.findByProfileId(profileId);
         validateLinkIdsMatch(existingLinks, command.linkIds(), command);
 
         applyNewOrder(command.linkIds(), existingLinks);
+    }
+
+    private void validateRequestedIdsPresent(List<UUID> requestedIds) {
+        if (requestedIds == null || requestedIds.isEmpty() || requestedIds.stream().anyMatch(Objects::isNull)) {
+            throw new InvalidLinkException("Reorder request must include a non-empty list of link IDs");
+        }
     }
 
     private void validateOwnership(AccountId accountId, ProfileId profileId) {

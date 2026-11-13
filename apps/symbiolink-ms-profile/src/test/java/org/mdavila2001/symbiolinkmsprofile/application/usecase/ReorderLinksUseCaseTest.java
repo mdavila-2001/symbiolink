@@ -113,4 +113,17 @@ class ReorderLinksUseCaseTest {
         verify(linkRepository).save(link2);
         verify(linkRepository).save(link1);
     }
+
+    @Test
+    void rejectsNullOrEmptyLinkIdsListWithValidationError() {
+        ReorderLinksCommand emptyCmd = new ReorderLinksCommand(accountIdRaw, profileIdRaw, List.of());
+        ReorderLinksCommand nullCmd = new ReorderLinksCommand(accountIdRaw, profileIdRaw, null);
+
+        assertThatThrownBy(() -> useCase.execute(emptyCmd))
+                .isInstanceOf(InvalidLinkException.class);
+        assertThatThrownBy(() -> useCase.execute(nullCmd))
+                .isInstanceOf(InvalidLinkException.class);
+
+        verify(linkRepository, never()).save(any());
+    }
 }
