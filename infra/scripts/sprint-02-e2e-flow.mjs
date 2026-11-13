@@ -164,3 +164,51 @@ export function assertMediaRows(stdout, { rows, profiles }) {
   base.expectEqual(Number(distinctProfiles), profiles, "perfiles distintos");
   base.expectEqual([minMime, maxMime].join(), [MEDIA_MIME, MEDIA_MIME].join(), "mime_type almacenado");
 }
+
+export function assertCreatedLinks(links, expectedCount) {
+  base.expectEqual(links.length, expectedCount, "cantidad de enlaces creados");
+  for (const link of links) {
+    assertUuid(link.id, "link.id");
+    base.expectEqual(link.isActive ?? link.active, true, "enlace activo");
+  }
+}
+
+export function assertPublicProfile(profile, expectedUsername, expectedSubtitles = []) {
+  base.expectEqual(profile.username, expectedUsername, "username en perfil publico");
+  base.expectEqual(Array.isArray(profile.links), true, "lista de enlaces");
+  base.expectEqual(profile.links.length > 0, true, "al menos un enlace");
+  if (expectedSubtitles.length > 0) {
+    const actualSubtitles = profile.links.map((link) => link.subtitle ?? null);
+    for (const expectedSubtitle of expectedSubtitles) {
+      base.expectEqual(
+        actualSubtitles.includes(expectedSubtitle),
+        true,
+        `subtitulo persistido en perfil publico (${expectedSubtitle})`,
+      );
+    }
+  }
+}
+
+export function assertDashboardAnalytics(dashboard, expectedProfileId) {
+  base.expectEqual(dashboard.profileId, expectedProfileId, "profileId en dashboard analitica");
+  base.expectEqual(typeof dashboard.todayVisits, "number", "todayVisits es un numero");
+  base.expectEqual(typeof dashboard.totalVisits, "number", "totalVisits es un numero");
+  base.expectEqual(dashboard.totalVisits >= 1, true, "visitas registradas >= 1");
+}
+
+export function authed(ctx) {
+  return { token: ctx.tokens?.accessToken };
+}
+
+export function buildRequestOptions({ method = "GET", token, headers = {}, body, redirect } = {}) {
+  const all = { ...headers };
+  if (token !== undefined) all.authorization = `Bearer ${token}`;
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) all["content-type"] = "application/json";
+  return {
+    method,
+    headers: all,
+    body: body === undefined || isForm ? body : JSON.stringify(body),
+    redirect: redirect ?? "follow",
+  };
+}

@@ -2,6 +2,7 @@ export const GATEWAY_CONFIG = Symbol('GATEWAY_CONFIG');
 
 const DEFAULT_RATE_LIMIT = 60;
 const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60;
+const DEFAULT_VISITS_RATE_LIMIT = 10;
 const DEFAULT_REDIS_URL = 'redis://localhost:6379/0';
 
 export type ServiceName =
@@ -23,6 +24,8 @@ export interface GatewayConfig {
   readonly services: ServiceUrls;
   readonly rateLimit: number;
   readonly rateLimitWindowSeconds: number;
+  readonly visitsRateLimit: number;
+  readonly visitsRateLimitWindowSeconds: number;
   readonly redisUrl: string;
   readonly jwtPublicKeyPath?: string;
 }
@@ -58,13 +61,22 @@ function loadServices(env: Environment): ServiceUrls {
 export function loadGatewayConfig(
   env: Environment = process.env,
 ): GatewayConfig {
+  const rateLimitWindowSeconds = parsePositiveInt(
+    env.THROTTLE_TTL,
+    DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+  );
   return {
     corsAllowedOrigins: parseOrigins(env.CORS_ALLOWED_ORIGINS),
     services: loadServices(env),
     rateLimit: parsePositiveInt(env.THROTTLE_LIMIT, DEFAULT_RATE_LIMIT),
-    rateLimitWindowSeconds: parsePositiveInt(
-      env.THROTTLE_TTL,
-      DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+    rateLimitWindowSeconds,
+    visitsRateLimit: parsePositiveInt(
+      env.THROTTLE_VISITS_LIMIT,
+      DEFAULT_VISITS_RATE_LIMIT,
+    ),
+    visitsRateLimitWindowSeconds: parsePositiveInt(
+      env.THROTTLE_VISITS_TTL,
+      rateLimitWindowSeconds,
     ),
     redisUrl: env.REDIS_URL ?? DEFAULT_REDIS_URL,
     jwtPublicKeyPath: env.JWT_PUBLIC_KEY_PATH || undefined,

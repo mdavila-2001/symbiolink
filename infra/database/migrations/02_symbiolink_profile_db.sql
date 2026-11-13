@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS profile_core.links (
     id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
     profile_id UUID NOT NULL,
     title VARCHAR(128) NOT NULL,
+    subtitle VARCHAR(160) NULL,
     url VARCHAR(2048) NOT NULL,
     icon_url VARCHAR(1024) NULL,
     sort_order INT NOT NULL DEFAULT 0,
@@ -78,6 +79,9 @@ CREATE TABLE IF NOT EXISTS profile_core.links (
 CREATE INDEX IF NOT EXISTS idx_links_profile_order ON profile_core.links(profile_id, sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_links_active_schedule ON profile_core.links(profile_id, active)
     WHERE schedule_start IS NOT NULL OR schedule_end IS NOT NULL;
+
+-- Bases ya creadas: CREATE TABLE IF NOT EXISTS no agrega columnas, asi que se declara aqui (idempotente).
+ALTER TABLE profile_core.links ADD COLUMN IF NOT EXISTS subtitle VARCHAR(160) NULL;
 
 -- Árbol de bloques de contenido (Patrón Composite GoF)
 CREATE TABLE IF NOT EXISTS profile_core.content_blocks (
@@ -114,8 +118,13 @@ CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT ck_entitlements_max_profiles CHECK (max_profiles >= 1),
-    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links >= 1)
+    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1)
 );
+
+-- Bases ya creadas conservan el CHECK antiguo (>= 1): se reemplaza para admitir -1 (ilimitado).
+ALTER TABLE profile_core.entitlements_projections DROP CONSTRAINT IF EXISTS ck_entitlements_max_links;
+ALTER TABLE profile_core.entitlements_projections
+    ADD CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1);
 
 -- 3. TABLAS DE INFRAESTRUCTURA (profile_infra)
 

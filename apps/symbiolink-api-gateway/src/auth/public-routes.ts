@@ -9,6 +9,8 @@ const EXACT_PUBLIC_ROUTES = new Set([
   'POST /api/v1/analytics/visits',
 ]);
 const PUBLIC_PROFILE_PREFIX = '/api/v1/public/profiles/';
+const GO_LINK_PREFIX = '/go/';
+const API_GO_LINK_PREFIX = '/api/v1/go/';
 
 // Liveness probes must answer even when Redis is down.
 export function isHealthCheck(method: string, url: string): boolean {
@@ -20,5 +22,10 @@ export function isPublicRoute(method: string, url: string): boolean {
   const [pathname] = url.split('?');
   if (hasDotSegments(pathname)) return false;
   if (EXACT_PUBLIC_ROUTES.has(`${method} ${pathname}`)) return true;
-  return method === 'GET' && pathname.startsWith(PUBLIC_PROFILE_PREFIX);
+  if (method !== 'GET') return false;
+  return (
+    pathname.startsWith(PUBLIC_PROFILE_PREFIX) ||
+    pathname.startsWith(GO_LINK_PREFIX) ||
+    pathname.startsWith(API_GO_LINK_PREFIX)
+  );
 }

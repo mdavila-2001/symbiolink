@@ -13,6 +13,8 @@ describe('resolveService', () => {
     ['/api/v1/templates', 'template'],
     ['/api/v1/admin/templates/1/publish', 'template'],
     ['/api/v1/analytics/profiles/7/dashboard', 'analytics'],
+    ['/go/link-123', 'profile'],
+    ['/api/v1/go/link-123', 'profile'],
   ])('routes %s to %s', (path, service) => {
     expect(resolveService(path)).toBe(service);
   });

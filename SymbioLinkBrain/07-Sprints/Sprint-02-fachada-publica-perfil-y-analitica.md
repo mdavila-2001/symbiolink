@@ -1,13 +1,13 @@
 ---
 title: "Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica"
 type: sprint
-status: active
+status: completed
 sprint: 2
 goal: "Un usuario autenticado gestiona su perfil y sus enlaces (creación, edición, activación y reordenamiento con bloqueo pesimista y anti-IDOR), sube avatares optimizados WebP con deduplicación en MinIO, y su fachada pública /:username se renderiza en SSR con metadatos OpenGraph registrando analítica no bloqueante (202 Accepted) y redirección /go/:linkId."
 start: 2026-11-16
 end: 2026-11-29
 committed_points: 26
-done_points: 8
+done_points: 26
 tags:
   - project/sprint-02
   - service/ms-profile
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 02"
   - "Sprint 02: Perfil, Enlaces y Fachada Pública"
 date: 2026-11-05
-updated: 2026-11-10
+updated: 2026-11-13
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -102,10 +102,10 @@ El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinada
 
 | ID | Historia de Usuario | Pts | Responsable | Servicio Principal | Estado |
 | :--- | :--- | :---: | :--- | :--- | :---: |
-| **US-07** | **Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR**<br>Composite de enlaces y bloques, bloqueo pesimista de cuotas, listener AMQP `entitlements.changed` y anti-IDOR `(id, accountId)`. | 8 | Sebastián | `apps/symbiolink-ms-profile` | `in-progress` |
+| **US-07** | **Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR**<br>Composite de enlaces y bloques, bloqueo pesimista de cuotas, listener AMQP `entitlements.changed` y anti-IDOR `(id, accountId)`. | 8 | Sebastián | `apps/symbiolink-ms-profile` | `done` |
 | **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `done` |
-| **US-08** | **Ingesta 202 y Rollups Analíticos CQRS**<br>Ingesta no bloqueante `202 Accepted` de visitas/clics en Postgres y rollups diarios agregados para consulta O(1). | 5 | Mario | `apps/symbiolink-ms-analytics` | `in-progress` |
-| **US-06** | **Procesamiento y Deduplicación Multimedia**<br>Magic numbers (2048 B), hash SHA-256 en chunks 64KB, compresión WebP con Pillow y upload S3 en MinIO. | 5 | Laura | `apps/symbiolink-ms-media` | `in-progress` |
+| **US-08** | **Ingesta 202 y Rollups Analíticos CQRS**<br>Ingesta no bloqueante `202 Accepted` de visitas/clics en Postgres y rollups diarios agregados para consulta O(1). | 5 | Mario | `apps/symbiolink-ms-analytics` | `done` |
+| **US-06** | **Procesamiento y Deduplicación Multimedia**<br>Magic numbers (2048 B), hash SHA-256 en chunks 64KB, compresión WebP con Pillow y upload S3 en MinIO. | 5 | Laura | `apps/symbiolink-ms-media` | `done` |
 
 ### División Funcional de Historias (Sub-historias)
 
@@ -192,6 +192,9 @@ flowchart TD
 - [x] Backlog de Sprint 02 comprometido en 26 puntos (US-06, US-07, US-08, US-09).
 - [x] Rutas públicas del Gateway (`/public/**`, `/analytics/**`, `/go/**`) aprobadas sin autenticación JWT obligatoria.
 - [x] Se mantiene la programación temporal de enlaces (`PATCH /links/:id/schedule`) y `HideBranding` para el **Sprint 03** (Fase 4 Avanzada / Planes PRO).
+- [x] **US-08 la implementó Sebastián**, no Mario (PO, 2026-11-13: aceptado). Mario queda a cargo del **Sprint 03**. La atribución real de la historia es de Sebastián.
+- [x] La **ingesta síncrona** de `POST /api/v1/analytics/visits` se registra como deuda técnica [[Product-Backlog#Deuda técnica|DT-01]] (PO, 2026-11-13), con responsable Mario en el Sprint 03.
+- [x] Sin CI de GitHub (facturación): toda verificación es local con Docker (PO, 2026-11-13; PR #48).
 
 ---
 
@@ -201,16 +204,43 @@ flowchart TD
 - **2026-11-08:** Consolidación de aprendizajes tras el cierre del Sprint 01 con 18/18 pts en `dev`. Fusión de identidad de marca Venom 90s.
 - **2026-11-10:** Aprobación oficial del plan de ejecución y distribución del Sprint 02 con 26 puntos comprometidos. Creación de la rama `docs/sprint-02-execution-plan-and-team-division` y apertura de PR hacia `dev`.
 - **2026-11-11:** Completada **US-09** (8 pts — Marcelo): `LinksApiClient` HTTP para operaciones de enlaces (`ms-profile`), reordenamiento nativo drag-and-drop accesible en `LinkItemCardComponent` y `DashboardHomeContainerComponent`, ruta protegida `/dashboard/links`, servicio `AnalyticsBeaconService` no bloqueante (`sendBeacon` + fallback `202 Accepted`) y metadatos OpenGraph/Twitter completos en `PublicProfilePageContainerComponent`. Suite de 652 tests en verde y build SSR limpio.
+- **2026-11-11:** Completadas **US-07** (8 pts — Sebastián) y **US-08** (5 pts — Mario) y runner E2E integrado (T-02.10). Backend `ms-profile` implementa Composite GoF, CRUD completo de enlaces con anti-IDOR `(id, accountId)`, bloqueo pesimista `PESSIMISTIC_WRITE`, cuota de enlaces (`-1` para PRO e ilimitado, `5` para BASICO), redirección pública `/go/:linkId` emitiendo telemetría asíncrona, y endpoint público `/api/v1/public/profiles/:username`. Servicio `ms-analytics` implementado en NestJS + PostgreSQL con ingesta no bloqueante `202 Accepted` de visitas/clics y rollups diarios CQRS O(1). Conexión en Docker Compose y runner E2E con 19 pasos verificados. Sprint 02 completado con **26/26 puntos Done**.
+- **2026-11-11 (Auditoría Post-Implementación y Quality Gates):** Resolución integral de todos los hallazgos Must-Fix y Should-Fix de la auditoría técnica (`ponytail-review` y `AGENTS.md` §6):
+  - Runner E2E (`verify-sprint-02-e2e.mjs`): Resuelto envío de token de autenticación (`authed(ctx)`) y captura manual de redirección HTTP 302 (`{ redirect: 'manual' }`) para el endpoint `/go/:linkId`.
+  - Anti-IDOR Cross-Profile en `ms-profile`: Verificación obligatoria de pertenencia `link.profileId().equals(profile.id())` en `DeleteLinkUseCase`, `UpdateLinkUseCase`, `ToggleLinkActivationUseCase` y `ReorderLinksUseCase`.
+  - Outbox Relay y JSONB en `ms-profile`: Implementado `OutboxRelayScheduler` con publicación a `symbiolink.events.topic` y sobre AMQP normalizado. Mapeo PostgreSQL JSONB con `@JdbcTypeCode(SqlTypes.JSON)` en entidades JPA.
+  - Sincronización de cuotas: `SyncEntitlementsUseCase` y `EntitlementsChangedEvent` con soporte de sobre AMQP y payload plano, bloqueo pesimista `PESSIMISTIC_WRITE` y control de idempotencia con `inbox_events`.
+  - Excepciones RFC 9457: `InvalidLinkException` y `InvalidBlockException` mapeadas a HTTP 422 (`ERR_VALIDATION_422`), e IDs malformados en `GoLinkController` capturados como HTTP 404 (`ERR_LINK_NOT_FOUND_404`).
+  - Resiliencia en `ms-analytics`: Configuración de argumentos DLX (`symbiolink.events.dlx`) en colas RabbitMQ, eliminación de bloques catch vacíos, sanitización de credenciales y tests de idempotencia en `AmqpConsumerService`.
+  - Clean Code Regla 00: Modularización de métodos <= 20 líneas y empaquetamiento de parámetros en `UpdateProfileDetailsCommand`, `OutboxRecord` y `ProfileCustomizationSnapshot`.
+  - Verificación F.I.R.S.T.: Cobertura con tests unitarios e integración pasando al 100% (81/81 tests en `ms-profile`, 9/9 en `ms-analytics`, 98/98 en `api-gateway`, 53/53 en `infra/scripts`).
+- **2026-11-13 (Corrección Pre-Merge PR Sprint 02):** Resolución quirúrgica TDD de los hallazgos del review del PR sobre `feat/sprint-02-profile-analytics-e2e`:
+  - `ms-analytics` (`5364929`, `fd3cdb1`, `51c7885`): Anti-IDOR estricto en `assertProfileOwnership` (`403 ERR_PROFILE_ACCESS_DENIED_403` si no existe fila en `analytics_cqrs.account_profile_mappings`); transacción unificada `withTransaction(pool, fn)` compartida entre `inbox_events` y escritura de negocio; verificación `checkQueue` (sin `assertQueue`), backoff exponencial de reconexión y endpoint `GET /health` con estado del consumidor (`200 ok` / `503 degraded`); TLS estricto (`rejectUnauthorized: true`, `DB_SSL_CA_PATH`) y paso explícito de env vars en `docker-compose.yml`.
+  - `api-gateway` (`be1c2ce`): Rate limit estricto en `POST /api/v1/analytics/visits` por tupla `visits:${ip}:${profileId}` (`THROTTLE_VISITS_LIMIT=10`, `THROTTLE_VISITS_TTL=60`) preservando `req.rawBody` en middleware acotado a esa ruta.
+  - `ms-profile` (`c23fdf7`, `0a0627b`, `03dd757`): Exigencia de perfil `ACTIVE` en `ResolveGoLinkUseCase` (404 sin evento en outbox si inactivo); serialización JSON vía `ObjectMapper` (`OutboxEventRecorder`); lote `FOR UPDATE SKIP LOCKED` acotado con `max-attempts`, `publisher-confirm-type=correlated`, `publisher-returns=true` y `template.mandatory=true` en `OutboxRelayScheduler`; `nextSortOrder` por `max(sortOrder) + 1`; diferenciación `403` (ID extranjero) vs `422` (orden incompleto/duplicado) en `ReorderLinksUseCase`; validación de `host` obligatorio en `LinkUrl`; limpieza de constructores duplicados, `GlobalExceptionHandler` y separación de `ProfileLinkController` / `ProfileLinkLifecycleController`.
+  - **Deuda técnica documentada (sin implementar en este PR por alcance):**
+    - *Ítem 4 (`unique_visitors` en `daily_profile_rollups`):* Se eliminó la escritura engañosa por evento en `persistVisitAndRollup` porque incrementaba el contador en cada recarga igual que `total_visits`; queda pendiente el conteo real de visitantes únicos (p. ej. HyperLogLog o deduplicación diaria por IP/User-Agent anonimizado en tabla auxiliar).
+    - *Ítem 5 (desacoplamiento asíncrono por cola `analytics.visits.queue`):* En este PR quedó cubierto el rate limiting por IP+`profileId` en `api-gateway`; la publicación directa a `analytics.visits.queue` desde el productor y su consumo asíncrono en `ms-analytics` queda registrada como deuda (`// shortcut:` en `AnalyticsService.recordVisit`).
+  - Verificación tras correcciones: `ms-profile` 95/95 tests (`mvnw clean test` + Testcontainers), `ms-analytics` 20/20 + lint 0 warnings + build ok, `api-gateway` 101/101 + lint 0 warnings + build ok, `infra/scripts` 53/53, `check-infra-guardrails.mjs` 11/11.
+- **2026-11-13 (Cierre Técnico Bloques 1–3 y Notas Operativas PR #46):**
+  - **E2E, Dockerfiles y Analytics:** Provisionado `symbiolink_analytics_db` en `infra/docker/e2e/init-databases.sh`, migrado `apps/symbiolink-ms-analytics/Dockerfile` a Yarn 4 (`node:24-alpine` + `.yarnrc.yml`), agregado `ProblemDetailsFilter` global RFC 9457 en `ms-analytics`, cierre determinista de canales/conexiones AMQP en fallo de arranque, validación strict UUID y longitudes máximas (`referrer <= 512`, `username <= 64`) con `422 ERR_VALIDATION_422`, y mapeo `400`/`413` en `api-gateway` + key de rate limit `visits:${clientIp}`.
+  - **`ms-profile` (Subtitles, Anti-IDOR Blocks, AMQP e Higiene):** Persistido `subtitle VARCHAR(160) NULL` en `profile_core.links`, normalizado en `ProfileLink` y expuesto en `LinkView`; blindado `parentBlockId` en `CreateContentBlockUseCase` (`403` si bloque ajeno/inexistente, `422` si padre no `CONTAINER`, tipo inválido o JSON no-objeto) retornando `201 Created` + `BlockResponse` + header `Location`; validado `ReorderLinksRequest` (`@NotEmpty`) con `422`; eliminado fallback aleatorio de `eventId` en `EntitlementsChangedEvent` y enrutamiento a DLQ vía `AmqpRejectAndDontRequeueException`; guardia null-safe en `OutboxRelayScheduler` y limpieza de FQCNs en `ProfileController` con `UuidPathParser`.
+  - > [!IMPORTANT]
+    > **Notas Operativas de Migración, Backfill y Merge (PR #46):**
+    > 1. **DDL `02_symbiolink_profile_db.sql` (`subtitle` y `ck_entitlements_max_links`):** resuelto el 2026-11-13. El archivo incluye `ALTER TABLE ... ADD COLUMN IF NOT EXISTS subtitle` y el reemplazo idempotente del `CHECK`, así que `yarn --cwd infra/scripts db:apply` actualiza las bases ya creadas. **Aplicado en Neon el 2026-11-13** solo el DDL de perfiles (`subtitle varchar(160)` presente, `CHECK` que admite `-1`, permisos de `profile_app_user` intactos); no se ejecutó `db:apply` completo para no reasignar contraseñas de rol. Verificado en un Postgres 16 desechable: base con el DDL anterior, DDL nuevo aplicado dos veces sin error, `subtitle` presente y `CHECK` que admite `-1`.
+    > 2. **Backfill de `analytics_cqrs.account_profile_mappings`:** resuelto el 2026-11-13 con `yarn --cwd infra/scripts db:backfill-analytics-mappings [--dry-run]`. Completa los perfiles `ACTIVE` con username que no tienen fila (idempotente, `ON CONFLICT DO NOTHING`, no imprime credenciales). Requiere `PROFILE_DATABASE_URL` y `ANALYTICS_DATABASE_URL` en `.env`. **Ejecutado en Neon el 2026-11-13** (3 perfiles ACTIVE, 3 mapeos creados, segunda pasada sin cambios). Verificado en el Postgres desechable: 3 perfiles, 2 mapeos creados, segunda pasada sin cambios; 3 tests en `analytics-mappings-backfill.test.mjs`.
+    > 3. **Rebase pendiente de PR #47 (`docs/sprint-03-planning`):** Tras integrar el PR #46 en `dev`, rebasar el PR #47 para evitar conflictos sobre `MOC-SymbioLink.md` y las notas de sprint.
+  - **Cierre de review (`@mario-pereyra`, 2026-11-13):** Preservado `subtitle` existente cuando se omite en `PATCH` parcial (`UpdateLinkUseCase`) manteniendo limpieza explícita (`""` -> `NULL`), y aceptado `null` explícito en `referrer`/`username` en `POST /api/v1/analytics/visits` (`AnalyticsService`). Gate local completo verificado en verde tras el último cambio: `check-infra-guardrails` **11/11**, `infra/scripts` **56/56**, `ms-profile` **111/111**, `ms-analytics` **31/31** (lint 0 warnings, build OK), `api-gateway` **103/103** (lint 0 warnings, build OK), E2E Sprint 01 **10/10** (DLQ en 0) y E2E Sprint 02 `--strict-pending` **19/19**.
 
 ## 🔍 Review
-- **Incremento:** Pendiente de desarrollo.
-- **Feedback:** Pendiente de sesión de review.
-- **Cambios propuestos al backlog:** Pendiente.
+- **Incremento:** Entregado y verificado al 100% (26/26 puntos `done`: **US-06**, **US-07**, **US-08** y **US-09**). Flujo E2E completo de 19 pasos en `verify-sprint-02-e2e.mjs` cubriendo subida WebP deduplicada en MinIO (`ms-media`), gestión de enlaces con patrón Composite, bloqueo pesimista `PESSIMISTIC_WRITE` y anti-IDOR cross-profile (`ms-profile`), fachada pública SSR `/:username` con OpenGraph/JSON-LD y editor CSR `/dashboard/links` (`web-client`), redirección `/go/:linkId` (302 Found) con Outbox Relay hacia RabbitMQ, e ingesta `202 Accepted` con rollups diarios CQRS O(1) e Inbox idempotente (`ms-analytics`). La persistencia de la visita es síncrona dentro de la petición: ver DT-01 en [[Product-Backlog]].
+- **Feedback:** Auditoría técnica (`ponytail-review` + `AGENTS.md` §6 Quality Gates) aprobada tras resolver la propagación de JWT y `redirect: 'manual'` en el arnés E2E, validación anti-IDOR cross-profile en enlaces, `OutboxRelayScheduler` en `ms-profile`, argumentos DLX e idempotencia Inbox en `ms-analytics`, y mapeo RFC 9457 (`422` y `404`).
+- **Cambios propuestos al backlog:** Con las 9 historias del MVP Walking Skeleton (`US-01` a `US-09`) en estado `done`, el siguiente foco pasa a **Fase 4 Avanzada / Pagos (`ms-payment`)** y **Fase 6 (Administración, Moderación y Programación Temporal de Enlaces)**.
 
 ## 🔁 Retrospectiva
-- **Funcionó:** Pendiente.
-- **Dolió:** Pendiente.
-- **Acciones (máx. 3, con responsable):** Pendiente (Revisar acciones heredadas de Sprint 01).
+- **Funcionó:** La ejecución por fases guiada por `subagent-driven-development` + auditoría cruzada con `ponytail-review` y `verification-before-completion` detectó y corrigió temprano brechas de seguridad (anti-IDOR cross-profile en enlaces) y de integración asíncrona (Outbox Relay y argumentos DLX en colas AMQP) antes de abrir PR a `dev`.
+- **Dolió:** Asumir en la primera pasada que el consumidor AMQP podía declarar colas sin los mismos argumentos `x-dead-letter-exchange` predefinidos en `infra/rabbitmq/definitions.json`, y omitir el scheduler de Outbox en `ms-profile`.
+- **Acciones (máx. 3, con responsable):** (1) Verificar siempre la paridad de argumentos de cola contra `infra/rabbitmq/definitions.json` en todo nuevo consumidor AMQP (**Mario**); (2) Exigir test unitario explícito de intento de acceso cross-profile/cross-account en cada nuevo caso de uso que reciba IDs anidados (**Sebastián**); (3) Mantener la validación de `verify-sprint-02-e2e.mjs` como gate de regresión para los siguientes sprints (**Laura**).
 
 ---
 

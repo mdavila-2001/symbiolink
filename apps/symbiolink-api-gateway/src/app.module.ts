@@ -1,5 +1,11 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import express, { type Request } from 'express';
 import { Redis } from 'ioredis';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -59,5 +65,15 @@ import { CorsWhitelistMiddleware } from './security/cors-whitelist.middleware.js
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(CorsWhitelistMiddleware).forRoutes('{*path}');
+    consumer
+      .apply(
+        express.json({
+          limit: '16kb',
+          verify: (req, _res, buf) => {
+            (req as Request & { rawBody?: Buffer }).rawBody = buf;
+          },
+        }),
+      )
+      .forRoutes({ path: 'api/v1/analytics/visits', method: RequestMethod.POST });
   }
 }

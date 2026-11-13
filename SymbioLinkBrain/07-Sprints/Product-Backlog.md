@@ -8,7 +8,7 @@ tags:
 aliases:
   - "Product Backlog"
 date: 2026-10-16
-updated: 2026-11-10
+updated: 2026-11-11
 sprint_length_days: 14
 related:
   - "[[MOC-SymbioLink]]"
@@ -27,7 +27,7 @@ Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando
 
 ## ⏱️ Parámetros de Sprint
 - **Duración del sprint:** 14 días (`sprint_length_days: 14`).
-- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02 activo con 26 pts comprometidos ([[Sprint-02-fachada-publica-perfil-y-analitica]]). Promedio histórico completado: 14 pts/sprint.
+- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02: 26/26 pts completados el 2026-11-11: US-06 (5 pts), US-07 (8 pts), US-08 (5 pts) y US-09 (8 pts) todas `done` con runner E2E de 19 pasos y auditoría de Quality Gates aprobada (ver [[Sprint-02-fachada-publica-perfil-y-analitica]]). Promedio histórico completado: 18 pts/sprint (54 pts en 3 sprints).
 
 ## ✅ Definition of Done
 Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
@@ -50,12 +50,20 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 | **US-03** | Registro, Autenticación y Outbox en `ms-identity` | RegisterAccount atómico con Outbox (Java 27, Argon2id); Login/Logout con revocación en Redis; Outbox Relay a RabbitMQ. | 8 | [[Fase-1-Registro-y-Alta-Identity]] | `done` |
 | **US-04** | Aprovisionamiento Idempotente y Estrategia de Planes en `ms-plan` | Consumer Inbox idempotente; suscripción `BASICO` (\$0.00, 1 perfil, 5 links) por defecto; catálogo de 3 niveles (`BASICO`, `PRO` \$9.99/10 perfiles, `ENTERPRISE` \$29.99/20 perfiles y links ilimitados); Strategy Pattern; Upgrade/Downgrade REST y admin Django. | 5 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `done` |
 | **US-05** | Catálogo de Templates y Transacciones en `ms-template` | Builder y Prototype; CRUD templates; transacciones multi-doc con session.withTransaction() y outbox TTL. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `done` |
-| **US-06** | Procesamiento y Deduplicación Multimedia en `ms-media` | Magic numbers (2048 bytes), SHA-256 en chunks 64KB, conversión WebP (calidad 85) con Pillow y upload a MinIO. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `in-sprint` |
-| **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR en `ms-profile` | Agregado Profile, Composite de Links/Blocks, bloqueo pesimista en cuotas, política de downgrade y anti-IDOR `(id, accountId)`. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `in-sprint` |
-| **US-08** | Ingesta 202 y Rollups Analíticos CQRS en `ms-analytics` | Ingesta asíncrona no bloqueante de clics/visitas 202 Accepted, upsert en rollups diarios y consulta O(1). | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `in-sprint` |
-| **US-09** | Frontend Web Angular SSR Público y Dashboard CSR | SSR en `/:username` con OpenGraph y JSON-LD; CSR en `/dashboard` con Signals, Dumb OnPush y modal de upgrade contextual. | 8 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `in-sprint` |
+| **US-06** | Procesamiento y Deduplicación Multimedia en `ms-media` | Magic numbers (2048 bytes), SHA-256 en chunks 64KB, conversión WebP (calidad 85) con Pillow y upload a MinIO. | 5 | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `done` |
+| **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR en `ms-profile` | Agregado Profile, Composite de Links/Blocks, bloqueo pesimista en cuotas, política de downgrade y anti-IDOR `(id, accountId)`. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `done` |
+| **US-08** | Ingesta 202 y Rollups Analíticos CQRS en `ms-analytics` | Ingesta asíncrona no bloqueante de clics/visitas 202 Accepted, upsert en rollups diarios y consulta O(1). | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `done` |
+| **US-09** | Frontend Web Angular SSR Público y Dashboard CSR | SSR en `/:username` con OpenGraph y JSON-LD; CSR en `/dashboard` con Signals, Dumb OnPush y modal de upgrade contextual. | 8 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `done` |
 
 Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
+
+## Deuda técnica
+| ID | Deuda | Estado actual | Objetivo y criterio de aceptación | Responsable |
+| :--- | :--- | :--- | :--- | :--- |
+| **DT-01** | Ingesta de visitas síncrona en `ms-analytics` (origen: US-08, `// shortcut:` en `AnalyticsService.recordVisit`) | `POST /api/v1/analytics/visits` valida, el gateway limita 10/min por IP y la visita y su rollup se escriben en una transacción **antes** de responder `202`. El pool de Postgres (máx. 10) queda expuesto a la ráfaga. | **Dado** un beacon válido, **cuando** llega a `POST /analytics/visits`, **entonces** se publica el evento a `analytics.visits.queue` (enlazada a `analytics.profile.visited`) y se responde `202` sin consultar la base; un consumidor idempotente (por `eventId`, inbox transaccional) escribe visita y rollup. Una caída de Postgres no cambia el `202`. Se mantiene el límite por IP del gateway. Se mide con un runner que dispare N visitas y verifique que la latencia del `202` no depende de la base. | Mario, Sprint 03 |
+
+> [!NOTE]
+> Se acepta como deuda porque el MVP tiene poco tráfico y el límite por IP acota el abuso. Se paga antes de abrir el tráfico público real o cuando el pool de `ms-analytics` se sature. El conteo real de `unique_visitors` (hoy sin escribir) queda fuera de DT-01 y se estima aparte.
 
 ## 🔗 Navegación
 - [[MOC-SymbioLink]]

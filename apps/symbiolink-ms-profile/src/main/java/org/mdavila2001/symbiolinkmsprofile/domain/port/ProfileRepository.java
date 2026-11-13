@@ -10,7 +10,13 @@ public interface ProfileRepository {
 
     Profile save(Profile profile);
 
+    Optional<Profile> findById(ProfileId id);
+
     Optional<Profile> findByIdAndAccountId(ProfileId id, AccountId accountId);
+
+    Optional<Profile> findByUsername(Username username);
+
+    java.util.List<Profile> findByAccountId(AccountId accountId);
 
     long countByAccountId(AccountId accountId);
 

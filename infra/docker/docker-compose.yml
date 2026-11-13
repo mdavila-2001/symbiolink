@@ -125,6 +125,7 @@ services:
       MS_PLAN_URL: "http://ms-plan:8000"
       MS_TEMPLATE_URL: "http://ms-template:3001"
       MS_MEDIA_URL: "http://ms-media:8001"
+      MS_ANALYTICS_URL: "http://ms-analytics:3002"
       NODE_ENV: production
       JWT_PUBLIC_KEY_PATH: /run/keys/public.key
     volumes:
@@ -344,3 +345,36 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+
+  ms-analytics:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-analytics
+    image: symbiolink-ms-analytics:local
+    expose:
+      - "3002"
+    # Credenciales de analytics_app_user (DATABASE_URL o DB_PASSWORD) en apps/symbiolink-ms-analytics/.env (ADR-003/004).
+    env_file:
+      - path: ../../apps/symbiolink-ms-analytics/.env
+        required: false
+    environment:
+      - PORT=3002
+      - RABBITMQ_URL=${AMQP_URL:-amqp://${RABBITMQ_DEFAULT_USER:-symbiolink_svc}:${RABBITMQ_DEFAULT_PASS:-symbiolink-dev}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-%2Fsymbiolink}}
+      - NODE_ENV=production
+      - DATABASE_URL
+      - DB_PASSWORD
+      - DB_SSL
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3002/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal-tier

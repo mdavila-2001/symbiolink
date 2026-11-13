@@ -9,6 +9,13 @@ import type { Request, Response } from 'express';
 
 const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 const UNEXPECTED_DETAIL = 'Unexpected error';
+const MIN_HTTP_ERROR_STATUS = 400;
+const MAX_HTTP_ERROR_STATUS = 599;
+
+interface StatusBearingError {
+  readonly status?: unknown;
+  readonly statusCode?: unknown;
+}
 
 interface ProblemDetails {
   type: string;
@@ -34,18 +41,48 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private toProblem(exception: unknown, instance: string): ProblemDetails {
-    const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = this.resolveStatus(exception);
     const title = HttpStatus[status]
       ? this.humanize(HttpStatus[status])
       : 'Error';
-    const detail =
-      exception instanceof HttpException
-        ? exception.message
-        : UNEXPECTED_DETAIL;
+    const detail = this.resolveDetail(exception, status);
     return { type: 'about:blank', title, status, detail, instance };
+  }
+
+  private resolveStatus(exception: unknown): number {
+    if (exception instanceof HttpException) {
+      return exception.getStatus();
+    }
+    if (typeof exception === 'object' && exception !== null) {
+      const candidate = this.pickStatusNumber(exception as StatusBearingError);
+      if (candidate !== undefined) {
+        return candidate;
+      }
+    }
+    return HttpStatus.INTERNAL_SERVER_ERROR;
+  }
+
+  private pickStatusNumber(err: StatusBearingError): number | undefined {
+    const raw = typeof err.status === 'number' ? err.status : err.statusCode;
+    if (
+      typeof raw === 'number' &&
+      Number.isInteger(raw) &&
+      raw >= MIN_HTTP_ERROR_STATUS &&
+      raw <= MAX_HTTP_ERROR_STATUS
+    ) {
+      return raw;
+    }
+    return undefined;
+  }
+
+  private resolveDetail(exception: unknown, status: number): string {
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      return UNEXPECTED_DETAIL;
+    }
+    if (exception instanceof Error && exception.message.length > 0) {
+      return exception.message;
+    }
+    return UNEXPECTED_DETAIL;
   }
 
   private humanize(statusName: string): string {

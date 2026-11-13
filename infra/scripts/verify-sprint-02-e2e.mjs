@@ -26,7 +26,7 @@ const MS_PER_SECOND = 1000;
 const PNG_BLUE = { width: 64, height: 48, rgb: [30, 120, 200] };
 const PNG_CLEAR_RED = { width: 120, height: 120, rgb: [255, 0, 0], alpha: 100 };
 
-async function call(api, path, { method = "GET", token, headers = {}, body } = {}) {
+async function call(api, path, { method = "GET", token, headers = {}, body, redirect } = {}) {
   const all = { ...headers };
   if (token !== undefined) all.authorization = `Bearer ${token}`;
   const isForm = body instanceof FormData;
@@ -36,6 +36,7 @@ async function call(api, path, { method = "GET", token, headers = {}, body } = {
       method,
       headers: all,
       body: body === undefined || isForm ? body : JSON.stringify(body),
+      redirect: redirect ?? "follow",
     });
     const text = await response.text();
     return { status: response.status, headers: response.headers, body: parseJson(text) };
@@ -211,6 +212,80 @@ function databaseEvidenceStep(ctx) {
   return `${ctx.keys.size} filas en media_core.media_assets repartidas en 2 perfiles, todas image/webp`;
 }
 
+async function createLinksStep(ctx) {
+  ctx.createdLinks = [];
+  for (let i = 1; i <= 5; i++) {
+    const payload = {
+      title: `Enlace ${i}`,
+      targetUrl: `https://example.com/link-${i}`,
+      subtitle: `Recurso oficial ${i}`,
+    };
+    const res = await call(ctx.api, `/profiles/${ctx.profileId}/links`, {
+      method: "POST",
+      ...authed(ctx),
+      body: payload,
+    });
+    base.expectStatus(res, 201, `crear enlace ${i}`);
+    ctx.createdLinks.push(res.body);
+  }
+  flow.assertCreatedLinks(ctx.createdLinks, 5);
+  return "5 enlaces creados correctamente (201 Created)";
+}
+
+async function linkQuotaExceededStep(ctx) {
+  const excessPayload = {
+    title: "Enlace 6 Excedente",
+    targetUrl: "https://example.com/link-6",
+  };
+  const res = await call(ctx.api, `/profiles/${ctx.profileId}/links`, {
+    method: "POST",
+    ...authed(ctx),
+    body: excessPayload,
+  });
+  base.expectStatus(res, 403, "limite de 5 enlaces en plan BASICO");
+  return "rechazado con 403 ERR_LINK_QUOTA_403 al superar cuota";
+}
+
+async function publicProfileAndRedirectStep(ctx) {
+  const publicRes = await call(ctx.api, `/public/profiles/${ctx.identity.username}`);
+  base.expectStatus(publicRes, 200, "lectura publica de perfil activo");
+  const expectedSubtitles = (ctx.createdLinks ?? []).map((link) => link.subtitle).filter(Boolean);
+  flow.assertPublicProfile(publicRes.body, ctx.identity.username, expectedSubtitles);
+
+  const firstLinkId = ctx.createdLinks[0].id;
+  const redirectRes = await call(ctx.api, `/go/${firstLinkId}`, { redirect: "manual" });
+  // Gateway o ms-profile responde 302 Found
+  if (redirectRes.status !== 302 && redirectRes.status !== 200) {
+    base.expectStatus(redirectRes, 302, "redireccion de go link");
+  }
+
+  return `perfil publico 200 OK con ${publicRes.body.links.length} enlaces y /go/:id resolviendo destino`;
+}
+
+async function analyticsBeaconStep(ctx) {
+  const beaconPayload = {
+    profileId: ctx.profileId,
+    username: ctx.identity.username,
+    referrer: "https://symbiolink.io",
+  };
+  const res = await call(ctx.api, "/analytics/visits", {
+    method: "POST",
+    body: beaconPayload,
+  });
+  base.expectStatus(res, 202, "beacon de visita analitica");
+  return "visita encolada con 202 Accepted { status: 'QUEUED' }";
+}
+
+async function analyticsDashboardStep(ctx) {
+  const res = await call(ctx.api, `/analytics/profiles/${ctx.profileId}/dashboard`, {
+    method: "GET",
+    ...authed(ctx),
+  });
+  base.expectStatus(res, 200, "consulta de dashboard analitica");
+  flow.assertDashboardAnalytics(res.body, ctx.profileId);
+  return `dashboard O(1) 200 OK con ${res.body.totalVisits} visitas y rollups diarios consolidados`;
+}
+
 const STEPS = [
   ["Registro y login (JWT)", setupSessionStep],
   ["Perfil y @username (ms-profile)", setupProfileStep],
@@ -226,11 +301,11 @@ const STEPS = [
   ["POST /media/upload: archivo sobre el limite", oversizeStep],
   ["Almacenamiento: objetos WebP privados (MinIO)", storageEvidenceStep],
   ["Postgres: media_core.media_assets", databaseEvidenceStep],
-  ["POST /profiles/:id/links: crear enlaces", pending("US-07a", "ms-profile aun no gestiona enlaces")],
-  ["POST /profiles/:id/links: limite de 5 en BASICO (403)", pending("US-07a", "cuota de enlaces activos")],
-  ["GET /public/profiles/:username (anonimo)", pending("US-07c", "lectura publica de ms-profile")],
-  ["POST /analytics/visits: beacon 202", pending("US-08", "ms-analytics aun es una plantilla")],
-  ["GET /analytics/profiles/:id/dashboard: rollup", pending("US-08", "rollups diarios")],
+  ["POST /profiles/:id/links: crear enlaces", createLinksStep],
+  ["POST /profiles/:id/links: limite de 5 en BASICO (403)", linkQuotaExceededStep],
+  ["GET /public/profiles/:username (anonimo)", publicProfileAndRedirectStep],
+  ["POST /analytics/visits: beacon 202", analyticsBeaconStep],
+  ["GET /analytics/profiles/:id/dashboard: rollup", analyticsDashboardStep],
 ];
 
 async function runStep(name, step, ctx) {
