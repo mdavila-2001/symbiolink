@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-10
+updated: 2026-11-11
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -60,6 +60,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
 - [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]]: Spec, plan y tareas de la UI del Sprint 01 (sub-tareas 1.1a y 1.1b, PR #23).
 - `web-client` Tarea 2.2 (spec-kit): [[Spec-web-client-Tarea-2-2-Auth-HTTP]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP]]
+- Sprint 02 (Completado 26/26 pts): [[Sprint-02-fachada-publica-perfil-y-analitica]]
 
 ### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
 - [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
@@ -115,7 +116,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Product-Backlog]]: Product Goal, Definition of Done, épicas (fases) y backlog ordenado por el Product Owner.
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
-- [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (activo, 26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
+- [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (planificado, 21 pts propuestos) - Cobro de suscripción, capacidades PRO y cascada de downgrade.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 

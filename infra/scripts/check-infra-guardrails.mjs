@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Guardarrailes de infraestructura: verificaciones baratas que no necesitan red,
-// credenciales ni base de datos. Pensado para correr en CI y en local antes de
+// credenciales ni base de datos. Pensado para correr en local antes de
 // abrir un PR.
 //
 // Uso: node infra/scripts/check-infra-guardrails.mjs [--root <ruta>]

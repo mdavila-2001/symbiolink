@@ -8,6 +8,10 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
 
     Optional<ProfileJpaEntity> findByIdAndAccountId(UUID id, UUID accountId);
 
+    Optional<ProfileJpaEntity> findByUsername(String username);
+
+    java.util.List<ProfileJpaEntity> findByAccountId(UUID accountId);
+
     long countByAccountId(UUID accountId);
 
     boolean existsByUsername(String username);

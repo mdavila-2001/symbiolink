@@ -8,6 +8,9 @@ describe('isPublicRoute', () => {
     ['GET', '/api/v1/public/profiles/mario'],
     ['POST', '/api/v1/analytics/visits'],
     ['POST', '/api/v1/auth/login?next=%2Fdashboard'],
+    ['GET', '/go/link-123'],
+    ['GET', '/go/link-123?utm_source=twitter'],
+    ['GET', '/api/v1/go/link-123'],
   ])('%s %s needs no token', (method, path) => {
     expect(isPublicRoute(method, path)).toBe(true);
   });

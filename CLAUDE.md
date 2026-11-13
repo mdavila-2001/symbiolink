@@ -158,7 +158,7 @@ Examples:
   - Always lowercase `kebab-case`.
 - **Dedicated Remote Branch ("Remoto Propio"):**
   - Every branch must have its own remote tracking branch published on origin (`git push -u origin <branch-name>`).
-- **Integration Flow:** Integration into `dev` is performed exclusively via Pull Request after green CI and local verification. Reference skill: `git-flow`.
+- **Integration Flow:** Integration into `dev` is performed exclusively via Pull Request after local verification with Docker (there is no GitHub CI: Actions is disabled for billing reasons, so every check runs locally). Reference skill: `git-flow`.
 
 ### 4.3. File Naming Matrix
 Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
@@ -244,7 +244,7 @@ npm --prefix apps/symbiolink-ms-analytics run build
 npm --prefix apps/symbiolink-api-gateway run test
 ```
 
-### 5.6. Infra guardrails (CI + local)
+### 5.6. Infra guardrails (local)
 ```bash
 # Plantillas .env.example, endpoints versionados y migraciones declaradas.
 # No necesita red, credenciales ni base de datos: corre en segundos.
@@ -253,7 +253,7 @@ node infra/scripts/check-infra-guardrails.mjs
 # Contra otro checkout (por ejemplo una rama distinta en un worktree):
 node infra/scripts/check-infra-guardrails.mjs --root ../symbiolink-otra-rama
 ```
-Corre solo en CI (`.github/workflows/infra-guardrails.yml`) en cada PR y en push a `dev`/`main`.
+No hay CI de GitHub (Actions se retiró por facturación): ejecútalo en local antes de abrir cada PR, junto con las suites y los runners E2E con Docker de la guía `Guia-E2E-Local-Compose-Sprint-01`.
 
 ---
 

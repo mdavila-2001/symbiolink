@@ -8,11 +8,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ClaimUsernameCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventRecorder;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxRecord;
+import org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService;
+import org.mockito.ArgumentCaptor;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
@@ -26,10 +32,16 @@ import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 
 class ClaimUsernameUseCaseTest {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    private ClaimUsernameUseCase buildUseCase(ProfileRepository profileRepository, ProfileOutboxService outboxService) {
+        return new ClaimUsernameUseCase(profileRepository, new OutboxEventRecorder(outboxService, OBJECT_MAPPER));
+    }
+
     @Test
     void throwsProfileAccessDeniedExceptionWhenProfileBelongsToAnotherAccountOrDoesNotExist() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
-        ClaimUsernameUseCase useCase = new ClaimUsernameUseCase(profileRepository);
+        ClaimUsernameUseCase useCase = buildUseCase(profileRepository, record -> {});
 
         UUID profileId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
@@ -47,7 +59,7 @@ class ClaimUsernameUseCaseTest {
     @Test
     void throwsUsernameAlreadyTakenExceptionWhenUsernameExists() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
-        ClaimUsernameUseCase useCase = new ClaimUsernameUseCase(profileRepository);
+        ClaimUsernameUseCase useCase = buildUseCase(profileRepository, record -> {});
 
         AccountId accountId = new AccountId(UUID.randomUUID());
         Profile profile = Profile.createPending(accountId, DisplayName.defaultName());
@@ -66,7 +78,7 @@ class ClaimUsernameUseCaseTest {
     @Test
     void throwsInvalidUsernameExceptionWhenUsernameFormatIsInvalid() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
-        ClaimUsernameUseCase useCase = new ClaimUsernameUseCase(profileRepository);
+        ClaimUsernameUseCase useCase = buildUseCase(profileRepository, record -> {});
 
         ClaimUsernameCommand command =
                 new ClaimUsernameCommand(UUID.randomUUID(), UUID.randomUUID(), "ab");
@@ -79,7 +91,7 @@ class ClaimUsernameUseCaseTest {
     @Test
     void throwsInvalidStateTransitionExceptionWhenProfileAlreadyActive() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
-        ClaimUsernameUseCase useCase = new ClaimUsernameUseCase(profileRepository);
+        ClaimUsernameUseCase useCase = buildUseCase(profileRepository, record -> {});
 
         AccountId accountId = new AccountId(UUID.randomUUID());
         Profile profile = Profile.createPending(accountId, DisplayName.defaultName());
@@ -97,9 +109,10 @@ class ClaimUsernameUseCaseTest {
     }
 
     @Test
-    void claimsNormalizedUsernameAndActivatesPendingProfile() {
+    void claimsNormalizedUsernameAndActivatesPendingProfile() throws Exception {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
-        ClaimUsernameUseCase useCase = new ClaimUsernameUseCase(profileRepository);
+        ProfileOutboxService outboxService = mock(ProfileOutboxService.class);
+        ClaimUsernameUseCase useCase = buildUseCase(profileRepository, outboxService);
 
         AccountId accountId = new AccountId(UUID.randomUUID());
         Profile profile = Profile.createPending(accountId, DisplayName.defaultName());
@@ -114,5 +127,12 @@ class ClaimUsernameUseCaseTest {
 
         assertThat(view.status()).isEqualTo("ACTIVE");
         assertThat(view.username()).contains("seba_dev");
+
+        ArgumentCaptor<OutboxRecord> captor = ArgumentCaptor.forClass(OutboxRecord.class);
+        verify(outboxService).recordEvent(captor.capture());
+        JsonNode json = OBJECT_MAPPER.readTree(captor.getValue().payloadJson());
+        assertThat(json.get("profileId").asText()).isEqualTo(profile.id().value().toString());
+        assertThat(json.get("accountId").asText()).isEqualTo(accountId.value().toString());
+        assertThat(json.get("username").asText()).isEqualTo("seba_dev");
     }
 }

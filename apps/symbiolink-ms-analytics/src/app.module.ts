@@ -1,21 +1,23 @@
 import { Module } from '@nestjs/common';
-import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
-
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { APP_FILTER } from '@nestjs/core';
+import { AnalyticsController } from './analytics.controller.js';
+import { AnalyticsService } from './analytics.service.js';
+import { DB_POOL, createDbPool } from './database.provider.js';
+import { AmqpConsumerService } from './amqp-consumer.service.js';
+import { ProblemDetailsFilter } from './common/problem-details.filter.js';
 
 @Module({
-  imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'symbiolink-ms-analytics',
-    }),
+  imports: [],
+  controllers: [AnalyticsController],
+  providers: [
+    {
+      provide: DB_POOL,
+      useFactory: createDbPool,
+    },
+    AnalyticsService,
+    AmqpConsumerService,
+    { provide: APP_FILTER, useClass: ProblemDetailsFilter },
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  exports: [AnalyticsService],
 })
 export class AppModule {}

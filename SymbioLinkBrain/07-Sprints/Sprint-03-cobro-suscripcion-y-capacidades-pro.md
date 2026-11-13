@@ -46,8 +46,8 @@ related:
 
 ## 📍 Estado de entrada (a 2026-11-13)
 
-- **Sprint 02** (16 a 29 nov, 26 pts comprometidos, [[Sprint-02-fachada-publica-perfil-y-analitica]]): en `dev` solo consta **US-09** (8 pts, cerrada el 2026-11-11). El **PR #46** propone el cierre completo (26/26 pts Done) y sigue abierto, sin fusionar. Si no se fusiona, lo pendiente pasa a este sprint y desplaza primero a **US-12**.
-- **Historial de velocidad:** con el cierre del PR #46 serían 3 sprints cerrados (10, 18 y 26 pts) y el forecast, el promedio de los 3: **18 pts**. El compromiso propuesto (21 pts) lo supera en 3 pts; sin ese cierre no hay historial suficiente y los 21 pts son solo una elección de capacidad.
+- **Sprint 02** (16 a 29 nov, 26 pts comprometidos, [[Sprint-02-fachada-publica-perfil-y-analitica]]): cerrado en `dev` con 26/26 pts (US-06 a US-09 `done`) tras fusionar el PR #46 el 2026-11-13. Queda la deuda **DT-01** (ingesta de visitas síncrona en `ms-analytics`), registrada en [[Product-Backlog]] a cargo de Mario.
+- **Historial de velocidad:** hay 3 sprints cerrados (10, 18 y 26 pts) y el forecast, el promedio de los 3, es **18 pts**. El compromiso propuesto (21 pts) lo supera en 3 pts.
 - **Cobro ([[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]], `proposed`):**
   - En `dev` (PR #44): servicio `ms-payment` con checkout idempotente, consulta con anti-IDOR, webhook de la pasarela simulada, expiración de pendientes y outbox con relay a RabbitMQ (`payment.succeeded` / `payment.failed`) hacia `plan.payment-result.queue` ([[Catalogo-Eventos-AMQP-RabbitMQ]]).
   - Rama `feat/ms-plan-payment-consumer` (subida, sin PR): consumidor en `ms-plan` que aplica el plan pagado y deja `PAST_DUE` ante un cobro fallido.
@@ -157,7 +157,7 @@ flowchart TD
 
 ## 🚧 Riesgos y Dependencias
 
-1. **Cierre del Sprint 02 sin fusionar.** El PR #46 está abierto; si algo de lo que declara Done no entra en `dev`, pasa a este sprint. *Mitigación:* se resta primero de US-12, la historia de menor valor de la meta. Conviene fusionar el #46 antes de empezar.
+1. **Deuda DT-01 del Sprint 02.** La ingesta de visitas sigue síncrona. *Mitigación:* Mario la paga en este sprint si el PO la prioriza; si desplaza capacidad, se resta primero de US-12, la historia de menor valor de la meta.
 2. **ADR-016 sigue `proposed`.** US-10 depende de que el PO lo acepte. *Mitigación:* decidirlo en la planificación; sin aceptación, US-10 sale del sprint.
 3. **Consistencia eventual del plan.** Entre el pago y el cambio de plan hay un intervalo (evento + consumidor). *Mitigación:* T-03.4 reintenta `GET /plans/me`, igual que el onboarding con los `409 *_NOT_READY`.
 4. **Webhook con firma débil por diseño** (pasarela simulada). *Mitigación:* no se publica en el gateway (T-03.3); la confirmación desde el navegador usa `mock-outcome`, autenticado.
@@ -170,7 +170,7 @@ flowchart TD
 ## ❓ Decisiones del Product Owner
 
 - [ ] Aprobar el Sprint Goal y el orden de las historias.
-- [ ] Fijar el compromiso del sprint. Propuesta: 21 pts frente a un forecast de 18 (promedio de 10, 18 y 26 si se fusiona el PR #46). Para ajustarse al forecast, US-12 (5 pts) es la primera candidata a salir: quedarían 16 pts.
+- [ ] Fijar el compromiso del sprint. Propuesta: 21 pts frente a un forecast de 18 (promedio de 10, 18 y 26). Para ajustarse al forecast, US-12 (5 pts) es la primera candidata a salir: quedarían 16 pts.
 - [ ] Aceptar [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (cambia `proposed` a `accepted`).
 - [ ] Periodo de gracia ante `PAST_DUE`: hoy la suscripción conserva sus derechos sin límite de tiempo.
 - [ ] ¿`ENTERPRISE` se contrata por checkout o con contacto comercial? ¿Mensual, anual o ambos?
@@ -180,7 +180,7 @@ flowchart TD
 
 ## 📅 Registro Diario de Actividades
 
-- **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre propuesto en el PR #46.
+- **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre del Sprint 02 fusionado en el PR #46.
 
 ## 🔍 Review
 - **Incremento:** Pendiente de desarrollo.

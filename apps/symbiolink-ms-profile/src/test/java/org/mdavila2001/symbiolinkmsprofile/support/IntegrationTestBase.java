@@ -36,6 +36,8 @@ public abstract class IntegrationTestBase {
     public static final String USER_REGISTERED_QUEUE = "profile.user-registered.queue";
     public static final String DEAD_LETTER_QUEUE = "symbiolink.dead-letter.queue";
     public static final String USER_REGISTERED_ROUTING_KEY = "identity.user.registered";
+    public static final String ENTITLEMENTS_CHANGED_QUEUE = "profile.entitlements-changed.queue";
+    public static final String ENTITLEMENTS_CHANGED_ROUTING_KEY = "plan.entitlements.changed";
 
     private static final String POSTGRES_IMAGE = "postgres:16-alpine";
     private static final String RABBIT_IMAGE = "rabbitmq:4-management-alpine";
@@ -183,10 +185,25 @@ public abstract class IntegrationTestBase {
         }
 
         @Bean
+        Queue entitlementsChangedQueue() {
+            return QueueBuilder.durable(ENTITLEMENTS_CHANGED_QUEUE)
+                    .deadLetterExchange(DLX_EXCHANGE)
+                    .build();
+        }
+
+        @Bean
         Binding userRegisteredBinding(Queue userRegisteredQueue, TopicExchange symbiolinkTopicExchange) {
             return BindingBuilder.bind(userRegisteredQueue)
                     .to(symbiolinkTopicExchange)
                     .with(USER_REGISTERED_ROUTING_KEY);
+        }
+
+        @Bean
+        Binding entitlementsChangedBinding(
+                Queue entitlementsChangedQueue, TopicExchange symbiolinkTopicExchange) {
+            return BindingBuilder.bind(entitlementsChangedQueue)
+                    .to(symbiolinkTopicExchange)
+                    .with(ENTITLEMENTS_CHANGED_ROUTING_KEY);
         }
 
         @Bean

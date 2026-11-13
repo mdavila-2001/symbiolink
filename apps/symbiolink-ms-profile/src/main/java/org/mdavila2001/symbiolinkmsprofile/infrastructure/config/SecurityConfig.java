@@ -22,6 +22,9 @@ public class SecurityConfig {
 
     private static final String HEALTH_ENDPOINT = "/actuator/health";
     private static final String HEALTH_SUBPATHS = "/actuator/health/**";
+    private static final String PUBLIC_PROFILES = "/api/v1/public/**";
+    private static final String GO_SHORT = "/go/**";
+    private static final String GO_API = "/api/v1/go/**";
     private static final String UNAUTHENTICATED_PROBLEM_TEMPLATE = """
             {"type":"https://errors.symbiolink.io/v1/unauthenticated",\
             "title":"Unauthenticated",\
@@ -39,6 +42,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HEALTH_ENDPOINT, HEALTH_SUBPATHS).permitAll()
+                        .requestMatchers(PUBLIC_PROFILES, GO_SHORT, GO_API).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(problemEntryPoint()))
                 .addFilterBefore(new GatewayIdentityFilter(), UsernamePasswordAuthenticationFilter.class)

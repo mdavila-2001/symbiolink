@@ -6,6 +6,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileCustomizationSnapshot;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
@@ -27,6 +28,10 @@ public class ProfilePersistenceMapper {
     public void applyToEntity(Profile profile, ProfileJpaEntity entity, Instant updatedAt) {
         entity.setDisplayName(profile.displayName().value());
         entity.setUsername(profile.username().map(Username::value).orElse(null));
+        entity.setBio(profile.bio().orElse(null));
+        entity.setAvatarUrl(profile.avatarUrl().orElse(null));
+        entity.setThemeId(profile.themeId());
+        entity.setHideBranding(profile.isHideBranding());
         entity.setStatus(profile.status().name());
         entity.setUpdatedAt(updatedAt);
     }
@@ -39,7 +44,12 @@ public class ProfilePersistenceMapper {
                         new ProfileId(entity.getId()),
                         new AccountId(entity.getAccountId()),
                         new DisplayName(entity.getDisplayName()))
-                .restoreLifecycle(username, status, version);
+                .restoreLifecycle(username, status, version)
+                .restoreCustomization(new ProfileCustomizationSnapshot(
+                        Optional.ofNullable(entity.getBio()),
+                        Optional.ofNullable(entity.getAvatarUrl()),
+                        entity.getThemeId() != null ? entity.getThemeId() : ProfileJpaEntity.DEFAULT_THEME_ID,
+                        entity.isHideBranding()));
     }
 
     public Entitlements toDomain(EntitlementsProjectionJpaEntity entity) {
