@@ -1,7 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AmqpConsumerService } from './amqp-consumer.service.js';
 import type { AnalyticsService } from './analytics.service.js';
-import type * as amqp from 'amqplib';
+import * as amqp from 'amqplib';
+
+vi.mock('amqplib', () => ({
+  connect: vi.fn(),
+}));
 
 describe('AmqpConsumerService', () => {
   let service: AmqpConsumerService;
@@ -161,5 +165,75 @@ describe('AmqpConsumerService', () => {
     await (service as any).handleClickMessage(mockChannel, msg);
 
     expect(mockChannel.nack).toHaveBeenCalledWith(msg, false, false);
+  });
+
+  describe('queue verification, reconnect backoff, and health state', () => {
+    const originalRabbitUrl = process.env['RABBITMQ_URL'];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.clearAllMocks();
+    });
+
+    afterEach(async () => {
+      await service.onModuleDestroy?.();
+      vi.useRealTimers();
+      if (originalRabbitUrl === undefined) {
+        delete process.env['RABBITMQ_URL'];
+      } else {
+        process.env['RABBITMQ_URL'] = originalRabbitUrl;
+      }
+    });
+
+    it('uses checkQueue instead of assertQueue when connecting to RabbitMQ', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const channel = {
+        assertQueue: vi.fn(),
+        checkQueue: vi.fn().mockResolvedValue({}),
+        consume: vi.fn().mockResolvedValue({}),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      const conn = {
+        createChannel: vi.fn().mockResolvedValue(channel),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      vi.mocked(amqp.connect).mockResolvedValueOnce(conn as unknown as amqp.ChannelModel);
+
+      await service.onModuleInit();
+
+      expect(channel.checkQueue).toHaveBeenCalledWith('analytics.profile-mapping.queue');
+      expect(channel.checkQueue).toHaveBeenCalledWith('analytics.clicks.queue');
+      expect(channel.assertQueue).not.toHaveBeenCalled();
+      expect((service as any).getHealthStatus()).toBe('connected');
+    });
+
+    it('reports disconnected and retries with backoff when RabbitMQ fails on startup', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const channel = {
+        checkQueue: vi.fn().mockResolvedValue({}),
+        consume: vi.fn().mockResolvedValue({}),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      const conn = {
+        createChannel: vi.fn().mockResolvedValue(channel),
+        on: vi.fn(),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+      vi.mocked(amqp.connect)
+        .mockRejectedValueOnce(new Error('ECONNREFUSED'))
+        .mockResolvedValueOnce(conn as unknown as amqp.ChannelModel);
+
+      await service.onModuleInit();
+      expect((service as any).getHealthStatus()).toBe('disconnected');
+      expect(amqp.connect).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(1500);
+
+      expect(amqp.connect).toHaveBeenCalledTimes(2);
+      expect((service as any).getHealthStatus()).toBe('connected');
+    });
   });
 });

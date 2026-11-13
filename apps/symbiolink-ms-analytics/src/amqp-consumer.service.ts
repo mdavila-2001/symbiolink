@@ -1,8 +1,22 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import * as amqp from 'amqplib';
 import type pg from 'pg';
 import { DB_POOL, withTransaction } from './database.provider.js';
 import { AnalyticsService } from './analytics.service.js';
+
+export type ConsumerHealthStatus = 'connected' | 'disconnected' | 'disabled';
+
+const BASE_RECONNECT_DELAY_MS = 1000;
+const MAX_RECONNECT_DELAY_MS = 30_000;
+const MAX_BACKOFF_EXPONENT = 5;
+const PROFILE_MAPPING_QUEUE_DEFAULT = 'analytics.profile-mapping.queue';
+const CLICKS_QUEUE_DEFAULT = 'analytics.clicks.queue';
 
 interface MessageEnvelope<T = Record<string, unknown>> {
   eventId?: string;
@@ -25,43 +39,100 @@ interface LinkClickData {
 }
 
 @Injectable()
-export class AmqpConsumerService implements OnModuleInit {
+export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AmqpConsumerService.name);
+  private status: ConsumerHealthStatus = 'disabled';
+  private reconnectAttempt = 0;
+  private reconnectTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
+  private connection?: amqp.ChannelModel;
+  private channel?: amqp.Channel;
 
   constructor(
     @Inject(DB_POOL) private readonly pool: pg.Pool,
     private readonly analyticsService: AnalyticsService,
   ) {}
 
+  getHealthStatus(): ConsumerHealthStatus {
+    return this.status;
+  }
+
   async onModuleInit(): Promise<void> {
     const url = process.env['RABBITMQ_URL'];
-    if (!url) return;
+    if (!url) {
+      this.status = 'disabled';
+      return;
+    }
+    this.status = 'disconnected';
+    await this.connectWithRetry(url);
+  }
 
+  async onModuleDestroy(): Promise<void> {
+    this.destroyed = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
+    await this.closeHandles();
+  }
+
+  private async connectWithRetry(url: string): Promise<void> {
+    if (this.destroyed) return;
     try {
       await this.initBrokerConnection(url);
+      this.reconnectAttempt = 0;
+      this.status = 'connected';
     } catch (error) {
-      this.logger.error('Failed to initialize AMQP connection', error);
+      this.status = 'disconnected';
+      this.logger.error('Failed to connect to RabbitMQ; scheduling retry', error);
+      this.scheduleReconnect(url);
     }
+  }
+
+  private scheduleReconnect(url: string): void {
+    if (this.destroyed || this.reconnectTimer) return;
+    const exponent = Math.min(this.reconnectAttempt, MAX_BACKOFF_EXPONENT);
+    const delayMs = Math.min(BASE_RECONNECT_DELAY_MS * 2 ** exponent, MAX_RECONNECT_DELAY_MS);
+    this.reconnectAttempt += 1;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      void this.connectWithRetry(url);
+    }, delayMs);
+  }
+
+  private handleDisconnect(url: string, error?: unknown): void {
+    if (error) {
+      this.logger.error('RabbitMQ connection interrupted', error);
+    }
+    if (this.destroyed) return;
+    this.status = 'disconnected';
+    this.scheduleReconnect(url);
+  }
+
+  private async closeHandles(): Promise<void> {
+    await this.channel?.close().catch((err) => this.logger.warn('Channel close error', err));
+    await this.connection?.close().catch((err) => this.logger.warn('Connection close error', err));
+    this.channel = undefined;
+    this.connection = undefined;
   }
 
   private async initBrokerConnection(url: string): Promise<void> {
     const conn = await amqp.connect(url);
+    this.connection = conn;
+    conn.on('error', (err) => this.handleDisconnect(url, err));
+    conn.on('close', () => this.handleDisconnect(url));
+
     const ch = await conn.createChannel();
+    this.channel = ch;
+    ch.on('error', (err) => this.handleDisconnect(url, err));
+    ch.on('close', () => this.handleDisconnect(url));
 
-    const profileMappingQueue =
-      process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] || 'analytics.profile-mapping.queue';
-    const clicksQueue =
-      process.env['RABBITMQ_QUEUE_CLICKS'] || 'analytics.clicks.queue';
+    const mappingQueue = process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] || PROFILE_MAPPING_QUEUE_DEFAULT;
+    const clicksQueue = process.env['RABBITMQ_QUEUE_CLICKS'] || CLICKS_QUEUE_DEFAULT;
+    await ch.checkQueue(mappingQueue);
+    await ch.checkQueue(clicksQueue);
 
-    const queueOpts: amqp.Options.AssertQueue = {
-      durable: true,
-      arguments: { 'x-dead-letter-exchange': 'symbiolink.events.dlx' },
-    };
-
-    await ch.assertQueue(profileMappingQueue, queueOpts);
-    await ch.assertQueue(clicksQueue, queueOpts);
-
-    await ch.consume(profileMappingQueue, (msg) => this.handleProfileMappingMessage(ch, msg));
+    await ch.consume(mappingQueue, (msg) => this.handleProfileMappingMessage(ch, msg));
     await ch.consume(clicksQueue, (msg) => this.handleClickMessage(ch, msg));
   }
 
