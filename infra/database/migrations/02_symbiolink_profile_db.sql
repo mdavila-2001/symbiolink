@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS profile_core.links (
     id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
     profile_id UUID NOT NULL,
     title VARCHAR(128) NOT NULL,
+    subtitle VARCHAR(160) NULL,
     url VARCHAR(2048) NOT NULL,
     icon_url VARCHAR(1024) NULL,
     sort_order INT NOT NULL DEFAULT 0,

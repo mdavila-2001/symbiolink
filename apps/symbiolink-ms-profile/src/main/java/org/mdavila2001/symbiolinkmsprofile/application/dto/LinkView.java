@@ -17,7 +17,7 @@ public record LinkView(
         int clicksCount) {
 
     public static LinkView fromDomain(ProfileLink link) {
-        String sub = link.subtitle().orElse("Enlace verificado en la red SymbioLink");
+        String sub = link.subtitle().orElse(null);
         String u = link.url().value();
         return new LinkView(
                 link.id().value(),

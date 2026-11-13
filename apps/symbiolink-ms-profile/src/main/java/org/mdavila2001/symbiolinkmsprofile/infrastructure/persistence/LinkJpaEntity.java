@@ -21,6 +21,9 @@ public class LinkJpaEntity {
     @Column(name = "title", nullable = false, length = 128)
     private String title;
 
+    @Column(name = "subtitle", length = 160)
+    private String subtitle;
+
     @Column(name = "url", nullable = false, length = 2048)
     private String url;
 
@@ -61,6 +64,14 @@ public class LinkJpaEntity {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getSubtitle() {
+        return subtitle;
+    }
+
+    public void setSubtitle(String subtitle) {
+        this.subtitle = subtitle;
     }
 
     public String getUrl() {

@@ -33,6 +33,7 @@ public class JpaLinkRepositoryAdapter implements LinkRepository {
         }
         entity.setProfileId(link.profileId().value());
         entity.setTitle(link.title().value());
+        entity.setSubtitle(link.subtitle().orElse(null));
         entity.setUrl(link.url().value());
         entity.setIconUrl(link.iconUrl().orElse(null));
         entity.setSortOrder(link.sortOrder());
@@ -77,7 +78,7 @@ public class JpaLinkRepositoryAdapter implements LinkRepository {
                 LinkId.of(entity.getId()),
                 new ProfileId(entity.getProfileId()),
                 LinkTitle.of(entity.getTitle()),
-                Optional.empty(),
+                Optional.ofNullable(entity.getSubtitle()),
                 LinkUrl.of(entity.getUrl()),
                 Optional.ofNullable(entity.getIconUrl()),
                 entity.getSortOrder(),

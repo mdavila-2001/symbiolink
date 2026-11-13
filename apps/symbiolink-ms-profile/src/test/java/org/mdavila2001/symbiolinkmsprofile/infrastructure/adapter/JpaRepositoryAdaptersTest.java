@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
@@ -12,10 +13,14 @@ import org.mdavila2001.symbiolinkmsprofile.domain.exception.UsernameAlreadyTaken
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkTitle;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkUrl;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaEntity;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.OutboxMessageJpaRepository;
@@ -41,6 +46,9 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
 
     @Autowired
     private OutboxMessageJpaRepository outboxRepository;
+
+    @Autowired
+    private LinkRepository linkRepository;
 
     @Autowired
     private TransactionTemplate transactionTemplate;
@@ -126,6 +134,23 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
 
         assertThat(locked).hasSize(1);
         assertThat(locked.getFirst().getId()).isEqualTo(pendingId);
+    }
+
+    @Test
+    void persistsAndRestoresLinkSubtitleColumn() {
+        Profile profile = profileRepository.save(
+                Profile.createPending(new AccountId(UUID.randomUUID()), DisplayName.defaultName()));
+        ProfileLink link = ProfileLink.create(
+                profile.id(),
+                LinkTitle.of("Docs"),
+                Optional.of("Recurso oficial 1"),
+                LinkUrl.of("https://example.com/docs"),
+                0);
+
+        linkRepository.save(link);
+        ProfileLink loaded = linkRepository.findById(link.id()).orElseThrow();
+
+        assertThat(loaded.subtitle()).contains("Recurso oficial 1");
     }
 
     private UUID saveOutboxRow(int attempts, Instant publishedAt) {
