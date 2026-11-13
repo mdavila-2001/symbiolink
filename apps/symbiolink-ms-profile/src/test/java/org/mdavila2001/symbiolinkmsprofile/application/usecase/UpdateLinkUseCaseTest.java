@@ -134,4 +134,59 @@ class UpdateLinkUseCaseTest {
 
         verify(linkRepository, never()).save(any());
     }
+
+    @Test
+    void preservesExistingSubtitleWhenPatchOmitsSubtitle() {
+        ProfileLink linkWithSubtitle = new ProfileLink(
+                linkId,
+                profileId,
+                LinkTitle.of("Initial Title"),
+                Optional.of("Original Subtitle"),
+                LinkUrl.of("https://initial.com"),
+                Optional.empty(),
+                0,
+                true);
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(linkRepository.findById(linkId)).thenReturn(Optional.of(linkWithSubtitle));
+
+        UpdateLinkCommand partialPatch = new UpdateLinkCommand(
+                accountIdRaw,
+                profileIdRaw,
+                linkIdRaw,
+                Optional.of("Updated Title"),
+                Optional.empty(),
+                Optional.empty());
+
+        LinkView result = useCase.execute(partialPatch);
+
+        assertThat(result.title()).isEqualTo("Updated Title");
+        assertThat(result.subtitle()).isEqualTo("Original Subtitle");
+        assertThat(linkWithSubtitle.subtitle()).contains("Original Subtitle");
+        verify(linkRepository).save(linkWithSubtitle);
+    }
+
+    @Test
+    void updatesAndClearsSubtitleWhenExplicitlyProvidedInPatch() {
+        ProfileLink linkWithSubtitle = new ProfileLink(
+                linkId,
+                profileId,
+                LinkTitle.of("Initial Title"),
+                Optional.of("Original Subtitle"),
+                LinkUrl.of("https://initial.com"),
+                Optional.empty(),
+                0,
+                true);
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(linkRepository.findById(linkId)).thenReturn(Optional.of(linkWithSubtitle));
+
+        LinkView cleared = useCase.execute(new UpdateLinkCommand(
+                accountIdRaw, profileIdRaw, linkIdRaw, Optional.empty(), Optional.of(""), Optional.empty()));
+        assertThat(cleared.subtitle()).isNull();
+        assertThat(linkWithSubtitle.subtitle()).isEmpty();
+
+        LinkView updated = useCase.execute(new UpdateLinkCommand(
+                accountIdRaw, profileIdRaw, linkIdRaw, Optional.empty(), Optional.of("Nuevo"), Optional.empty()));
+        assertThat(updated.subtitle()).isEqualTo("Nuevo");
+        assertThat(linkWithSubtitle.subtitle()).contains("Nuevo");
+    }
 }

@@ -1,6 +1,6 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
-import java.util.UUID;
+import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
@@ -29,6 +29,21 @@ public class UpdateLinkUseCase {
 
     @Transactional
     public LinkView execute(UpdateLinkCommand command) {
+        Profile profile = requireOwnedProfile(command);
+        ProfileLink link = requireOwnedLink(command, profile.id());
+
+        LinkTitle newTitle = command.title().map(LinkTitle::of).orElse(link.title());
+        Optional<String> newSubtitle = command.subtitle() != null && command.subtitle().isPresent()
+                ? command.subtitle()
+                : link.subtitle();
+        LinkUrl newUrl = command.targetUrl().map(LinkUrl::of).orElse(link.url());
+        link.update(newTitle, newSubtitle, newUrl);
+
+        linkRepository.save(link);
+        return LinkView.fromDomain(link);
+    }
+
+    private Profile requireOwnedProfile(UpdateLinkCommand command) {
         ProfileId profileId = new ProfileId(command.profileId());
         AccountId accountId = new AccountId(command.accountId());
         Profile profile = profileRepository.findById(profileId)
@@ -36,19 +51,16 @@ public class UpdateLinkUseCase {
         if (!profile.accountId().equals(accountId)) {
             throw new ProfileAccessDeniedException(command.accountId(), command.profileId());
         }
+        return profile;
+    }
 
+    private ProfileLink requireOwnedLink(UpdateLinkCommand command, ProfileId profileId) {
         LinkId linkId = new LinkId(command.linkId());
         ProfileLink link = linkRepository.findById(linkId)
                 .orElseThrow(() -> new ProfileAccessDeniedException(command.accountId(), command.profileId()));
-        if (!link.profileId().equals(profile.id())) {
+        if (!link.profileId().equals(profileId)) {
             throw new ProfileAccessDeniedException(command.accountId(), command.profileId());
         }
-
-        LinkTitle newTitle = command.title().map(LinkTitle::of).orElse(link.title());
-        LinkUrl newUrl = command.targetUrl().map(LinkUrl::of).orElse(link.url());
-        link.update(newTitle, command.subtitle(), newUrl);
-
-        linkRepository.save(link);
-        return LinkView.fromDomain(link);
+        return link;
     }
 }
