@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-07
+updated: 2026-11-13
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -45,6 +45,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 ### 🎯 2.1. Proyectos y Fases Activas (`01-Projects/`)
 - [[MVP-Walking-Skeleton-Blueprint]]: **Guía Maestra y Blueprint de Ejecución del MVP Walking Skeleton (5 Oleadas)**.
+- [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]: Matriz de avance frente al enunciado académico (corte 2026-11-13): requisito por requisito, hecho, parcial o pendiente, con evidencia en `dev`.
 - [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
 - [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
   - `ms-plan` Fase 1 (spec-kit): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]]
