@@ -116,6 +116,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (activo, 26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
+- [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (planificado, 21 pts propuestos) - Cobro de suscripción, capacidades PRO y cascada de downgrade.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
