@@ -57,7 +57,7 @@ export class AnalyticsService {
     maxLength: number,
     fieldName: string,
   ): void {
-    if (value === undefined) {
+    if (value === undefined || value === null) {
       return;
     }
     if (typeof value !== 'string' || value.length > maxLength) {
@@ -80,7 +80,7 @@ export class AnalyticsService {
   private async persistVisitAndRollup(
     client: pg.PoolClient,
     profileId: string,
-    referrer?: string,
+    referrer?: string | null,
   ): Promise<void> {
     await client.query(
       `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)

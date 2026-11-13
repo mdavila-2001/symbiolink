@@ -134,4 +134,14 @@ describe('AnalyticsService', () => {
     ).rejects.toThrow(UnprocessableEntityException);
     expect(mockPool.query).not.toHaveBeenCalled();
   });
+
+  it('accepts explicit null referrer and username on visit beacon', async () => {
+    const validUuid = '11111111-1111-1111-8111-111111111111';
+    const result = await service.recordVisit({
+      profileId: validUuid,
+      referrer: null,
+      username: null,
+    });
+    expect(result).toEqual({ status: 'QUEUED' });
+  });
 });

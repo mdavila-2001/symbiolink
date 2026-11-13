@@ -1,7 +1,7 @@
 export interface VisitBeaconDto {
   profileId: string;
-  username?: string;
-  referrer?: string;
+  username?: string | null;
+  referrer?: string | null;
 }
 
 export interface DashboardResponse {
