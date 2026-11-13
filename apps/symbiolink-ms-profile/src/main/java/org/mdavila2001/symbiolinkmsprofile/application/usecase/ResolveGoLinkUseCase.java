@@ -1,25 +1,38 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
-import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxRecord;
-import org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventRecorder;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventSpec;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ResolveGoLinkUseCase {
 
-    private final LinkRepository linkRepository;
-    private final ProfileOutboxService outboxService;
+    private static final String AGGREGATE_TYPE_LINK = "LINK";
+    private static final String EVENT_LINK_CLICKED = "analytics.link.clicked";
 
-    public ResolveGoLinkUseCase(LinkRepository linkRepository, ProfileOutboxService outboxService) {
-        this.linkRepository = linkRepository;
-        this.outboxService = outboxService;
+    private final LinkRepository linkRepository;
+    private final ProfileRepository profileRepository;
+    private final OutboxEventRecorder outboxRecorder;
+
+    public ResolveGoLinkUseCase(
+            LinkRepository linkRepository,
+            ProfileRepository profileRepository,
+            OutboxEventRecorder outboxRecorder) {
+        this.linkRepository = Objects.requireNonNull(linkRepository, "LinkRepository must not be null");
+        this.profileRepository = Objects.requireNonNull(profileRepository, "ProfileRepository must not be null");
+        this.outboxRecorder = Objects.requireNonNull(outboxRecorder, "OutboxEventRecorder must not be null");
     }
 
     @Transactional
@@ -32,14 +45,22 @@ public class ResolveGoLinkUseCase {
             throw new LinkNotFoundException(linkIdRaw);
         }
 
-        String payload = String.format(
-                "{\"linkId\":\"%s\",\"profileId\":\"%s\",\"targetUrl\":\"%s\",\"timestamp\":\"%s\"}",
-                link.id().value(),
-                link.profileId().value(),
-                link.url().value(),
-                Instant.now().toString());
+        Profile profile = profileRepository.findById(link.profileId())
+                .orElseThrow(() -> new LinkNotFoundException(linkIdRaw));
+        if (profile.status() != ProfileStatus.ACTIVE) {
+            throw new LinkNotFoundException(linkIdRaw);
+        }
 
-        outboxService.recordEvent(new OutboxRecord("LINK", link.id().value().toString(), "analytics.link.clicked", payload));
+        Map<String, String> payload = Map.of(
+                "linkId", link.id().value().toString(),
+                "profileId", link.profileId().value().toString(),
+                "targetUrl", link.url().value(),
+                "timestamp", Instant.now().toString());
+        outboxRecorder.record(new OutboxEventSpec(
+                AGGREGATE_TYPE_LINK,
+                link.id().value().toString(),
+                EVENT_LINK_CLICKED,
+                payload));
 
         return link.url().value();
     }

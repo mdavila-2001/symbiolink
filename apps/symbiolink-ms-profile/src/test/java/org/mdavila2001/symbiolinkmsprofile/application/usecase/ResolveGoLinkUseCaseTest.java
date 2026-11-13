@@ -8,24 +8,36 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventRecorder;
 import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxRecord;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProfileOutboxService;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkTitle;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkUrl;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.mockito.ArgumentCaptor;
 
 class ResolveGoLinkUseCaseTest {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private LinkRepository linkRepository;
+    private ProfileRepository profileRepository;
     private ProfileOutboxService outboxService;
     private ResolveGoLinkUseCase useCase;
 
@@ -36,31 +48,42 @@ class ResolveGoLinkUseCaseTest {
     @BeforeEach
     void setUp() {
         linkRepository = mock(LinkRepository.class);
+        profileRepository = mock(ProfileRepository.class);
         outboxService = mock(ProfileOutboxService.class);
-        useCase = new ResolveGoLinkUseCase(linkRepository, outboxService);
+        useCase = new ResolveGoLinkUseCase(
+                linkRepository,
+                profileRepository,
+                new OutboxEventRecorder(outboxService, OBJECT_MAPPER));
 
         linkIdRaw = UUID.randomUUID();
         linkId = new LinkId(linkIdRaw);
         profileId = new ProfileId(UUID.randomUUID());
     }
 
+    private Profile profileWithStatus(ProfileStatus status) {
+        return Profile.restore(profileId, new AccountId(UUID.randomUUID()), DisplayName.defaultName())
+                .restoreLifecycle(Optional.of(Username.of("alice")), status, 1L);
+    }
+
     @Test
-    void resolvesActiveLinkRecordsOutboxEventAndReturnsUrl() {
+    void resolvesActiveLinkRecordsOutboxEventAndReturnsUrl() throws Exception {
+        String rawUrl = "https://mysite.com/path?a=1&b=2";
         ProfileLink link = new ProfileLink(
                 linkId,
                 profileId,
                 LinkTitle.of("My Site"),
                 Optional.empty(),
-                LinkUrl.of("https://mysite.com"),
+                LinkUrl.of(rawUrl),
                 Optional.empty(),
                 0,
                 true);
 
         when(linkRepository.findById(linkId)).thenReturn(Optional.of(link));
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profileWithStatus(ProfileStatus.ACTIVE)));
 
         String targetUrl = useCase.execute(linkIdRaw);
 
-        assertThat(targetUrl).isEqualTo("https://mysite.com");
+        assertThat(targetUrl).isEqualTo(rawUrl);
 
         ArgumentCaptor<OutboxRecord> recordCaptor = ArgumentCaptor.forClass(OutboxRecord.class);
         verify(outboxService).recordEvent(recordCaptor.capture());
@@ -69,9 +92,11 @@ class ResolveGoLinkUseCaseTest {
         assertThat(recorded.aggregateType()).isEqualTo("LINK");
         assertThat(recorded.aggregateId()).isEqualTo(linkIdRaw.toString());
         assertThat(recorded.eventType()).isEqualTo("analytics.link.clicked");
-        assertThat(recorded.payloadJson()).contains(linkIdRaw.toString());
-        assertThat(recorded.payloadJson()).contains(profileId.value().toString());
-        assertThat(recorded.payloadJson()).contains("https://mysite.com");
+        JsonNode json = OBJECT_MAPPER.readTree(recorded.payloadJson());
+        assertThat(json.get("linkId").asText()).isEqualTo(linkIdRaw.toString());
+        assertThat(json.get("profileId").asText()).isEqualTo(profileId.value().toString());
+        assertThat(json.get("targetUrl").asText()).isEqualTo(rawUrl);
+        assertThat(json.get("timestamp").asText()).isNotBlank();
     }
 
     @Test
@@ -97,6 +122,48 @@ class ResolveGoLinkUseCaseTest {
     @Test
     void throwsLinkNotFoundExceptionWhenLinkDoesNotExist() {
         when(linkRepository.findById(linkId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(linkIdRaw))
+                .isInstanceOf(LinkNotFoundException.class);
+
+        verify(outboxService, never()).recordEvent(any());
+    }
+
+    @Test
+    void throwsLinkNotFoundExceptionAndSkipsOutboxWhenProfileIsNotActive() {
+        ProfileLink activeLink = new ProfileLink(
+                linkId,
+                profileId,
+                LinkTitle.of("My Site"),
+                Optional.empty(),
+                LinkUrl.of("https://mysite.com"),
+                Optional.empty(),
+                0,
+                true);
+
+        when(linkRepository.findById(linkId)).thenReturn(Optional.of(activeLink));
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profileWithStatus(ProfileStatus.SUSPENDED)));
+
+        assertThatThrownBy(() -> useCase.execute(linkIdRaw))
+                .isInstanceOf(LinkNotFoundException.class);
+
+        verify(outboxService, never()).recordEvent(any());
+    }
+
+    @Test
+    void throwsLinkNotFoundExceptionAndSkipsOutboxWhenProfileDoesNotExist() {
+        ProfileLink activeLink = new ProfileLink(
+                linkId,
+                profileId,
+                LinkTitle.of("My Site"),
+                Optional.empty(),
+                LinkUrl.of("https://mysite.com"),
+                Optional.empty(),
+                0,
+                true);
+
+        when(linkRepository.findById(linkId)).thenReturn(Optional.of(activeLink));
+        when(profileRepository.findById(profileId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(linkIdRaw))
                 .isInstanceOf(LinkNotFoundException.class);
