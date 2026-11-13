@@ -353,13 +353,17 @@ services:
     image: symbiolink-ms-analytics:local
     expose:
       - "3002"
+    # Credenciales de analytics_app_user (DATABASE_URL o DB_PASSWORD) en apps/symbiolink-ms-analytics/.env (ADR-003/004).
     env_file:
       - path: ../../apps/symbiolink-ms-analytics/.env
         required: false
     environment:
-      PORT: "3002"
-      RABBITMQ_URL: "${AMQP_URL:-amqp://${RABBITMQ_DEFAULT_USER:-symbiolink_svc}:${RABBITMQ_DEFAULT_PASS:-symbiolink-dev}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-%2Fsymbiolink}}"
-      NODE_ENV: production
+      - PORT=3002
+      - RABBITMQ_URL=${AMQP_URL:-amqp://${RABBITMQ_DEFAULT_USER:-symbiolink_svc}:${RABBITMQ_DEFAULT_PASS:-symbiolink-dev}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-%2Fsymbiolink}}
+      - NODE_ENV=production
+      - DATABASE_URL
+      - DB_PASSWORD
+      - DB_SSL
     depends_on:
       rabbitmq:
         condition: service_healthy

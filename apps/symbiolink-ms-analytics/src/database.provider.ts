@@ -1,8 +1,19 @@
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
 const { Pool } = pg;
 
 export const DB_POOL = 'DB_POOL';
+
+function buildSslConfig(): false | { rejectUnauthorized: true; ca?: string } {
+  if (process.env['DB_SSL'] !== 'true') {
+    return false;
+  }
+  const caPath = process.env['DB_SSL_CA_PATH'];
+  return caPath
+    ? { rejectUnauthorized: true, ca: readFileSync(caPath, 'utf8') }
+    : { rejectUnauthorized: true };
+}
 
 export function createDbPool(): pg.Pool {
   const databaseUrl = process.env['DATABASE_URL'];
@@ -15,14 +26,9 @@ export function createDbPool(): pg.Pool {
     databaseUrl ||
     `postgresql://${process.env['DB_USER'] || 'analytics_app_user'}:${dbPassword}@${process.env['DB_HOST'] || 'localhost'}:${process.env['DB_PORT'] || '5432'}/${process.env['DB_NAME'] || 'symbiolink_analytics_db'}`;
 
-  const ssl =
-    process.env['DB_SSL'] === 'true'
-      ? { rejectUnauthorized: false }
-      : false;
-
   return new Pool({
     connectionString,
-    ssl,
+    ssl: buildSslConfig(),
     max: 10,
     idleTimeoutMillis: 30000,
   });
