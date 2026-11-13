@@ -60,7 +60,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Fase-6-Administracion-Moderacion-y-Templates]]: Panel ADMIN, suspensión en cascada y reseteo preventivo de temas.
 - [[Sprint-01-UI-Spec]] · [[Sprint-01-UI-Plan]] · [[Sprint-01-UI-Tasks]]: Spec, plan y tareas de la UI del Sprint 01 (sub-tareas 1.1a y 1.1b, PR #23).
 - `web-client` Tarea 2.2 (spec-kit): [[Spec-web-client-Tarea-2-2-Auth-HTTP]] · [[Plan-web-client-Tarea-2-2-Auth-HTTP]] · [[Tareas-web-client-Tarea-2-2-Auth-HTTP]]
-- Sprint 02 (Ejecución y Auditoría): [[Plan-Sprint-02-Ejecucion-Por-Fases]] · [[Prompt-Agente-Sprint-02-Subagent-Driven]] · [[Prompt-Correccion-Auditoria-Sprint-02]]
+- Sprint 02 (Completado 26/26 pts): [[Sprint-02-fachada-publica-perfil-y-analitica]]
 
 ### 🏛️ 2.2. Áreas de Especialidad Técnica (`02-Areas/`)
 - [[Arquitectura-Microservicios-DDD]]: Bounded Contexts, Core/Generic/Supporting y patrones GoF.
