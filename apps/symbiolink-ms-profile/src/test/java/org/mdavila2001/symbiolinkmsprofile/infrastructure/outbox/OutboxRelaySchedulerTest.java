@@ -127,6 +127,15 @@ class OutboxRelaySchedulerTest {
     }
 
     @Test
+    void ignoresReturnedMessageWhenMessageIdIsNull() {
+        Message messageWithoutId = new Message(new byte[0]);
+        ReturnedMessage returned = new ReturnedMessage(
+                messageWithoutId, 312, "NO_ROUTE", "symbiolink.events.topic", "profile.created");
+
+        registeredReturnsCallback.returnedMessage(returned);
+    }
+
+    @Test
     void skipsPublishingWhenLockedBatchIsEmpty() {
         when(repository.lockPendingBatch(anyInt(), anyInt())).thenReturn(List.of());
 

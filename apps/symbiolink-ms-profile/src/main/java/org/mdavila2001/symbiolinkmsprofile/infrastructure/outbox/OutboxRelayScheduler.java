@@ -55,9 +55,12 @@ public class OutboxRelayScheduler {
         this.repository = Objects.requireNonNull(repository, "OutboxMessageJpaRepository must not be null");
         this.rabbitTemplate = Objects.requireNonNull(rabbitTemplate, "RabbitTemplate must not be null");
         this.objectMapper = Objects.requireNonNull(objectMapper, "ObjectMapper must not be null");
-        this.rabbitTemplate.setReturnsCallback(unroutable -> returnedMessageIds.put(
-                unroutable.getMessage().getMessageProperties().getMessageId(),
-                Boolean.TRUE));
+        this.rabbitTemplate.setReturnsCallback(unroutable -> {
+            String messageId = unroutable.getMessage().getMessageProperties().getMessageId();
+            if (messageId != null) {
+                returnedMessageIds.put(messageId, Boolean.TRUE);
+            }
+        });
     }
 
     @Scheduled(fixedDelayString = "${symbiolink.outbox.poll-interval-ms:1000}")

@@ -1,12 +1,20 @@
 package org.mdavila2001.symbiolinkmsprofile.presentation.messaging;
 
+import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.EntitlementsChangedEvent;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EntitlementsChangedListener {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EntitlementsChangedListener.class);
+    private static final String INVALID_PAYLOAD_MESSAGE =
+            "Rejected plan.entitlements.changed message: missing eventId, accountId, or quotas.";
 
     private final SyncEntitlementsUseCase syncEntitlementsUseCase;
 
@@ -16,12 +24,17 @@ public class EntitlementsChangedListener {
 
     @RabbitListener(queues = "${rabbitmq.queue.entitlements-changed:profile.entitlements-changed.queue}")
     public void onEntitlementsChanged(EntitlementsChangedEvent event) {
-        event.resolvedAccountId().ifPresent(accountId ->
-                syncEntitlementsUseCase.execute(
-                        event.resolvedEventId(),
-                        accountId,
-                        event.resolvedMaxProfiles(),
-                        event.resolvedMaxActiveLinks())
-        );
+        if (event == null || !event.hasRequiredIdentifiers()) {
+            LOGGER.warn(INVALID_PAYLOAD_MESSAGE);
+            throw new AmqpRejectAndDontRequeueException(INVALID_PAYLOAD_MESSAGE);
+        }
+        UUID eventId = event.resolvedEventId().orElseThrow();
+        UUID accountId = event.resolvedAccountId().orElseThrow();
+        syncEntitlementsUseCase.execute(
+                eventId,
+                accountId,
+                event.resolvedMaxProfiles().orElseThrow(),
+                event.resolvedMaxActiveLinks().orElseThrow());
+        LOGGER.info("Processed entitlements-changed event {} for account {}", eventId, accountId);
     }
 }

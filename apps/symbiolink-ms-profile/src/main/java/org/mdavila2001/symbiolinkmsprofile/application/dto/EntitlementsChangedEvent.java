@@ -14,22 +14,28 @@ public record EntitlementsChangedEvent(
         Integer maxProfiles,
         Integer maxActiveLinks) {
 
+    private static final String DEFAULT_TIER = "BASICO";
+
     public record Payload(
             UUID accountId,
             String tier,
-            int maxProfiles,
-            int maxActiveLinks) {
+            Integer maxProfiles,
+            Integer maxActiveLinks) {
     }
 
     public EntitlementsChangedEvent(UUID accountId, String tier, int maxProfiles, int maxActiveLinks) {
         this(null, null, null, null, null, accountId, tier, maxProfiles, maxActiveLinks);
     }
 
-    public UUID resolvedEventId() {
-        if (eventId != null) {
-            return eventId;
-        }
-        return UUID.randomUUID();
+    public boolean hasRequiredIdentifiers() {
+        return resolvedEventId().isPresent()
+                && resolvedAccountId().isPresent()
+                && resolvedMaxProfiles().isPresent()
+                && resolvedMaxActiveLinks().isPresent();
+    }
+
+    public Optional<UUID> resolvedEventId() {
+        return Optional.ofNullable(eventId);
     }
 
     public Optional<UUID> resolvedAccountId() {
@@ -43,20 +49,20 @@ public record EntitlementsChangedEvent(
         if (payload != null && payload.tier() != null) {
             return payload.tier();
         }
-        return tier != null ? tier : "BASICO";
+        return tier != null ? tier : DEFAULT_TIER;
     }
 
-    public int resolvedMaxProfiles() {
+    public Optional<Integer> resolvedMaxProfiles() {
         if (payload != null) {
-            return payload.maxProfiles();
+            return Optional.ofNullable(payload.maxProfiles());
         }
-        return maxProfiles != null ? maxProfiles : 1;
+        return Optional.ofNullable(maxProfiles);
     }
 
-    public int resolvedMaxActiveLinks() {
+    public Optional<Integer> resolvedMaxActiveLinks() {
         if (payload != null) {
-            return payload.maxActiveLinks();
+            return Optional.ofNullable(payload.maxActiveLinks());
         }
-        return maxActiveLinks != null ? maxActiveLinks : 5;
+        return Optional.ofNullable(maxActiveLinks);
     }
 }
