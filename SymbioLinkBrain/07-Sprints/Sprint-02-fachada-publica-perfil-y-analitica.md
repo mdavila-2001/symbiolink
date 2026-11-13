@@ -20,7 +20,7 @@ aliases:
   - "Sprint 02"
   - "Sprint 02: Perfil, Enlaces y Fachada Pública"
 date: 2026-11-05
-updated: 2026-11-11
+updated: 2026-11-13
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -211,6 +211,14 @@ flowchart TD
   - Resiliencia en `ms-analytics`: Configuración de argumentos DLX (`symbiolink.events.dlx`) en colas RabbitMQ, eliminación de bloques catch vacíos, sanitización de credenciales y tests de idempotencia en `AmqpConsumerService`.
   - Clean Code Regla 00: Modularización de métodos <= 20 líneas y empaquetamiento de parámetros en `UpdateProfileDetailsCommand`, `OutboxRecord` y `ProfileCustomizationSnapshot`.
   - Verificación F.I.R.S.T.: Cobertura con tests unitarios e integración pasando al 100% (81/81 tests en `ms-profile`, 9/9 en `ms-analytics`, 98/98 en `api-gateway`, 53/53 en `infra/scripts`).
+- **2026-11-13 (Corrección Pre-Merge PR Sprint 02):** Resolución quirúrgica TDD de los hallazgos del review del PR sobre `feat/sprint-02-profile-analytics-e2e`:
+  - `ms-analytics` (`5364929`, `fd3cdb1`, `51c7885`): Anti-IDOR estricto en `assertProfileOwnership` (`403 ERR_PROFILE_ACCESS_DENIED_403` si no existe fila en `analytics_cqrs.account_profile_mappings`); transacción unificada `withTransaction(pool, fn)` compartida entre `inbox_events` y escritura de negocio; verificación `checkQueue` (sin `assertQueue`), backoff exponencial de reconexión y endpoint `GET /health` con estado del consumidor (`200 ok` / `503 degraded`); TLS estricto (`rejectUnauthorized: true`, `DB_SSL_CA_PATH`) y paso explícito de env vars en `docker-compose.yml`.
+  - `api-gateway` (`be1c2ce`): Rate limit estricto en `POST /api/v1/analytics/visits` por tupla `visits:${ip}:${profileId}` (`THROTTLE_VISITS_LIMIT=10`, `THROTTLE_VISITS_TTL=60`) preservando `req.rawBody` en middleware acotado a esa ruta.
+  - `ms-profile` (`c23fdf7`, `0a0627b`, `03dd757`): Exigencia de perfil `ACTIVE` en `ResolveGoLinkUseCase` (404 sin evento en outbox si inactivo); serialización JSON vía `ObjectMapper` (`OutboxEventRecorder`); lote `FOR UPDATE SKIP LOCKED` acotado con `max-attempts`, `publisher-confirm-type=correlated`, `publisher-returns=true` y `template.mandatory=true` en `OutboxRelayScheduler`; `nextSortOrder` por `max(sortOrder) + 1`; diferenciación `403` (ID extranjero) vs `422` (orden incompleto/duplicado) en `ReorderLinksUseCase`; validación de `host` obligatorio en `LinkUrl`; limpieza de constructores duplicados, `GlobalExceptionHandler` y separación de `ProfileLinkController` / `ProfileLinkLifecycleController`.
+  - **Deuda técnica documentada (sin implementar en este PR por alcance):**
+    - *Ítem 4 (`unique_visitors` en `daily_profile_rollups`):* Se eliminó la escritura engañosa por evento en `persistVisitAndRollup` porque incrementaba el contador en cada recarga igual que `total_visits`; queda pendiente el conteo real de visitantes únicos (p. ej. HyperLogLog o deduplicación diaria por IP/User-Agent anonimizado en tabla auxiliar).
+    - *Ítem 5 (desacoplamiento asíncrono por cola `analytics.visits.queue`):* En este PR quedó cubierto el rate limiting por IP+`profileId` en `api-gateway`; la publicación directa a `analytics.visits.queue` desde el productor y su consumo asíncrono en `ms-analytics` queda registrada como deuda (`// shortcut:` en `AnalyticsService.recordVisit`).
+  - Verificación tras correcciones: `ms-profile` 95/95 tests (`mvnw clean test` + Testcontainers), `ms-analytics` 20/20 + lint 0 warnings + build ok, `api-gateway` 101/101 + lint 0 warnings + build ok, `infra/scripts` 53/53, `check-infra-guardrails.mjs` 11/11.
 
 ## 🔍 Review
 - **Incremento:** Entregado y verificado al 100% (26/26 puntos `done`: **US-06**, **US-07**, **US-08** y **US-09**). Flujo E2E completo de 19 pasos en `verify-sprint-02-e2e.mjs` cubriendo subida WebP deduplicada en MinIO (`ms-media`), gestión de enlaces con patrón Composite, bloqueo pesimista `PESSIMISTIC_WRITE` y anti-IDOR cross-profile (`ms-profile`), fachada pública SSR `/:username` con OpenGraph/JSON-LD y editor CSR `/dashboard/links` (`web-client`), redirección `/go/:linkId` (302 Found) con Outbox Relay hacia RabbitMQ, e ingesta no bloqueante `202 Accepted` con rollups diarios CQRS O(1) e Inbox idempotente (`ms-analytics`).
