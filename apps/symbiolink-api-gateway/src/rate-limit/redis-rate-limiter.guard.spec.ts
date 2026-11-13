@@ -107,25 +107,47 @@ describe('RedisRateLimiterGuard', () => {
     expect(counter.hit).not.toHaveBeenCalled();
   });
 
-  it('applies stricter rate limit keyed by IP and profileId on POST /api/v1/analytics/visits', async () => {
-    const profileId = '11111111-1111-4111-8111-111111111111';
-    const { hit, counter } = buildCounter(11, 25);
+  it('blocks rotating profileIds from the same IP with 429 and Retry-After once visits quota is exceeded', async () => {
+    let hits = 0;
+    const counter = {
+      hit: vi.fn().mockImplementation(() => {
+        hits += 1;
+        return Promise.resolve({ count: hits, retryAfterSeconds: 25 });
+      }),
+    };
+    const guard = new RedisRateLimiterGuard(counter, {
+      ...config,
+      visitsRateLimit: 3,
+      visitsRateLimitWindowSeconds: 60,
+    });
+
+    for (let i = 1; i <= 3; i++) {
+      const { context } = buildContext(CLIENT_IP, '/api/v1/analytics/visits', {
+        method: 'POST',
+        body: { profileId: `00000000-0000-4000-8000-00000000000${i}` },
+      });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    }
+
     const { context, response } = buildContext(
       CLIENT_IP,
       '/api/v1/analytics/visits',
-      { method: 'POST', body: { profileId } },
+      {
+        method: 'POST',
+        body: { profileId: '99999999-9999-4999-8999-999999999999' },
+      },
     );
-
-    const attempt = new RedisRateLimiterGuard(counter, config).canActivate(context);
+    const attempt = guard.canActivate(context);
 
     await expect(attempt).rejects.toMatchObject({
       status: HttpStatus.TOO_MANY_REQUESTS,
     });
-    expect(hit).toHaveBeenCalledWith(`visits:${CLIENT_IP}:${profileId}`, 60);
+    expect(counter.hit).toHaveBeenCalledTimes(4);
+    expect(counter.hit).toHaveBeenLastCalledWith(`visits:${CLIENT_IP}`, 60);
     expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '25');
   });
 
-  it('allows up to visitsRateLimit hits on POST /api/v1/analytics/visits and uses custom visits window', async () => {
+  it('allows up to visitsRateLimit hits per IP on POST /api/v1/analytics/visits and uses custom visits window', async () => {
     const profileId = '22222222-2222-4222-8222-222222222222';
     const { hit, counter } = buildCounter(10);
     const { context } = buildContext(CLIENT_IP, '/api/v1/analytics/visits?src=ssr', {
@@ -140,17 +162,6 @@ describe('RedisRateLimiterGuard', () => {
         visitsRateLimitWindowSeconds: 30,
       }).canActivate(context),
     ).resolves.toBe(true);
-    expect(hit).toHaveBeenCalledWith(`visits:${CLIENT_IP}:${profileId}`, 30);
-  });
-
-  it('falls back to anonymous profile bucket when visits body lacks profileId', async () => {
-    const { hit, counter } = buildCounter(1);
-    const { context } = buildContext(CLIENT_IP, '/api/v1/analytics/visits', {
-      method: 'POST',
-    });
-
-    await new RedisRateLimiterGuard(counter, config).canActivate(context);
-
-    expect(hit).toHaveBeenCalledWith(`visits:${CLIENT_IP}:anonymous`, 60);
+    expect(hit).toHaveBeenCalledWith(`visits:${CLIENT_IP}`, 30);
   });
 });

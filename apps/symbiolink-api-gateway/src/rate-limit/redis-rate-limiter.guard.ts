@@ -20,7 +20,6 @@ import {
 } from './redis-rate-limit-counter.js';
 
 const UNKNOWN_IDENTITY = 'unknown';
-const ANONYMOUS_PROFILE = 'anonymous';
 const VISITS_PATH = '/api/v1/analytics/visits';
 const LIMIT_EXCEEDED_DETAIL = 'Too many requests, retry later';
 
@@ -41,14 +40,6 @@ interface RateLimitPolicy {
 function normalizePath(originalUrl: string): string {
   const path = originalUrl.split('?')[0] ?? '';
   return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
-}
-
-function extractProfileKey(body: unknown): string {
-  if (!body || typeof body !== 'object') return ANONYMOUS_PROFILE;
-  const raw = (body as { profileId?: unknown }).profileId;
-  return typeof raw === 'string' && raw.trim().length > 0
-    ? raw.trim()
-    : ANONYMOUS_PROFILE;
 }
 
 @Injectable()
@@ -84,9 +75,8 @@ export class RedisRateLimiterGuard implements CanActivate {
       request.method === 'POST' &&
       normalizePath(request.originalUrl) === VISITS_PATH
     ) {
-      const profileKey = extractProfileKey(request.body);
       return {
-        identity: `visits:${clientIp}:${profileKey}`,
+        identity: `visits:${clientIp}`,
         limit: this.config.visitsRateLimit,
         windowSeconds: this.config.visitsRateLimitWindowSeconds,
       };
