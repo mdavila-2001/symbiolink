@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import * as amqp from 'amqplib';
 import type pg from 'pg';
-import { DB_POOL } from './database.provider.js';
+import { DB_POOL, withTransaction } from './database.provider.js';
 import { AnalyticsService } from './analytics.service.js';
 
 interface MessageEnvelope<T = Record<string, unknown>> {
@@ -69,56 +69,76 @@ export class AmqpConsumerService implements OnModuleInit {
     ch: amqp.Channel,
     msg: amqp.ConsumeMessage | null,
   ): Promise<void> {
-    if (!msg) return;
-    try {
-      const parsed = JSON.parse(msg.content.toString()) as MessageEnvelope<ProfileMappingData> & ProfileMappingData;
-      const data = parsed.payload ?? parsed;
-      const eventId = parsed.eventId;
-
-      if (eventId && !(await this.recordInboxEvent(eventId, 'profile.created'))) {
-        this.logger.log(`Duplicate profile mapping event ignored: ${eventId}`);
-        ch.ack(msg);
-        return;
-      }
-
-      if (data.profileId && data.accountId && data.username) {
-        await this.analyticsService.saveMapping(data.profileId, data.accountId, data.username);
-      }
-      ch.ack(msg);
-    } catch (error) {
-      this.logger.error('Failed to process profile mapping message', error);
-      ch.nack(msg, false, false);
-    }
+    await this.consumeIdempotently<ProfileMappingData>(ch, msg, {
+      eventType: 'profile.created',
+      applyWrite: async (data, client) => {
+        if (data.profileId && data.accountId && data.username) {
+          await this.analyticsService.saveMapping(
+            { profileId: data.profileId, accountId: data.accountId, username: data.username },
+            client,
+          );
+        }
+      },
+    });
   }
 
   private async handleClickMessage(
     ch: amqp.Channel,
     msg: amqp.ConsumeMessage | null,
   ): Promise<void> {
+    await this.consumeIdempotently<LinkClickData>(ch, msg, {
+      eventType: 'analytics.link.clicked',
+      applyWrite: async (data, client) => {
+        if (data.linkId && data.profileId) {
+          await this.analyticsService.recordClick(
+            { linkId: data.linkId, profileId: data.profileId, referrer: data.referrer },
+            client,
+          );
+        }
+      },
+    });
+  }
+
+  private async consumeIdempotently<T>(
+    ch: amqp.Channel,
+    msg: amqp.ConsumeMessage | null,
+    handler: { eventType: string; applyWrite: (data: T, client: pg.PoolClient) => Promise<void> },
+  ): Promise<void> {
     if (!msg) return;
     try {
-      const parsed = JSON.parse(msg.content.toString()) as MessageEnvelope<LinkClickData> & LinkClickData;
+      const parsed = JSON.parse(msg.content.toString()) as MessageEnvelope<T> & T;
       const data = parsed.payload ?? parsed;
-      const eventId = parsed.eventId;
-
-      if (eventId && !(await this.recordInboxEvent(eventId, 'analytics.link.clicked'))) {
-        this.logger.log(`Duplicate click event ignored: ${eventId}`);
-        ch.ack(msg);
-        return;
-      }
-
-      if (data.linkId && data.profileId) {
-        await this.analyticsService.recordClick(data.linkId, data.profileId, data.referrer);
+      const processed = await this.executeInInboxTransaction(parsed.eventId, handler, data);
+      if (!processed) {
+        this.logger.log(`Duplicate ${handler.eventType} event ignored: ${parsed.eventId}`);
       }
       ch.ack(msg);
     } catch (error) {
-      this.logger.error('Failed to process click message', error);
+      this.logger.error(`Failed to process ${handler.eventType} message`, error);
       ch.nack(msg, false, false);
     }
   }
 
-  private async recordInboxEvent(eventId: string, eventType: string): Promise<boolean> {
-    const res = await this.pool.query(
+  private executeInInboxTransaction<T>(
+    eventId: string | undefined,
+    handler: { eventType: string; applyWrite: (data: T, client: pg.PoolClient) => Promise<void> },
+    data: T,
+  ): Promise<boolean> {
+    return withTransaction(this.pool, async (client) => {
+      if (eventId && !(await this.recordInboxEvent(client, eventId, handler.eventType))) {
+        return false;
+      }
+      await handler.applyWrite(data, client);
+      return true;
+    });
+  }
+
+  private async recordInboxEvent(
+    client: pg.PoolClient,
+    eventId: string,
+    eventType: string,
+  ): Promise<boolean> {
+    const res = await client.query(
       `INSERT INTO analytics_infra.inbox_events (event_id, event_type)
        VALUES ($1, $2)
        ON CONFLICT (event_id) DO NOTHING`,

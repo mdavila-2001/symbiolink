@@ -6,8 +6,20 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type pg from 'pg';
-import { DB_POOL } from './database.provider.js';
+import { DB_POOL, withTransaction } from './database.provider.js';
 import type { DashboardResponse, VisitBeaconDto } from './analytics.dto.js';
+
+export interface LinkClickInput {
+  linkId: string;
+  profileId: string;
+  referrer?: string;
+}
+
+export interface ProfileMappingInput {
+  profileId: string;
+  accountId: string;
+  username: string;
+}
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,7 +29,10 @@ export class AnalyticsService {
 
   async recordVisit(dto: VisitBeaconDto): Promise<{ status: string }> {
     this.validateVisitBeacon(dto);
-    await this.persistVisitAndRollup(dto.profileId, dto.referrer);
+    // shortcut: persist visits synchronously; queue analytics.visits.queue deferred as technical debt
+    await withTransaction(this.pool, (client) =>
+      this.persistVisitAndRollup(client, dto.profileId, dto.referrer),
+    );
     return { status: 'QUEUED' };
   }
 
@@ -33,31 +48,25 @@ export class AnalyticsService {
     }
   }
 
-  private async persistVisitAndRollup(profileId: string, referrer?: string): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)
-         VALUES ($1, $2)`,
-        [profileId, referrer || null],
-      );
+  private async persistVisitAndRollup(
+    client: pg.PoolClient,
+    profileId: string,
+    referrer?: string,
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)
+       VALUES ($1, $2)`,
+      [profileId, referrer || null],
+    );
 
-      await client.query(
-        `INSERT INTO analytics_cqrs.daily_profile_rollups (profile_id, date, total_visits, unique_visitors)
-         VALUES ($1, CURRENT_DATE, 1, 1)
-         ON CONFLICT (profile_id, date)
-         DO UPDATE SET total_visits = daily_profile_rollups.total_visits + 1,
-                       updated_at = CURRENT_TIMESTAMP`,
-        [profileId],
-      );
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
-    }
+    await client.query(
+      `INSERT INTO analytics_cqrs.daily_profile_rollups (profile_id, date, total_visits)
+       VALUES ($1, CURRENT_DATE, 1)
+       ON CONFLICT (profile_id, date)
+       DO UPDATE SET total_visits = daily_profile_rollups.total_visits + 1,
+                     updated_at = CURRENT_TIMESTAMP`,
+      [profileId],
+    );
   }
 
   async getDashboard(profileId: string, accountId?: string): Promise<DashboardResponse> {
@@ -95,7 +104,7 @@ export class AnalyticsService {
       [profileId],
     );
 
-    if (mapping.rows.length > 0 && mapping.rows[0].account_id !== accountId) {
+    if (mapping.rows.length === 0 || mapping.rows[0].account_id !== accountId) {
       throw new ForbiddenException({
         type: 'https://errors.symbiolink.io/v1/profile-access-denied',
         title: 'Profile Access Denied',
@@ -152,39 +161,38 @@ export class AnalyticsService {
     return { todayClicks, totalClicks, links };
   }
 
-  async recordClick(linkId: string, profileId: string, referrer?: string): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        `INSERT INTO analytics_raw.link_clicks (link_id, profile_id, referrer)
-         VALUES ($1, $2, $3)`,
-        [linkId, profileId, referrer || null],
-      );
-
-      await client.query(
-        `INSERT INTO analytics_cqrs.daily_link_rollups (link_id, profile_id, date, total_clicks)
-         VALUES ($1, $2, CURRENT_DATE, 1)
-         ON CONFLICT (link_id, date)
-         DO UPDATE SET total_clicks = daily_link_rollups.total_clicks + 1,
-                       updated_at = CURRENT_TIMESTAMP`,
-        [linkId, profileId],
-      );
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
+  async recordClick(click: LinkClickInput, client?: pg.PoolClient): Promise<void> {
+    if (client) {
+      await this.persistClickAndRollup(client, click);
+      return;
     }
+    await withTransaction(this.pool, (tx) => this.persistClickAndRollup(tx, click));
   }
 
-  async saveMapping(profileId: string, accountId: string, username: string): Promise<void> {
-    await this.pool.query(
+  private async persistClickAndRollup(client: pg.PoolClient, click: LinkClickInput): Promise<void> {
+    await client.query(
+      `INSERT INTO analytics_raw.link_clicks (link_id, profile_id, referrer)
+       VALUES ($1, $2, $3)`,
+      [click.linkId, click.profileId, click.referrer || null],
+    );
+
+    await client.query(
+      `INSERT INTO analytics_cqrs.daily_link_rollups (link_id, profile_id, date, total_clicks)
+       VALUES ($1, $2, CURRENT_DATE, 1)
+       ON CONFLICT (link_id, date)
+       DO UPDATE SET total_clicks = daily_link_rollups.total_clicks + 1,
+                     updated_at = CURRENT_TIMESTAMP`,
+      [click.linkId, click.profileId],
+    );
+  }
+
+  async saveMapping(mapping: ProfileMappingInput, client?: pg.PoolClient): Promise<void> {
+    const db = client ?? this.pool;
+    await db.query(
       `INSERT INTO analytics_cqrs.account_profile_mappings (profile_id, account_id, username)
        VALUES ($1, $2, $3)
        ON CONFLICT (profile_id) DO UPDATE SET username = EXCLUDED.username`,
-      [profileId, accountId, username],
+      [mapping.profileId, mapping.accountId, mapping.username],
     );
   }
 }

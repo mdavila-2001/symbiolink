@@ -52,4 +52,51 @@ describe('AnalyticsService', () => {
       ForbiddenException,
     );
   });
+
+  it('denies dashboard access when profile mapping does not exist yet (anti-IDOR)', async () => {
+    const profileId = '11111111-1111-1111-1111-111111111111';
+    const accountId = '22222222-2222-2222-2222-222222222222';
+
+    mockPool.query.mockResolvedValueOnce({ rows: [] });
+
+    await expect(service.getDashboard(profileId, accountId)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        status: 403,
+        code: 'ERR_PROFILE_ACCESS_DENIED_403',
+      }),
+    });
+  });
+
+  it('allows dashboard access when profile mapping belongs to authenticated account', async () => {
+    const profileId = '11111111-1111-1111-1111-111111111111';
+    const ownerAccountId = '22222222-2222-2222-2222-222222222222';
+
+    mockPool.query
+      .mockResolvedValueOnce({ rows: [{ account_id: ownerAccountId }] })
+      .mockResolvedValueOnce({ rows: [{ total_visits: 10, today_visits: 3 }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    const dashboard = await service.getDashboard(profileId, ownerAccountId);
+
+    expect(dashboard).toEqual({
+      profileId,
+      todayVisits: 3,
+      totalVisits: 10,
+      todayClicks: 0,
+      totalClicks: 0,
+      links: [],
+    });
+  });
+
+  it('does not write unimplemented unique_visitors column on visit rollup', async () => {
+    const validUuid = '11111111-1111-1111-1111-111111111111';
+    await service.recordVisit({ profileId: validUuid });
+
+    const rollupQuery = mockClient.query.mock.calls.find(
+      (call: unknown[]) => typeof call[0] === 'string' && call[0].includes('daily_profile_rollups'),
+    )?.[0] as string;
+
+    expect(rollupQuery).toBeDefined();
+    expect(rollupQuery).not.toContain('unique_visitors');
+  });
 });
