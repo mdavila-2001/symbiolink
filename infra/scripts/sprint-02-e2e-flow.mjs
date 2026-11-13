@@ -173,10 +173,20 @@ export function assertCreatedLinks(links, expectedCount) {
   }
 }
 
-export function assertPublicProfile(profile, expectedUsername) {
+export function assertPublicProfile(profile, expectedUsername, expectedSubtitles = []) {
   base.expectEqual(profile.username, expectedUsername, "username en perfil publico");
   base.expectEqual(Array.isArray(profile.links), true, "lista de enlaces");
   base.expectEqual(profile.links.length > 0, true, "al menos un enlace");
+  if (expectedSubtitles.length > 0) {
+    const actualSubtitles = profile.links.map((link) => link.subtitle ?? null);
+    for (const expectedSubtitle of expectedSubtitles) {
+      base.expectEqual(
+        actualSubtitles.includes(expectedSubtitle),
+        true,
+        `subtitulo persistido en perfil publico (${expectedSubtitle})`,
+      );
+    }
+  }
 }
 
 export function assertDashboardAnalytics(dashboard, expectedProfileId) {

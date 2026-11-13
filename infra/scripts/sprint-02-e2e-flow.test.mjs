@@ -164,10 +164,18 @@ describe("sprint-02 domain assertions", () => {
     assert.throws(() => flow.assertCreatedLinks(links, 3), /cantidad/);
   });
 
-  it("assertPublicProfile validates public username and links", () => {
-    const profile = { username: "seba", links: [{ id: "link-1" }] };
+  it("assertPublicProfile validates public username, links and expected subtitles", () => {
+    const profile = {
+      username: "seba",
+      links: [{ id: "link-1", subtitle: "Recurso oficial 1" }],
+    };
     flow.assertPublicProfile(profile, "seba");
+    flow.assertPublicProfile(profile, "seba", ["Recurso oficial 1"]);
     assert.throws(() => flow.assertPublicProfile(profile, "other"), /username/);
+    assert.throws(
+      () => flow.assertPublicProfile(profile, "seba", ["Otro subtitulo"]),
+      /subtitulo/,
+    );
   });
 
   it("assertDashboardAnalytics validates rollups", () => {

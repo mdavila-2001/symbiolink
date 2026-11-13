@@ -249,7 +249,8 @@ async function linkQuotaExceededStep(ctx) {
 async function publicProfileAndRedirectStep(ctx) {
   const publicRes = await call(ctx.api, `/public/profiles/${ctx.identity.username}`);
   base.expectStatus(publicRes, 200, "lectura publica de perfil activo");
-  flow.assertPublicProfile(publicRes.body, ctx.identity.username);
+  const expectedSubtitles = (ctx.createdLinks ?? []).map((link) => link.subtitle).filter(Boolean);
+  flow.assertPublicProfile(publicRes.body, ctx.identity.username, expectedSubtitles);
 
   const firstLinkId = ctx.createdLinks[0].id;
   const redirectRes = await call(ctx.api, `/go/${firstLinkId}`, { redirect: "manual" });
