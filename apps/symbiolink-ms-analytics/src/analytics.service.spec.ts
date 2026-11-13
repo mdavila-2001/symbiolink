@@ -99,4 +99,39 @@ describe('AnalyticsService', () => {
     expect(rollupQuery).toBeDefined();
     expect(rollupQuery).not.toContain('unique_visitors');
   });
+
+  it('rejects referrer longer than 512 chars or non-string with 422', async () => {
+    const validUuid = '11111111-1111-1111-8111-111111111111';
+    const oversized = 'https://example.com/' + 'a'.repeat(500);
+
+    await expect(
+      service.recordVisit({ profileId: validUuid, referrer: oversized }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(
+      service.recordVisit({
+        profileId: validUuid,
+        referrer: 12345 as unknown as string,
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+  });
+
+  it('rejects username longer than 64 chars or non-string with 422', async () => {
+    const validUuid = '11111111-1111-1111-8111-111111111111';
+    await expect(
+      service.recordVisit({ profileId: validUuid, username: 'u'.repeat(65) }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(
+      service.recordVisit({
+        profileId: validUuid,
+        username: { bad: true } as unknown as string,
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+  });
+
+  it('rejects non-UUID profileId on getDashboard with 422 before querying Postgres', async () => {
+    await expect(
+      service.getDashboard('not-a-uuid', '22222222-2222-2222-2222-222222222222'),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(mockPool.query).not.toHaveBeenCalled();
+  });
 });

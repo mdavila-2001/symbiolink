@@ -22,6 +22,10 @@ export interface ProfileMappingInput {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALIDATION_ERROR_TYPE = 'https://errors.symbiolink.io/v1/validation-error';
+const VALIDATION_ERROR_CODE = 'ERR_VALIDATION_422';
+const MAX_REFERRER_LENGTH = 512;
+const MAX_USERNAME_LENGTH = 64;
 
 @Injectable()
 export class AnalyticsService {
@@ -37,15 +41,40 @@ export class AnalyticsService {
   }
 
   private validateVisitBeacon(dto: VisitBeaconDto): void {
-    if (!dto || !dto.profileId || !UUID_REGEX.test(dto.profileId)) {
-      throw new UnprocessableEntityException({
-        type: 'https://errors.symbiolink.io/v1/validation-error',
-        title: 'Validation Error',
-        status: 422,
-        detail: 'Invalid profileId format. Expected valid UUID.',
-        code: 'ERR_VALIDATION_422',
-      });
+    this.assertValidUuid(dto?.profileId);
+    this.assertOptionalString(dto.referrer, MAX_REFERRER_LENGTH, 'referrer');
+    this.assertOptionalString(dto.username, MAX_USERNAME_LENGTH, 'username');
+  }
+
+  private assertValidUuid(profileId: unknown): void {
+    if (typeof profileId !== 'string' || !UUID_REGEX.test(profileId)) {
+      this.throwValidationError('Invalid profileId format. Expected valid UUID.');
     }
+  }
+
+  private assertOptionalString(
+    value: unknown,
+    maxLength: number,
+    fieldName: string,
+  ): void {
+    if (value === undefined) {
+      return;
+    }
+    if (typeof value !== 'string' || value.length > maxLength) {
+      this.throwValidationError(
+        `Invalid ${fieldName}. Expected string with at most ${maxLength} characters.`,
+      );
+    }
+  }
+
+  private throwValidationError(detail: string): never {
+    throw new UnprocessableEntityException({
+      type: VALIDATION_ERROR_TYPE,
+      title: 'Validation Error',
+      status: 422,
+      detail,
+      code: VALIDATION_ERROR_CODE,
+    });
   }
 
   private async persistVisitAndRollup(
@@ -70,6 +99,7 @@ export class AnalyticsService {
   }
 
   async getDashboard(profileId: string, accountId?: string): Promise<DashboardResponse> {
+    this.assertValidUuid(profileId);
     this.assertAuthenticated(accountId);
     await this.assertProfileOwnership(profileId, accountId);
 
