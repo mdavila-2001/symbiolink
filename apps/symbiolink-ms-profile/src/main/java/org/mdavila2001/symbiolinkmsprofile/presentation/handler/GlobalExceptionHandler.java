@@ -4,10 +4,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileLimitReachedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.UsernameAlreadyTakenException;
 import org.slf4j.Logger;
@@ -37,6 +43,34 @@ public class GlobalExceptionHandler {
             ProfileLimitReachedException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(LinkLimitReachedException.class)
+    public ResponseEntity<ProblemDetail> handleLinkQuotaReached(
+            LinkLimitReachedException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_QUOTA_REACHED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ProfileNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleProfileNotFound(
+            ProfileNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(LinkNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleLinkNotFound(
+            LinkNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler({InvalidLinkException.class, InvalidBlockException.class})
+    public ResponseEntity<ProblemDetail> handleDomainValidation(
+            ProfileDomainException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.VALIDATION_ERROR, ex.getMessage(), request);
     }
 
     @ExceptionHandler(ProfileAccessDeniedException.class)

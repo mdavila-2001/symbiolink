@@ -16,6 +16,25 @@ describe('buildUpstreamHeaders', () => {
     expect(headers.get('content-type')).toBe('application/json');
   });
 
+  it('forwards the client content-length so the upstream can read a multipart upload', () => {
+    const headers = buildUpstreamHeaders(
+      { 'content-type': 'multipart/form-data; boundary=x', 'content-length': '2048' },
+      CLIENT_IP,
+    );
+
+    expect(headers.get('content-length')).toBe('2048');
+  });
+
+  it('keeps a chunked request chunked: no content-length is sent with transfer-encoding', () => {
+    const headers = buildUpstreamHeaders(
+      { 'transfer-encoding': 'chunked', 'content-length': '12' },
+      CLIENT_IP,
+    );
+
+    expect(headers.has('content-length')).toBe(false);
+    expect(headers.has('transfer-encoding')).toBe(false);
+  });
+
   it('drops hop-by-hop headers and the original host', () => {
     const headers = buildUpstreamHeaders(
       {

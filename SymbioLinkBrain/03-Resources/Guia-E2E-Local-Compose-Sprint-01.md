@@ -21,7 +21,7 @@ related:
 
 # Guía: E2E local del Sprint 01
 
-Levanta el MVP completo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan` + RabbitMQ, Redis y un Postgres desechable) y verifica el flujo de punta a punta. Decisiones y límites en [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
+Levanta el MVP completo (`web-client`, `api-gateway`, `ms-identity`, `ms-profile`, `ms-plan`, `ms-media` + RabbitMQ, Redis, MinIO y un Postgres desechable) y verifica el flujo de punta a punta. Decisiones y límites en [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]].
 
 > [!WARNING] Usa un checkout sin `.env` reales
 > Compose carga `apps/*/.env` con `env_file` (puede traer credenciales de Neon). El override E2E los sobrescribe, pero lo más seguro es correr desde un worktree limpio: `git worktree add --detach ../symbiolink-e2e HEAD`.
@@ -43,6 +43,7 @@ docker compose --env-file infra/docker/e2e.env \
 | :--- | :--- | :--- |
 | Flujo de API (10 pasos + evidencia RabbitMQ/Redis) | `node infra/scripts/verify-sprint-01-e2e.mjs` | `10 paso(s), 0 con fallo` · exit 0 |
 | Sin Docker (solo HTTP) | `node infra/scripts/verify-sprint-01-e2e.mjs --skip-docker-evidence` | pasos 6 y 10 `SKIP` |
+| Sprint 02: subida de imágenes (`ms-media` + MinIO) y pasos pendientes | `node infra/scripts/verify-sprint-02-e2e.mjs` | `19 paso(s), 0 con fallo, 5 omitido(s)` · exit 0 (con `--strict-pending` los pendientes fallan) |
 | Navegador (imagen real + proxy) | `yarn --cwd apps/symbiolink-web-client e2e` | 5 pruebas verdes |
 | Lógica pura del runner | `node --test infra/scripts/*.test.mjs` | todo verde |
 
@@ -59,6 +60,11 @@ Códigos de salida del runner: `0` correcto · `1` algún paso falló · `2` pre
 8. **Logout** → `204`.
 9. **Token revocado** → el gateway responde `401`.
 10. **Redis** → `EXISTS jwt:blacklist:<jti>` = `1`.
+
+## 4.1. `ms-media` y MinIO en el E2E
+El override levanta también `ms-media` contra el Postgres desechable (`symbiolink_media_db`) y un **MinIO local**; el contenedor de un solo uso `e2e-minio-init` crea el bucket `symbiolink-media`. En producción el almacenamiento es Neon Storage: solo cambia `AWS_ENDPOINT_URL_S3` (ver [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]). La URL prefirmada que devuelve apunta a `http://minio:9000` y solo se abre dentro de la red de Docker.
+
+El runner del Sprint 02 (`verify-sprint-02-e2e.mjs`) registra una cuenta, crea su perfil y recorre `POST /api/v1/media/upload` por el gateway: PNG nuevo (`201`), misma imagen y perfil (`200` deduplicada), misma imagen en otro perfil (`201`), GIF animado, PNG con transparencia como banner, tipo falsificado (`415`), formulario inválido (`422`), sin token (`401`), `X-Account-Id` falsificado ignorado y archivo sobre el límite (`413` o corte de conexión). Con Docker comprueba además el bucket de MinIO (objetos WebP, uno animado, URL prefirmada `200`, acceso anónimo `403`) y las filas de `media_core.media_assets`. Los pasos de enlaces (US-07a), fachada pública (US-07c) y analítica (US-08) están declarados como **pendientes**: salen `SKIP` y se activan al implementarlos. Opciones: `--skip-docker-evidence`, `--strict-pending`.
 
 ## 5. Problemas conocidos
 - **`403 Origin not allowed`** al abrir `http://127.0.0.1:4200`: el origen debe estar en `CORS_ALLOWED_ORIGINS` (ya están `localhost` y `127.0.0.1` en `e2e.env`).

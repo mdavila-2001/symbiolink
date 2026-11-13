@@ -38,6 +38,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 | **`ms-profile`** | NeonDB PostgreSQL 16+ | `symbiolink_profile_db` | `profile_core`, `profile_infra`, `extensions` | Perfiles 1:N, árbol Composite de bloques/links, proyecciones locales. |
 | **`ms-plan`** | NeonDB PostgreSQL 16+ | `symbiolink_plan_db` | `plan_core`, `plan_infra`, `extensions` | Catálogo de planes, cuotas (`MAX_PROFILES`), suscripciones activas. |
 | **`ms-media`** | NeonDB PostgreSQL 16+ | `symbiolink_media_db` | `media_core`, `media_infra`, `extensions` | Metadatos de archivos, hash SHA-256 deduplicado, punteros a MinIO S3. |
+| **`ms-payments`** | NeonDB PostgreSQL 16+ | `symbiolink_payments_db` | `payments_core`, `payments_infra`, `extensions` | Pagos de suscripción (dinero en centavos), eventos de webhook idempotentes, outbox. **Propuesto** (ver [[Guia-Crear-ms-payments-Spring-Boot]]). |
 | **`ms-template`**| MongoDB Atlas (NoSQL) | `symbiolink_template_db` | `templates`, `template_outbox` | Design Tokens, variables CSS, validación `$jsonSchema`, purga TTL 7 días. |
 | **`ms-analytics`**| NeonDB PostgreSQL 16+ | `symbiolink_analytics_db` | `analytics_raw`, `analytics_cqrs`, `analytics_infra`, `extensions` | Mapeo de cuentas, visitas/clics crudos, tablas de Rollup diario O(1). |
 | **`api-gateway`** | Redis 7.4 In-Memory | N/A (Cache/Keys) | `jwt:blacklist:*`, `ratelimit:*`, `cache:profile:*` | Lista negra JTI en logout/suspensión, limitador de tasa perimetral. |
@@ -70,8 +71,10 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 ### 4. `04_symbiolink_media_db.sql`
 - **Deduplicación & Integridad:**
-  - `media_core.media_assets`: Hash `file_hash_sha256 UNIQUE` que evita almacenar imágenes repetidas en MinIO.
-  - Restricción estricta de tipos MIME permitidos (`image/jpeg`, `image/png`, `image/webp`, `image/gif`).
+  - `media_core.media_assets`: cada activo pertenece a una cuenta **y a un perfil** (`profile_id`). `UNIQUE (account_id, profile_id, file_hash_sha256)` evita repetir la misma imagen dentro de un perfil, y permite que la misma imagen exista en varios perfiles de la cuenta o en otras cuentas (decisión de Marcelo, 2026-11-09).
+  - `public_url` guarda la ruta estable `/<account_id>/<profile_id>/<hash>.webp`; el bucket sigue privado y la URL prefirmada de 15 min se genera al leer, no se guarda.
+  - Restricción estricta de tipos MIME (`image/jpeg`, `image/png`, `image/webp`, `image/gif`). Todo objeto almacenado es WebP; GIF se admite como entrada y conserva la animación.
+  - Migración idempotente sobre la tabla anterior: añade `profile_id` con `SET NOT NULL` (si hubiera filas antiguas sin perfil, falla en voz alta) y reemplaza `uk_media_hash` por `uk_media_profile_hash`.
 
 ### 5. `05_symbiolink_analytics_db.sql`
 - **Arquitectura CQRS & Ingesta Asíncrona:**
@@ -82,6 +85,18 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ### 6. `06_symbiolink_template_mongo.js`
 - **Colección `templates`:** Validación estricta `$jsonSchema` BSON para garantizar que ningún token de color corrupto rompa el renderizado de Angular SSR.
 - **Colección `template_outbox`:** Índice TTL `expireAfterSeconds: 604800` (7 días) para purga automática de disco y filtro parcial para consultas O(1) del worker relay.
+
+---
+
+### 7. `07_symbiolink_payments_db.sql`
+Propuesto el 2026-11-10 para `ms-payments` ([[Guia-Crear-ms-payments-Spring-Boot]]); aún no hay servicio que lo use. Probado en Postgres 16 local: aplicado dos veces (idempotente), reglas ejercitadas con el rol `payments_app_user` y `db:verify` 8/8.
+- **`payments_core.payments`:** un intento de pago de una cuenta hacia `PRO` o `ENTERPRISE`. **Dinero en centavos** (`amount_minor BIGINT > 0`, `999` = USD 9.99) y `currency` de tres letras mayúsculas. `status` en `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELED`, `EXPIRED`, `REFUNDED`, con `paid_at` presente exactamente cuando el dinero llegó (`SUCCEEDED` o `REFUNDED`). `version` para el `@Version` de JPA.
+- **Idempotencia y doble cobro:** `UNIQUE (account_id, idempotency_key)` (reintentar "pagar" no crea otro cobro), `UNIQUE (provider, provider_session_id)` y un índice único parcial que impide **dos pagos `PENDING` de la misma cuenta y plan**. Un pago abandonado debe pasar a `EXPIRED` o `CANCELED` para liberar el siguiente intento.
+- **Sin datos de tarjeta:** el cobro ocurre en el checkout alojado de la pasarela; aquí solo quedan sus identificadores. El estado de la suscripción (`ACTIVE`, `PAST_DUE`...) sigue siendo de `ms-plan`.
+- **`payments_infra.webhook_events`:** `UNIQUE (provider, provider_event_id)` para que un webhook reenviado no se procese dos veces (`INSERT ... ON CONFLICT DO NOTHING`), con el cuerpo en `JSONB`.
+- **`payments_infra.outbox_messages`:** Outbox transaccional con el mismo formato que el resto de servicios.
+- **Privilegios más estrictos:** `payments_app_user` recibe `SELECT`, `INSERT` y `UPDATE`, **sin `DELETE`** (un cobro no se borra, se corrige con un estado), salvo en `outbox_messages`, que sí se purga.
+- **Operación:** `db:apply` y `db:verify` ahora exigen `PAYMENTS_DATABASE_URL` (ver `.env.example`): hay que crear antes la base `symbiolink_payments_db` en Neon.
 
 ---
 
@@ -97,8 +112,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 > - `max_active_links` exige `>= 1`, pero el evento `EntitlementsChanged` usa `-1` para ilimitado y `plan_features.limit_value` usa `NULL`: definir un único mapeo.
 > - `daily_profile_rollups.unique_visitors` no tiene columna fuente en `analytics_raw.profile_visits` (falta un identificador o hash de visitante).
 > - `ROLE_MODERATOR` (CHECK de `accounts.role`) no tiene especificación ni seed (`ENTERPRISE` quedó especificado y sembrado en `symbiolink_plan_db` el 2026-11-06 con 20 perfiles, links ilimitados y precio \$29.99 USD).
-> - `media_assets.public_url NOT NULL` choca con el bucket `private` de [[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]].
-> - `UNIQUE (file_hash_sha256)` es global aunque la tabla lleva `account_id`: dos cuentas no pueden subir la misma imagen.
+> - ~~`media_assets.public_url NOT NULL` choca con el bucket `private`~~ y ~~`UNIQUE (file_hash_sha256)` global~~: resueltos el 2026-11-09 (ver sección 4 y [[Spec-ms-media-Fase-2-Procesamiento-Multimedia]]).
 
 ---
 

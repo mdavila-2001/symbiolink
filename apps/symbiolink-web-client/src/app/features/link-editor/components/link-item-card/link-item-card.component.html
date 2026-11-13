@@ -1,4 +1,13 @@
-<article class="card">
+<article
+  class="card"
+  [class.card--dragging]="isDragging()"
+  draggable="true"
+  (dragstart)="handleDragStart($event)"
+  (dragover)="handleDragOver($event)"
+  (drop)="handleDrop($event)"
+  (dragend)="dragEnded.emit()"
+>
+  <span class="card__drag-handle" aria-hidden="true" title="Arrastrar para reordenar">⋮⋮</span>
   <div class="card__main">
     <div class="card__heading">
       <h3 class="card__title">{{ node().title }}</h3>

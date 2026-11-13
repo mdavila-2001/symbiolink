@@ -1,16 +1,16 @@
 ---
-description: Frontend Architecture Rules for Angular 21+ (SSR/CSR, Signals, Smart/Dumb Components, SEO)
+description: Frontend Architecture Rules for Angular 22+ (SSR/CSR, Signals, Smart/Dumb Components, SEO)
 globs: ["apps/symbiolink-web-client/**/*"]
 alwaysApply: false
 ---
 
-# FRONTEND RULES: ANGULAR 21+ (SSR / CSR & SMART/DUMB PATTERN)
+# FRONTEND RULES: ANGULAR 22+ (SSR / CSR & SMART/DUMB PATTERN)
 
 Applies strictly to all code within `apps/symbiolink-web-client`. This rule governs component architecture, reactivity with Signals, decoupling, SEO, and client-side performance.
 
 ---
 
-## 1. GENERAL ANGULAR 21+ STANDARDS
+## 1. GENERAL ANGULAR 22+ STANDARDS
 
 1. **100% Standalone Architecture:**
    - **FORBIDDEN:** Using `NgModule`, legacy `CommonModule`, or module-based architectures.

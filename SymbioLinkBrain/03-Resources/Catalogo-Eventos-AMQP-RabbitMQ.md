@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-11-07
+updated: 2026-11-11
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -26,7 +26,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 > 1. **VHost:** `/symbiolink`
 > 2. **Exchange Principal:** `symbiolink.events.topic` (Tipo `topic`, `durable: true`).
 > 3. **Dead-Letter Exchange:** `symbiolink.events.dlx` (Tipo `fanout`, `durable: true`) hacia la cola `symbiolink.dead-letter.queue`.
-> 4. Las 8 colas de consumo deben declarar `x-dead-letter-exchange: symbiolink.events.dlx`. La cola `symbiolink.dead-letter.queue` (enlazada al fanout `symbiolink.events.dlx` con routing key vacía) NO lo declara para evitar un ciclo de dead-letter. Ver [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]].
+> 4. Las colas de consumo deben declarar `x-dead-letter-exchange: symbiolink.events.dlx`. La cola `symbiolink.dead-letter.queue` (enlazada al fanout `symbiolink.events.dlx` con routing key vacía) NO lo declara para evitar un ciclo de dead-letter. Ver [[ADR-002-Topologia-AMQP-Declarativa-y-Usuarios-Dev]].
 > 5. **Idempotencia Obligatoria:** Todo consumidor valida el identificador de evento en su tabla local `*_infra.inbox_events`.
 
 ---
@@ -36,6 +36,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | Nombre de Cola | Microservicio Consumidor | Routing Key (Binding) | Evento de Integración |
 | :--- | :--- | :--- | :--- |
 | `plan.user-registered.queue` | `ms-plan` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Crea suscripción BÁSICO) |
+| `plan.payment-result.queue` | `ms-plan` (consumer pendiente) | `payment.succeeded`<br>`payment.failed` | `PaymentResultIntegrationEvent` (publicado por `ms-payment` desde su outbox; ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) |
 | `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
 | `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
@@ -100,6 +101,25 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
   }
 }
 ```
+
+---
+
+### 4. `PaymentResultIntegrationEvent` (propuesto, ADR-016)
+Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola está ligada a la routing key, el relay no lo da por publicado y la fila queda pendiente.
+```json
+{
+  "eventId": "0f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+  "eventType": "payment.succeeded",
+  "paymentId": "94779f12-de8c-4010-9c36-aaea6d566132",
+  "accountId": "7a1f2c3d-0000-4000-8000-00000000abcd",
+  "planCode": "ENTERPRISE",
+  "billingPeriod": "ANNUAL",
+  "amountMinor": 29900,
+  "currency": "USD",
+  "status": "SUCCEEDED"
+}
+```
+`eventType` también puede ser `payment.failed`. `ms-plan` debe deduplicar por `eventId` en su inbox (el relay es *at-least-once*).
 
 ---
 

@@ -9,8 +9,12 @@ public final class Profile {
 
     private final ProfileId id;
     private final AccountId accountId;
-    private final DisplayName displayName;
+    private DisplayName displayName;
     private Optional<Username> username;
+    private Optional<String> bio;
+    private Optional<String> avatarUrl;
+    private String themeId;
+    private boolean hideBranding;
     private ProfileState state;
     private long version;
 
@@ -19,6 +23,10 @@ public final class Profile {
         this.accountId = Objects.requireNonNull(accountId, "AccountId must not be null");
         this.displayName = Objects.requireNonNull(displayName, "DisplayName must not be null");
         this.username = Optional.empty();
+        this.bio = Optional.empty();
+        this.avatarUrl = Optional.empty();
+        this.themeId = "minimal";
+        this.hideBranding = false;
         this.state = new PendingState();
         this.version = 0L;
     }
@@ -41,6 +49,37 @@ public final class Profile {
         return this;
     }
 
+    public Profile restoreCustomization(ProfileCustomizationSnapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot must not be null");
+        this.bio = Objects.requireNonNull(snapshot.bio(), "restoredBio must not be null");
+        this.avatarUrl = Objects.requireNonNull(snapshot.avatarUrl(), "restoredAvatarUrl must not be null");
+        this.themeId = Objects.requireNonNull(snapshot.themeId(), "restoredThemeId must not be null");
+        this.hideBranding = snapshot.hideBranding();
+        return this;
+    }
+
+    public Profile restoreCustomization(
+            Optional<String> restoredBio,
+            Optional<String> restoredAvatarUrl,
+            String restoredThemeId,
+            boolean restoredHideBranding) {
+        return restoreCustomization(new ProfileCustomizationSnapshot(
+                restoredBio, restoredAvatarUrl, restoredThemeId, restoredHideBranding));
+    }
+
+    public void updateDetails(DisplayName newDisplayName, Optional<String> newBio) {
+        this.displayName = Objects.requireNonNull(newDisplayName, "DisplayName must not be null");
+        this.bio = Objects.requireNonNull(newBio, "Bio must not be null");
+    }
+
+    public void updateAvatar(Optional<String> newAvatarUrl) {
+        this.avatarUrl = Objects.requireNonNull(newAvatarUrl, "AvatarUrl must not be null");
+    }
+
+    public void selectTemplate(String newThemeId) {
+        this.themeId = Objects.requireNonNull(newThemeId, "ThemeId must not be null");
+    }
+
     public void claimUsername(Username candidate) {
         Objects.requireNonNull(candidate, "Username must not be null");
         this.state = this.state.claimUsername(candidate);
@@ -61,6 +100,22 @@ public final class Profile {
 
     public Optional<Username> username() {
         return username;
+    }
+
+    public Optional<String> bio() {
+        return bio;
+    }
+
+    public Optional<String> avatarUrl() {
+        return avatarUrl;
+    }
+
+    public String themeId() {
+        return themeId;
+    }
+
+    public boolean isHideBranding() {
+        return hideBranding;
     }
 
     public ProfileStatus status() {

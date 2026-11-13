@@ -24,6 +24,7 @@ describe('isPublicApiRequest', () => {
     ['POST', '/auth/register'],
     ['POST', '/auth/login'],
     ['POST', '/auth/refresh'],
+    ['POST', '/analytics/visits'],
     ['GET', '/public/profiles/valeria.arch'],
   ])('Given %s %s, When checked, Then it is public', (method, path) => {
     expect(isPublicApiRequest(method, path)).toBe(true);

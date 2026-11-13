@@ -12,7 +12,7 @@ SymbioLink is a decentralized enterprise personal link and digital presence plat
 
 | Service | Path | Tech Stack | Local Port | Persistence / Storage | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **web-client** | `apps/symbiolink-web-client` | Angular 21+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
+| **web-client** | `apps/symbiolink-web-client` | Angular 22+ (SSR / CSR) | 4200 / 4000 | N/A (Consumed via Gateway) | Public facade `/:username` (SSR) and private dashboard `/dashboard` (CSR). |
 | **api-gateway** | `apps/symbiolink-api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
 | **ms-identity** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x | 8081 | NeonDB (`symbiolink_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
 | **ms-profile** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | 8082 | NeonDB (`symbiolink_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
@@ -98,7 +98,7 @@ symbiolink/
 │   ├── symbiolink-ms-plan/              # Python Django Subscription & Quota Service
 │   ├── symbiolink-ms-profile/           # Java Spring Boot Profile Service
 │   ├── symbiolink-ms-template/          # NestJS MongoDB Theme Service
-│   └── symbiolink-web-client/           # Angular 21+ SSR/CSR Frontend Client
+│   └── symbiolink-web-client/           # Angular 22+ SSR/CSR Frontend Client
 ├── packages/                            # SHARED CONTRACTS AND PACKAGES
 │   ├── contracts/                       # OpenAPI / AsyncAPI formal specifications
 │   └── shared-types/                    # Shared TypeScript DTOs and type definitions
@@ -158,7 +158,7 @@ Examples:
   - Always lowercase `kebab-case`.
 - **Dedicated Remote Branch ("Remoto Propio"):**
   - Every branch must have its own remote tracking branch published on origin (`git push -u origin <branch-name>`).
-- **Integration Flow:** Integration into `dev` is performed exclusively via Pull Request after green CI and local verification. Reference skill: `git-flow`.
+- **Integration Flow:** Integration into `dev` is performed exclusively via Pull Request after local verification with Docker (there is no GitHub CI: Actions is disabled for billing reasons, so every check runs locally). Reference skill: `git-flow`.
 
 ### 4.3. File Naming Matrix
 Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
@@ -168,7 +168,7 @@ Full detail in `.agents/rules/09-convenciones-codigo.mdc`.
 | Java 27 | `.java` | `PascalCase` (= public type name) | `UserProfile.java`, `RegisterAccountUseCase.java`, `JpaProfileRepositoryAdapter.java` |
 | Python 3.12 | `.py` | `snake_case` | `media_processor.py`, `plan_quota_service.py` |
 | SQL | `.sql` | `snake_case` | `v1_create_identity_schema.sql` |
-| TypeScript (Angular 21 & NestJS) | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
+| TypeScript (Angular 22 & NestJS) | `.ts` | `kebab-case` + role suffix | `auth-session.guard.ts`, `profile-card.component.ts`, `update-theme.dto.ts` |
 
 Tests: `*.spec.ts` (unit), `*.e2e.spec.ts` (Playwright), `test_*.py` (pytest), `*Test.java` (JUnit). Tool-mandated names (`__init__.py`, `manage.py`, `index.ts`, `environment.ts`, `package-info.java`, `.gitkeep`) are exempt.
 
@@ -200,7 +200,7 @@ UTF-8, LF line endings, trimmed trailing whitespace. Indentation: 2 spaces for T
 docker compose -f infra/docker/docker-compose.yml up -d
 ```
 
-### 5.2. Frontend (Angular 21+)
+### 5.2. Frontend (Angular 22+)
 ```bash
 # CSR development server
 npm --prefix apps/symbiolink-web-client run start
@@ -244,7 +244,7 @@ npm --prefix apps/symbiolink-ms-analytics run build
 npm --prefix apps/symbiolink-api-gateway run test
 ```
 
-### 5.6. Infra guardrails (CI + local)
+### 5.6. Infra guardrails (local)
 ```bash
 # Plantillas .env.example, endpoints versionados y migraciones declaradas.
 # No necesita red, credenciales ni base de datos: corre en segundos.
@@ -253,7 +253,7 @@ node infra/scripts/check-infra-guardrails.mjs
 # Contra otro checkout (por ejemplo una rama distinta en un worktree):
 node infra/scripts/check-infra-guardrails.mjs --root ../symbiolink-otra-rama
 ```
-Corre solo en CI (`.github/workflows/infra-guardrails.yml`) en cada PR y en push a `dev`/`main`.
+No hay CI de GitHub (Actions se retiró por facturación): ejecútalo en local antes de abrir cada PR, junto con las suites y los runners E2E con Docker de la guía `Guia-E2E-Local-Compose-Sprint-01`.
 
 ---
 
@@ -326,7 +326,7 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | | `ponytail-audit` | Whole-repository audit identifying real bugs, risk, performance bottlenecks, and bloat to eliminate. |
 | | `ponytail-debt` | Generating a debt ledger of all deferred `shortcut:` / `ponytail:` comments across the repo. |
 | | `karpathy-guidelines` | Behavioral guidelines to reduce LLM coding mistakes: think before coding, simplicity first (KISS), surgical changes, and verifiable goal-driven execution. |
-| **UX/UI & Frontend Design** | `stitch-angular-architect` | Master frontend workflow for Angular 21+ SSR/CSR: 3-pass workflow orchestrating Stitch, `impeccable`, and `frontend-design`. |
+| **UX/UI & Frontend Design** | `stitch-angular-architect` | Master frontend workflow for Angular 22+ SSR/CSR: 3-pass workflow orchestrating Stitch, `impeccable`, and `frontend-design`. |
 | | `impeccable` | Crafting, auditing, critiquing, and polishing UI: hierarchy, spacing, typography, contrast, motion, and accessibility. |
 | | `frontend-design` | Defining distinctive, intentional visual design, color palettes, typography, and styling outside default templates. |
 | **Testing & Debugging** | `test-driven-development` | Writing tests before implementation (TDD Red-Green-Refactor) with minimal passing code. |

@@ -91,4 +91,20 @@ describe('DashboardHomeContainerComponent', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('[style*="margin"]'),
     ).toHaveLength(0);
   });
+
+  it('Given two link item cards, When the first is dragged and dropped onto the third, Then the facade reorders the nodes', async () => {
+    const { fixture, facade } = await render();
+    const initialIds = facade.nodes().map((n) => n.id);
+    const articles = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'app-link-item-card article.card',
+    );
+
+    articles[0].dispatchEvent(new Event('dragstart'));
+    fixture.detectChanges();
+    articles[2].dispatchEvent(new Event('drop', { cancelable: true }));
+    fixture.detectChanges();
+
+    const updatedIds = facade.nodes().map((n) => n.id);
+    expect(updatedIds[2]).toBe(initialIds[0]);
+  });
 });

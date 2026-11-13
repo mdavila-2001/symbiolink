@@ -85,7 +85,10 @@ export class ReverseProxyController {
       redirect: 'manual',
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     };
-    if (carriesBody(request)) {
+    const rawBody = (request as AuthenticatedRequest & { rawBody?: Buffer }).rawBody;
+    if (rawBody !== undefined) {
+      init.body = new Uint8Array(rawBody);
+    } else if (carriesBody(request)) {
       init.body = Readable.toWeb(request) as unknown as NonNullable<
         UpstreamInit['body']
       >;

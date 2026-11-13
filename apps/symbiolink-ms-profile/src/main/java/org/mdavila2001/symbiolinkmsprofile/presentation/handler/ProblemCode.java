@@ -8,7 +8,10 @@ public enum ProblemCode {
 
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Unauthenticated", "ERR_UNAUTHENTICATED_401"),
     PROFILE_QUOTA_REACHED(HttpStatus.FORBIDDEN, "Profile Limit Reached", "ERR_PROFILE_QUOTA_403"),
+    LINK_QUOTA_REACHED(HttpStatus.FORBIDDEN, "Link Limit Reached", "ERR_LINK_QUOTA_403"),
     PROFILE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "Profile Access Denied", "ERR_PROFILE_ACCESS_DENIED_403"),
+    PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Profile Not Found", "ERR_PROFILE_NOT_FOUND_404"),
+    LINK_NOT_FOUND(HttpStatus.NOT_FOUND, "Link Not Found", "ERR_LINK_NOT_FOUND_404"),
     ENTITLEMENTS_NOT_READY(HttpStatus.CONFLICT, "Entitlements Not Ready", "ERR_ENTITLEMENTS_NOT_READY_409"),
     USERNAME_TAKEN(HttpStatus.CONFLICT, "Username Already Taken", "ERR_USERNAME_TAKEN_409"),
     INVALID_STATE(HttpStatus.CONFLICT, "Invalid Profile State", "ERR_INVALID_STATE_409"),

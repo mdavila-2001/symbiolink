@@ -37,5 +37,7 @@ provision() { # $1 = database, $2 = migration file, $3 = app role
 
 provision symbiolink_identity_db 01_symbiolink_identity_db.sql identity_app_user
 provision symbiolink_profile_db 02_symbiolink_profile_db.sql profile_app_user
+provision symbiolink_media_db 04_symbiolink_media_db.sql media_app_user
+provision symbiolink_analytics_db 05_symbiolink_analytics_db.sql analytics_app_user
 # Plan goes last: the healthcheck waits for its seed rows.
 provision symbiolink_plan_db 03_symbiolink_plan_db.sql plan_app_user

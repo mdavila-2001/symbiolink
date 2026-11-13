@@ -38,8 +38,15 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+application-local.properties
+**/application-local.properties
+.gradle/
 *.pem
 *.key
+
+# Spring Boot: configuracion local con credenciales de cada desarrollador (nunca se versiona).
+# Lo versionado es application.properties (solo ${VARIABLE}) y application.properties.example.
+application-local.properties
 *.cert
 *.crt
 

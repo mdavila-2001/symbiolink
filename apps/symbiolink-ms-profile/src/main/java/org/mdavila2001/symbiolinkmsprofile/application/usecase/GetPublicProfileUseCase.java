@@ -1,0 +1,56 @@
+package org.mdavila2001.symbiolinkmsprofile.application.usecase;
+
+import java.util.List;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class GetPublicProfileUseCase {
+
+    private final ProfileRepository profileRepository;
+    private final LinkRepository linkRepository;
+
+    public GetPublicProfileUseCase(ProfileRepository profileRepository, LinkRepository linkRepository) {
+        this.profileRepository = profileRepository;
+        this.linkRepository = linkRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public PublicProfileView execute(String rawUsername) {
+        Username username = Username.of(rawUsername);
+        Profile profile = profileRepository.findByUsername(username)
+                .orElseThrow(() -> new ProfileNotFoundException(rawUsername));
+
+        if (profile.status() != ProfileStatus.ACTIVE) {
+            throw new ProfileNotFoundException(rawUsername);
+        }
+
+        List<LinkView> links = linkRepository.findActiveByProfileId(profile.id()).stream()
+                .map(LinkView::fromDomain)
+                .toList();
+
+        return new PublicProfileView(
+                profile.id().value(),
+                username.value(),
+                profile.displayName().value(),
+                profile.bio().orElse(""),
+                profile.avatarUrl().orElse(""),
+                profile.themeId(),
+                profile.isHideBranding(),
+                links);
+    }
+
+    public static class ProfileNotFoundException extends ProfileDomainException {
+        public ProfileNotFoundException(String username) {
+            super("Perfil @" + username + " no encontrado o no activo");
+        }
+    }
+}
