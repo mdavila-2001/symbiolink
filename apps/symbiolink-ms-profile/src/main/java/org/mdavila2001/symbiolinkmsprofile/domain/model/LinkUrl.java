@@ -20,6 +20,10 @@ public record LinkUrl(String value) {
             if (scheme == null || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https"))) {
                 throw new InvalidLinkException("Link URL must use http or https scheme");
             }
+            String host = uri.getHost();
+            if (host == null || host.isBlank()) {
+                throw new InvalidLinkException("Link URL must include a valid host");
+            }
         } catch (IllegalArgumentException ex) {
             throw new InvalidLinkException("Invalid link URL format");
         }

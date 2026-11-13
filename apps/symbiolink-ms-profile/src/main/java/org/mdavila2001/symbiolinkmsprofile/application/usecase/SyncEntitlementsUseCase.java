@@ -5,9 +5,6 @@ import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventReposi
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
-import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
-import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +15,6 @@ public class SyncEntitlementsUseCase {
     private final ProcessedEventRepository processedEventRepository;
     private final ProfileLinkQuotaEnforcer quotaEnforcer;
 
-    @Autowired
     public SyncEntitlementsUseCase(
             EntitlementsRepository entitlementsRepository,
             ProcessedEventRepository processedEventRepository,
@@ -26,14 +22,6 @@ public class SyncEntitlementsUseCase {
         this.entitlementsRepository = entitlementsRepository;
         this.processedEventRepository = processedEventRepository;
         this.quotaEnforcer = quotaEnforcer;
-    }
-
-    public SyncEntitlementsUseCase(
-            EntitlementsRepository entitlementsRepository,
-            ProfileRepository profileRepository,
-            LinkRepository linkRepository,
-            ProcessedEventRepository processedEventRepository) {
-        this(entitlementsRepository, processedEventRepository, new ProfileLinkQuotaEnforcer(profileRepository, linkRepository));
     }
 
     @Transactional

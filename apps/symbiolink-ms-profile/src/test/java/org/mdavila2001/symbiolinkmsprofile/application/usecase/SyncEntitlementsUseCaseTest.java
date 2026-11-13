@@ -46,9 +46,8 @@ class SyncEntitlementsUseCaseTest {
 
         useCase = new SyncEntitlementsUseCase(
                 entitlementsRepository,
-                profileRepository,
-                linkRepository,
-                processedEventRepository);
+                processedEventRepository,
+                new ProfileLinkQuotaEnforcer(profileRepository, linkRepository));
 
         accountIdRaw = UUID.randomUUID();
         accountId = new AccountId(accountIdRaw);

@@ -1,6 +1,5 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
-import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
@@ -52,10 +51,17 @@ public class CreateLinkUseCase {
 
         LinkTitle title = LinkTitle.of(command.title());
         LinkUrl url = LinkUrl.of(command.targetUrl());
-        int nextOrder = (int) activeCount;
+        int nextOrder = nextSortOrder(profileId);
 
         ProfileLink link = ProfileLink.create(profileId, title, command.subtitle(), url, nextOrder);
         linkRepository.save(link);
         return LinkView.fromDomain(link);
+    }
+
+    private int nextSortOrder(ProfileId profileId) {
+        return linkRepository.findByProfileId(profileId).stream()
+                .mapToInt(ProfileLink::sortOrder)
+                .max()
+                .orElse(-1) + 1;
     }
 }

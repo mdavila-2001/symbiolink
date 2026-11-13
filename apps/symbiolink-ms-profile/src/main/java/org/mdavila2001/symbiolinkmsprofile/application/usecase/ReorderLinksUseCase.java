@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ReorderLinksCommand;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
@@ -55,8 +56,11 @@ public class ReorderLinksUseCase {
                 .map(link -> link.id().value())
                 .collect(Collectors.toSet());
         Set<UUID> requestedSet = new HashSet<>(requestedIds);
-        if (requestedIds.size() != requestedSet.size() || !existingSet.equals(requestedSet)) {
+        if (!existingSet.containsAll(requestedSet)) {
             throw new ProfileAccessDeniedException(command.accountId(), command.profileId());
+        }
+        if (requestedIds.size() != requestedSet.size() || !requestedSet.containsAll(existingSet)) {
+            throw new InvalidLinkException("Reorder request must include every existing profile link exactly once");
         }
     }
 

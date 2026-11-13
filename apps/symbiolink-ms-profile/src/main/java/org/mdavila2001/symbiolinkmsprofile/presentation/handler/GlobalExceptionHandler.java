@@ -4,11 +4,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
@@ -43,16 +45,16 @@ public class GlobalExceptionHandler {
         return buildAndWrap(ProblemCode.PROFILE_QUOTA_REACHED, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException.class)
+    @ExceptionHandler(LinkLimitReachedException.class)
     public ResponseEntity<ProblemDetail> handleLinkQuotaReached(
-            org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException ex,
+            LinkLimitReachedException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.LINK_QUOTA_REACHED, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException.class)
+    @ExceptionHandler(ProfileNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleProfileNotFound(
-            org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException ex,
+            ProfileNotFoundException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
     }

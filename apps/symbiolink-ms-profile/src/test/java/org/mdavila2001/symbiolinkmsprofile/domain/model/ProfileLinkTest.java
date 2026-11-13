@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
 
 class ProfileLinkTest {
@@ -59,5 +60,16 @@ class ProfileLinkTest {
 
         assertThatThrownBy(() -> entitlements.ensureCanActivateLink(5))
                 .isInstanceOf(LinkLimitReachedException.class);
+    }
+
+    @Test
+    @DisplayName("LinkUrl rechaza URLs sin host aunque tengan esquema http o https")
+    void linkUrlRejectsOpaqueUrlsWithoutHost() {
+        assertThatThrownBy(() -> LinkUrl.of("http:foo"))
+                .isInstanceOf(InvalidLinkException.class);
+        assertThatThrownBy(() -> LinkUrl.of("https:///path-only"))
+                .isInstanceOf(InvalidLinkException.class);
+        assertThat(LinkUrl.of("https://example.com/ok?x=1").value())
+                .isEqualTo("https://example.com/ok?x=1");
     }
 }
