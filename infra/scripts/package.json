@@ -13,6 +13,8 @@
     "e2e:sprint-01:test": "node --test sprint-01-e2e-flow.test.mjs",
     "db:apply": "node apply-migrations.mjs",
     "db:verify": "node verify-databases.mjs",
+    "db:backfill-analytics-mappings": "node backfill-analytics-mappings.mjs",
+    "backfill:test": "node --test analytics-mappings-backfill.test.mjs",
     "db:rotate-app-password": "node rotate-app-password.mjs",
     "db:rotate-neon-owners": "node rotate-neon-owners.mjs"
   },

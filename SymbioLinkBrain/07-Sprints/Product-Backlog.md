@@ -57,6 +57,14 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 
 Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
 
+## Deuda técnica
+| ID | Deuda | Estado actual | Objetivo y criterio de aceptación | Responsable |
+| :--- | :--- | :--- | :--- | :--- |
+| **DT-01** | Ingesta de visitas síncrona en `ms-analytics` (origen: US-08, `// shortcut:` en `AnalyticsService.recordVisit`) | `POST /api/v1/analytics/visits` valida, el gateway limita 10/min por IP y la visita y su rollup se escriben en una transacción **antes** de responder `202`. El pool de Postgres (máx. 10) queda expuesto a la ráfaga. | **Dado** un beacon válido, **cuando** llega a `POST /analytics/visits`, **entonces** se publica el evento a `analytics.visits.queue` (enlazada a `analytics.profile.visited`) y se responde `202` sin consultar la base; un consumidor idempotente (por `eventId`, inbox transaccional) escribe visita y rollup. Una caída de Postgres no cambia el `202`. Se mantiene el límite por IP del gateway. Se mide con un runner que dispare N visitas y verifique que la latencia del `202` no depende de la base. | Mario, Sprint 03 |
+
+> [!NOTE]
+> Se acepta como deuda porque el MVP tiene poco tráfico y el límite por IP acota el abuso. Se paga antes de abrir el tráfico público real o cuando el pool de `ms-analytics` se sature. El conteo real de `unique_visitors` (hoy sin escribir) queda fuera de DT-01 y se estima aparte.
+
 ## 🔗 Navegación
 - [[MOC-SymbioLink]]
 - [[Sprints.base]]
