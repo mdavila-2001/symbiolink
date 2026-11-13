@@ -26,23 +26,29 @@ describe('loadGatewayConfig', () => {
 });
 
 describe('loadGatewayConfig rate limit and redis', () => {
-  it('defaults to 60 requests per 60 seconds', () => {
+  it('defaults to 60 requests per 60 seconds and 10 visits per 60 seconds', () => {
     const config = loadGatewayConfig({});
 
     expect(config.rateLimit).toBe(60);
     expect(config.rateLimitWindowSeconds).toBe(60);
+    expect(config.visitsRateLimit).toBe(10);
+    expect(config.visitsRateLimitWindowSeconds).toBe(60);
   });
 
-  it('reads THROTTLE_LIMIT, THROTTLE_TTL and REDIS_URL', () => {
+  it('reads THROTTLE_LIMIT, THROTTLE_TTL, THROTTLE_VISITS_LIMIT, THROTTLE_VISITS_TTL and REDIS_URL', () => {
     const config = loadGatewayConfig({
       THROTTLE_LIMIT: '5',
       THROTTLE_TTL: '10',
+      THROTTLE_VISITS_LIMIT: '3',
+      THROTTLE_VISITS_TTL: '30',
       REDIS_URL: 'redis://x:6379/0',
     });
 
     expect(config).toMatchObject({
       rateLimit: 5,
       rateLimitWindowSeconds: 10,
+      visitsRateLimit: 3,
+      visitsRateLimitWindowSeconds: 30,
       redisUrl: 'redis://x:6379/0',
     });
   });
