@@ -8,13 +8,14 @@ tags:
 aliases:
   - "Product Backlog"
 date: 2026-10-16
-updated: 2026-11-11
+updated: 2026-11-14
 sprint_length_days: 14
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-00-infraestructura-zero-trust-gateway]]"
   - "[[Sprint-01-identidad-planes-diseno-componentes]]"
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
+  - "[[Sprint-03-cobro-suscripcion-y-capacidades-pro]]"
 ---
 
 # 📋 Product Backlog de SymbioLink
@@ -27,7 +28,7 @@ Construir e integrar el Walking Skeleton del MVP SymbioLink (LinkHub) conectando
 
 ## ⏱️ Parámetros de Sprint
 - **Duración del sprint:** 14 días (`sprint_length_days: 14`).
-- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02: 26/26 pts completados el 2026-11-11: US-06 (5 pts), US-07 (8 pts), US-08 (5 pts) y US-09 (8 pts) todas `done` con runner E2E de 19 pasos y auditoría de Quality Gates aprobada (ver [[Sprint-02-fachada-publica-perfil-y-analitica]]). Promedio histórico completado: 18 pts/sprint (54 pts en 3 sprints).
+- **Historial de velocidad:** Sprint 00: 10/10 pts (US-01 el 2026-11-01; US-02 cerrada el 2026-11-04, ver [[Sprint-00-infraestructura-zero-trust-gateway]]). Sprint 01: 18/18 pts completados el 2026-11-08: US-03 (8 pts), US-04 (5 pts) y US-05 (5 pts) todas `done` con integración E2E, Quality Gates y fusión en `dev` (ver [[Sprint-01-identidad-planes-diseno-componentes]]). Sprint 02: 26/26 pts completados el 2026-11-11: US-06 (5 pts), US-07 (8 pts), US-08 (5 pts) y US-09 (8 pts) todas `done` con runner E2E de 19 pasos y auditoría de Quality Gates aprobada (ver [[Sprint-02-fachada-publica-perfil-y-analitica]]). Sprint 03 en planificación con 21 pts propuestos: US-10, US-11 y US-13; US-12 queda fuera del sprint por decisión del PO del 2026-11-14 ([[Sprint-03-cobro-suscripcion-y-capacidades-pro]]). Promedio histórico completado: 18 pts/sprint (54 pts en 3 sprints).
 
 ## ✅ Definition of Done
 Una historia está **Done** cuando cumple los puntos aplicables de la sección 6 de `AGENTS.md` (funciones <= 20 líneas, anti-IDOR, SonarQube 'A', recursos liberados en bloques finally/with, pruebas unitarias F.I.R.S.T.) y la nota correspondiente del vault está actualizada. El trabajo parcial cuenta como cero.
@@ -54,6 +55,10 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 | **US-07** | Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR en `ms-profile` | Agregado Profile, Composite de Links/Blocks, bloqueo pesimista en cuotas, política de downgrade y anti-IDOR `(id, accountId)`. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `done` |
 | **US-08** | Ingesta 202 y Rollups Analíticos CQRS en `ms-analytics` | Ingesta asíncrona no bloqueante de clics/visitas 202 Accepted, upsert en rollups diarios y consulta O(1). | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `done` |
 | **US-09** | Frontend Web Angular SSR Público y Dashboard CSR | SSR en `/:username` con OpenGraph y JSON-LD; CSR en `/dashboard` con Signals, Dumb OnPush y modal de upgrade contextual. | 8 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `done` |
+| **US-10** | Cobro de suscripción: checkout simulado, evento `payment.succeeded` y cierre del upgrade gratuito | Dado una cuenta BASICO, cuando elige PRO y completa el checkout, entonces su plan cambia por el evento; un cobro fallido deja `PAST_DUE` solo en planes pagados; el webhook no es público; otra cuenta recibe `404`. Requiere aceptar [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]. | 8 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `refined` |
+| **US-11** | Capacidades PRO: enlaces programados, ocultar marca y templates premium | Dado una cuenta PRO, cuando programa un enlace, oculta la marca o elige un template premium, entonces la fachada pública lo refleja; con plan BASICO recibe `403` y la UI abre el modal de upgrade. | 8 | [[Fase-3-Gestion-de-Enlaces-y-Programacion]] | `refined` |
+| **US-12** | Cascada reactiva de downgrade y aviso de pago vencido | Dado un downgrade a BASICO, entonces la marca vuelve a visible, el tema premium pasa a `minimal`, se limpian las programaciones y quedan 5 enlaces activos sin borrar ninguno; una suscripción `PAST_DUE` se avisa en el dashboard. | 5 | [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] | `refined` |
+| **US-13** | Panel y página pública con enlaces reales en `web-client` | Dado un creador autenticado, cuando gestiona sus enlaces en `/dashboard/links`, entonces se guardan en `ms-profile` y persisten al recargar; dado un visitante sin sesión, cuando abre `/:username`, entonces el SSR pinta el perfil y los enlaces de `GET /api/v1/public/profiles/:username`; un perfil inexistente o suspendido muestra el aviso y no datos de demostración. | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `refined` |
 
 Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
 
