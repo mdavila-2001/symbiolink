@@ -112,23 +112,23 @@ El equipo decidió el 2026-11-10 cobrar las suscripciones en un servicio aparte 
 
 Este trabajo ya está propuesto como **US-10** en el Sprint 03 (PR #47, `docs/sprint-03-planning`), junto con **US-11** (enlaces programados, ocultar marca y templates premium, que cierra la fila 12) y **US-12** (cascada de downgrade y aviso de pago vencido): 21 pts frente a un forecast de 18.
 
-> [!WARNING]
-> **El Sprint 03 propuesto no toca la brecha principal del enunciado.** US-10 a US-12 amplían niveles y cobro, pero ninguna conecta el web-client con enlaces, perfil público, personalización o estadísticas (filas 2, 3, 4, 6, 7, 8, 10 y 11), ni crea la administración (fila 9). Si el Sprint 03 se ejecuta tal cual, la demo seguirá mostrando datos locales en el panel y en la página pública.
+> [!IMPORTANT]
+> **Decisión del PO (2026-11-14):** **US-13** (panel y página pública con enlaces reales, 5 pts) entra al Sprint 03 y **US-12** sale y vuelve al backlog. El sprint queda en 21 pts con US-10, US-11 y US-13 y cubre las filas 2, 4, 6, 10 y 12. Siguen sin sprint las filas 3, 7, 8, 9 y 11 (US-14 a US-16).
 
 ## 🎯 5. Plan de cierre propuesto
 
-Propuesta para el planning; el orden y el compromiso los decide el Product Owner. Las historias US-13 a US-16 están redactadas en [[Product-Backlog#Propuestas sin ordenar (brecha frente al enunciado)|Product-Backlog]].
+Propuesta para el planning; el orden y el compromiso los decide el Product Owner. US-13 está en la nota del Sprint 03 (PR #47); US-14 a US-16 están redactadas en [[Product-Backlog#Propuestas sin ordenar (brecha frente al enunciado)|Product-Backlog]].
 
-1. **US-13, web-client con perfil y enlaces reales:** página `/:username` contra `GET /api/v1/public/profiles/{username}` y editor de enlaces contra `LinksApiClient`. Cierra las filas 2, 4, 6 y 10; es lo que se ve en la demo y lo que US-11 necesita para mostrarse.
-2. **US-10, cobro simulado** (PR #47): cierra el upgrade gratuito. Depende de aceptar ADR-016.
+1. **US-13, web-client con perfil y enlaces reales (Sprint 03):** página `/:username` contra `GET /api/v1/public/profiles/{username}` y editor de enlaces contra `LinksApiClient`. Cierra las filas 2, 4, 6 y 10; es lo que se ve en la demo y lo que US-11 necesita para mostrarse.
+2. **US-10, cobro simulado (Sprint 03):** cierra el upgrade gratuito. Depende de aceptar ADR-016.
 3. **US-14, estadísticas en el panel y resumen por período.** Cierra las filas 7 y 8.
 4. **US-15, personalización desde el panel:** detalles, avatar y selección de template. Cierra las filas 3 y 11; la validación del tema premium (fila 12) va en US-11.
 5. **US-16, administración de usuarios y niveles** (fila 9).
-6. **US-11 y US-12** (PR #47): capacidades PRO y cascada de downgrade.
+6. **US-11, capacidades PRO (Sprint 03)**, y después **US-12**, cascada de downgrade, que quedó fuera del sprint.
 7. **Capas en `ms-analytics`** antes de la defensa, o un ADR que justifique dejarlo plano; DT-01 sigue a cargo de Mario.
 
-> [!TIP]
-> Con un forecast de 18 pts, US-10 a US-12 (21 pts) ya llenan el Sprint 03. Meter US-13 exige sacar algo: la candidata natural es US-12, que no cubre ningún requisito del enunciado.
+> [!WARNING]
+> Con US-11 dentro y US-12 fuera, una cuenta que baja a BASICO conserva marca oculta, tema premium y programaciones hasta que se implemente la cascada.
 
 ---
 
