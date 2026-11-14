@@ -10,13 +10,15 @@ aliases:
   - "Avance Proyecto 01"
   - "Matriz de avance del enunciado"
 date: 2026-11-13
-updated: 2026-11-13
+updated: 2026-11-14
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Product-Backlog]]"
   - "[[Sprint-01-identidad-planes-diseno-componentes]]"
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
   - "[[MVP-Walking-Skeleton-Blueprint]]"
+  - "[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]"
+  - "[[Estado-ms-payment-Scaffold-Gradle]]"
 ---
 
 # 📊 Avance frente al enunciado del Proyecto 01 (Ingeniería Web 3)
@@ -67,7 +69,7 @@ Estados: **Hecho** (funciona de punta a punta, interfaz incluida) · **Parcial**
 | :-: | :--- | :--- | :--- | :--- |
 | 11 | Varios diseños con previsualización y selección | **Parcial** | `ms-template`: `GET /api/v1/templates` y `/{code}` (4 temas). `ms-profile`: `PATCH /api/v1/profiles/{id}/template`. Catálogo visual y `ThemeEngineService` en el web-client. | El web-client no consume `ms-template` ni guarda la selección en `ms-profile`. |
 | 12 | Diseños restringidos por nivel | **Parcial** | `isPremium` en el template y `premium_templates` proyectado en `ms-profile`. | `UpdateProfileCustomizationUseCase` no valida el tema premium contra el nivel de la cuenta. |
-| 13 | Al menos dos niveles, sin pago real | **Hecho** | `ms-plan`: `BASICO`, `PRO`, `ENTERPRISE` con upgrade y downgrade. `ms-profile` consume `profile.entitlements-changed.queue` y aplica cuota de perfiles y de enlaces activos con bloqueo pesimista. | Programación de enlaces y quitar la marca quedan para el Sprint 03. Ver la nota sobre `ms-payment` abajo. |
+| 13 | Al menos dos niveles, sin pago real | **Hecho** | `ms-plan`: `BASICO`, `PRO`, `ENTERPRISE` con upgrade y downgrade. `ms-profile` consume `profile.entitlements-changed.queue` y aplica cuota de perfiles y de enlaces activos con bloqueo pesimista. | Programación de enlaces y quitar la marca quedan para el Sprint 03. El upgrade pasará a depender del cobro simulado (sección 4). |
 
 ## 🏛️ 2. Criterios técnicos obligatorios
 
@@ -90,20 +92,45 @@ Estados: **Hecho** (funciona de punta a punta, interfaz incluida) · **Parcial**
 | Access / Plan Service | `ms-plan` | **Hecho** | Falta la asignación de nivel por el admin (fila 9). |
 | Analytics Service | `ms-analytics` | **Hecho** | Sin capas y con ingesta síncrona; falta la consulta por período (fila 8). |
 
+> [!NOTE]
+> `ms-media` no figura entre los servicios sugeridos; respalda la foto de perfil (fila 3). `ms-payment` tampoco figura y cambia el plan del proyecto: ver la sección 4.
+
+## 💳 4. Pagos: qué cambia en el plan
+
+El equipo decidió el 2026-11-10 cobrar las suscripciones en un servicio aparte ([[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]], aún `proposed`). Con eso el nivel de acceso deja de asignarse gratis: el plan cambia cuando llega `payment.succeeded`.
+
+> [!IMPORTANT]
+> **Compatibilidad con el enunciado.** El enunciado dice que "no existirá un proceso de pago real". La pasarela es **simulada** (`MockPaymentGateway`, webhook `/webhooks/mock`), así que no se cobra dinero y el requisito se cumple. En la defensa conviene presentarlo así: una extensión que demuestra eventos, idempotencia y consistencia eventual, no un cobro real.
+
+| Pieza | Estado en `dev` | Falta |
+| :--- | :--- | :--- |
+| `ms-payment` (Spring Boot, Gradle) | **Hecho:** `POST /api/v1/payments/checkout-sessions`, `GET /api/v1/payments/{paymentId}`, `POST /api/v1/payments/webhooks/mock`, expiración de pendientes, Outbox y relay ([[Estado-ms-payment-Scaffold-Gradle]]). | Servicio en el Compose y base de pagos en el stack E2E. |
+| Broker | **Hecho:** `plan.payment-result.queue` con `payment.succeeded` y `payment.failed` en `definitions.json`. | — |
+| `ms-plan` | **Pendiente:** nada en `dev` consume la cola; `POST /api/v1/plans/upgrade` sigue subiendo a PRO sin pagar. | Consumer con inbox idempotente y cierre del upgrade directo. Hay una rama `feat/ms-plan-payment-consumer` subida y sin fusionar. |
+| `api-gateway` | **Pendiente:** no enruta `/api/v1/payments`. | Ruta autenticada y webhook alcanzable solo desde la red interna. |
+| `web-client` | **Pendiente:** el botón de upgrade llama al cambio de plan directo. | Paso de checkout simulado y reintento de `GET /api/v1/plans/me` tras el pago. |
+
+Este trabajo ya está propuesto como **US-10** en el Sprint 03 (PR #47, `docs/sprint-03-planning`), junto con **US-11** (enlaces programados, ocultar marca y templates premium, que cierra la fila 12) y **US-12** (cascada de downgrade y aviso de pago vencido): 21 pts frente a un forecast de 18.
+
 > [!WARNING]
-> **Dos servicios fuera del enunciado.** `ms-media` respalda la foto de perfil (fila 3). `ms-payment` (checkout alojado y webhook simulados, [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) no lo pide el enunciado, que dice de forma explícita que **no existirá un proceso de pago real**. Hay que poder justificarlo en la presentación como simulación, y cuidar que no le quite tiempo a las filas parciales.
+> **El Sprint 03 propuesto no toca la brecha principal del enunciado.** US-10 a US-12 amplían niveles y cobro, pero ninguna conecta el web-client con enlaces, perfil público, personalización o estadísticas (filas 2, 3, 4, 6, 7, 8, 10 y 11), ni crea la administración (fila 9). Si el Sprint 03 se ejecuta tal cual, la demo seguirá mostrando datos locales en el panel y en la página pública.
 
-## 🎯 4. Orden sugerido para cerrar la brecha
+## 🎯 5. Plan de cierre propuesto
 
-Propuesta para el planning; el orden lo decide el Product Owner ([[Product-Backlog]]).
+Propuesta para el planning; el orden y el compromiso los decide el Product Owner. Las historias US-13 a US-16 están redactadas en [[Product-Backlog#Propuestas sin ordenar (brecha frente al enunciado)|Product-Backlog]].
 
-1. **Conectar el web-client al backend del Sprint 02:** página `/:username` contra `GET /api/v1/public/profiles/{username}` y editor de enlaces contra `LinksApiClient`. Cierra las filas 2, 4, 6 y 10 y es lo que se ve en la demo.
-2. **Estadísticas en el panel:** vista sobre el dashboard de `ms-analytics` y consulta por rango de fechas. Cierra las filas 7 y 8.
-3. **Personalización:** clientes de detalles, avatar y templates, y validación del tema premium en `ms-profile`. Cierra las filas 3, 11 y 12.
-4. **Administración** (fila 9): usuarios y niveles no tienen historia en el backlog; hay que crearla en [[Fase-6-Administracion-Moderacion-y-Templates]].
-5. **Capas en `ms-analytics`** antes de la defensa, o un ADR que justifique dejarlo plano.
+1. **US-13, web-client con perfil y enlaces reales:** página `/:username` contra `GET /api/v1/public/profiles/{username}` y editor de enlaces contra `LinksApiClient`. Cierra las filas 2, 4, 6 y 10; es lo que se ve en la demo y lo que US-11 necesita para mostrarse.
+2. **US-10, cobro simulado** (PR #47): cierra el upgrade gratuito. Depende de aceptar ADR-016.
+3. **US-14, estadísticas en el panel y resumen por período.** Cierra las filas 7 y 8.
+4. **US-15, personalización desde el panel:** detalles, avatar y selección de template. Cierra las filas 3 y 11; la validación del tema premium (fila 12) va en US-11.
+5. **US-16, administración de usuarios y niveles** (fila 9).
+6. **US-11 y US-12** (PR #47): capacidades PRO y cascada de downgrade.
+7. **Capas en `ms-analytics`** antes de la defensa, o un ADR que justifique dejarlo plano; DT-01 sigue a cargo de Mario.
+
+> [!TIP]
+> Con un forecast de 18 pts, US-10 a US-12 (21 pts) ya llenan el Sprint 03. Meter US-13 exige sacar algo: la candidata natural es US-12, que no cubre ningún requisito del enunciado.
 
 ---
 
 ## 🔗 Navegación
-- [[MOC-SymbioLink]] · [[Product-Backlog]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Catalogo-Contratos-Endpoints-REST]]
+- [[MOC-SymbioLink]] · [[Product-Backlog]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Catalogo-Contratos-Endpoints-REST]] · [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]
