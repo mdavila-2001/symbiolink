@@ -3,7 +3,7 @@ title: "Sprint 03: Cobro de Suscripción y Capacidades PRO"
 type: sprint
 status: planned
 sprint: 3
-goal: "Un creador pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium), con una cascada de downgrade que protege sus perfiles."
+goal: "Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium)."
 start: 2026-11-30
 end: 2026-12-13
 committed_points: 21
@@ -20,13 +20,14 @@ aliases:
   - "Sprint 03"
   - "Sprint 03: Cobro y Capacidades PRO"
 date: 2026-11-13
-updated: 2026-11-13
+updated: 2026-11-14
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
   - "[[Fase-3-Gestion-de-Enlaces-y-Programacion]]"
   - "[[Fase-4-Planes-y-Cuotas-Multi-Perfil]]"
+  - "[[Fase-5-Visita-Publica-SSR-y-Analiticas]]"
   - "[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]"
   - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
@@ -38,7 +39,7 @@ related:
 # 🏃 Sprint 03: Cobro de Suscripción y Capacidades PRO
 
 > [!IMPORTANT]
-> **Sprint Goal propuesto:** Un creador pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium), con una cascada de downgrade que protege sus perfiles.
+> **Sprint Goal propuesto:** Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium).
 >
 > **Estado:** propuesta de planificación, `status: planned`. El Sprint Goal, el compromiso de puntos y las decisiones de la sección "Decisiones del Product Owner" quedan pendientes de aprobación del PO antes del inicio (2026-11-30).
 
@@ -53,6 +54,7 @@ related:
   - Rama `feat/ms-plan-payment-consumer` (subida, sin PR): consumidor en `ms-plan` que aplica el plan pagado y deja `PAST_DUE` ante un cobro fallido.
   - Pendiente de integrar: endpoint `mock-outcome`, servicio en `docker-compose` y base de pagos en el stack E2E. Estado técnico en [[Estado-ms-payment-Scaffold-Gradle]].
 - **Hoy `POST /api/v1/plans/upgrade` cambia a PRO sin cobrar** (ADR-016 §8): es la brecha que este sprint cierra.
+- **Web-client sin conectar a `ms-profile` (verificado en `dev` el 2026-11-14):** ningún componente ni servicio inyecta `LinksApiClient`, así que el editor de `/dashboard/links` trabaja sobre signals locales; la página `/:username` resuelve el perfil con `WorkspaceFacadeService.resolvePublicProfileByUsername` y no llama a `GET /api/v1/public/profiles/:username`. El backend de ambos ya está en `dev` (US-07). Es la brecha que cierra **US-13**.
 - **Decisión previa del PO (Sprint 02):** la programación de enlaces (`PATCH /links/:id/schedule`) y `HideBranding` se entregan en este sprint.
 
 ---
@@ -63,10 +65,10 @@ La distribución respeta los dominios del Sprint 02 y se ajusta en la planificac
 
 | Persona | Foco | Tareas |
 | :--- | :--- | :--- |
-| **Marcelo** | `ms-payment`, `ms-plan` y checkout en `web-client` | T-03.1, T-03.2, T-03.5 |
+| **Marcelo** | `ms-payment`, `ms-plan` y checkout en `web-client` | T-03.1, T-03.2, T-03.4, T-03.5 |
 | **Mario** | `api-gateway` | T-03.3 |
-| **Sebastián** | `ms-profile` | T-03.6, T-03.7, T-03.9 |
-| **Laura** | QA de integración y parte de la UI | T-03.8, T-03.10, T-03.11 |
+| **Sebastián** | `ms-profile` y fachada pública | T-03.6, T-03.7, T-03.13 |
+| **Laura** | QA de integración y UI del panel | T-03.8, T-03.11, T-03.12 |
 
 ---
 
@@ -76,7 +78,10 @@ La distribución respeta los dominios del Sprint 02 y se ajusta en la planificac
 | :--- | :--- | :---: | :--- | :---: |
 | **US-10** | **Cobro de suscripción**<br>El creador elige PRO o ENTERPRISE, paga en un checkout simulado y su plan cambia por el evento `payment.succeeded`. El upgrade gratuito deja de estar disponible. | 8 | `ms-payment`, `ms-plan`, `api-gateway`, `web-client` | `refined` |
 | **US-11** | **Capacidades PRO**<br>Programar la visibilidad de un enlace, ocultar la marca y elegir templates premium, solo con el derecho correspondiente (`403` si no lo tiene). | 8 | `ms-profile`, `web-client` | `refined` |
-| **US-12** | **Cascada reactiva de downgrade y aviso de pago vencido**<br>Al bajar a BASICO se restaura el perfil sin borrar datos; una suscripción `PAST_DUE` se muestra en el dashboard. | 5 | `ms-profile`, `web-client` | `refined` |
+| **US-13** | **Panel y página pública con enlaces reales**<br>El editor de `/dashboard/links` guarda en `ms-profile` y la página `/:username` pinta el perfil y los enlaces reales en SSR. | 5 | `web-client`, `ms-profile` | `refined` |
+
+> [!NOTE]
+> **Cambio de alcance (PO, 2026-11-14):** entra **US-13** (5 pts) y sale **US-12** (cascada de downgrade y aviso de pago vencido, 5 pts), que vuelve al [[Product-Backlog]] en `refined`. El total propuesto sigue en 21 pts.
 
 ### Criterios de aceptación
 
@@ -93,9 +98,11 @@ La distribución respeta los dominios del Sprint 02 y se ajusta en la planificac
 - **Given** una cuenta BASICO, **When** intenta programar un enlace, ocultar la marca o elegir un template premium, **Then** recibe `403` (`LinkScheduleRejected`, `BrandingHideRejected`, `TemplateSelectionRejected`) y la UI abre el modal de upgrade contextual.
 - **Given** una cuenta PRO, **When** oculta la marca, **Then** la fachada pública no muestra la marca de SymbioLink.
 
-**US-12**
-- **Given** un perfil con marca oculta, tema premium, enlaces programados y 8 enlaces activos, **When** la cuenta baja a BASICO, **Then** `hide_branding = false`, el tema pasa a `minimal`, se limpian las programaciones y quedan activos los 5 primeros por `sortOrder` sin borrar ninguno.
-- **Given** una suscripción `PAST_DUE`, **When** el creador abre su dashboard, **Then** ve un aviso de pago vencido.
+**US-13**
+- **Given** un creador autenticado con un perfil `ACTIVE`, **When** crea, edita, activa, desactiva, reordena o borra un enlace en `/dashboard/links`, **Then** el cambio se guarda en `ms-profile` y sigue ahí al recargar la página.
+- **Given** una cuenta BASICO con 5 enlaces activos, **When** intenta activar otro, **Then** recibe el `403` de cuota de `ms-profile` y la UI abre el modal de upgrade contextual.
+- **Given** un visitante sin sesión, **When** abre `/:username`, **Then** el SSR pinta el perfil y los enlaces activos devueltos por `GET /api/v1/public/profiles/:username`, con sus metadatos OpenGraph y JSON-LD.
+- **Given** un `username` inexistente o un perfil suspendido, **When** se abre `/:username`, **Then** la página muestra el aviso correspondiente y no datos de demostración.
 
 ---
 
@@ -109,14 +116,14 @@ flowchart TD
         T3["T-03.3 Gateway: ruta /payments y webhook interno"]
         T6["T-03.6 ms-profile: programación de enlaces"]
         T7["T-03.7 ms-profile: ocultar marca y templates premium"]
+        T12["T-03.12 web-client: editor de enlaces contra ms-profile"]
+        T13["T-03.13 web-client: página pública con datos reales"]
     end
 
-    subgraph Hito2 ["Hito 2 (Días 6-11): UI, cascada y cierre del circuito"]
+    subgraph Hito2 ["Hito 2 (Días 6-11): UI y cierre del circuito"]
         T4["T-03.4 web-client: checkout y retorno"]
         T5["T-03.5 ms-plan: cerrar upgrade directo"]
         T8["T-03.8 web-client: UI de capacidades PRO"]
-        T9["T-03.9 ms-profile: cascada de downgrade"]
-        T10["T-03.10 web-client: aviso PAST_DUE"]
     end
 
     subgraph Hito3 ["Hito 3 (Días 12-14): E2E y Quality Gate"]
@@ -129,15 +136,14 @@ flowchart TD
     T4 --> T5
     T6 --> T8
     T7 --> T8
-    T7 --> T9
-    T2 --> T10
     T5 --> T11
+    T12 --> T8
     T8 --> T11
-    T9 --> T11
-    T10 --> T11
+    T12 --> T11
+    T13 --> T11
 ```
 
-### Matriz Detallada de Tareas (T-03.1 a T-03.11)
+### Matriz Detallada de Tareas
 
 | ID Tarea | Alcance y Entregables | Responsable | Pre-requisitos | Historia |
 | :---: | :--- | :--- | :--- | :---: |
@@ -148,29 +154,30 @@ flowchart TD
 | **T-03.5** | **`ms-plan`:** retirar o proteger `POST /api/v1/plans/upgrade` (ADR-016 §8); el downgrade se mantiene. | **Marcelo** | T-03.4 | US-10 |
 | **T-03.6** | **`ms-profile`:** `PATCH /api/v1/profiles/:id/links/:linkId/schedule` (`ScheduleLink`) con derecho `scheduledLinks`, anti-IDOR y filtro de ventana en la lectura pública. | **Sebastián** | Ninguno | US-11 |
 | **T-03.7** | **`ms-profile`:** `PATCH /api/v1/profiles/:id/branding` (`HideBranding`) con derecho `removeBranding`; `PATCH /api/v1/profiles/:id/template` valida `premiumTemplates`; el DTO público refleja la marca. | **Sebastián** | Ninguno | US-11 |
-| **T-03.8** | **`web-client`:** UI de programación de enlaces, interruptor de marca y selector de templates premium, con el modal de upgrade contextual ya existente ante un `403`. | **Laura** | T-03.6, T-03.7 | US-11 |
-| **T-03.9** | **`ms-profile`:** `AdjustProfilesToBasicPlan` en el listener de `entitlements.changed`: restaura la marca, resetea el tema premium a `minimal`, limpia programaciones y recorta a 5 enlaces activos por `sortOrder` sin borrar. | **Sebastián** | T-03.7 | US-12 |
-| **T-03.10** | **`web-client`:** aviso de `PAST_DUE` en el dashboard y mensaje tras una cascada de downgrade. | **Laura** | T-03.2 | US-12 |
-| **T-03.11** | **E2E y Quality Gate:** runner del Sprint 03 (registro, checkout, plan PRO, enlace programado, downgrade con cascada, camino de pago fallido con `PAST_DUE`); SonarQube Rating A y cero warnings en lo tocado. | **Todo el equipo** | Todas las anteriores | US-10, US-11, US-12 |
+| **T-03.8** | **`web-client`:** UI de programación de enlaces, interruptor de marca y selector de templates premium, con el modal de upgrade contextual ya existente ante un `403`. | **Laura** | T-03.6, T-03.7, T-03.12 | US-11 |
+| **T-03.11** | **E2E y Quality Gate:** runner del Sprint 03 (registro, enlace creado en el panel y visible en `/:username`, checkout, plan PRO, enlace programado, camino de pago fallido con `PAST_DUE`); SonarQube Rating A y cero warnings en lo tocado. | **Todo el equipo** | Todas las anteriores | US-10, US-11, US-13 |
+| **T-03.12** | **`web-client`:** conectar el editor de `/dashboard/links` a `LinksApiClient` (listar, crear, editar, activar, desactivar, reordenar y borrar) desde `WorkspaceFacadeService`, con los estados `LOADING`, `EMPTY`, `ERROR` y `QUOTA_LOCKED_403`; retirar los enlaces de demostración del flujo autenticado. | **Laura** | Ninguno | US-13 |
+| **T-03.13** | **`web-client`:** la página `/:username` lee `GET /api/v1/public/profiles/:username` en SSR (a través del proxy `/api`), sin repetir la petición al hidratar; `404` muestra el aviso de perfil no disponible; el beacon de visita usa el `profileId` real. | **Sebastián** | Ninguno | US-13 |
 
 ---
 
 ## 🚧 Riesgos y Dependencias
 
-1. **Deuda DT-01 del Sprint 02.** La ingesta de visitas sigue síncrona. *Mitigación:* Mario la paga en este sprint si el PO la prioriza; si desplaza capacidad, se resta primero de US-12, la historia de menor valor de la meta.
+1. **Deuda DT-01 del Sprint 02.** La ingesta de visitas sigue síncrona. *Mitigación:* Mario la paga en este sprint si el PO la prioriza; si desplaza capacidad, el PO decide qué historia cede.
 2. **ADR-016 sigue `proposed`.** US-10 depende de que el PO lo acepte. *Mitigación:* decidirlo en la planificación; sin aceptación, US-10 sale del sprint.
 3. **Consistencia eventual del plan.** Entre el pago y el cambio de plan hay un intervalo (evento + consumidor). *Mitigación:* T-03.4 reintenta `GET /plans/me`, igual que el onboarding con los `409 *_NOT_READY`.
 4. **Webhook con firma débil por diseño** (pasarela simulada). *Mitigación:* no se publica en el gateway (T-03.3); la confirmación desde el navegador usa `mock-outcome`, autenticado.
 5. **Un solo evento sin cola detiene el relay.** El relay de `ms-payment` publica con `mandatory`: un `event_type` sin binding frena el lote. *Mitigación:* todo evento nuevo declara su binding en `infra/rabbitmq/definitions.json` en el mismo cambio.
-6. **Frontend concentrado.** *Mitigación:* Laura toma T-03.8 y T-03.10.
-7. **Carrera en la cascada de downgrade.** *Mitigación:* el recorte de enlaces usa el mismo bloqueo pesimista de cuotas del Sprint 02 (ADR-013).
+6. **Frontend concentrado.** US-13 suma dos tareas de UI. *Mitigación:* Laura toma T-03.8 y T-03.12 y Sebastián T-03.13; T-03.12 va primero porque T-03.8 se apoya en el editor real.
+7. **Downgrade sin cascada.** Con US-11 dentro y US-12 fuera, una cuenta que baja a BASICO conserva marca oculta, tema premium y programaciones. *Mitigación:* el PO decide si lo acepta hasta que entre US-12 o si T-03.5 bloquea también el downgrade mientras tanto.
 
 ---
 
 ## ❓ Decisiones del Product Owner
 
 - [ ] Aprobar el Sprint Goal y el orden de las historias.
-- [ ] Fijar el compromiso del sprint. Propuesta: 21 pts frente a un forecast de 18 (promedio de 10, 18 y 26). Para ajustarse al forecast, US-12 (5 pts) es la primera candidata a salir: quedarían 16 pts.
+- [ ] Fijar el compromiso del sprint. Propuesta: 21 pts (US-10, US-11 y US-13) frente a un forecast de 18 (promedio de 10, 18 y 26).
+- [x] **US-13 entra con 5 pts y US-12 sale** del sprint y vuelve al backlog (PO, 2026-11-14). El Sprint Goal propuesto se ajustó a ese alcance y sigue pendiente de aprobación.
 - [ ] Aceptar [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (cambia `proposed` a `accepted`).
 - [ ] Periodo de gracia ante `PAST_DUE`: hoy la suscripción conserva sus derechos sin límite de tiempo.
 - [ ] ¿`ENTERPRISE` se contrata por checkout o con contacto comercial? ¿Mensual, anual o ambos?
@@ -181,6 +188,8 @@ flowchart TD
 ## 📅 Registro Diario de Actividades
 
 - **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre del Sprint 02 fusionado en el PR #46.
+
+- **2026-11-14:** Cambio de alcance decidido por el PO: entra US-13 (panel y página pública con enlaces reales, 5 pts) y sale US-12. Se añaden T-03.12 y T-03.13, se retiran T-03.9 y T-03.10 y se ajusta el Sprint Goal propuesto.
 
 ## 🔍 Review
 - **Incremento:** Pendiente de desarrollo.
@@ -195,4 +204,4 @@ flowchart TD
 ---
 
 ## 🔗 Navegación
-- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Fase-3-Gestion-de-Enlaces-y-Programacion]] · [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] · [[Sprints.base]]
+- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Fase-3-Gestion-de-Enlaces-y-Programacion]] · [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] · [[Fase-5-Visita-Publica-SSR-y-Analiticas]] · [[Sprints.base]]
