@@ -16,6 +16,7 @@ related:
   - "[[Sprint-01-identidad-planes-diseno-componentes]]"
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
   - "[[Sprint-03-cobro-suscripcion-y-capacidades-pro]]"
+  - "[[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]"
 ---
 
 # 📋 Product Backlog de SymbioLink
@@ -61,6 +62,17 @@ Una historia está **Done** cuando cumple los puntos aplicables de la sección 6
 | **US-13** | Panel y página pública con enlaces reales en `web-client` | Dado un creador autenticado, cuando gestiona sus enlaces en `/dashboard/links`, entonces se guardan en `ms-profile` y persisten al recargar; dado un visitante sin sesión, cuando abre `/:username`, entonces el SSR pinta el perfil y los enlaces de `GET /api/v1/public/profiles/:username`; un perfil inexistente o suspendido muestra el aviso y no datos de demostración. | 5 | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `refined` |
 
 Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
+
+## Propuestas sin ordenar (brecha frente al enunciado)
+
+> [!WARNING] Sin priorizar ni estimar
+> Historias en estado `idea`, propuestas el 2026-11-14 a partir de [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]. No están en el backlog ordenado: el Product Owner decide si entran y dónde, y el equipo las estima en refinement. US-10 a US-13 están en la planificación del Sprint 03 ([[Sprint-03-cobro-suscripcion-y-capacidades-pro]]): US-13, propuesta aquí, entró al sprint por decisión del PO el 2026-11-14.
+
+| ID | Historia | Criterios de aceptación | Fase | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| **US-14** | Como creador quiero ver visitas, clics y mis enlaces más usados por período para saber qué funciona. `service/ms-analytics`, `frontend/angular` | **Dado** un perfil propio, **cuando** abro estadísticas, **entonces** veo visitas y clics de `GET /api/v1/analytics/profiles/:id/dashboard` con los enlaces ordenados por clics. **Dado** un período elegido, **entonces** el resumen se limita a ese rango (contrato de rango por definir en [[Catalogo-Contratos-Endpoints-REST]]). **Dado** un perfil ajeno, **entonces** `403`. | [[Fase-5-Visita-Publica-SSR-y-Analiticas]] | `idea` |
+| **US-15** | Como creador quiero editar mi foto, nombre, descripción y elegir un template desde el panel para personalizar mi página. `service/ms-profile`, `service/ms-media`, `service/ms-template`, `frontend/angular` | **Dado** un creador autenticado, **cuando** sube una imagen válida, **entonces** se guarda vía `POST /api/v1/media/upload` y `PATCH /api/v1/profiles/:id/avatar`. **Cuando** edita nombre y descripción, **entonces** se guardan con `PATCH …/details`. **Cuando** elige un template del catálogo de `GET /api/v1/templates`, **entonces** se guarda con `PATCH …/template` y la página pública lo refleja. | [[Fase-2-Personalizacion-Perfil-y-Bloques]] | `idea` |
+| **US-16** | Como administrador quiero gestionar usuarios, templates y niveles para moderar la plataforma. `service/ms-identity`, `service/ms-plan`, `frontend/angular` | **Dado** un `ROLE_ADMIN`, **cuando** suspende o reactiva una cuenta (`PATCH /api/v1/admin/users/:id/suspend`, `…/reactivate`), **entonces** su página pública deja de mostrarse o vuelve. **Cuando** cambia los límites de un nivel (`PATCH /api/v1/admin/plans/:tier/limits`), **entonces** las cuotas se propagan. **Dado** un usuario sin el rol, **entonces** `403`. Incluye el panel admin con los endpoints de templates ya existentes. | [[Fase-6-Administracion-Moderacion-y-Templates]] | `idea` |
 
 ## Deuda técnica
 | ID | Deuda | Estado actual | Objetivo y criterio de aceptación | Responsable |
