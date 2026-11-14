@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-13
+updated: 2026-11-14
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -118,6 +118,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
+- [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (planificado, 21 pts propuestos) - Enlaces reales en el panel y la página pública, cobro de suscripción y capacidades PRO.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---

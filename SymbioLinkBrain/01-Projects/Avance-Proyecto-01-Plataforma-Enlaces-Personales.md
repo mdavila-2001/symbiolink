@@ -16,6 +16,7 @@ related:
   - "[[Product-Backlog]]"
   - "[[Sprint-01-identidad-planes-diseno-componentes]]"
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
+  - "[[Sprint-03-cobro-suscripcion-y-capacidades-pro]]"
   - "[[MVP-Walking-Skeleton-Blueprint]]"
   - "[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]"
   - "[[Estado-ms-payment-Scaffold-Gradle]]"
@@ -110,14 +111,14 @@ El equipo decidió el 2026-11-10 cobrar las suscripciones en un servicio aparte 
 | `api-gateway` | **Pendiente:** no enruta `/api/v1/payments`. | Ruta autenticada y webhook alcanzable solo desde la red interna. |
 | `web-client` | **Pendiente:** el botón de upgrade llama al cambio de plan directo. | Paso de checkout simulado y reintento de `GET /api/v1/plans/me` tras el pago. |
 
-Este trabajo ya está propuesto como **US-10** en el Sprint 03 (PR #47, `docs/sprint-03-planning`), junto con **US-11** (enlaces programados, ocultar marca y templates premium, que cierra la fila 12) y **US-12** (cascada de downgrade y aviso de pago vencido): 21 pts frente a un forecast de 18.
+Este trabajo ya está propuesto como **US-10** en [[Sprint-03-cobro-suscripcion-y-capacidades-pro]], junto con **US-11** (enlaces programados, ocultar marca y templates premium, que cierra la fila 12) y **US-13** (panel y página pública con enlaces reales): 21 pts frente a un forecast de 18.
 
 > [!IMPORTANT]
 > **Decisión del PO (2026-11-14):** **US-13** (panel y página pública con enlaces reales, 5 pts) entra al Sprint 03 y **US-12** sale y vuelve al backlog. El sprint queda en 21 pts con US-10, US-11 y US-13 y cubre las filas 2, 4, 6, 10 y 12. Siguen sin sprint las filas 3, 7, 8, 9 y 11 (US-14 a US-16).
 
 ## 🎯 5. Plan de cierre propuesto
 
-Propuesta para el planning; el orden y el compromiso los decide el Product Owner. US-13 está en la nota del Sprint 03 (PR #47); US-14 a US-16 están redactadas en [[Product-Backlog#Propuestas sin ordenar (brecha frente al enunciado)|Product-Backlog]].
+Propuesta para el planning; el orden y el compromiso los decide el Product Owner. US-13 está en la nota [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]; US-14 a US-16 están redactadas en [[Product-Backlog#Propuestas sin ordenar (brecha frente al enunciado)|Product-Backlog]].
 
 1. **US-13, web-client con perfil y enlaces reales (Sprint 03):** página `/:username` contra `GET /api/v1/public/profiles/{username}` y editor de enlaces contra `LinksApiClient`. Cierra las filas 2, 4, 6 y 10; es lo que se ve en la demo y lo que US-11 necesita para mostrarse.
 2. **US-10, cobro simulado (Sprint 03):** cierra el upgrade gratuito. Depende de aceptar ADR-016.
@@ -133,4 +134,4 @@ Propuesta para el planning; el orden y el compromiso los decide el Product Owner
 ---
 
 ## 🔗 Navegación
-- [[MOC-SymbioLink]] · [[Product-Backlog]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Catalogo-Contratos-Endpoints-REST]] · [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]
+- [[MOC-SymbioLink]] · [[Product-Backlog]] · [[Sprint-02-fachada-publica-perfil-y-analitica]] · [[Sprint-03-cobro-suscripcion-y-capacidades-pro]] · [[Catalogo-Contratos-Endpoints-REST]] · [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]
