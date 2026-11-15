@@ -44,7 +44,26 @@ async function createRealLink(page: Page, title: string, url: string): Promise<v
 }
 
 function toDatetimeLocal(date: Date): string {
-  return date.toISOString().slice(0, 16);
+  const localMs = date.getTime() - date.getTimezoneOffset() * 60_000;
+  return new Date(localMs).toISOString().slice(0, 16);
+}
+
+/**
+ * Waits cleanly for asynchronous `plan.entitlements.changed` delivery from
+ * `ms-plan-relay` into `ms-profile` before verifying hide-branding state.
+ */
+async function enableHideBrandingOnceProPropagated(page: Page): Promise<void> {
+  const toggle = page.locator('#studio-hide-branding');
+  const dismissBtn = page.getByRole('button', { name: 'Continuar con Plan Básico' });
+  await expect(async () => {
+    if (await dismissBtn.isVisible()) {
+      await dismissBtn.click();
+    }
+    if ((await toggle.getAttribute('aria-checked')) !== 'true') {
+      await toggle.click();
+    }
+    await expect(toggle).toHaveAttribute('aria-checked', 'true', { timeout: 1_500 });
+  }).toPass({ timeout: 15_000, intervals: [500, 1_000] });
 }
 
 test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilities', () => {
@@ -72,10 +91,15 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
     await registerCreator(page, identity);
 
     const status = await page.evaluate(async (api) => {
-      const token = sessionStorage.getItem('symbiolink.access_token');
+      const session = JSON.parse(sessionStorage.getItem('symbiolink.session') ?? '{}') as {
+        accessToken?: string;
+      };
       const res = await fetch(`${api}/plans/upgrade`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${session.accessToken ?? ''}`,
+        },
         body: JSON.stringify({ targetPlan: 'PRO' }),
       });
       return { status: res.status, body: await res.json() };
@@ -100,13 +124,14 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
     await page.getByRole('button', { name: /Pagar \$9\.99 USD/ }).click();
 
     await expect(page).toHaveURL(/\/dashboard\?payment_id=.*outcome=SUCCEEDED/);
-    await expect(page.getByText(PLAN_PRO)).toBeVisible();
+    await expect(page.getByText(PLAN_PRO)).toBeVisible({ timeout: 15_000 });
 
-    await page.locator('#studio-hide-branding').click();
+    await enableHideBrandingOnceProPropagated(page);
     await page.getByRole('button', { name: 'Programar Taller PRO' }).click();
     await page.getByLabel('Inicio de programación').fill(toDatetimeLocal(new Date(Date.now() - 60_000)));
     await page.getByLabel('Fin de programación').fill(toDatetimeLocal(new Date(Date.now() + 3_600_000)));
     await page.getByRole('button', { name: 'Guardar horario' }).click();
+    await expect(page.getByRole('button', { name: 'Guardar horario' })).toHaveCount(0);
 
     await page.goto(`/${identity.username}`);
     await expect(page.getByText('Taller PRO')).toBeVisible();
@@ -121,7 +146,7 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
 
     await page.getByRole('button', { name: 'Pasar al Plan Pro' }).click();
     await page.getByRole('button', { name: /Pagar \$9\.99 USD/ }).click();
-    await expect(page.getByText(PLAN_PRO)).toBeVisible();
+    await expect(page.getByText(PLAN_PRO)).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole('button', { name: 'Pasar a Enterprise' }).click();
     await expect(page).toHaveURL(/\/dashboard\/payments\/mock-checkout/);
@@ -129,5 +154,6 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
 
     await expect(page).toHaveURL(/\/dashboard\?payment_id=.*outcome=FAILED/);
     await expect(page.getByText(PLAN_PRO)).toBeVisible();
+    await expect(page.getByText('Código: ERR_PAYMENT_FAILED_402')).toBeVisible({ timeout: 15_000 });
   });
 });

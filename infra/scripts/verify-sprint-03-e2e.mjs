@@ -157,7 +157,7 @@ async function checkoutProSucceededStep(ctx) {
 }
 
 async function proCapabilitiesActiveStep(ctx) {
-  flow.expectStatus(await call(ctx.api, `/profiles/${ctx.profileId}/branding`, { method: "PATCH", ...authed(ctx), body: { hideBranding: true } }), 200, "ocultar marca PRO");
+  await pollUntil(() => call(ctx.api, `/profiles/${ctx.profileId}/branding`, { method: "PATCH", ...authed(ctx), body: { hideBranding: true } }), (r) => r.status === 200, "ocultar marca PRO");
   flow.expectStatus(await call(ctx.api, `/profiles/${ctx.profileId}/template`, { method: "PATCH", ...authed(ctx), body: { themeId: flow.PREMIUM_THEME_ID } }), 200, "template premium PRO");
   flow.expectStatus(await call(ctx.api, `/profiles/${ctx.profileId}/links/${ctx.activeLinkId}/schedule`, { method: "PATCH", ...authed(ctx), body: flow.buildActiveScheduleWindow() }), 200, "programar activo");
   flow.expectStatus(await call(ctx.api, `/profiles/${ctx.profileId}/links/${ctx.futureLinkId}/schedule`, { method: "PATCH", ...authed(ctx), body: flow.buildFutureScheduleWindow() }), 200, "programar futuro");
@@ -183,7 +183,7 @@ async function failedPaymentSetsPastDueStep(ctx) {
 
 function rabbitQueueEvidenceStep(ctx) {
   if (!ctx.options.dockerEvidence) return { skip: "--skip-docker-evidence" };
-  const out = composeExec(ctx.options, "rabbitmq", ["rabbitmqctl", "list_queues", "--quiet", "--no-table-headers", "name", "messages", "consumers"]);
+  const out = composeExec(ctx.options, "rabbitmq", ["rabbitmqctl", "list_queues", "-p", "/symbiolink", "--quiet", "--no-table-headers", "name", "messages", "consumers"]);
   flow.assertPaymentQueuesDrained(flow.parseQueueList(out));
   return "cola plan.payment-result.queue drenada y DLQ en 0";
 }
