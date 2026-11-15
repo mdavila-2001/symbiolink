@@ -97,6 +97,16 @@ services:
       e2e-pg:
         condition: service_healthy
 
+  ms-payment:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_payments_db
+      SPRING_DATASOURCE_USERNAME: payments_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET es obligatoria (usa --env-file infra/docker/e2e.env)}"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
   ms-plan:
     environment: *ms-plan-e2e-env
     depends_on:

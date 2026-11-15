@@ -13,7 +13,7 @@ const DEFAULT_PORTS = {
 };
 const SRV_SCHEME = "mongodb+srv:";
 
-const SERVICE_DATABASES = ["identity", "profile", "plan", "media", "analytics"];
+const SERVICE_DATABASES = ["identity", "profile", "plan", "payments", "media", "analytics"];
 
 const FIXED_TARGETS = [
   { name: "redis", envVar: "REDIS_URL" },

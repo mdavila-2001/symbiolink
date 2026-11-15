@@ -6,7 +6,13 @@ const DEFAULT_VISITS_RATE_LIMIT = 10;
 const DEFAULT_REDIS_URL = 'redis://localhost:6379/0';
 
 export type ServiceName =
-  'identity' | 'profile' | 'plan' | 'media' | 'template' | 'analytics';
+  | 'identity'
+  | 'profile'
+  | 'plan'
+  | 'payment'
+  | 'media'
+  | 'template'
+  | 'analytics';
 export type ServiceUrls = Readonly<Record<ServiceName, string>>;
 
 const SERVICE_SETTINGS: ReadonlyArray<readonly [ServiceName, string, string]> =
@@ -14,6 +20,7 @@ const SERVICE_SETTINGS: ReadonlyArray<readonly [ServiceName, string, string]> =
     ['identity', 'MS_IDENTITY_URL', 'http://localhost:8081'],
     ['profile', 'MS_PROFILE_URL', 'http://localhost:8082'],
     ['plan', 'MS_PLAN_URL', 'http://localhost:8000'],
+    ['payment', 'MS_PAYMENT_URL', 'http://localhost:8083'],
     ['media', 'MS_MEDIA_URL', 'http://localhost:8001'],
     ['template', 'MS_TEMPLATE_URL', 'http://localhost:3001'],
     ['analytics', 'MS_ANALYTICS_URL', 'http://localhost:3002'],

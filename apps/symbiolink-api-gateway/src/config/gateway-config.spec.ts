@@ -60,6 +60,7 @@ describe('loadGatewayConfig services', () => {
       identity: 'http://localhost:8081',
       profile: 'http://localhost:8082',
       plan: 'http://localhost:8000',
+      payment: 'http://localhost:8083',
       media: 'http://localhost:8001',
       template: 'http://localhost:3001',
       analytics: 'http://localhost:3002',
@@ -69,9 +70,11 @@ describe('loadGatewayConfig services', () => {
   it('reads MS_*_URL and strips trailing slashes', () => {
     const config = loadGatewayConfig({
       MS_IDENTITY_URL: 'http://ms-identity:8081/',
+      MS_PAYMENT_URL: 'http://ms-payment:8083/',
     });
 
     expect(config.services.identity).toBe('http://ms-identity:8081');
+    expect(config.services.payment).toBe('http://ms-payment:8083');
   });
 });
 

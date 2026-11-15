@@ -83,7 +83,7 @@ class PaymentApiIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
 
         String eventId = "evt_" + UUID.randomUUID();
-        webhook("mock_sig_test", eventId, sessionId).andExpect(status().isOk());
+        webhook("mock-test-secret", eventId, sessionId).andExpect(status().isOk());
 
         mvc.perform(asAccount(get("/api/v1/payments/" + paymentId), account))
                 .andExpect(status().isOk())
@@ -96,7 +96,7 @@ class PaymentApiIntegrationTest {
                 String.class, paymentId);
         assertThat(event).isEqualTo("payment.succeeded");
 
-        webhook("mock_sig_test", eventId, sessionId).andExpect(status().isOk());
+        webhook("mock-test-secret", eventId, sessionId).andExpect(status().isOk());
         Integer events = jdbc.queryForObject(
                 "SELECT count(*) FROM payments_infra.outbox_messages WHERE aggregate_id = ?", Integer.class, paymentId);
         assertThat(events).isEqualTo(1);
@@ -134,10 +134,12 @@ class PaymentApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("Should refuse a webhook with a missing or wrong signature")
+    @DisplayName("Should refuse a webhook with a missing, wrong or legacy mock_sig_ signature")
     void shouldRefuseBadWebhookSignatures() throws Exception {
         webhook(null, "evt_x", "mock_sess_x").andExpect(status().isBadRequest());
         webhook("wrong", "evt_y", "mock_sess_y").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("ERR_INVALID_WEBHOOK_SIGNATURE_401"));
+        webhook("mock_sig_legacy", "evt_z", "mock_sess_z").andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("ERR_INVALID_WEBHOOK_SIGNATURE_401"));
     }
 

@@ -30,12 +30,13 @@ describe("buildTargets", () => {
     AWS_ENDPOINT_URL_S3: "https://s3.test",
     MONGODB_URI: "mongodb+srv://u:p@m.test/db",
     IDENTITY_DATABASE_URL: "postgresql://u:p@i.test/db",
+    PAYMENTS_DATABASE_URL: "postgresql://u:p@pay.test/db",
   };
 
   it("lists redis, rabbitmq, s3, mongodb and every configured postgres", () => {
     assert.deepEqual(
       buildTargets(env).map((target) => target.name),
-      ["redis", "rabbitmq", "s3", "mongodb", "postgres:identity"],
+      ["redis", "rabbitmq", "s3", "mongodb", "postgres:identity", "postgres:payments"],
     );
   });
 

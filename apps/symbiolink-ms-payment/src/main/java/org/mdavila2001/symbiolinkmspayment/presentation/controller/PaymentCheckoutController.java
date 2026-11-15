@@ -41,15 +41,7 @@ public class PaymentCheckoutController {
             @AuthenticationPrincipal AuthenticatedAccount account,
             @PathVariable UUID paymentId) {
         PaymentStatusResult result = getPaymentUseCase.execute(paymentId, account.accountId());
-        return new PaymentStatusResponse(
-                result.paymentId(),
-                result.planCode(),
-                result.billingPeriod(),
-                result.amountMinor(),
-                result.currency(),
-                result.status(),
-                result.paidAt(),
-                result.createdAt());
+        return PaymentStatusResponse.from(result);
     }
 
     @PostMapping("/checkout-sessions")
