@@ -55,8 +55,8 @@ const QUOTA_REASON_BY_CODE: Readonly<Record<string, QuotaLockReason>> = {
 };
 const UNEXPECTED_CLIENT_CODE = 'ERR_UNEXPECTED_CLIENT';
 const HTTP_INTERNAL_ERROR = 500;
-const CHECKOUT_POLL_ATTEMPTS = 5;
-const CHECKOUT_POLL_INTERVAL_MS = 350;
+const CHECKOUT_POLL_ATTEMPTS = 12;
+const CHECKOUT_POLL_INTERVAL_MS = 500;
 const MOCK_CHECKOUT_PATH = '/dashboard/payments/mock-checkout';
 
 export type ChangeablePlan = PlanCode;
@@ -498,6 +498,10 @@ export class WorkspaceFacadeService {
     }
     const status = await this.pollPaymentUntilFinalized(paymentId);
     await this.syncAccountPlan();
+    if (status.status === 'SUCCEEDED') {
+      await this.waitUntilPlanApplied(status.planCode);
+      return;
+    }
     if (status.status === 'FAILED') {
       this.lastProblemDetails.set(
         localProblem(402, 'ERR_PAYMENT_FAILED_402', 'El pago fue rechazado. Puedes reintentar desde tu estudio.').problem,
@@ -602,6 +606,13 @@ export class WorkspaceFacadeService {
       latest = await firstValueFrom(this.paymentApi.getPayment(paymentId));
     }
     return latest;
+  }
+
+  private async waitUntilPlanApplied(expectedTier: PaidPlanCode): Promise<void> {
+    for (let attempt = 1; attempt < CHECKOUT_POLL_ATTEMPTS && this.quota().planCode !== expectedTier; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, CHECKOUT_POLL_INTERVAL_MS));
+      await this.loadAccountPlan();
+    }
   }
 
   private openQuotaLockForBranding(): void {

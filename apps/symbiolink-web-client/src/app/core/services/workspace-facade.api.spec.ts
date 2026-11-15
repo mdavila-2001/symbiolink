@@ -276,6 +276,32 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(facade.viewState()).toBe('LOADED');
   });
 
+  it('Given eventual consistency after SUCCEEDED checkout, When first plan read is BASICO, Then GET /plans/me retries until PRO', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+    const done = facade.reconcileAfterCheckoutReturn('pay-ok-lag');
+    (await next(controller, '/api/v1/payments/pay-ok-lag')).flush({
+      paymentId: 'pay-ok-lag',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: '2026-11-15T20:00:00Z',
+      createdAt: '2026-11-15T19:59:00Z',
+    });
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    (await next(controller, '/api/v1/plans/me')).flush(PRO_PLAN);
+    await done;
+
+    expect(facade.quota().planCode).toBe('PRO');
+  });
+
   it.each([
     ['ERR_LINK_SCHEDULE_REJECTED_403', 'SCHEDULED_LINKS_REQUIRED'],
     ['ERR_BRANDING_HIDE_REJECTED_403', 'REMOVE_BRANDING_REQUIRED'],
