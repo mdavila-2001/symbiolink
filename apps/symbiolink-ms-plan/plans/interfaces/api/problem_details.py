@@ -15,10 +15,18 @@ RETRY_AFTER_SECONDS: Final[str] = "5"
 TIMESTAMP_FORMAT: Final[str] = "%Y-%m-%dT%H:%M:%SZ"
 GENERIC_NOT_FOUND_DETAIL: Final[str] = "No resource matches this path."
 GENERIC_SERVER_ERROR_DETAIL: Final[str] = "Unexpected error."
+DIRECT_UPGRADE_DISABLED_DETAIL: Final[str] = (
+    "Direct plan upgrades are disabled; start a checkout session via ms-payment."
+)
 
 
 class ProblemCode(Enum):
     UNAUTHENTICATED = (HTTPStatus.UNAUTHORIZED, "Unauthenticated", "ERR_UNAUTHENTICATED_401")
+    DIRECT_UPGRADE_DISABLED = (
+        HTTPStatus.FORBIDDEN,
+        "Direct Upgrade Disabled",
+        "ERR_DIRECT_UPGRADE_DISABLED_403",
+    )
     SUBSCRIPTION_NOT_READY = (
         HTTPStatus.CONFLICT,
         "Subscription Not Ready",
