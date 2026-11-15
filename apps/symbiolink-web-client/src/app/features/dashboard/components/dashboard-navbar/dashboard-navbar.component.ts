@@ -44,8 +44,7 @@ export class DashboardNavbarComponent {
   readonly tabSelected = output<StudioSectionTab>();
   readonly profileSelected = output<ProfileId>();
   readonly createProfileRequested = output<void>();
-  /** Destino del cambio de plan: ms-plan solo conoce BASICO → PRO (upgrade) y PRO → BASICO (downgrade). */
-  readonly planChangeRequested = output<Extract<PlanCode, 'BASICO' | 'PRO'>>();
+  readonly planChangeRequested = output<PlanCode>();
   readonly logoutRequested = output<void>();
 
   protected readonly navItems = computed<readonly NavItem[]>(() => {
@@ -56,11 +55,15 @@ export class DashboardNavbarComponent {
     return STUDIO_SECTION_TABS.map((tab) => ({ ...tab, detail: details[tab.id] }));
   });
 
-  protected readonly planChangeTarget = computed<Extract<PlanCode, 'BASICO' | 'PRO'>>(() =>
+  protected readonly planChangeTarget = computed<PlanCode>(() =>
     this.quota().planCode === 'BASICO' ? 'PRO' : 'BASICO',
   );
 
   protected readonly planChangeLabel = computed<string>(() =>
     this.planChangeTarget() === 'PRO' ? 'Pasar al Plan Pro' : 'Volver al Plan Básico',
+  );
+
+  protected readonly showEnterpriseOption = computed<boolean>(
+    () => this.quota().planCode !== 'ENTERPRISE',
   );
 }

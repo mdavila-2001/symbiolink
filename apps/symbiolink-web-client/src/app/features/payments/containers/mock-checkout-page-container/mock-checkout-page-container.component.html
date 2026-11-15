@@ -1,0 +1,45 @@
+<main class="checkout">
+  <app-page-header
+    title="Pasarela de pago simulada (Checkout Mensual)"
+    subtitle="Confirma, rechaza o cancela el intento de suscripción sin salir de tu sesión autenticada."
+  >
+    <app-badge tone="accent" [label]="planCode() + ' · ' + paymentStatus()" />
+  </app-page-header>
+
+  @if (problem(); as currentProblem) {
+    <app-problem-details-banner [problem]="currentProblem" (retryRequested)="dismissProblem()" />
+  }
+
+  <app-panel
+    [title]="'Suscripción mensual Plan ' + planCode()"
+    [description]="'Referencia de pago: ' + (paymentId() || 'sin identificador')"
+  >
+    <app-badge slot="actions" [label]="amountLabel()" />
+
+    <div class="checkout__details">
+      <p>Facturación: <strong>Mensual (MONTHLY)</strong></p>
+      <p>Importe a cobrar: <strong>{{ amountLabel() }}</strong></p>
+    </div>
+
+    <div class="checkout__actions">
+      <app-button
+        [state]="buttonsDisabled() ? 'disabled' : 'idle'"
+        (pressed)="triggerOutcome('SUCCEEDED')"
+        >Pagar {{ amountLabel() }}</app-button
+      >
+      <app-button
+        variant="secondary"
+        [state]="buttonsDisabled() ? 'disabled' : 'idle'"
+        (pressed)="triggerOutcome('FAILED')"
+        >Fallar pago</app-button
+      >
+      <app-button
+        variant="tertiary"
+        [state]="buttonsDisabled() ? 'disabled' : 'idle'"
+        (pressed)="triggerOutcome('CANCELED')"
+        >Cancelar</app-button
+      >
+      <a class="checkout__back" routerLink="/dashboard">Volver al estudio</a>
+    </div>
+  </app-panel>
+</main>

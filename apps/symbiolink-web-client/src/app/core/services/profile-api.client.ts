@@ -32,4 +32,18 @@ export class ProfileApiClient {
   claimUsername(profileId: string, request: ClaimUsernameRequest): Observable<ProfileDto> {
     return this.http.post<ProfileDto>(`${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/claim-username`, request);
   }
+
+  selectTemplate(profileId: string, themeId: string): Observable<ProfileDto> {
+    return this.http.patch<ProfileDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/template`,
+      { themeId },
+    );
+  }
+
+  updateBranding(profileId: string, hideBranding: boolean): Observable<ProfileDto> {
+    return this.http.patch<ProfileDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/branding`,
+      { hideBranding },
+    );
+  }
 }

@@ -126,6 +126,22 @@ describe('LinksApiClient', () => {
     await promise;
   });
 
+  it('Given scheduleLink, When invoked, Then it patches /profiles/:id/links/:linkId/schedule', async () => {
+    const schedule = {
+      scheduleStart: '2026-11-20T10:00:00Z',
+      scheduleEnd: '2026-11-25T10:00:00Z',
+    };
+    const promise = firstValueFrom(client.scheduleLink(PROFILE_ID, LINK_ID, schedule));
+
+    const req = httpMock.expectOne(`${BASE_URL}/profiles/${PROFILE_ID}/links/${LINK_ID}/schedule`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(schedule);
+    req.flush({ ...SAMPLE_DTO, ...schedule });
+
+    const res = await promise;
+    expect(res.scheduleStart).toBe(schedule.scheduleStart);
+  });
+
   it('Given a LinkApiResponse DTO, When mapped with toBioLinkNode, Then it produces a StandardLinkNode', () => {
     const node = toBioLinkNode({ ...SAMPLE_DTO, subtitle: null, clicksCount: undefined });
     expect(node.id).toBe(LINK_ID);

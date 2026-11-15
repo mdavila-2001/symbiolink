@@ -120,32 +120,61 @@ describe('DashboardHomeContainerComponent · real flows', () => {
     controller.expectNone('/api/v1/profiles');
   });
 
-  it('Given the Basic plan, When "Pasar al Plan Pro" is pressed, Then upgrade is called and the header shows PRO with unlimited links', async () => {
-    const { fixture, controller } = await render();
+  it('Given the Basic plan, When "Pasar al Plan Pro" is pressed, Then checkout session is created and user navigates to mock-checkout', async () => {
+    const { fixture, navigate, controller } = await render();
     await flushStudioInit(controller, 'BASICO', REAL_LINKS);
     await settled(fixture, 'Plan BASICO');
 
     pressFooterButton(fixture, 'Pasar al Plan Pro');
-    const upgrade = await vi.waitFor(() => controller.expectOne('/api/v1/plans/upgrade'));
-    expect(upgrade.request.method).toBe('POST');
-    upgrade.flush(plan('PRO'));
+    const checkout = await vi.waitFor(() => controller.expectOne('/api/v1/payments/checkout-sessions'));
+    expect(checkout.request.method).toBe('POST');
+    expect(checkout.request.body).toMatchObject({ planCode: 'PRO', billingPeriod: 'MONTHLY' });
+    checkout.flush({
+      paymentId: 'pay-pro-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'PENDING',
+      checkoutUrl: 'http://localhost:4200/dashboard/payments/mock-checkout?payment_id=pay-pro-1',
+      providerSessionId: 'mock_sess_1',
+    });
 
-    await settled(fixture, 'Plan PRO · $9.99 / mes');
-    expect(root(fixture).textContent).toContain('5/∞');
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/dashboard/payments/mock-checkout?payment_id=pay-pro-1'),
+    );
   });
 
-  it('Given an invalid plan transition, When changing plan, Then the 409 is shown in the error banner', async () => {
+  it('Given a duplicate pending checkout 409, When changing plan, Then the 409 is shown in the error banner', async () => {
     const { fixture, controller } = await render();
     await flushStudioInit(controller, 'BASICO', REAL_LINKS);
     await settled(fixture, 'Plan BASICO');
 
     pressFooterButton(fixture, 'Pasar al Plan Pro');
-    (await vi.waitFor(() => controller.expectOne('/api/v1/plans/upgrade'))).flush(
-      { type: 'x', title: 'Invalid Plan Transition', status: 409, detail: 'already PRO', instance: '/', code: 'ERR_INVALID_PLAN_TRANSITION_409', timestamp: 't', traceId: 'tr' },
+    (await vi.waitFor(() => controller.expectOne('/api/v1/payments/checkout-sessions'))).flush(
+      { type: 'x', title: 'Duplicate Payment', status: 409, detail: 'pending payment exists', instance: '/', code: 'ERR_DUPLICATE_PENDING_PAYMENT_409', timestamp: 't', traceId: 'tr' },
       statusOf(409),
     );
 
-    await settled(fixture, 'ERR_INVALID_PLAN_TRANSITION_409');
+    await settled(fixture, 'ERR_DUPLICATE_PENDING_PAYMENT_409');
+  });
+
+  it('Given a BASICO user toggling Ocultar marca, When backend answers 403 ERR_BRANDING_HIDE_REJECTED_403, Then upgrade modal opens', async () => {
+    const { fixture, controller } = await render();
+    await flushStudioInit(controller, 'BASICO', REAL_LINKS);
+    await settled(fixture, 'Plan BASICO');
+
+    const switchBtn = root(fixture).querySelector('#studio-hide-branding') as HTMLButtonElement | null;
+    switchBtn?.click();
+    (await vi.waitFor(() => controller.expectOne('/api/v1/profiles/prf-1/branding'))).flush(
+      { type: 'x', title: 'Plan PRO requerido', status: 403, detail: 'Branding solo PRO/ENTERPRISE', instance: '/', code: 'ERR_BRANDING_HIDE_REJECTED_403', timestamp: 't', traceId: 'tr' },
+      statusOf(403),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root(fixture).querySelector('app-quota-upgrade-modal')).toBeTruthy();
+    });
   });
 
   it('Given a revoked token, When the plan request answers 401 and the refresh fails, Then the user is sent to /auth', async () => {

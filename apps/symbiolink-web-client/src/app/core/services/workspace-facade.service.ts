@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountQuotaSummary,
@@ -9,10 +10,12 @@ import {
   ProfileId,
   PublicProfileReadModel,
   RegisterCredentialsCommand,
+  ScheduleLinkCommand,
   UpdateLinkCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
 import { toBioLinkNode } from '../models/links-api.model';
+import { type PaidPlanCode, type PaymentStatusResponse } from '../models/payment-api.model';
 import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
 import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
 import {
@@ -23,6 +26,7 @@ import {
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
 import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
 import {
+  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   ProblemDetails,
@@ -33,23 +37,29 @@ import {
 import { AuthStateService } from './auth-state.service';
 import { LinksApiClient } from './links-api.client';
 import { retryWhileNotReady } from './not-ready-retry';
+import { PaymentApiClient } from './payment-api.client';
 import { PlanApiClient } from './plan-api.client';
 import { ProfileApiClient } from './profile-api.client';
 import { ThemeEngineService } from './theme-engine.service';
 
 const QUOTA_LOCKED_STATE: ViewState = 'QUOTA_LOCKED_403';
 
-/** Códigos 403 de cuota que los servicios devuelven y la UI traduce a `QUOTA_LOCKED_403`. */
+/** Códigos 403 de cuota/capacidades que los servicios devuelven y la UI traduce a `QUOTA_LOCKED_403`. */
 const QUOTA_REASON_BY_CODE: Readonly<Record<string, QuotaLockReason>> = {
   ERR_PROFILE_QUOTA_403: 'PROFILE_LIMIT_REACHED',
   ERR_LINK_QUOTA_403: 'LINK_LIMIT_REACHED',
   ERR_TEMPLATE_QUOTA_403: 'PREMIUM_THEME_REQUIRED',
+  ERR_TEMPLATE_SELECTION_REJECTED_403: 'PREMIUM_THEME_REQUIRED',
+  ERR_LINK_SCHEDULE_REJECTED_403: 'SCHEDULED_LINKS_REQUIRED',
+  ERR_BRANDING_HIDE_REJECTED_403: 'REMOVE_BRANDING_REQUIRED',
 };
 const UNEXPECTED_CLIENT_CODE = 'ERR_UNEXPECTED_CLIENT';
 const HTTP_INTERNAL_ERROR = 500;
+const CHECKOUT_POLL_ATTEMPTS = 5;
+const CHECKOUT_POLL_INTERVAL_MS = 350;
+const MOCK_CHECKOUT_PATH = '/dashboard/payments/mock-checkout';
 
-/** Planes a los que ms-plan sabe mover una cuenta (ENTERPRISE solo existe como destino administrativo). */
-export type ChangeablePlan = Extract<PlanCode, 'BASICO' | 'PRO'>;
+export type ChangeablePlan = PlanCode;
 
 const INITIAL_PROFILE: UserProfileSummary = {
   id: 'prf-valeria-01',
@@ -192,6 +202,8 @@ export class WorkspaceFacadeService {
   private readonly planApi = inject(PlanApiClient);
   private readonly profileApi = inject(ProfileApiClient);
   private readonly linksApi = inject(LinksApiClient);
+  private readonly paymentApi = inject(PaymentApiClient);
+  private readonly router = inject(Router, { optional: true });
   private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
@@ -240,11 +252,49 @@ export class WorkspaceFacadeService {
   }));
 
   selectTemplate(template: ThemeTemplate): void {
-    if (template.isPremium && this.quota().planCode === 'BASICO') {
-      this.openQuotaLockForTheme(template);
+    if (!this.auth.isAuthenticated()) {
+      if (template.isPremium && this.quota().planCode === 'BASICO') {
+        this.openQuotaLockForTheme(template);
+        return;
+      }
+      this.applyTemplateId(template.id);
       return;
     }
-    this.applyTemplateId(template.id);
+    void this.runApiMutation(async () => {
+      await firstValueFrom(this.profileApi.selectTemplate(this.activeProfileId(), template.id));
+      this.applyTemplateId(template.id);
+    });
+  }
+
+  toggleHideBranding(hideBranding: boolean): void {
+    if (!this.auth.isAuthenticated()) {
+      if (hideBranding && this.quota().planCode === 'BASICO') {
+        this.openQuotaLockForBranding();
+        return;
+      }
+      this.applyHideBranding(hideBranding);
+      return;
+    }
+    void this.runApiMutation(async () => {
+      await firstValueFrom(this.profileApi.updateBranding(this.activeProfileId(), hideBranding));
+      this.applyHideBranding(hideBranding);
+    });
+  }
+
+  scheduleLinkNode(command: ScheduleLinkCommand): void {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    void this.runApiMutation(async () => {
+      const updated = await firstValueFrom(
+        this.linksApi.scheduleLink(this.activeProfileId(), command.id, {
+          scheduleStart: command.scheduleStart,
+          scheduleEnd: command.scheduleEnd,
+        }),
+      );
+      const mapped = toBioLinkNode(updated);
+      this.nodes.update((items) => items.map((item) => (item.id === mapped.id ? mapped : item)));
+    });
   }
 
   requestSecondProfileCreation(): void {
@@ -422,10 +472,38 @@ export class WorkspaceFacadeService {
   }
 
   async changePlan(target: ChangeablePlan): Promise<void> {
-    const request = target === 'PRO' ? this.planApi.upgrade() : this.planApi.downgrade();
-    const plan = await firstValueFrom(request);
-    this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
-    this.viewState.set('LOADED');
+    if (target === 'BASICO') {
+      const plan = await firstValueFrom(this.planApi.downgrade());
+      this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+      this.viewState.set('LOADED');
+      return;
+    }
+    await this.startCheckout(target);
+  }
+
+  async startCheckout(planCode: PaidPlanCode): Promise<void> {
+    const checkout = await firstValueFrom(
+      this.paymentApi.createCheckoutSession({
+        planCode,
+        billingPeriod: 'MONTHLY',
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    );
+    await this.navigateToCheckout(checkout.checkoutUrl);
+  }
+
+  async reconcileAfterCheckoutReturn(paymentId: string): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    const status = await this.pollPaymentUntilFinalized(paymentId);
+    await this.syncAccountPlan();
+    if (status.status === 'FAILED') {
+      this.lastProblemDetails.set(
+        localProblem(402, 'ERR_PAYMENT_FAILED_402', 'El pago fue rechazado. Puedes reintentar desde tu estudio.').problem,
+      );
+      this.viewState.set('ERROR');
+    }
   }
 
   async signOut(): Promise<void> {
@@ -497,6 +575,45 @@ export class WorkspaceFacadeService {
       ),
     );
     this.viewState.set('LOADED');
+  }
+
+  private applyHideBranding(hideBranding: boolean): void {
+    this.profiles.update((list) =>
+      list.map((item) => (item.id === this.activeProfileId() ? { ...item, hideBranding } : item)),
+    );
+    this.viewState.set('LOADED');
+  }
+
+  private async navigateToCheckout(checkoutUrl: string): Promise<void> {
+    const parsed = new URL(checkoutUrl, 'http://localhost');
+    if (parsed.pathname === MOCK_CHECKOUT_PATH && this.router) {
+      await this.router.navigateByUrl(`${parsed.pathname}${parsed.search}`);
+      return;
+    }
+    if (typeof window !== 'undefined' && typeof window.location?.assign === 'function') {
+      window.location.assign(checkoutUrl);
+    }
+  }
+
+  private async pollPaymentUntilFinalized(paymentId: string): Promise<PaymentStatusResponse> {
+    let latest = await firstValueFrom(this.paymentApi.getPayment(paymentId));
+    for (let attempt = 1; attempt < CHECKOUT_POLL_ATTEMPTS && latest.status === 'PENDING'; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, CHECKOUT_POLL_INTERVAL_MS));
+      latest = await firstValueFrom(this.paymentApi.getPayment(paymentId));
+    }
+    return latest;
+  }
+
+  private openQuotaLockForBranding(): void {
+    this.quotaLockContext.set({
+      reason: 'REMOVE_BRANDING_REQUIRED',
+      currentPlan: this.quota().planCode,
+      title: 'Ocultar la marca requiere Plan Pro o Enterprise',
+      detail: 'Solo las cuentas con suscripción PRO o ENTERPRISE pueden ocultar el pie de SymbioLink.',
+      currentUsageLabel: `Suscripción activa: Plan Básico · Enterprise desde ${ENTERPRISE_MONTHLY_PRICE_LABEL}`,
+      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) en checkout mensual.`,
+    });
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private openQuotaLockForTheme(template: ThemeTemplate): void {

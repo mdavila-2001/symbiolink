@@ -16,6 +16,11 @@ export interface ReorderLinksApiRequest {
   readonly linkIds: readonly string[];
 }
 
+export interface ScheduleLinkApiRequest {
+  readonly scheduleStart: string | null;
+  readonly scheduleEnd: string | null;
+}
+
 export interface LinkApiResponse {
   readonly id: string;
   readonly profileId?: string;

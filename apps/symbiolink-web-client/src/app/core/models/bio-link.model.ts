@@ -112,6 +112,12 @@ export interface UpdateLinkCommand {
   readonly targetUrl: string;
 }
 
+export interface ScheduleLinkCommand {
+  readonly id: LinkId;
+  readonly scheduleStart: string | null;
+  readonly scheduleEnd: string | null;
+}
+
 export function asStandardLink(node: BioLinkNode): StandardLinkNode | undefined {
   return node.kind === 'LINK' ? node : undefined;
 }

@@ -43,13 +43,13 @@ describe('QuotaUpgradeModalComponent', () => {
     const { buttons, upgrades } = await render();
     buttons[0].click();
 
-    expect(buttons[0].textContent).toContain('$6.99 / mes');
+    expect(buttons[0].textContent).toContain('$9.99 / mes');
     expect(upgrades).toEqual(['PRO']);
   });
 
   it('Given the dismiss button, When pressed, Then dismissed emits', async () => {
     const { buttons, dismissals } = await render();
-    buttons[1].click();
+    buttons[2].click();
 
     expect(dismissals).toHaveLength(1);
   });
