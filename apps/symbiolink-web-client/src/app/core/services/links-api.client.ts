@@ -15,6 +15,10 @@ export class LinksApiClient {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
+  listLinks(profileId: string): Observable<readonly LinkApiResponse[]> {
+    return this.http.get<readonly LinkApiResponse[]>(this.linksBase(profileId));
+  }
+
   createLink(profileId: string, request: CreateLinkApiRequest): Observable<LinkApiResponse> {
     return this.http.post<LinkApiResponse>(this.linksBase(profileId), request);
   }

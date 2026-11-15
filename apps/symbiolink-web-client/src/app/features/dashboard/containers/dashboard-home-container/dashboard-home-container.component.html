@@ -6,7 +6,7 @@
     [activeTab]="activeTab()"
     [catalogSize]="catalogSize()"
     (tabSelected)="activeTab.set($event)"
-    (profileSelected)="facade.activeProfileId.set($event)"
+    (profileSelected)="facade.selectProfile($event)"
     (createProfileRequested)="facade.requestSecondProfileCreation()"
     (planChangeRequested)="changePlan($event)"
     (logoutRequested)="handleLogout()"
@@ -59,31 +59,38 @@
                   description="Comandos explícitos de ordenamiento y visibilidad conectados al espejo móvil."
                 >
                   <app-badge slot="actions" [label]="facade.nodes().length + ' nodos en árbol'" />
-                  <ul class="nodes">
-                    @for (
-                      node of facade.nodes();
-                      track node.id;
-                      let idx = $index;
-                      let count = $count
-                    ) {
-                      <li>
-                        <app-link-item-card
-                          [node]="node"
-                          [isFirst]="idx === 0"
-                          [isLast]="idx === count - 1"
-                          [isDragging]="draggedNodeId() === node.id"
-                          (moveUpRequested)="facade.moveNodeUp($event)"
-                          (moveDownRequested)="facade.moveNodeDown($event)"
-                          (activationRequested)="facade.activateNode($event)"
-                          (deactivationRequested)="facade.deactivateNode($event)"
-                          (deleteRequested)="facade.removeNode($event)"
-                          (dragStarted)="handleDragStart($event)"
-                          (dragDroppedOn)="handleDropOn($event)"
-                          (dragEnded)="handleDragEnd()"
-                        />
-                      </li>
-                    }
-                  </ul>
+                  @if (facade.nodes().length === 0) {
+                    <p class="nodes__empty">
+                      Aún no tienes enlaces publicados. Usa el formulario superior para agregar tu primer enlace real.
+                    </p>
+                  } @else {
+                    <ul class="nodes">
+                      @for (
+                        node of facade.nodes();
+                        track node.id;
+                        let idx = $index;
+                        let count = $count
+                      ) {
+                        <li>
+                          <app-link-item-card
+                            [node]="node"
+                            [isFirst]="idx === 0"
+                            [isLast]="idx === count - 1"
+                            [isDragging]="draggedNodeId() === node.id"
+                            (moveUpRequested)="facade.moveNodeUp($event)"
+                            (moveDownRequested)="facade.moveNodeDown($event)"
+                            (activationRequested)="facade.activateNode($event)"
+                            (deactivationRequested)="facade.deactivateNode($event)"
+                            (updateRequested)="handleUpdateLink($event)"
+                            (deleteRequested)="facade.removeNode($event)"
+                            (dragStarted)="handleDragStart($event)"
+                            (dragDroppedOn)="handleDropOn($event)"
+                            (dragEnded)="handleDragEnd()"
+                          />
+                        </li>
+                      }
+                    </ul>
+                  }
                 </app-panel>
               }
               @case ('THEMES') {

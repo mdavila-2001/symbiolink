@@ -35,6 +35,30 @@ function plan(tier: 'BASICO' | 'PRO') {
   };
 }
 
+const REAL_PROFILES = [
+  { id: 'prf-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+];
+
+const REAL_LINKS = [1, 2, 3, 4, 5].map((position) => ({
+  id: `lnk-${position}`,
+  title: `Enlace real ${position}`,
+  subtitle: 'Recurso real',
+  targetUrl: `https://symbiolink.io/real-${position}`,
+  position,
+  isActive: true,
+  clicksCount: position,
+}));
+
+async function flushStudioInit(
+  controller: HttpTestingController,
+  tier: 'BASICO' | 'PRO' = 'BASICO',
+  links: readonly unknown[] = REAL_LINKS,
+): Promise<void> {
+  (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush(plan(tier));
+  (await vi.waitFor(() => controller.expectOne('/api/v1/profiles'))).flush(REAL_PROFILES);
+  (await vi.waitFor(() => controller.expectOne('/api/v1/profiles/prf-1/links'))).flush(links);
+}
+
 async function render(signedIn = true) {
   await TestBed.configureTestingModule({
     imports: [DashboardHomeContainerComponent],
@@ -79,23 +103,26 @@ describe('DashboardHomeContainerComponent · real flows', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('Given a session, When the studio opens, Then it loads the real plan from ms-plan', async () => {
+  it('Given a session, When the studio opens, Then it loads the real plan, profiles and links without demo nodes', async () => {
     const { fixture, controller } = await render();
 
-    (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush(plan('BASICO'));
+    await flushStudioInit(controller, 'BASICO', []);
 
     await settled(fixture, 'Plan BASICO · $0.00 / mes');
+    expect(root(fixture).textContent).toContain('Ana Dev');
+    expect(root(fixture).textContent).not.toContain('Arquitectura Hexagonal en Java 27');
   });
 
   it('Given no session, When the studio opens, Then no request is made', async () => {
     const { controller } = await render(false);
 
     controller.expectNone('/api/v1/plans/me');
+    controller.expectNone('/api/v1/profiles');
   });
 
   it('Given the Basic plan, When "Pasar al Plan Pro" is pressed, Then upgrade is called and the header shows PRO with unlimited links', async () => {
     const { fixture, controller } = await render();
-    (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush(plan('BASICO'));
+    await flushStudioInit(controller, 'BASICO', REAL_LINKS);
     await settled(fixture, 'Plan BASICO');
 
     pressFooterButton(fixture, 'Pasar al Plan Pro');
@@ -109,7 +136,7 @@ describe('DashboardHomeContainerComponent · real flows', () => {
 
   it('Given an invalid plan transition, When changing plan, Then the 409 is shown in the error banner', async () => {
     const { fixture, controller } = await render();
-    (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush(plan('BASICO'));
+    await flushStudioInit(controller, 'BASICO', REAL_LINKS);
     await settled(fixture, 'Plan BASICO');
 
     pressFooterButton(fixture, 'Pasar al Plan Pro');
@@ -125,6 +152,8 @@ describe('DashboardHomeContainerComponent · real flows', () => {
     const { fixture, navigate, controller } = await render();
 
     (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush({}, statusOf(401));
+    (await vi.waitFor(() => controller.expectOne('/api/v1/profiles'))).flush(REAL_PROFILES);
+    (await vi.waitFor(() => controller.expectOne('/api/v1/profiles/prf-1/links'))).flush([]);
     (await vi.waitFor(() => controller.expectOne('/api/v1/auth/refresh'))).flush(
       { type: 'x', title: 'Invalid Refresh Token', status: 401, detail: 'invalid', instance: '/', code: 'ERR_INVALID_REFRESH_TOKEN_401', timestamp: 't', traceId: 'tr' },
       statusOf(401),
@@ -137,7 +166,7 @@ describe('DashboardHomeContainerComponent · real flows', () => {
 
   it('Given a session, When "Cerrar sesión" is pressed, Then the server is told and the user goes to /auth', async () => {
     const { fixture, navigate, controller } = await render();
-    (await vi.waitFor(() => controller.expectOne('/api/v1/plans/me'))).flush(plan('BASICO'));
+    await flushStudioInit(controller, 'BASICO', REAL_LINKS);
     await settled(fixture, 'Plan BASICO');
 
     pressFooterButton(fixture, 'Cerrar sesión');

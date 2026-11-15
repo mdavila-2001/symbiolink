@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { LinkId } from '../../../../core/models/bio-link.model';
+import { LinkId, UpdateLinkCommand } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
 import {
   TemplateCategoryFilter,
@@ -94,6 +94,10 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   protected changePlan(target: ChangeablePlan): Promise<void> {
     return this.guarded(() => this.facade.changePlan(target));
+  }
+
+  protected handleUpdateLink(command: UpdateLinkCommand): void {
+    this.facade.updateLinkNode(command);
   }
 
   protected async handleLogout(): Promise<void> {

@@ -9,11 +9,17 @@ import {
   ProfileId,
   PublicProfileReadModel,
   RegisterCredentialsCommand,
+  UpdateLinkCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
+import { toBioLinkNode } from '../models/links-api.model';
 import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
 import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
-import { toUserProfileSummary, type ProfileDto } from '../models/profile-api.model';
+import {
+  EMPTY_REAL_PROFILE_BASE,
+  toUserProfileSummary,
+  type ProfileDto,
+} from '../models/profile-api.model';
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
 import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
 import {
@@ -25,6 +31,7 @@ import {
   ViewState,
 } from '../models/view-state.model';
 import { AuthStateService } from './auth-state.service';
+import { LinksApiClient } from './links-api.client';
 import { retryWhileNotReady } from './not-ready-retry';
 import { PlanApiClient } from './plan-api.client';
 import { ProfileApiClient } from './profile-api.client';
@@ -55,23 +62,9 @@ const INITIAL_PROFILE: UserProfileSummary = {
   locationLabel: 'Madrid · Sistemas Distribuidos',
   status: 'ACTIVE',
   activeTemplateId: DEFAULT_TEMPLATE_ID,
+  hideBranding: false,
   totalViews: 12480,
   totalClicks: 4910,
-};
-
-const SUSPENDED_PROFILE: UserProfileSummary = {
-  id: 'prf-suspended-99',
-  accountId: 'acc-suspended',
-  username: 'spam-account',
-  displayName: 'Cuenta Suspendida',
-  roleTitle: 'Perfil moderado',
-  bio: 'Este perfil ha sido desactivado por incumplimiento de las políticas de seguridad.',
-  avatarUrl: '/assets/valeria-portrait.svg',
-  locationLabel: 'No disponible',
-  status: 'SUSPENDED',
-  activeTemplateId: 'minimal',
-  totalViews: 0,
-  totalClicks: 0,
 };
 
 const INITIAL_NODES: readonly BioLinkNode[] = [
@@ -171,12 +164,34 @@ function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLin
   return nodes.map((item, index) => ({ ...item, position: index + 1 }));
 }
 
+function toCreateLinkRequest(command: CreateLinkCommand) {
+  const subtitle = command.subtitle.trim();
+  return {
+    title: command.title,
+    targetUrl: command.targetUrl,
+    ...(subtitle.length > 0 ? { subtitle } : {}),
+  };
+}
+
+function applyLocalLinkUpdate(item: BioLinkNode, command: UpdateLinkCommand): BioLinkNode {
+  if (item.id !== command.id || item.kind !== 'LINK') {
+    return item;
+  }
+  return {
+    ...item,
+    title: command.title,
+    subtitle: command.subtitle,
+    targetUrl: command.targetUrl,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceFacadeService {
   private readonly themeEngine = inject(ThemeEngineService);
   private readonly auth = inject(AuthStateService);
   private readonly planApi = inject(PlanApiClient);
   private readonly profileApi = inject(ProfileApiClient);
+  private readonly linksApi = inject(LinksApiClient);
   private linkSequence = 0;
 
   readonly viewState = signal<ViewState>('LOADED');
@@ -249,12 +264,36 @@ export class WorkspaceFacadeService {
   }
 
   addLinkNode(command: CreateLinkCommand): void {
-    if (this.hasReachedLinkLimit()) {
-      this.openQuotaLockForLinks();
+    if (!this.auth.isAuthenticated()) {
+      this.addDemoLinkNode(command);
       return;
     }
-    this.nodes.update((items) => [...items, this.buildLinkNode(command, items.length + 1)]);
-    this.recalculateLinkQuota();
+    void this.runApiMutation(async () => {
+      const created = await firstValueFrom(
+        this.linksApi.createLink(this.activeProfileId(), toCreateLinkRequest(command)),
+      );
+      this.nodes.update((items) => withSequentialPositions([...items, toBioLinkNode(created)]));
+      this.recalculateLinkQuota();
+      this.viewState.set('LOADED');
+    });
+  }
+
+  updateLinkNode(command: UpdateLinkCommand): void {
+    if (!this.auth.isAuthenticated()) {
+      this.nodes.update((items) => items.map((item) => applyLocalLinkUpdate(item, command)));
+      return;
+    }
+    void this.runApiMutation(async () => {
+      const updated = await firstValueFrom(
+        this.linksApi.updateLink(this.activeProfileId(), command.id, {
+          title: command.title,
+          subtitle: command.subtitle,
+          targetUrl: command.targetUrl,
+        }),
+      );
+      const mapped = toBioLinkNode(updated);
+      this.nodes.update((items) => items.map((item) => (item.id === mapped.id ? mapped : item)));
+    });
   }
 
   moveNodeUp(nodeId: LinkId): void {
@@ -269,7 +308,8 @@ export class WorkspaceFacadeService {
     if (sourceId === targetId) {
       return;
     }
-    const current = [...this.nodes()];
+    const previous = this.nodes();
+    const current = [...previous];
     const fromIndex = current.findIndex((item) => item.id === sourceId);
     const toIndex = current.findIndex((item) => item.id === targetId);
     if (fromIndex < 0 || toIndex < 0) {
@@ -277,28 +317,55 @@ export class WorkspaceFacadeService {
     }
     const [moved] = current.splice(fromIndex, 1);
     current.splice(toIndex, 0, moved);
-    this.nodes.set(withSequentialPositions(current));
+    this.persistReorderedNodes(previous, current);
   }
 
   activateNode(nodeId: LinkId): void {
-    if (this.hasReachedLinkLimit()) {
-      this.openQuotaLockForLinks();
+    if (!this.auth.isAuthenticated()) {
+      if (this.hasReachedLinkLimit()) {
+        this.openQuotaLockForLinks();
+        return;
+      }
+      this.updateNodeActiveFlag(nodeId, true);
       return;
     }
-    this.updateNodeActiveFlag(nodeId, true);
+    void this.runApiMutation(async () => {
+      await firstValueFrom(this.linksApi.activateLink(this.activeProfileId(), nodeId));
+      this.updateNodeActiveFlag(nodeId, true);
+    });
   }
 
   deactivateNode(nodeId: LinkId): void {
-    this.updateNodeActiveFlag(nodeId, false);
+    if (!this.auth.isAuthenticated()) {
+      this.updateNodeActiveFlag(nodeId, false);
+      return;
+    }
+    void this.runApiMutation(async () => {
+      await firstValueFrom(this.linksApi.deactivateLink(this.activeProfileId(), nodeId));
+      this.updateNodeActiveFlag(nodeId, false);
+    });
   }
 
   removeNode(nodeId: LinkId): void {
-    this.nodes.update((items) =>
-      withSequentialPositions(items.filter((item) => item.id !== nodeId)),
-    );
-    this.recalculateLinkQuota();
-    if (this.nodes().length === 0) {
-      this.viewState.set('EMPTY');
+    if (!this.auth.isAuthenticated()) {
+      this.nodes.update((items) => withSequentialPositions(items.filter((item) => item.id !== nodeId)));
+      this.recalculateLinkQuota();
+      if (this.nodes().length === 0) {
+        this.viewState.set('EMPTY');
+      }
+      return;
+    }
+    void this.runApiMutation(async () => {
+      await firstValueFrom(this.linksApi.deleteLink(this.activeProfileId(), nodeId));
+      this.nodes.update((items) => withSequentialPositions(items.filter((item) => item.id !== nodeId)));
+      this.recalculateLinkQuota();
+    });
+  }
+
+  selectProfile(profileId: ProfileId): void {
+    this.activeProfileId.set(profileId);
+    if (this.auth.isAuthenticated()) {
+      void this.runApiMutation(() => this.loadProfileLinks(profileId));
     }
   }
 
@@ -319,6 +386,7 @@ export class WorkspaceFacadeService {
 
   async signIn(credentials: LoginCredentialsCommand): Promise<void> {
     await this.auth.login(credentials);
+    this.nodes.set([]);
     await this.loadAccountPlan();
     this.viewState.set('LOADED');
   }
@@ -329,9 +397,10 @@ export class WorkspaceFacadeService {
     await this.auth.register(credentials);
     await this.auth.login(credentials);
     const profile = await this.provisionProfile(command);
-    const accountId = this.auth.accountId() ?? INITIAL_PROFILE.accountId;
-    this.profiles.set([toUserProfileSummary(profile, accountId, INITIAL_PROFILE)]);
+    const accountId = this.auth.accountId() ?? EMPTY_REAL_PROFILE_BASE.accountId;
+    this.profiles.set([toUserProfileSummary(profile, accountId, EMPTY_REAL_PROFILE_BASE)]);
     this.activeProfileId.set(profile.id);
+    this.nodes.set([]);
     await this.loadAccountPlan();
     this.viewState.set('LOADED');
   }
@@ -341,11 +410,15 @@ export class WorkspaceFacadeService {
     this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
   }
 
-  /** Al abrir el estudio: refresca el plan real si hay sesión (el guard ya lo garantiza; sin sesión no hace nada). */
+  /** Al abrir el estudio: carga plan, perfiles y enlaces reales desde el backend (nunca datos demo). */
   async syncAccountPlan(): Promise<void> {
-    if (this.auth.isAuthenticated()) {
-      await this.loadAccountPlan();
+    if (!this.auth.isAuthenticated()) {
+      return;
     }
+    this.nodes.set([]);
+    this.viewState.set('LOADING');
+    await Promise.all([this.loadAccountPlan(), this.loadWorkspaceProfilesAndLinks()]);
+    this.viewState.set('LOADED');
   }
 
   async changePlan(target: ChangeablePlan): Promise<void> {
@@ -359,20 +432,18 @@ export class WorkspaceFacadeService {
     await this.auth.logout();
     this.profiles.set([INITIAL_PROFILE]);
     this.activeProfileId.set(INITIAL_PROFILE.id);
-  }
-
-  resolvePublicProfileByUsername(username: string): PublicProfileReadModel {
-    if (username.toLowerCase() === 'spam-account' || username.toLowerCase() === 'suspended') {
-      return { profile: SUSPENDED_PROFILE, nodes: [] };
-    }
-    const current = this.activeProfile();
-    return {
-      profile: { ...current, username: username || current.username },
-      nodes: this.nodes(),
-    };
+    this.nodes.set(INITIAL_NODES);
+    this.recalculateLinkQuota();
   }
 
   restoreDefaultNodes(): void {
+    if (this.auth.isAuthenticated()) {
+      void this.runApiMutation(async () => {
+        await this.loadProfileLinks(this.activeProfileId());
+        this.viewState.set('LOADED');
+      });
+      return;
+    }
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
     this.viewState.set('LOADED');
@@ -455,7 +526,8 @@ export class WorkspaceFacadeService {
   }
 
   private swapNodeByOffset(nodeId: LinkId, offset: -1 | 1): void {
-    const current = [...this.nodes()];
+    const previous = this.nodes();
+    const current = [...previous];
     const index = current.findIndex((item) => item.id === nodeId);
     const targetIndex = index + offset;
     if (index < 0 || targetIndex < 0 || targetIndex >= current.length) {
@@ -464,7 +536,67 @@ export class WorkspaceFacadeService {
     const temp = current[index];
     current[index] = current[targetIndex];
     current[targetIndex] = temp;
-    this.nodes.set(withSequentialPositions(current));
+    this.persistReorderedNodes(previous, current);
+  }
+
+  private persistReorderedNodes(
+    previous: readonly BioLinkNode[],
+    reordered: readonly BioLinkNode[],
+  ): void {
+    this.nodes.set(withSequentialPositions(reordered));
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    const linkIds = reordered.map((item) => item.id);
+    void this.runApiMutation(async () => {
+      try {
+        await firstValueFrom(this.linksApi.reorderLinks(this.activeProfileId(), { linkIds }));
+      } catch (error) {
+        this.nodes.set(previous);
+        throw error;
+      }
+    });
+  }
+
+  private addDemoLinkNode(command: CreateLinkCommand): void {
+    if (this.hasReachedLinkLimit()) {
+      this.openQuotaLockForLinks();
+      return;
+    }
+    this.nodes.update((items) => [...items, this.buildLinkNode(command, items.length + 1)]);
+    this.recalculateLinkQuota();
+  }
+
+  private async loadWorkspaceProfilesAndLinks(): Promise<void> {
+    const dtos = await firstValueFrom(this.profileApi.listProfiles());
+    const accountId = this.auth.accountId() ?? EMPTY_REAL_PROFILE_BASE.accountId;
+    if (dtos.length === 0) {
+      this.profiles.set([{ ...EMPTY_REAL_PROFILE_BASE, accountId }]);
+      this.nodes.set([]);
+      this.recalculateLinkQuota();
+      return;
+    }
+    const mapped = dtos.map((dto) => toUserProfileSummary(dto, accountId, EMPTY_REAL_PROFILE_BASE));
+    const currentId = this.activeProfileId();
+    const target = mapped.find((item) => item.id === currentId)?.id ?? mapped[0].id;
+    this.profiles.set(mapped);
+    this.activeProfileId.set(target);
+    this.quota.update((q) => ({ ...q, usedProfiles: mapped.length }));
+    await this.loadProfileLinks(target);
+  }
+
+  private async loadProfileLinks(profileId: ProfileId): Promise<void> {
+    const dtos = await firstValueFrom(this.linksApi.listLinks(profileId));
+    this.nodes.set(dtos.map((dto) => toBioLinkNode(dto)));
+    this.recalculateLinkQuota();
+  }
+
+  private async runApiMutation(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch (error) {
+      this.recordProblem(error);
+    }
   }
 
   private updateNodeActiveFlag(nodeId: LinkId, nextActive: boolean): void {

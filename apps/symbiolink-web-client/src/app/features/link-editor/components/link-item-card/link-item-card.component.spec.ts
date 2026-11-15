@@ -152,4 +152,35 @@ describe('LinkItemCardComponent', () => {
     expect(events['dragStart']).toEqual(['lnk-1']);
     expect(events['dropOn']).toEqual(['lnk-1']);
   });
+
+  it('Given a LINK node, When Editar is submitted with valid values, Then updateRequested emits', async () => {
+    await TestBed.configureTestingModule({ imports: [LinkItemCardComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LinkItemCardComponent);
+    fixture.componentRef.setInput('node', LINK);
+    const updates: unknown[] = [];
+    fixture.componentInstance.updateRequested.subscribe((cmd) => updates.push(cmd));
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('button[aria-label^="Editar"]')?.click();
+    fixture.detectChanges();
+
+    const titleInput = root.querySelector<HTMLInputElement>('input[aria-label="Editar título"]')!;
+    titleInput.value = 'Guía Hexagonal v2';
+    titleInput.dispatchEvent(new Event('input'));
+    const urlInput = root.querySelector<HTMLInputElement>('input[aria-label="Editar URL de destino"]')!;
+    urlInput.value = 'https://symbiolink.io/go/v2';
+    urlInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    root.querySelector('form.card__edit-form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(updates).toEqual([
+      {
+        id: 'lnk-1',
+        title: 'Guía Hexagonal v2',
+        subtitle: 'Puertos y adaptadores',
+        targetUrl: 'https://symbiolink.io/go/v2',
+      },
+    ]);
+  });
 });

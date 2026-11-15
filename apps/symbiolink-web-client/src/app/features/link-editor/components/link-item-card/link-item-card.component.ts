@@ -1,15 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import {
   asMediaEmbed,
   asSocialGroup,
   asStandardLink,
   BioLinkNode,
   LinkId,
+  UpdateLinkCommand,
 } from '../../../../core/models/bio-link.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 
-/** Fila del editor para un nodo del árbol: estado, metadatos por tipo y acciones de orden y visibilidad. */
+const MIN_EDIT_TITLE_LENGTH = 3;
+const REQUIRED_EDIT_URL_PREFIX = 'https://';
+
+/** Fila del editor para un nodo del árbol: estado, metadatos por tipo y acciones de orden, edición y visibilidad. */
 @Component({
   selector: 'app-link-item-card',
   standalone: true,
@@ -29,14 +33,58 @@ export class LinkItemCardComponent {
   readonly activationRequested = output<LinkId>();
   readonly deactivationRequested = output<LinkId>();
   readonly deleteRequested = output<LinkId>();
+  readonly updateRequested = output<UpdateLinkCommand>();
   readonly dragStarted = output<LinkId>();
   readonly dragDroppedOn = output<LinkId>();
   readonly dragEnded = output<void>();
+
+  protected readonly editing = signal<boolean>(false);
+  protected readonly editTitle = signal<string>('');
+  protected readonly editSubtitle = signal<string>('');
+  protected readonly editTargetUrl = signal<string>('');
 
   protected readonly standardLink = computed(() => asStandardLink(this.node()));
   protected readonly mediaEmbed = computed(() => asMediaEmbed(this.node()));
   protected readonly socialGroup = computed(() => asSocialGroup(this.node()));
   protected readonly scheduleBadge = computed(() => this.standardLink()?.scheduleLabel);
+  protected readonly canSaveEdit = computed<boolean>(
+    () =>
+      this.editTitle().trim().length >= MIN_EDIT_TITLE_LENGTH &&
+      this.editTargetUrl().trim().startsWith(REQUIRED_EDIT_URL_PREFIX),
+  );
+
+  protected startEdit(): void {
+    const link = this.standardLink();
+    if (!link) {
+      return;
+    }
+    this.editTitle.set(link.title);
+    this.editSubtitle.set(link.subtitle);
+    this.editTargetUrl.set(link.targetUrl);
+    this.editing.set(true);
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(false);
+  }
+
+  protected submitEdit(event: Event): void {
+    event.preventDefault();
+    if (!this.canSaveEdit()) {
+      return;
+    }
+    this.updateRequested.emit({
+      id: this.node().id,
+      title: this.editTitle().trim(),
+      subtitle: this.editSubtitle().trim(),
+      targetUrl: this.editTargetUrl().trim(),
+    });
+    this.editing.set(false);
+  }
+
+  protected readInputValue(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
 
   protected requestToggle(): void {
     const id = this.node().id;

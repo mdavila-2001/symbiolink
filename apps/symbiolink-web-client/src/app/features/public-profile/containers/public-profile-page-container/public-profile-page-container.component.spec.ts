@@ -1,121 +1,204 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { makeStateKey, RESPONSE_INIT, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../../app.routes';
+import { type PublicProfileApiResponse } from '../../../../core/models/profile-api.model';
 import { AnalyticsBeaconService } from '../../../../core/services/analytics-beacon.service';
+import { statusOf } from '../../../../core/testing/http-fixtures';
 import { PublicProfilePageContainerComponent } from './public-profile-page-container.component';
 
-async function render(username: string) {
-  await TestBed.configureTestingModule({
+const VALERIA_DTO: PublicProfileApiResponse = {
+  id: 'prf-valeria-01',
+  username: 'valeria.arch',
+  displayName: 'Valeria Montes',
+  bio: 'Sistemas distribuidos y arquitectura hexagonal.',
+  avatarUrl: '/assets/valeria-portrait.svg',
+  themeId: 'minimal',
+  hideBranding: false,
+  links: [
+    {
+      id: 'lnk-hexagonal-book',
+      title: 'Arquitectura Hexagonal en Java 27',
+      subtitle: 'Guía práctica',
+      targetUrl: 'https://symbiolink.io/go/9b1deb4d',
+      position: 1,
+      isActive: true,
+      clicksCount: 1842,
+    },
+    {
+      id: 'lnk-outbox-workshop',
+      title: 'Workshop RabbitMQ Outbox',
+      subtitle: 'Entrega garantizada',
+      targetUrl: 'https://symbiolink.io/go/4c21a8f0',
+      position: 2,
+      isActive: true,
+      clicksCount: 1290,
+    },
+  ],
+};
+
+interface RenderOptions {
+  readonly username: string;
+  readonly sendBeaconMock?: ReturnType<typeof vi.fn>;
+  readonly prefillTransferState?: PublicProfileApiResponse;
+  readonly responseInit?: { status?: number };
+}
+
+function setup({ username, sendBeaconMock, prefillTransferState, responseInit }: RenderOptions) {
+  const providers = [
+    provideRouter(routes),
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    {
+      provide: ActivatedRoute,
+      useValue: { snapshot: { paramMap: convertToParamMap({ username }) } },
+    },
+    ...(sendBeaconMock
+      ? [{ provide: AnalyticsBeaconService, useValue: { sendVisitBeacon: sendBeaconMock } }]
+      : []),
+    ...(responseInit ? [{ provide: RESPONSE_INIT, useValue: responseInit }] : []),
+  ];
+
+  TestBed.configureTestingModule({
     imports: [PublicProfilePageContainerComponent],
-    providers: [
-      provideRouter(routes),
-      {
-        provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ username }) } },
-      },
-    ],
-  }).compileComponents();
+    providers,
+  });
+
+  if (prefillTransferState) {
+    const key = makeStateKey<unknown>(`symbiolink.public-profile.${username.toLowerCase()}`);
+    TestBed.inject(TransferState).set(key, { kind: 'FOUND', data: prefillTransferState });
+  }
+
   const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+  const controller = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
-  return fixture;
+  return { fixture, controller };
+}
+
+function flushPublicProfile(
+  controller: HttpTestingController,
+  username: string,
+  dto: PublicProfileApiResponse,
+  expectHttpBeacon = true,
+) {
+  controller.expectOne(`/api/v1/public/profiles/${encodeURIComponent(username)}`).flush(dto);
+  if (expectHttpBeacon) {
+    for (const req of controller.match('/api/v1/analytics/visits')) {
+      req.flush(null, statusOf(202));
+    }
+  }
 }
 
 describe('PublicProfilePageContainerComponent', () => {
-  it('Given an active username, When rendered, Then the single h1 is the display name', async () => {
-    const fixture = await render('valeria.arch');
-    const headings = (fixture.nativeElement as HTMLElement).querySelectorAll('h1');
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
 
+  it('Given an active username, When rendered, Then the single h1 is the display name', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
+
+    const headings = (fixture.nativeElement as HTMLElement).querySelectorAll('h1');
     expect(headings).toHaveLength(1);
     expect(headings[0].textContent).toContain('Valeria Montes');
   });
 
-  it('Given an active username, When rendered, Then the JSON-LD script describes a ProfilePage', async () => {
-    await render('valeria.arch');
-    const jsonLd = document.getElementById('symbiolink-jsonld');
+  it('Given an active username, When rendered, Then the JSON-LD script describes a ProfilePage', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
 
+    const jsonLd = document.getElementById('symbiolink-jsonld');
     expect(jsonLd?.textContent).toContain('ProfilePage');
   });
 
-  it('Given an active username, When initialised, Then the page is indexable', async () => {
-    await render('valeria.arch');
+  it('Given an active username, When initialised, Then the page is indexable', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
 
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('index, follow');
     expect(TestBed.inject(Title).getTitle()).toContain('Valeria Montes');
   });
 
-  it('Given a suspended username, When rendered, Then the notice shows and robots is noindex', async () => {
-    const fixture = await render('spam-account');
-    const root = fixture.nativeElement as HTMLElement;
+  it('Given a missing profile (404), When rendered, Then the notice shows, robots is noindex and status is 404', () => {
+    const responseInit: { status?: number } = {};
+    const { fixture, controller } = setup({ username: 'ghost-user', responseInit });
+    controller.expectOne('/api/v1/public/profiles/ghost-user').flush(
+      { code: 'ERR_PROFILE_NOT_FOUND_404', status: 404, title: 'Not Found', detail: 'Missing' },
+      statusOf(404),
+    );
+    fixture.detectChanges();
 
+    const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('app-suspended-profile-notice')).toBeTruthy();
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
+    expect(responseInit.status).toBe(404);
   });
 
-  it('Given any profile, When rendered, Then the claim link points to /auth', async () => {
-    const fixture = await render('valeria.arch');
-    const claim = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find(
-      (anchor) => anchor.textContent?.includes('Reclamar mi perfil'),
+  it('Given a profile with hideBranding=false, When rendered, Then the claim link points to /auth and footer names the profile', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const claim = Array.from(root.querySelectorAll('a')).find((anchor) =>
+      anchor.textContent?.includes('Reclamar mi perfil'),
     );
-
     expect(claim?.getAttribute('href')).toBe('/auth');
+    expect(root.querySelector('.stage__footer')?.textContent).toContain('Valeria Montes');
   });
 
-  it('Given an active profile, When rendered, Then the stage carries the theme id and --theme-bg', async () => {
-    const fixture = await render('valeria.arch');
-    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage');
+  it('Given a PRO profile with hideBranding=true, When rendered, Then SymbioLink branding and claim CTA are omitted', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', { ...VALERIA_DTO, hideBranding: true, themeId: 'creator' });
+    fixture.detectChanges();
 
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.stage__claim')).toBeNull();
+    expect(root.querySelector('.stage__footer')?.textContent).not.toContain('Presencia verificada');
+  });
+
+  it('Given an active profile, When rendered, Then the stage carries the theme id and --theme-bg', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
+
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage');
     expect(stage?.getAttribute('data-theme-id')).toBe('minimal');
     expect(stage instanceof HTMLElement && stage.style.getPropertyValue('--theme-bg')).not.toBe('');
   });
 
-  it('Given an active profile, When rendered, Then there are no owner controls (theme switcher or studio link)', async () => {
-    const fixture = await render('valeria.arch');
-    const root = fixture.nativeElement as HTMLElement;
-    const hrefs = Array.from(root.querySelectorAll('a')).map((anchor) =>
-      anchor.getAttribute('href'),
-    );
+  it('Given an active profile, When rendered, Then there are no owner controls (theme switcher or studio link)', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
 
+    const root = fixture.nativeElement as HTMLElement;
+    const hrefs = Array.from(root.querySelectorAll('a')).map((anchor) => anchor.getAttribute('href'));
     expect(hrefs).not.toContain('/dashboard');
     expect(root.querySelector('[aria-label*="temas"]')).toBeNull();
   });
 
-  it('Given the visible nodes, When rendered, Then one block renderer exists per active node', async () => {
-    const fixture = await render('valeria.arch');
-    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll(
-      'app-composite-block-renderer',
-    );
+  it('Given the visible nodes, When rendered, Then one block renderer exists per active node', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
+    fixture.detectChanges();
 
-    expect(blocks.length).toBeGreaterThan(0);
+    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll('app-composite-block-renderer');
+    expect(blocks).toHaveLength(2);
     expect(blocks[1].getAttribute('style')).toContain('--sl-stagger-index: 1');
   });
 
-  it('Given any state, When rendered, Then the footer names the profile', async () => {
-    const fixture = await render('valeria.arch');
-
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.stage__footer')?.textContent,
-    ).toContain('Valeria Montes');
-  });
-
-  it('Given an active profile, When initialised, Then it dispatches a visit beacon and sets OpenGraph tags', async () => {
+  it('Given an active profile, When initialised, Then it dispatches a visit beacon with real profileId and sets OpenGraph tags', () => {
     const sendBeaconMock = vi.fn().mockReturnValue(true);
-    await TestBed.configureTestingModule({
-      imports: [PublicProfilePageContainerComponent],
-      providers: [
-        provideRouter(routes),
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ username: 'valeria.arch' }) } },
-        },
-        {
-          provide: AnalyticsBeaconService,
-          useValue: { sendVisitBeacon: sendBeaconMock },
-        },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    const { fixture, controller } = setup({ username: 'valeria.arch', sendBeaconMock });
+    flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);
     fixture.detectChanges();
 
     expect(sendBeaconMock).toHaveBeenCalledWith(
@@ -128,25 +211,27 @@ describe('PublicProfilePageContainerComponent', () => {
     expect(TestBed.inject(Meta).getTag('name="twitter:card"')?.content).toBe('summary_large_image');
   });
 
-  it('Given a suspended profile, When initialised, Then it does not dispatch a visit beacon', async () => {
+  it('Given a 404 profile, When initialised, Then it does not dispatch a visit beacon', () => {
     const sendBeaconMock = vi.fn().mockReturnValue(true);
-    await TestBed.configureTestingModule({
-      imports: [PublicProfilePageContainerComponent],
-      providers: [
-        provideRouter(routes),
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ username: 'spam-account' }) } },
-        },
-        {
-          provide: AnalyticsBeaconService,
-          useValue: { sendVisitBeacon: sendBeaconMock },
-        },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    const { fixture, controller } = setup({ username: 'spam-account', sendBeaconMock });
+    controller.expectOne('/api/v1/public/profiles/spam-account').flush({}, statusOf(404));
     fixture.detectChanges();
 
     expect(sendBeaconMock).not.toHaveBeenCalled();
+  });
+
+  it('Given SSR TransferState already holds the profile, When hydrated in browser, Then no duplicate HTTP fetch is made', () => {
+    const sendBeaconMock = vi.fn().mockReturnValue(true);
+    const { fixture, controller } = setup({
+      username: 'valeria.arch',
+      sendBeaconMock,
+      prefillTransferState: VALERIA_DTO,
+    });
+
+    controller.expectNone('/api/v1/public/profiles/valeria.arch');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Valeria Montes');
+    expect(sendBeaconMock).toHaveBeenCalledWith(
+      expect.objectContaining({ profileId: 'prf-valeria-01', username: 'valeria.arch' }),
+    );
   });
 });

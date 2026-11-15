@@ -33,9 +33,52 @@
         Divisor de sección temática en la fachada pública
       }
     </p>
+
+    @if (editing() && standardLink()) {
+      <form class="card__edit-form" (submit)="submitEdit($event)">
+        <input
+          class="card__edit-input"
+          type="text"
+          aria-label="Editar título"
+          [value]="editTitle()"
+          (input)="editTitle.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="text"
+          aria-label="Editar subtítulo"
+          [value]="editSubtitle()"
+          (input)="editSubtitle.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="url"
+          aria-label="Editar URL de destino"
+          [value]="editTargetUrl()"
+          (input)="editTargetUrl.set(readInputValue($event))"
+        />
+        <div class="card__edit-actions">
+          <app-button type="submit" size="sm" [state]="canSaveEdit() ? 'idle' : 'disabled'">
+            Guardar
+          </app-button>
+          <app-button variant="secondary" size="sm" (pressed)="cancelEdit()">
+            Cancelar
+          </app-button>
+        </div>
+      </form>
+    }
   </div>
 
   <div class="card__actions">
+    @if (standardLink() && !editing()) {
+      <app-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="'Editar ' + node().title"
+        (pressed)="startEdit()"
+        >Editar</app-button
+      >
+    }
     <app-button
       variant="secondary"
       size="sm"
