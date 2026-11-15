@@ -55,7 +55,12 @@ public class ProfilePersistenceMapper {
     public Entitlements toDomain(EntitlementsProjectionJpaEntity entity) {
         return new Entitlements(
                 new AccountId(entity.getAccountId()),
+                entity.getTier(),
                 entity.getMaxProfiles(),
-                entity.getMaxActiveLinks());
+                entity.getMaxActiveLinks(),
+                entity.isPremiumTemplates(),
+                entity.isRemoveBranding(),
+                entity.isScheduledLinks(),
+                entity.isAdvancedAnalytics());
     }
 }

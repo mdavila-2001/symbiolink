@@ -9,12 +9,20 @@ public final class ProfileResponse {
     private final UUID id;
     private final String username;
     private final String displayName;
+    private final String bio;
+    private final String avatarUrl;
+    private final String themeId;
+    private final boolean hideBranding;
     private final String status;
 
     private ProfileResponse(ProfileView view) {
         this.id = view.id();
         this.username = view.username().orElse(null);
         this.displayName = view.displayName();
+        this.bio = view.bio().orElse(null);
+        this.avatarUrl = view.avatarUrl().orElse(null);
+        this.themeId = view.themeId();
+        this.hideBranding = view.hideBranding();
         this.status = view.status();
     }
 
@@ -33,6 +41,22 @@ public final class ProfileResponse {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public String getThemeId() {
+        return themeId;
+    }
+
+    public boolean isHideBranding() {
+        return hideBranding;
     }
 
     public String getStatus() {

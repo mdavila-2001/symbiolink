@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -164,6 +166,29 @@ class ResolveGoLinkUseCaseTest {
 
         when(linkRepository.findById(linkId)).thenReturn(Optional.of(activeLink));
         when(profileRepository.findById(profileId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(linkIdRaw))
+                .isInstanceOf(LinkNotFoundException.class);
+
+        verify(outboxService, never()).recordEvent(any());
+    }
+
+    @Test
+    void throwsLinkNotFoundExceptionAndSkipsOutboxWhenLinkOutsideScheduleWindow() {
+        Instant futureStart = Instant.now().plus(2, ChronoUnit.HOURS);
+        ProfileLink futureLink = new ProfileLink(
+                linkId,
+                profileId,
+                LinkTitle.of("Scheduled"),
+                Optional.empty(),
+                LinkUrl.of("https://mysite.com"),
+                Optional.empty(),
+                0,
+                true,
+                Optional.of(futureStart),
+                Optional.empty());
+
+        when(linkRepository.findById(linkId)).thenReturn(Optional.of(futureLink));
 
         assertThatThrownBy(() -> useCase.execute(linkIdRaw))
                 .isInstanceOf(LinkNotFoundException.class);

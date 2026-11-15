@@ -5,6 +5,8 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
@@ -71,6 +73,21 @@ public class GlobalExceptionHandler {
             ProfileDomainException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.VALIDATION_ERROR, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(CapabilityDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleCapabilityDenied(
+            CapabilityDeniedException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(mapCapabilityFailure(ex.failure()), ex.getMessage(), request);
+    }
+
+    private static ProblemCode mapCapabilityFailure(CapabilityFailure failure) {
+        return switch (failure) {
+            case LINK_SCHEDULE_REJECTED -> ProblemCode.LINK_SCHEDULE_REJECTED;
+            case BRANDING_HIDE_REJECTED -> ProblemCode.BRANDING_HIDE_REJECTED;
+            case TEMPLATE_SELECTION_REJECTED -> ProblemCode.TEMPLATE_SELECTION_REJECTED;
+        };
     }
 
     @ExceptionHandler(ProfileAccessDeniedException.class)

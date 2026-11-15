@@ -80,6 +80,10 @@ public final class Profile {
         this.themeId = Objects.requireNonNull(newThemeId, "ThemeId must not be null");
     }
 
+    public void updateHideBranding(boolean hideBranding) {
+        this.hideBranding = hideBranding;
+    }
+
     public void claimUsername(Username candidate) {
         Objects.requireNonNull(candidate, "Username must not be null");
         this.state = this.state.claimUsername(candidate);

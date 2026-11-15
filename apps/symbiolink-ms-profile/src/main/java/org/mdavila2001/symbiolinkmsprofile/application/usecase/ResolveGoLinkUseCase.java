@@ -41,7 +41,7 @@ public class ResolveGoLinkUseCase {
         ProfileLink link = linkRepository.findById(linkId)
                 .orElseThrow(() -> new LinkNotFoundException(linkIdRaw));
 
-        if (!link.isActive()) {
+        if (!link.isVisibleAt(Instant.now())) {
             throw new LinkNotFoundException(linkIdRaw);
         }
 

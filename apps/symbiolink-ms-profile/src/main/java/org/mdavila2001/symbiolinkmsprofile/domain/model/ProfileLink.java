@@ -1,5 +1,6 @@
 package org.mdavila2001.symbiolinkmsprofile.domain.model;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
@@ -16,6 +17,8 @@ public final class ProfileLink {
     private Optional<String> iconUrl;
     private int sortOrder;
     private boolean active;
+    private Optional<Instant> scheduleStart;
+    private Optional<Instant> scheduleEnd;
 
     public ProfileLink(
             LinkId id,
@@ -26,6 +29,30 @@ public final class ProfileLink {
             Optional<String> iconUrl,
             int sortOrder,
             boolean active) {
+        this(
+                id,
+                profileId,
+                title,
+                subtitle,
+                url,
+                iconUrl,
+                sortOrder,
+                active,
+                Optional.empty(),
+                Optional.empty());
+    }
+
+    public ProfileLink(
+            LinkId id,
+            ProfileId profileId,
+            LinkTitle title,
+            Optional<String> subtitle,
+            LinkUrl url,
+            Optional<String> iconUrl,
+            int sortOrder,
+            boolean active,
+            Optional<Instant> scheduleStart,
+            Optional<Instant> scheduleEnd) {
         this.id = Objects.requireNonNull(id, "LinkId must not be null");
         this.profileId = Objects.requireNonNull(profileId, "ProfileId must not be null");
         this.title = Objects.requireNonNull(title, "LinkTitle must not be null");
@@ -34,6 +61,11 @@ public final class ProfileLink {
         this.iconUrl = Objects.requireNonNull(iconUrl, "iconUrl must not be null");
         this.sortOrder = sortOrder;
         this.active = active;
+        validateScheduleRange(
+                Objects.requireNonNull(scheduleStart, "scheduleStart must not be null"),
+                Objects.requireNonNull(scheduleEnd, "scheduleEnd must not be null"));
+        this.scheduleStart = scheduleStart;
+        this.scheduleEnd = scheduleEnd;
     }
 
     public static ProfileLink create(
@@ -85,6 +117,30 @@ public final class ProfileLink {
         this.sortOrder = newSortOrder;
     }
 
+    public void schedule(Optional<Instant> start, Optional<Instant> end) {
+        Optional<Instant> validatedStart = Objects.requireNonNull(start, "scheduleStart must not be null");
+        Optional<Instant> validatedEnd = Objects.requireNonNull(end, "scheduleEnd must not be null");
+        validateScheduleRange(validatedStart, validatedEnd);
+        this.scheduleStart = validatedStart;
+        this.scheduleEnd = validatedEnd;
+    }
+
+    public boolean isVisibleAt(Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (!active) {
+            return false;
+        }
+        boolean afterStart = scheduleStart.map(start -> !now.isBefore(start)).orElse(true);
+        boolean beforeEnd = scheduleEnd.map(end -> !now.isAfter(end)).orElse(true);
+        return afterStart && beforeEnd;
+    }
+
+    private static void validateScheduleRange(Optional<Instant> start, Optional<Instant> end) {
+        if (start.isPresent() && end.isPresent() && end.get().isBefore(start.get())) {
+            throw new InvalidLinkException("scheduleEnd must not be before scheduleStart");
+        }
+    }
+
     public LinkId id() {
         return id;
     }
@@ -115,5 +171,13 @@ public final class ProfileLink {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Optional<Instant> scheduleStart() {
+        return scheduleStart;
+    }
+
+    public Optional<Instant> scheduleEnd() {
+        return scheduleEnd;
     }
 }

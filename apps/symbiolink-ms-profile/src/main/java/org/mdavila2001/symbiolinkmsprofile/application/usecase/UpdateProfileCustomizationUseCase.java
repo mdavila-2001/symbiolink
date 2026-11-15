@@ -1,14 +1,19 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateProfileDetailsCommand;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UpdateProfileCustomizationUseCase {
 
-    private final ProfileRepository profileRepository;
+    private static final Set<String> FREE_THEME_IDS = Set.of("minimal", "dark");
 
-    public UpdateProfileCustomizationUseCase(ProfileRepository profileRepository) {
+    private final ProfileRepository profileRepository;
+    private final EntitlementsRepository entitlementsRepository;
+
+    public UpdateProfileCustomizationUseCase(
+            ProfileRepository profileRepository,
+            EntitlementsRepository entitlementsRepository) {
         this.profileRepository = profileRepository;
+        this.entitlementsRepository = entitlementsRepository;
     }
 
     @Transactional
@@ -44,8 +55,27 @@ public class UpdateProfileCustomizationUseCase {
     @Transactional
     public ProfileView selectTemplate(UUID accountIdRaw, UUID profileIdRaw, String themeId) {
         Profile profile = loadOwned(accountIdRaw, profileIdRaw);
-        profile.selectTemplate(themeId);
+        String normalizedTheme = themeId.trim().toLowerCase(Locale.ROOT);
+        if (!FREE_THEME_IDS.contains(normalizedTheme)) {
+            requireEntitlements(accountIdRaw).ensureCanSelectPremiumTemplate();
+        }
+        profile.selectTemplate(normalizedTheme);
         return ProfileView.from(profileRepository.save(profile));
+    }
+
+    @Transactional
+    public ProfileView updateHideBranding(UUID accountIdRaw, UUID profileIdRaw, boolean hideBranding) {
+        Profile profile = loadOwned(accountIdRaw, profileIdRaw);
+        if (hideBranding) {
+            requireEntitlements(accountIdRaw).ensureCanRemoveBranding();
+        }
+        profile.updateHideBranding(hideBranding);
+        return ProfileView.from(profileRepository.save(profile));
+    }
+
+    private Entitlements requireEntitlements(UUID accountIdRaw) {
+        return entitlementsRepository.findForUpdate(new AccountId(accountIdRaw))
+                .orElseThrow(EntitlementsNotReadyException::new);
     }
 
     private Profile loadOwned(UUID accountIdRaw, UUID profileIdRaw) {

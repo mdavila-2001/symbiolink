@@ -1,9 +1,11 @@
 package org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
+import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.EntitlementsProjectionJpaEntity;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.EntitlementsProjectionJpaRepository;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.ProfilePersistenceMapper;
 import org.springframework.stereotype.Component;
@@ -35,12 +37,18 @@ public class JpaEntitlementsRepositoryAdapter implements EntitlementsRepository 
     public void save(Entitlements entitlements) {
         var entity = jpaRepository.findById(entitlements.accountId().value())
                 .orElseGet(() -> {
-                    var e = new org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence.EntitlementsProjectionJpaEntity();
-                    e.setAccountId(entitlements.accountId().value());
-                    return e;
+                    var created = new EntitlementsProjectionJpaEntity();
+                    created.setAccountId(entitlements.accountId().value());
+                    return created;
                 });
+        entity.setTier(entitlements.tier());
         entity.setMaxProfiles(entitlements.maxProfiles());
         entity.setMaxActiveLinks(entitlements.maxActiveLinks());
+        entity.setPremiumTemplates(entitlements.premiumTemplates());
+        entity.setRemoveBranding(entitlements.removeBranding());
+        entity.setScheduledLinks(entitlements.scheduledLinks());
+        entity.setAdvancedAnalytics(entitlements.advancedAnalytics());
+        entity.setUpdatedAt(Instant.now());
         jpaRepository.save(entity);
     }
 

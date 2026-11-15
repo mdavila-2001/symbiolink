@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.EntitlementsChangedEvent;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 
 class EntitlementsChangedListenerTest {
@@ -75,7 +77,7 @@ class EntitlementsChangedListenerTest {
     }
 
     @Test
-    void delegatesCompleteEventToSyncEntitlementsUseCase() {
+    void delegatesCompleteEventWithProCapabilitiesToSyncEntitlementsUseCase() {
         UUID eventId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         EntitlementsChangedEvent valid = new EntitlementsChangedEvent(
@@ -83,7 +85,8 @@ class EntitlementsChangedListenerTest {
                 "plan.entitlements.changed",
                 accountId.toString(),
                 "2026-11-13T00:00:00Z",
-                new EntitlementsChangedEvent.Payload(accountId, "PRO", 3, -1),
+                new EntitlementsChangedEvent.Payload(
+                        accountId, "PRO", 3, -1, true, true, true, true),
                 null,
                 null,
                 null,
@@ -91,6 +94,8 @@ class EntitlementsChangedListenerTest {
 
         listener.onEntitlementsChanged(valid);
 
-        verify(syncEntitlementsUseCase).execute(eventId, accountId, 3, -1);
+        Entitlements expected = new Entitlements(
+                new AccountId(accountId), "PRO", 3, -1, true, true, true, true);
+        verify(syncEntitlementsUseCase).execute(eventId, expected);
     }
 }

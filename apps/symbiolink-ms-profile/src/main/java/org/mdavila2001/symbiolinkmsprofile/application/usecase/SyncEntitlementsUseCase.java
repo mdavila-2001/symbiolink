@@ -31,17 +31,19 @@ public class SyncEntitlementsUseCase {
 
     @Transactional
     public void execute(UUID eventId, UUID accountIdRaw, int maxProfiles, int maxActiveLinks) {
+        AccountId accountId = new AccountId(accountIdRaw);
+        execute(eventId, new Entitlements(accountId, maxProfiles, maxActiveLinks));
+    }
+
+    @Transactional
+    public void execute(UUID eventId, Entitlements entitlements) {
         if (eventId != null && processedEventRepository.existsByEventId(eventId)) {
             return;
         }
 
-        AccountId accountId = new AccountId(accountIdRaw);
-        entitlementsRepository.findForUpdate(accountId);
-
-        Entitlements entitlements = new Entitlements(accountId, maxProfiles, maxActiveLinks);
+        entitlementsRepository.findForUpdate(entitlements.accountId());
         entitlementsRepository.save(entitlements);
-
-        quotaEnforcer.enforce(accountId, maxActiveLinks);
+        quotaEnforcer.enforce(entitlements.accountId(), entitlements.maxActiveLinks());
 
         if (eventId != null) {
             processedEventRepository.markProcessed(eventId, "plan.entitlements.changed");
