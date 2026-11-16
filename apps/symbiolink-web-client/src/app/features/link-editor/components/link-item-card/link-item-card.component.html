@@ -67,16 +67,51 @@
         </div>
       </form>
     }
+
+    @if (scheduling() && standardLink()) {
+      <form class="card__edit-form" (submit)="submitSchedule($event)">
+        <input
+          class="card__edit-input"
+          type="datetime-local"
+          aria-label="Inicio de programación"
+          [value]="scheduleStartInput()"
+          (input)="scheduleStartInput.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="datetime-local"
+          aria-label="Fin de programación"
+          [value]="scheduleEndInput()"
+          (input)="scheduleEndInput.set(readInputValue($event))"
+        />
+        <div class="card__edit-actions">
+          <app-button type="submit" size="sm">Guardar horario</app-button>
+          <app-button variant="secondary" size="sm" (pressed)="clearSchedule()">
+            Limpiar horario
+          </app-button>
+          <app-button variant="tertiary" size="sm" (pressed)="cancelSchedule()">
+            Cancelar
+          </app-button>
+        </div>
+      </form>
+    }
   </div>
 
   <div class="card__actions">
-    @if (standardLink() && !editing()) {
+    @if (standardLink() && !editing() && !scheduling()) {
       <app-button
         variant="secondary"
         size="sm"
         [ariaLabel]="'Editar ' + node().title"
         (pressed)="startEdit()"
         >Editar</app-button
+      >
+      <app-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="'Programar ' + node().title"
+        (pressed)="startSchedule()"
+        >Programar</app-button
       >
     }
     <app-button

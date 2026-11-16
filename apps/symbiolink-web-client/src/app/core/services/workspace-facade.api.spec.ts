@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jwtAuthInterceptor } from '../interceptors/jwt-auth.interceptor';
 import { rfc9457ErrorInterceptor } from '../interceptors/rfc9457-error.interceptor';
@@ -189,35 +189,208 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(facade.quota()).toMatchObject({ planCode: 'PRO', maxProfiles: 10, maxActiveLinks: Number.POSITIVE_INFINITY, monthlyPriceLabel: '$9.99 / mes' });
   });
 
-  it.each([
-    ['PRO', 'upgrade', PRO_PLAN],
-    ['BASICO', 'downgrade', BASIC_PLAN],
-  ] as const)('Given a plan change to %s, When requested, Then POST /plans/%s updates the quota', async (target, endpoint, plan) => {
+  it('Given a BASICO downgrade request, When changing plan, Then POST /plans/downgrade updates the quota', async () => {
     const { facade, auth, controller } = setup();
     auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
     facade.viewState.set('QUOTA_LOCKED_403');
 
-    const done = facade.changePlan(target);
-    const request = await next(controller, `/api/v1/plans/${endpoint}`);
+    const done = facade.changePlan('BASICO');
+    const request = await next(controller, '/api/v1/plans/downgrade');
     expect(request.request.method).toBe('POST');
-    request.flush(plan);
+    request.flush(BASIC_PLAN);
     await done;
 
-    expect(facade.quota().planCode).toBe(plan.tier);
+    expect(facade.quota().planCode).toBe('BASICO');
     expect(facade.viewState()).toBe('LOADED');
   });
 
-  it('Given an invalid transition, When changing plan, Then the 409 surfaces for the container to record', async () => {
+  it.each(['PRO', 'ENTERPRISE'] as const)(
+    'Given an upgrade request to %s, When changing plan, Then POST /payments/checkout-sessions starts checkout',
+    async (target) => {
+      const { facade, auth, controller } = setup();
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+      const done = facade.changePlan(target);
+      const req = await next(controller, '/api/v1/payments/checkout-sessions');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toMatchObject({ planCode: target, billingPeriod: 'MONTHLY' });
+      req.flush({
+        paymentId: 'pay-99',
+        planCode: target,
+        billingPeriod: 'MONTHLY',
+        amountMinor: target === 'PRO' ? 999 : 2999,
+        currency: 'USD',
+        status: 'PENDING',
+        checkoutUrl: `http://localhost:4200/dashboard/payments/mock-checkout?payment_id=pay-99&plan=${target}`,
+        providerSessionId: 'mock_sess_99',
+      });
+      await done;
+
+      expect(navSpy).toHaveBeenCalledWith(
+        `/dashboard/payments/mock-checkout?payment_id=pay-99&plan=${target}`,
+      );
+    },
+  );
+
+  it('Given a duplicate pending payment 409, When starting checkout, Then ERROR state surfaces cleanly', async () => {
     const { facade, auth, controller } = setup();
     auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
 
     const failure = facade.changePlan('PRO').catch((error: unknown) => error);
-    (await next(controller, '/api/v1/plans/upgrade')).flush(problem(409, 'ERR_INVALID_PLAN_TRANSITION_409'), statusOf(409));
+    (await next(controller, '/api/v1/payments/checkout-sessions')).flush(
+      problem(409, 'ERR_DUPLICATE_PENDING_PAYMENT_409'),
+      statusOf(409),
+    );
 
     const error = await failure;
     facade.recordProblem(error);
     expect(facade.viewState()).toBe('ERROR');
-    expect(facade.lastProblemDetails().code).toBe('ERR_INVALID_PLAN_TRANSITION_409');
+    expect(facade.lastProblemDetails().code).toBe('ERR_DUPLICATE_PENDING_PAYMENT_409');
+  });
+
+  it('Given checkout return with SUCCEEDED payment, When reconciled, Then plan and workspace sync to PRO', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+    const done = facade.reconcileAfterCheckoutReturn('pay-ok-1');
+    (await next(controller, '/api/v1/payments/pay-ok-1')).flush({
+      paymentId: 'pay-ok-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: '2026-11-15T20:00:00Z',
+      createdAt: '2026-11-15T19:59:00Z',
+    });
+    (await next(controller, '/api/v1/plans/me')).flush(PRO_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await done;
+
+    expect(facade.quota().planCode).toBe('PRO');
+    expect(facade.viewState()).toBe('LOADED');
+  });
+
+  it('Given eventual consistency after SUCCEEDED checkout, When first plan read is BASICO, Then GET /plans/me retries until PRO', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+    const done = facade.reconcileAfterCheckoutReturn('pay-ok-lag');
+    (await next(controller, '/api/v1/payments/pay-ok-lag')).flush({
+      paymentId: 'pay-ok-lag',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: '2026-11-15T20:00:00Z',
+      createdAt: '2026-11-15T19:59:00Z',
+    });
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    (await next(controller, '/api/v1/plans/me')).flush(PRO_PLAN);
+    await done;
+
+    expect(facade.quota().planCode).toBe('PRO');
+  });
+
+  it.each([
+    ['ERR_LINK_SCHEDULE_REJECTED_403', 'SCHEDULED_LINKS_REQUIRED'],
+    ['ERR_BRANDING_HIDE_REJECTED_403', 'REMOVE_BRANDING_REQUIRED'],
+    ['ERR_TEMPLATE_SELECTION_REJECTED_403', 'PREMIUM_THEME_REQUIRED'],
+  ] as const)(
+    'Given 403 %s from ms-profile PRO capability, When recorded, Then QUOTA_LOCKED_403 opens for %s',
+    (code, reason) => {
+      const { facade } = setup();
+
+      facade.recordProblem(new Rfc9457ProblemError(problem(403, code, 'Upgrade'), undefined, 'service'));
+
+      expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+      expect(facade.quotaLockContext().reason).toBe(reason);
+    },
+  );
+
+  it('Given an authenticated PRO session, When scheduling link, hiding branding and selecting theme, Then ms-profile endpoints update signals', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.profiles.set([
+      {
+        id: 'prf-real-1',
+        accountId: TEST_ACCOUNT_ID,
+        username: 'ana_dev',
+        displayName: 'Ana Dev',
+        roleTitle: 'Creador',
+        bio: '',
+        avatarUrl: '/assets/valeria-portrait.svg',
+        locationLabel: '',
+        status: 'ACTIVE',
+        activeTemplateId: 'minimal',
+        hideBranding: false,
+        totalViews: 0,
+        totalClicks: 0,
+      },
+    ]);
+    facade.activeProfileId.set('prf-real-1');
+
+    facade.toggleHideBranding(true);
+    const brandReq = await next(controller, '/api/v1/profiles/prf-real-1/branding');
+    expect(brandReq.request.method).toBe('PATCH');
+    expect(brandReq.request.body).toEqual({ hideBranding: true });
+    brandReq.flush({ id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: true });
+    await vi.waitFor(() => expect(facade.activeProfile().hideBranding).toBe(true));
+
+    const creator = facade.activeTheme();
+    facade.selectTemplate({ ...creator, id: 'creator', isPremium: true });
+    const tplReq = await next(controller, '/api/v1/profiles/prf-real-1/template');
+    expect(tplReq.request.method).toBe('PATCH');
+    expect(tplReq.request.body).toEqual({ themeId: 'creator' });
+    tplReq.flush({ id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', themeId: 'creator' });
+    await vi.waitFor(() => expect(facade.activeProfile().activeTemplateId).toBe('creator'));
+
+    facade.nodes.set([
+      {
+        id: 'lnk-1',
+        kind: 'LINK',
+        title: 'Demo',
+        subtitle: '',
+        targetUrl: 'https://ana.dev',
+        redirectSlug: '/go/lnk-1',
+        actionLabel: 'Abrir',
+        position: 1,
+        isActive: true,
+        isQuotaLocked: false,
+        clicksCount: 0,
+        scheduleLabel: undefined,
+      },
+    ]);
+    facade.scheduleLinkNode({
+      id: 'lnk-1',
+      scheduleStart: '2026-11-20T10:00:00Z',
+      scheduleEnd: '2026-11-25T10:00:00Z',
+    });
+    const schReq = await next(controller, '/api/v1/profiles/prf-real-1/links/lnk-1/schedule');
+    expect(schReq.request.method).toBe('PATCH');
+    schReq.flush({
+      id: 'lnk-1',
+      title: 'Demo',
+      targetUrl: 'https://ana.dev',
+      position: 1,
+      isActive: true,
+      scheduleStart: '2026-11-20T10:00:00Z',
+      scheduleEnd: '2026-11-25T10:00:00Z',
+    });
+    await vi.waitFor(() => {
+      const first = facade.nodes()[0];
+      expect(first?.kind === 'LINK' ? first.scheduleLabel : undefined).toBe('Programado');
+    });
   });
 
   it('Given an open session, When signing out, Then the server is told, the session ends and the demo profile returns', async () => {

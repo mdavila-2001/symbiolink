@@ -5,6 +5,7 @@ import {
   asStandardLink,
   BioLinkNode,
   LinkId,
+  ScheduleLinkCommand,
   UpdateLinkCommand,
 } from '../../../../core/models/bio-link.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
@@ -34,6 +35,7 @@ export class LinkItemCardComponent {
   readonly deactivationRequested = output<LinkId>();
   readonly deleteRequested = output<LinkId>();
   readonly updateRequested = output<UpdateLinkCommand>();
+  readonly scheduleRequested = output<ScheduleLinkCommand>();
   readonly dragStarted = output<LinkId>();
   readonly dragDroppedOn = output<LinkId>();
   readonly dragEnded = output<void>();
@@ -42,6 +44,9 @@ export class LinkItemCardComponent {
   protected readonly editTitle = signal<string>('');
   protected readonly editSubtitle = signal<string>('');
   protected readonly editTargetUrl = signal<string>('');
+  protected readonly scheduling = signal<boolean>(false);
+  protected readonly scheduleStartInput = signal<string>('');
+  protected readonly scheduleEndInput = signal<string>('');
 
   protected readonly standardLink = computed(() => asStandardLink(this.node()));
   protected readonly mediaEmbed = computed(() => asMediaEmbed(this.node()));
@@ -66,6 +71,36 @@ export class LinkItemCardComponent {
 
   protected cancelEdit(): void {
     this.editing.set(false);
+  }
+
+  protected startSchedule(): void {
+    this.editing.set(false);
+    this.scheduling.set(true);
+  }
+
+  protected cancelSchedule(): void {
+    this.scheduling.set(false);
+  }
+
+  protected submitSchedule(event: Event): void {
+    event.preventDefault();
+    this.scheduleRequested.emit({
+      id: this.node().id,
+      scheduleStart: toIsoInstant(this.scheduleStartInput()),
+      scheduleEnd: toIsoInstant(this.scheduleEndInput()),
+    });
+    this.scheduling.set(false);
+  }
+
+  protected clearSchedule(): void {
+    this.scheduleStartInput.set('');
+    this.scheduleEndInput.set('');
+    this.scheduleRequested.emit({
+      id: this.node().id,
+      scheduleStart: null,
+      scheduleEnd: null,
+    });
+    this.scheduling.set(false);
   }
 
   protected submitEdit(event: Event): void {
@@ -108,4 +143,13 @@ export class LinkItemCardComponent {
     event.preventDefault();
     this.dragDroppedOn.emit(this.node().id);
   }
+}
+
+function toIsoInstant(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  const date = new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? trimmed : date.toISOString();
 }
