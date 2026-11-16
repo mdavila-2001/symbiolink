@@ -76,9 +76,9 @@ La distribución respeta los dominios del Sprint 02 y se ajusta en la planificac
 
 | ID | Historia de Usuario | Pts | Servicio Principal | Estado |
 | :--- | :--- | :---: | :--- | :---: |
-| **US-10** | **Cobro de suscripción**<br>El creador elige PRO o ENTERPRISE, paga en un checkout simulado y su plan cambia por el evento `payment.succeeded`. El upgrade gratuito deja de estar disponible. | 8 | `ms-payment`, `ms-plan`, `api-gateway`, `web-client` | `in-sprint` |
-| **US-11** | **Capacidades PRO**<br>Programar la visibilidad de un enlace, ocultar la marca y elegir templates premium, solo con el derecho correspondiente (`403` si no lo tiene). | 8 | `ms-profile`, `web-client` | `in-sprint` |
-| **US-13** | **Panel y página pública con enlaces reales**<br>El editor de `/dashboard/links` guarda en `ms-profile` y la página `/:username` pinta el perfil y los enlaces reales en SSR. | 5 | `web-client`, `ms-profile` | `in-sprint` |
+| **US-10** | **Cobro de suscripción**<br>El creador elige PRO o ENTERPRISE, paga en un checkout simulado y su plan cambia por el evento `payment.succeeded`. El upgrade gratuito deja de estar disponible. | 8 | `ms-payment`, `ms-plan`, `api-gateway`, `web-client` | `in-review` |
+| **US-11** | **Capacidades PRO**<br>Programar la visibilidad de un enlace, ocultar la marca y elegir templates premium, solo con el derecho correspondiente (`403` si no lo tiene). | 8 | `ms-profile`, `web-client` | `in-review` |
+| **US-13** | **Panel y página pública con enlaces reales**<br>El editor de `/dashboard/links` guarda en `ms-profile` y la página `/:username` pinta el perfil y los enlaces reales en SSR. | 5 | `web-client`, `ms-profile` | `in-review` |
 
 > [!NOTE]
 > **Cambio de alcance (PO, 2026-11-14):** entra **US-13** (5 pts) y sale **US-12** (cascada de downgrade y aviso de pago vencido, 5 pts), que vuelve al [[Product-Backlog]] en `refined`. El total propuesto sigue en 21 pts.
@@ -191,16 +191,25 @@ flowchart TD
 - **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre del Sprint 02 fusionado en el PR #46.
 - **2026-11-14:** Cambio de alcance decidido por el PO: entra US-13 (panel y página pública con enlaces reales, 5 pts) y sale US-12. Se añaden T-03.12 y T-03.13, se retiran T-03.9 y T-03.10 y se ajusta el Sprint Goal propuesto.
 - **2026-11-15:** El PO aprueba Sprint 03 (`21 pts`: US-10, US-11, US-13) y acepta ADR-016 con sus decisiones comerciales (`PAST_DUE` 7 días, `ENTERPRISE` checkout mensual, cancelación a fin de ciclo sin devolución y reembolsos ≤ 2 días 100 % / > 2 días prorrateado diferidos a Sprint 04). Inicia la implementación ordenada por ramas hacia `dev`.
+- **2026-11-15 (cierre de implementación en PRs):** Se publican en orden de merge los PRs de las tareas `T-03.1` a `T-03.13` (PR #50 documentación y contratos; PR #51 `ms-payment` + `api-gateway`; PR #52 `ms-plan`; PR #53 `ms-profile`; PR #54 `web-client` enlaces reales y SSR; PR #55 `web-client` checkout mensual y UI PRO; y PR de cierre con runner `infra/scripts/verify-sprint-03-e2e.mjs` y `apps/symbiolink-web-client/e2e/sprint-03-billing-pro.e2e.spec.ts`).
 
 ## 🔍 Review
-- **Incremento:** Pendiente de desarrollo.
-- **Feedback:** Pendiente de sesión de review.
-- **Cambios propuestos al backlog:** Pendiente.
+- **Incremento (pendiente de merge final a `dev` en PRs #50-#56):**
+  - `T-03.1`, `T-03.3` (**PR #51**): `POST /api/v1/payments/{id}/mock-outcome`, firma webhook exacta, compose + `symbiolink_payments_db`, ruta gateway `/api/v1/payments/**` con webhook excluido (`404`).
+  - `T-03.2`, `T-03.5` (**PR #52**): consumidor `plan.payment-result.queue` con inbox idempotente, estado `PAST_DUE`, cierre de `POST /api/v1/plans/upgrade` (`403 ERR_DIRECT_UPGRADE_DISABLED_403`).
+  - `T-03.6`, `T-03.7` (**PR #53**): `PATCH /links/:linkId/schedule` con filtro por ventana horaria pública, `PATCH /branding` y `PATCH /template` con verificación de derechos `403`.
+  - `T-03.12`, `T-03.13` (**PR #54**): editor real en `/dashboard/links` conectado a `LinksApiClient` sin nodos demo autenticados y lectura SSR + `TransferState` de `GET /api/v1/public/profiles/:username`.
+  - `T-03.4`, `T-03.8` (**PR #55**): checkout mensual (`PRO` / `ENTERPRISE`), pantalla `/dashboard/payments/mock-checkout`, conciliación de retorno con polling sobre `GET /api/v1/plans/me` tras `SUCCEEDED`, programación inline, interruptor de marca y modal `403` contextual.
+  - `T-03.11` (**PR #56**): `infra/scripts/verify-sprint-03-e2e.mjs`, tests unitarios `sprint-03-e2e-flow.test.mjs`, spec Playwright `sprint-03-billing-pro.e2e.spec.ts` y cierre documental.
+- **Verificación ejecutada:** Todas las suites unitarias/integración sin Docker de Java, Python, NestJS, Angular (`Vitest` + build SSR/browser + `tsc`), `node --test infra/scripts/*.test.mjs` (`63/63`) y `check-infra-guardrails.mjs` (`11/11`) pasaron en verde. Además, sobre un stack en vivo en contenedores `wslc` (`postgres:16`, `redis:7.4`, `rabbitmq:3.13`, `ms-identity`, `ms-profile`, `ms-payment`, `ms-plan` + consumers/relay, `api-gateway` y `web-client` SSR) pasaron en verde `verify-sprint-03-e2e.mjs --skip-docker-evidence` (`7/7` pasos API, `0` fallos), inspección directa `rabbitmqctl list_queues -p /symbiolink` (`plan.payment-result.queue` y `profile.entitlements-changed.queue` en `0` mensajes con `1` consumidor y `symbiolink.dead-letter.queue` en `0`) y `playwright test e2e/sprint-03-billing-pro.e2e.spec.ts` (`4/4` en Chrome). El E2E vivo detectó y permitió corregir en PR #55 la ventana de consistencia eventual entre `GET /api/v1/payments/:id` (`SUCCEEDED`) y `GET /api/v1/plans/me`.
+- **Cambios propuestos al backlog:** `US-12` (expiración automática `PAST_DUE` a los 7 días, aviso en dashboard, cancelación a fin de ciclo y cascada) y `US-17` (reembolsos ≤ 2 días / prorrateo) quedan listos en `refined` para el Sprint 04.
 
 ## 🔁 Retrospectiva
-- **Funcionó:** Pendiente.
-- **Dolió:** Pendiente.
-- **Acciones (máx. 3, con responsable):** Pendiente (revisar las acciones heredadas del Sprint 02).
+- **Funcionó:** Dividir el sprint en PRs por microservicio y capa (documentación/contratos -> backend -> frontend real -> checkout UI -> E2E) redujo el riesgo de conflictos, y la corrida E2E real sobre `wslc` detectó antes del merge un bug real de sincronía eventual en el retorno del checkout.
+- **Dolió:** Los dos saltos asíncronos AMQP (`ms-payment -> ms-plan -> ms-profile`) requieren reintento explícito tanto en frontend tras `SUCCEEDED` como en las aserciones E2E de capacidades PRO en `ms-profile`.
+- **Acciones (máx. 3, con responsable):**
+  1. **Todo el equipo:** Fusionar PRs `#50 -> #56` en el orden recomendado hacia `dev` y actualizar `status` e historias de `in-review` a `done`.
+  2. **Marcelo / Mario:** Priorizar `US-12` y `US-17` en el arranque del Sprint 04 sobre la base ya contratada en `ADR-016` y [[Product-Backlog]].
 
 ---
 
