@@ -18,14 +18,13 @@ related: ["[[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]", 
 - Expiración de pagos `PENDING` por TTL (`payment.pending-ttl.minutes`, 30 por defecto) con scheduler.
 - Outbox transaccional (`payment.succeeded`) en `payments_infra.outbox_messages`.
 - Relay del outbox a RabbitMQ (`payment.succeeded` / `payment.failed`, confirms + `mandatory`, `SKIP LOCKED`), con la cola `plan.payment-result.queue` declarada en `infra/rabbitmq/definitions.json` y documentada en [[Catalogo-Eventos-AMQP-RabbitMQ]]. Verificado en vivo contra RabbitMQ 3.13.
+- Consumidor en `ms-plan` (`python manage.py run_payment_result_consumer`, servicio `ms-plan-payment-consumer` del compose): `payment.succeeded` → plan pagado (`PRO` / `ENTERPRISE`) y `ACTIVE`; `payment.failed` → `PAST_DUE` si el plan es pagado. Inbox idempotente y dead-letter. Ver [[Catalogo-Eventos-AMQP-RabbitMQ]].
+- Upgrade directo `POST /api/v1/plans/upgrade` deshabilitado (`403 ERR_DIRECT_UPGRADE_DISABLED_403`, ADR-016 §8).
 - DDL: `billing_period` añadido a `payments` en `07_symbiolink_payments_db.sql` (idempotente).
 
 ## Pendiente
-- Consumidor de `plan.payment-result.queue` en `ms-plan` (inbox por `eventId`).
-- Servicio en `docker-compose`, ruta en el gateway y ruta pública del webhook.
-- Página `/dashboard/payments/mock-checkout` en el web-client.
-- Paso en el runner E2E del Sprint 02.
-- La firma del webhook mock acepta el secreto o el prefijo `mock_sig_*` (débil por diseño; no exponer fuera de local).
+- Expiración automática tras periodo de gracia de **7 días** en `PAST_DUE` y aviso en dashboard (`US-12`, Sprint 04).
+- Servicio en `docker-compose`, ruta en el gateway, `mock-outcome`, página `/dashboard/payments/mock-checkout` y runner E2E (Sprint 03).
 
 ## Probar en local
 ```bash

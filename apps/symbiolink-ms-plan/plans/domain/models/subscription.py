@@ -7,6 +7,7 @@ from uuid import uuid4
 from plans.domain.models.billing_period import BillingPeriod
 from plans.domain.models.identifiers import AccountId, SubscriptionId
 from plans.domain.models.plan_definition import PlanDefinition
+from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription_status import SubscriptionStatus
 
 
@@ -33,6 +34,22 @@ class Subscription:
     def change_plan(self, plan: PlanDefinition) -> Subscription:
         """Same subscription, same billing period, different plan."""
         return replace(self, plan=plan)
+
+
+    def fail_payment(self) -> Subscription:
+        """A charge failed: an ACTIVE paid subscription falls to PAST_DUE (entitlements are kept).
+
+        A free BASICO account owes nothing, and CANCELED/EXPIRED/PAST_DUE are not worsened.
+        """
+        if self.status is SubscriptionStatus.ACTIVE and self.plan.tier is not PlanTier.BASICO:
+            return replace(self, status=SubscriptionStatus.PAST_DUE)
+        return self
+
+    def settle_payment(self) -> Subscription:
+        """A charge succeeded: a PAST_DUE subscription is ACTIVE again."""
+        if self.status is SubscriptionStatus.PAST_DUE:
+            return replace(self, status=SubscriptionStatus.ACTIVE)
+        return self
 
 
 @dataclass(frozen=True)

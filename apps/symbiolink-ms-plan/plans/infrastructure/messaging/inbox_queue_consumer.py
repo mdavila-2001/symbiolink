@@ -7,11 +7,9 @@ from plans.infrastructure.messaging.amqp_types import (
     AckChannel,
     AmqpConnection,
     ConnectionFactory,
+    DeliveryHandler,
     DeliveryMethod,
     InboundMessage,
-)
-from plans.infrastructure.messaging.user_registered_handler import (
-    UserRegisteredMessageHandler,
 )
 
 PREFETCH_COUNT: Final[int] = 1
@@ -28,15 +26,15 @@ def open_pika_connection(amqp_url: str) -> AmqpConnection:
     return connection
 
 
-class UserRegisteredInboxConsumer:
-    """Consumes plan.user-registered.queue. The queue, binding and dead-letter
-    exchange are declared by infra/rabbitmq/definitions.json; this class only
-    consumes, it never declares topology."""
+class InboxQueueConsumer:
+    """Consumes one inbox queue (plan.user-registered.queue, plan.payment-result.queue).
+    The queue, binding and dead-letter exchange are declared by
+    infra/rabbitmq/definitions.json; this class only consumes, it never declares topology."""
 
     def __init__(
         self,
         settings: AmqpConsumerSettings,
-        handler: UserRegisteredMessageHandler,
+        handler: DeliveryHandler,
         connect: ConnectionFactory = open_pika_connection,
     ) -> None:
         self._settings = settings

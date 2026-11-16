@@ -11,10 +11,10 @@ from plans.container import build_change_plan_use_case, build_get_account_plan_u
 from plans.domain.exceptions import InvalidPlanTransitionException, SubscriptionNotReadyException
 from plans.domain.models.plan_transition import (
     DOWNGRADE_TO_BASICO,
-    UPGRADE_TO_PRO,
     PlanTransition,
 )
 from plans.interfaces.api.problem_details import (
+    DIRECT_UPGRADE_DISABLED_DETAIL,
     ProblemCode,
     subscription_not_ready_response,
     to_problem_response,
@@ -77,8 +77,17 @@ class PlanChangeView(View):
         return JsonResponse(serialize_account_plan(view))
 
 
-class UpgradePlanView(PlanChangeView):
-    transition = UPGRADE_TO_PRO
+class UpgradePlanView(View):
+    """Retired client upgrade endpoint (ADR-016 §8): upgrades only happen via ms-payment."""
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        try:
+            authenticate(request)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        return to_problem_response(
+            ProblemCode.DIRECT_UPGRADE_DISABLED, DIRECT_UPGRADE_DISABLED_DETAIL, request.path
+        )
 
 
 class DowngradePlanView(PlanChangeView):

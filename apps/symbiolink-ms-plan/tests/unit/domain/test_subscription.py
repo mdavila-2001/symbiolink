@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -14,6 +15,13 @@ BASICO_PLAN = PlanDefinition(
     tier=PlanTier.BASICO,
     name="Plan Básico",
     price=Decimal("0.00"),
+    currency="USD",
+)
+PRO_FOR_STATUS = PlanDefinition(
+    id=PlanDefinitionId(UUID("22222222-2222-2222-2222-222222222222")),
+    tier=PlanTier.PRO,
+    name="Plan Profesional",
+    price=Decimal("9.99"),
     currency="USD",
 )
 
@@ -58,3 +66,24 @@ def test_given_two_provisions_when_compared_then_ids_differ() -> None:
     second = Subscription.provision(account, BASICO_PLAN, STARTED_AT)
 
     assert first.id != second.id
+
+
+def test_given_active_paid_subscription_when_payment_fails_then_past_due() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+
+    assert paid.fail_payment().status is SubscriptionStatus.PAST_DUE
+
+
+def test_given_free_subscription_when_payment_fails_then_unchanged() -> None:
+    free = Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT)
+
+    assert free.fail_payment() == free
+
+
+def test_given_past_due_when_payment_settles_then_active() -> None:
+    overdue = replace(
+        Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT),
+        status=SubscriptionStatus.PAST_DUE,
+    )
+
+    assert overdue.settle_payment().status is SubscriptionStatus.ACTIVE

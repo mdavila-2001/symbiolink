@@ -32,9 +32,9 @@ from plans.infrastructure.messaging.amqp_event_publisher import (
 from plans.infrastructure.messaging.amqp_types import AckChannel, AmqpConnection, InboundMessage
 from plans.infrastructure.messaging.retry_policy import RetryPolicy
 from plans.infrastructure.messaging.user_registered_handler import UserRegisteredMessageHandler
-from plans.infrastructure.messaging.user_registered_inbox_consumer import (
+from plans.infrastructure.messaging.inbox_queue_consumer import (
     AmqpConsumerSettings,
-    UserRegisteredInboxConsumer,
+    InboxQueueConsumer,
     open_pika_connection,
 )
 from plans.infrastructure.persistence.models import OutboxMessageModel, SubscriptionModel
@@ -113,7 +113,7 @@ def consume(broker: BrokerEndpoint, expected: int) -> None:
         opened.append(open_pika_connection(url))
         return opened[0]
 
-    consumer = UserRegisteredInboxConsumer(
+    consumer = InboxQueueConsumer(
         AmqpConsumerSettings(broker.amqp_url, USER_REGISTERED_QUEUE), StopAfter(expected), connect
     )
     watchdog = threading.Timer(
@@ -174,11 +174,23 @@ def test_given_a_corrupt_message_when_consumed_then_it_is_dead_lettered_not_requ
 
 
 def provision_and_upgrade() -> AccountId:
+    from datetime import UTC, datetime
+
+    from plans.application.dto.change_plan_command import ChangePlanCommand
+    from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
+    from plans.domain.models.plan_transition import UPGRADE_TO_PRO
+
     account = AccountId(uuid4())
     plan = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.BASICO)
     DjangoSubscriptionRepository().add_if_absent(Subscription.provision(account, plan, STARTED_AT))
-    response = Client().post("/api/v1/plans/upgrade", headers={ACCOUNT_ID_HEADER: str(account)})
-    assert response.status_code == 200
+    ChangePlanUseCase(
+        ChangePlanPorts(
+            DjangoSubscriptionRepository(),
+            DjangoPlanDefinitionRepository(),
+            DjangoOutboxRepository(),
+            DjangoUnitOfWork(),
+        )
+    ).execute(ChangePlanCommand(account, UPGRADE_TO_PRO, datetime.now(UTC)))
     return account
 
 

@@ -119,6 +119,12 @@ services:
       e2e-pg:
         condition: service_healthy
 
+  ms-plan-payment-consumer:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
   ms-plan-relay:
     environment: *ms-plan-e2e-env
     depends_on:

@@ -4,7 +4,6 @@ from uuid import UUID, uuid4
 
 from django.http import JsonResponse
 from django.test import Client, RequestFactory
-from django.views import View
 
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
@@ -12,7 +11,7 @@ from plans.domain.models.identifiers import AccountId
 from plans.domain.models.subscription import Subscription
 from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 from plans.interfaces.api.security import ACCOUNT_ID_HEADER
-from plans.interfaces.api.views import DowngradePlanView, UpgradePlanView
+from plans.interfaces.api.views import DowngradePlanView, PlanChangeView, UpgradePlanView
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
@@ -46,7 +45,12 @@ class World:
         return plan.account_id
 
 
-def post(world: World, view: type[View], path: str, account: UUID) -> tuple[JsonResponse, dict[str, object]]:
+def post(
+    world: World,
+    view: type[PlanChangeView],
+    path: str,
+    account: UUID,
+) -> tuple[JsonResponse, dict[str, object]]:
     request = RequestFactory().post(path, headers={ACCOUNT_ID_HEADER: str(account)})
     response = view.as_view(change_use_case=world.change, plan_use_case=world.read)(request)
     assert isinstance(response, JsonResponse)
@@ -54,18 +58,24 @@ def post(world: World, view: type[View], path: str, account: UUID) -> tuple[Json
     return response, body
 
 
-def test_given_basico_when_post_upgrade_then_200_with_the_new_pro_plan_and_one_event() -> None:
+def post_upgrade(account: UUID) -> tuple[JsonResponse, dict[str, object]]:
+    request = RequestFactory().post(UPGRADE, headers={ACCOUNT_ID_HEADER: str(account)})
+    response = UpgradePlanView.as_view()(request)
+    assert isinstance(response, JsonResponse)
+    body: dict[str, object] = json.loads(response.content)
+    return response, body
+
+
+def test_given_basico_when_post_upgrade_then_403_direct_upgrade_disabled_and_no_event() -> None:
     world = World()
     account = world.subscribe(Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT))
 
-    response, body = post(world, UpgradePlanView, UPGRADE, account)
+    response, body = post_upgrade(account)
 
-    assert response.status_code == HTTPStatus.OK
-    assert body["tier"] == "PRO"
-    entitlements = body["entitlements"]
-    assert isinstance(entitlements, dict)
-    assert entitlements["maxActiveLinks"] == -1
-    assert len(world.outbox.messages) == 1
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert body["code"] == "ERR_DIRECT_UPGRADE_DISABLED_403"
+    assert response["Content-Type"] == "application/problem+json"
+    assert world.outbox.messages == []
 
 
 def test_given_pro_when_post_downgrade_then_200_with_the_basico_plan() -> None:
@@ -78,18 +88,6 @@ def test_given_pro_when_post_downgrade_then_200_with_the_basico_plan() -> None:
     assert (body["tier"], body["price"]) == ("BASICO", 0.0)
 
 
-def test_given_pro_when_post_upgrade_then_409_invalid_transition_and_no_event() -> None:
-    world = World()
-    account = world.subscribe(Subscription.provision(AccountId(uuid4()), PRO_PLAN, STARTED_AT))
-
-    response, body = post(world, UpgradePlanView, UPGRADE, account)
-
-    assert response.status_code == HTTPStatus.CONFLICT
-    assert body["code"] == "ERR_INVALID_PLAN_TRANSITION_409"
-    assert response["Content-Type"] == "application/problem+json"
-    assert world.outbox.messages == []
-
-
 def test_given_basico_when_post_downgrade_then_409_invalid_transition() -> None:
     world = World()
     account = world.subscribe(Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT))
@@ -99,8 +97,8 @@ def test_given_basico_when_post_downgrade_then_409_invalid_transition() -> None:
     assert (response.status_code, body["code"]) == (HTTPStatus.CONFLICT, "ERR_INVALID_PLAN_TRANSITION_409")
 
 
-def test_given_no_subscription_when_post_upgrade_then_409_not_ready_with_retry_after() -> None:
-    response, body = post(World(), UpgradePlanView, UPGRADE, uuid4())
+def test_given_no_subscription_when_post_downgrade_then_409_not_ready_with_retry_after() -> None:
+    response, body = post(World(), DowngradePlanView, DOWNGRADE, uuid4())
 
     assert response.status_code == HTTPStatus.CONFLICT
     assert body["code"] == "ERR_SUBSCRIPTION_NOT_READY_409"
