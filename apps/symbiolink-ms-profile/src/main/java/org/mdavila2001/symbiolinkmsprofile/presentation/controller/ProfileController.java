@@ -23,6 +23,7 @@ import org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateProfileRequest
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ProfileResponse;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.SelectTemplateRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateAvatarRequest;
+import org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateBrandingRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateDetailsRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -125,6 +126,17 @@ public class ProfileController {
         UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
         ProfileView view = updateProfileCustomizationUseCase.selectTemplate(
                 principal.accountId(), profileId, request.themeId());
+        return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @PatchMapping("/{id}/branding")
+    public ResponseEntity<ProfileResponse> updateBranding(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @Valid @RequestBody UpdateBrandingRequest request) {
+        UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
+        ProfileView view = updateProfileCustomizationUseCase.updateHideBranding(
+                principal.accountId(), profileId, request.hideBranding());
         return ResponseEntity.ok(ProfileResponse.from(view));
     }
 

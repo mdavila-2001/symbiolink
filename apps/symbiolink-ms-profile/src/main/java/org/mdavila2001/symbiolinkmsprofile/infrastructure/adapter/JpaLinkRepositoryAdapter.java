@@ -38,6 +38,8 @@ public class JpaLinkRepositoryAdapter implements LinkRepository {
         entity.setIconUrl(link.iconUrl().orElse(null));
         entity.setSortOrder(link.sortOrder());
         entity.setActive(link.isActive());
+        entity.setScheduleStart(link.scheduleStart().orElse(null));
+        entity.setScheduleEnd(link.scheduleEnd().orElse(null));
         entity.setUpdatedAt(now);
 
         repository.save(entity);
@@ -82,6 +84,8 @@ public class JpaLinkRepositoryAdapter implements LinkRepository {
                 LinkUrl.of(entity.getUrl()),
                 Optional.ofNullable(entity.getIconUrl()),
                 entity.getSortOrder(),
-                entity.isActive());
+                entity.isActive(),
+                Optional.ofNullable(entity.getScheduleStart()),
+                Optional.ofNullable(entity.getScheduleEnd()));
     }
 }

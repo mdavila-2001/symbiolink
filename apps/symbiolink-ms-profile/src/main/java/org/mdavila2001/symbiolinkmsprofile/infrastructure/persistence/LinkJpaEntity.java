@@ -36,6 +36,12 @@ public class LinkJpaEntity {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @Column(name = "schedule_start")
+    private Instant scheduleStart;
+
+    @Column(name = "schedule_end")
+    private Instant scheduleEnd;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +110,22 @@ public class LinkJpaEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public Instant getScheduleStart() {
+        return scheduleStart;
+    }
+
+    public void setScheduleStart(Instant scheduleStart) {
+        this.scheduleStart = scheduleStart;
+    }
+
+    public Instant getScheduleEnd() {
+        return scheduleEnd;
+    }
+
+    public void setScheduleEnd(Instant scheduleEnd) {
+        this.scheduleEnd = scheduleEnd;
     }
 
     public Instant getCreatedAt() {

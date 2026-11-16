@@ -1,5 +1,6 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.time.Instant;
 import java.util.List;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
@@ -33,7 +34,9 @@ public class GetPublicProfileUseCase {
             throw new ProfileNotFoundException(rawUsername);
         }
 
+        Instant now = Instant.now();
         List<LinkView> links = linkRepository.findActiveByProfileId(profile.id()).stream()
+                .filter(link -> link.isVisibleAt(now))
                 .map(LinkView::fromDomain)
                 .toList();
 

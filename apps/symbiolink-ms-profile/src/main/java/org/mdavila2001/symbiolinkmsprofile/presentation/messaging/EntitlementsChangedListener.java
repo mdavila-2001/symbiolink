@@ -3,6 +3,8 @@ package org.mdavila2001.symbiolinkmsprofile.presentation.messaging;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.EntitlementsChangedEvent;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -30,11 +32,16 @@ public class EntitlementsChangedListener {
         }
         UUID eventId = event.resolvedEventId().orElseThrow();
         UUID accountId = event.resolvedAccountId().orElseThrow();
-        syncEntitlementsUseCase.execute(
-                eventId,
-                accountId,
+        Entitlements entitlements = new Entitlements(
+                new AccountId(accountId),
+                event.resolvedTier(),
                 event.resolvedMaxProfiles().orElseThrow(),
-                event.resolvedMaxActiveLinks().orElseThrow());
+                event.resolvedMaxActiveLinks().orElseThrow(),
+                event.resolvedPremiumTemplates(),
+                event.resolvedRemoveBranding(),
+                event.resolvedScheduledLinks(),
+                event.resolvedAdvancedAnalytics());
+        syncEntitlementsUseCase.execute(eventId, entitlements);
         LOGGER.info("Processed entitlements-changed event {} for account {}", eventId, accountId);
     }
 }

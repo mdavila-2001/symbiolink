@@ -1,5 +1,6 @@
 package org.mdavila2001.symbiolinkmsprofile.application.dto;
 
+import java.time.Instant;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 
@@ -14,7 +15,9 @@ public record LinkView(
         int position,
         boolean active,
         boolean isActive,
-        int clicksCount) {
+        int clicksCount,
+        Instant scheduleStart,
+        Instant scheduleEnd) {
 
     public static LinkView fromDomain(ProfileLink link) {
         String sub = link.subtitle().orElse(null);
@@ -30,6 +33,8 @@ public record LinkView(
                 link.sortOrder(),
                 link.isActive(),
                 link.isActive(),
-                0);
+                0,
+                link.scheduleStart().orElse(null),
+                link.scheduleEnd().orElse(null));
     }
 }

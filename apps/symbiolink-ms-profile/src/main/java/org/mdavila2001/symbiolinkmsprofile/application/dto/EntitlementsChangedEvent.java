@@ -20,7 +20,15 @@ public record EntitlementsChangedEvent(
             UUID accountId,
             String tier,
             Integer maxProfiles,
-            Integer maxActiveLinks) {
+            Integer maxActiveLinks,
+            Boolean premiumTemplates,
+            Boolean removeBranding,
+            Boolean scheduledLinks,
+            Boolean advancedAnalytics) {
+
+        public Payload(UUID accountId, String tier, Integer maxProfiles, Integer maxActiveLinks) {
+            this(accountId, tier, maxProfiles, maxActiveLinks, false, false, false, false);
+        }
     }
 
     public EntitlementsChangedEvent(UUID accountId, String tier, int maxProfiles, int maxActiveLinks) {
@@ -64,5 +72,21 @@ public record EntitlementsChangedEvent(
             return Optional.ofNullable(payload.maxActiveLinks());
         }
         return Optional.ofNullable(maxActiveLinks);
+    }
+
+    public boolean resolvedPremiumTemplates() {
+        return payload != null && Boolean.TRUE.equals(payload.premiumTemplates());
+    }
+
+    public boolean resolvedRemoveBranding() {
+        return payload != null && Boolean.TRUE.equals(payload.removeBranding());
+    }
+
+    public boolean resolvedScheduledLinks() {
+        return payload != null && Boolean.TRUE.equals(payload.scheduledLinks());
+    }
+
+    public boolean resolvedAdvancedAnalytics() {
+        return payload != null && Boolean.TRUE.equals(payload.advancedAnalytics());
     }
 }

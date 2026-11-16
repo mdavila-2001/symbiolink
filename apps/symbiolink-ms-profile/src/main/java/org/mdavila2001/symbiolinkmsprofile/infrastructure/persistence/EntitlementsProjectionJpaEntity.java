@@ -80,6 +80,38 @@ public class EntitlementsProjectionJpaEntity {
         this.maxActiveLinks = maxActiveLinks;
     }
 
+    public boolean isPremiumTemplates() {
+        return premiumTemplates;
+    }
+
+    public void setPremiumTemplates(boolean premiumTemplates) {
+        this.premiumTemplates = premiumTemplates;
+    }
+
+    public boolean isRemoveBranding() {
+        return removeBranding;
+    }
+
+    public void setRemoveBranding(boolean removeBranding) {
+        this.removeBranding = removeBranding;
+    }
+
+    public boolean isScheduledLinks() {
+        return scheduledLinks;
+    }
+
+    public void setScheduledLinks(boolean scheduledLinks) {
+        this.scheduledLinks = scheduledLinks;
+    }
+
+    public boolean isAdvancedAnalytics() {
+        return advancedAnalytics;
+    }
+
+    public void setAdvancedAnalytics(boolean advancedAnalytics) {
+        this.advancedAnalytics = advancedAnalytics;
+    }
+
     public Long getVersion() {
         return version;
     }

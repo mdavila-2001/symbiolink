@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.ScheduleLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateLinkUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ListLinksUseCase;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.ScheduleLinkUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.UpdateLinkUseCase;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.config.AuthenticatedAccount;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateLinkRequest;
+import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ScheduleLinkRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.UpdateLinkRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,14 +33,17 @@ public class ProfileLinkController {
     private final ListLinksUseCase listLinksUseCase;
     private final CreateLinkUseCase createLinkUseCase;
     private final UpdateLinkUseCase updateLinkUseCase;
+    private final ScheduleLinkUseCase scheduleLinkUseCase;
 
     public ProfileLinkController(
             ListLinksUseCase listLinksUseCase,
             CreateLinkUseCase createLinkUseCase,
-            UpdateLinkUseCase updateLinkUseCase) {
+            UpdateLinkUseCase updateLinkUseCase,
+            ScheduleLinkUseCase scheduleLinkUseCase) {
         this.listLinksUseCase = listLinksUseCase;
         this.createLinkUseCase = createLinkUseCase;
         this.updateLinkUseCase = updateLinkUseCase;
+        this.scheduleLinkUseCase = scheduleLinkUseCase;
     }
 
     @GetMapping
@@ -79,5 +85,20 @@ public class ProfileLinkController {
                 request.subtitle(),
                 request.targetUrl());
         return ResponseEntity.ok(updateLinkUseCase.execute(cmd));
+    }
+
+    @PatchMapping("/{linkId}/schedule")
+    public ResponseEntity<LinkView> scheduleLink(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("profileId") String rawProfileId,
+            @PathVariable("linkId") String rawLinkId,
+            @RequestBody ScheduleLinkRequest request) {
+        ScheduleLinkCommand cmd = new ScheduleLinkCommand(
+                principal.accountId(),
+                UuidPathParser.parseOrDeny(rawProfileId),
+                UuidPathParser.parseOrDeny(rawLinkId),
+                request.optionalStart(),
+                request.optionalEnd());
+        return ResponseEntity.ok(scheduleLinkUseCase.execute(cmd));
     }
 }

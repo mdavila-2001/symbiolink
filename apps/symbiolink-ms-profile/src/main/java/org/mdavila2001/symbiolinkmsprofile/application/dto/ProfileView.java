@@ -11,12 +11,20 @@ public final class ProfileView {
     private final UUID id;
     private final Optional<String> username;
     private final String displayName;
+    private final Optional<String> bio;
+    private final Optional<String> avatarUrl;
+    private final String themeId;
+    private final boolean hideBranding;
     private final String status;
 
     private ProfileView(Profile profile) {
         this.id = profile.id().value();
         this.username = profile.username().map(Username::value);
         this.displayName = profile.displayName().value();
+        this.bio = profile.bio();
+        this.avatarUrl = profile.avatarUrl();
+        this.themeId = profile.themeId();
+        this.hideBranding = profile.isHideBranding();
         this.status = profile.status().name();
     }
 
@@ -35,6 +43,22 @@ public final class ProfileView {
 
     public String displayName() {
         return displayName;
+    }
+
+    public Optional<String> bio() {
+        return bio;
+    }
+
+    public Optional<String> avatarUrl() {
+        return avatarUrl;
+    }
+
+    public String themeId() {
+        return themeId;
+    }
+
+    public boolean hideBranding() {
+        return hideBranding;
     }
 
     public String status() {
