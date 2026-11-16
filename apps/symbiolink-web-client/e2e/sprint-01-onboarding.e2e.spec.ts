@@ -78,7 +78,9 @@ test.describe('Sprint 01 · onboarding through the real stack', () => {
     await expect(page.getByText(PLAN_BASIC)).toBeVisible();
 
     await page.getByRole('button', { name: 'Pasar al Plan Pro' }).click();
-    await expect(page.getByText(PLAN_PRO)).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/payments\/mock-checkout/);
+    await page.getByRole('button', { name: /Pagar \$9\.99 USD/ }).click();
+    await expect(page.getByText(PLAN_PRO)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('/∞').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Volver al Plan Básico' }).click();
