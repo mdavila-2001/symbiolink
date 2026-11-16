@@ -11,6 +11,8 @@
     "health:test": "node --test health-targets.test.mjs",
     "e2e:sprint-01": "node verify-sprint-01-e2e.mjs",
     "e2e:sprint-01:test": "node --test sprint-01-e2e-flow.test.mjs",
+    "e2e:sprint-03": "node verify-sprint-03-e2e.mjs",
+    "e2e:sprint-03:test": "node --test sprint-03-e2e-flow.test.mjs",
     "db:apply": "node apply-migrations.mjs",
     "db:verify": "node verify-databases.mjs",
     "db:backfill-analytics-mappings": "node backfill-analytics-mappings.mjs",
