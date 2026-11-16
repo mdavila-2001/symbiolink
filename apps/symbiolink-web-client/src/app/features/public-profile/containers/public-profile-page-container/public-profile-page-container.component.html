@@ -40,8 +40,15 @@
     }
 
     <footer class="stage__footer">
-      <span>{{ profileModel().profile.displayName }} · Presencia verificada en SymbioLink</span>
-      <a class="stage__claim" routerLink="/auth">Reclamar mi perfil</a>
+      <span>
+        {{ profileModel().profile.displayName }}
+        @if (!profileModel().profile.hideBranding) {
+          · Presencia verificada en SymbioLink
+        }
+      </span>
+      @if (!profileModel().profile.hideBranding) {
+        <a class="stage__claim" routerLink="/auth">Reclamar mi perfil</a>
+      }
     </footer>
   </div>
 </main>

@@ -231,4 +231,85 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(auth.isAuthenticated()).toBe(false);
     expect(facade.activeProfile().username).toBe('valeria.arch');
   });
+
+  it('Given an authenticated studio, When syncAccountPlan runs, Then real profile links replace demo nodes and CRUD calls ms-profile', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+    const synced = facade.syncAccountPlan();
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await synced;
+
+    expect(facade.activeProfile().username).toBe('ana_dev');
+    expect(facade.nodes()).toEqual([]);
+
+    facade.addLinkNode({ title: 'Portfolio', subtitle: 'Trabajos', targetUrl: 'https://ana.dev' });
+    const createReq = await next(controller, '/api/v1/profiles/prf-real-1/links');
+    expect(createReq.request.method).toBe('POST');
+    createReq.flush({
+      id: 'lnk-real-1',
+      title: 'Portfolio',
+      subtitle: 'Trabajos',
+      targetUrl: 'https://ana.dev',
+      position: 1,
+      isActive: true,
+    });
+    await vi.waitFor(() => expect(facade.nodes()).toHaveLength(1));
+
+    facade.updateLinkNode({
+      id: 'lnk-real-1',
+      title: 'Portfolio 2026',
+      subtitle: 'Actualizado',
+      targetUrl: 'https://ana.dev/2026',
+    });
+    const patchReq = await next(controller, '/api/v1/profiles/prf-real-1/links/lnk-real-1');
+    expect(patchReq.request.method).toBe('PATCH');
+    patchReq.flush({
+      id: 'lnk-real-1',
+      title: 'Portfolio 2026',
+      subtitle: 'Actualizado',
+      targetUrl: 'https://ana.dev/2026',
+      position: 1,
+      isActive: true,
+    });
+    await vi.waitFor(() => expect(facade.nodes()[0]?.title).toBe('Portfolio 2026'));
+
+    facade.deactivateNode('lnk-real-1');
+    const deactivateReq = await next(controller, '/api/v1/profiles/prf-real-1/links/lnk-real-1/deactivate');
+    expect(deactivateReq.request.method).toBe('POST');
+    deactivateReq.flush(null);
+    await vi.waitFor(() => expect(facade.nodes()[0]?.isActive).toBe(false));
+
+    facade.activateNode('lnk-real-1');
+    const activateReq = await next(controller, '/api/v1/profiles/prf-real-1/links/lnk-real-1/activate');
+    expect(activateReq.request.method).toBe('POST');
+    activateReq.flush(null);
+    await vi.waitFor(() => expect(facade.nodes()[0]?.isActive).toBe(true));
+
+    facade.removeNode('lnk-real-1');
+    const deleteReq = await next(controller, '/api/v1/profiles/prf-real-1/links/lnk-real-1');
+    expect(deleteReq.request.method).toBe('DELETE');
+    deleteReq.flush(null);
+    await vi.waitFor(() => expect(facade.nodes()).toHaveLength(0));
+    controller.verify();
+  });
+
+  it('Given a 403 ERR_LINK_QUOTA_403 from ms-profile, When creating a link, Then QUOTA_LOCKED_403 opens', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.activeProfileId.set('prf-real-1');
+
+    facade.addLinkNode({ title: 'Sexto', subtitle: 'Limite', targetUrl: 'https://ana.dev/6' });
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush(
+      problem(403, 'ERR_LINK_QUOTA_403', 'Límite alcanzado'),
+      statusOf(403),
+    );
+
+    await vi.waitFor(() => expect(facade.viewState()).toBe('QUOTA_LOCKED_403'));
+    expect(facade.quotaLockContext().reason).toBe('LINK_LIMIT_REACHED');
+  });
 });

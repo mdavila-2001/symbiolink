@@ -41,6 +41,17 @@ describe('LinksApiClient', () => {
     httpMock.verify();
   });
 
+  it('Given a listLinks request, When invoked, Then it gets /profiles/:id/links', async () => {
+    const promise = firstValueFrom(client.listLinks(PROFILE_ID));
+
+    const req = httpMock.expectOne(`${BASE_URL}/profiles/${PROFILE_ID}/links`);
+    expect(req.request.method).toBe('GET');
+    req.flush([SAMPLE_DTO]);
+
+    const res = await promise;
+    expect(res).toEqual([SAMPLE_DTO]);
+  });
+
   it('Given a createLink request, When invoked, Then it posts to /profiles/:id/links', async () => {
     const promise = firstValueFrom(
       client.createLink(PROFILE_ID, {

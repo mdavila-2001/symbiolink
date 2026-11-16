@@ -68,3 +68,25 @@
   align-items: center;
   gap: var(--sl-space-1-5);
 }
+
+.card__edit-form {
+  display: grid;
+  gap: var(--sl-space-2);
+  margin-top: var(--sl-space-3);
+}
+
+.card__edit-input {
+  width: 100%;
+  padding: var(--sl-space-2) var(--sl-space-3);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-surface);
+  color: var(--sl-color-ink);
+  font-size: var(--sl-text-sm);
+}
+
+.card__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}

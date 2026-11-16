@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
@@ -84,11 +86,27 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
   it('should render public SSR profile and inject Schema.org JSON-LD (1.1b Sebastián)', async () => {
     await TestBed.configureTestingModule({
       imports: [PublicProfilePageContainerComponent],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    const controller = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+
+    controller.expectOne('/api/v1/public/profiles/valeria.arch').flush({
+      id: 'prf-valeria-01',
+      username: 'valeria.arch',
+      displayName: 'Valeria Montes',
+      bio: 'Arquitectura distribuida',
+      avatarUrl: null,
+      themeId: 'minimal',
+      hideBranding: false,
+      links: [],
+    });
+    const beaconReq = controller.expectOne('/api/v1/analytics/visits');
+    beaconReq.flush(null, { status: 202, statusText: 'Accepted' });
+    fixture.detectChanges();
+    controller.verify();
 
     const h1 = fixture.nativeElement.querySelector('h1') as HTMLElement | null;
     expect(h1?.textContent).toContain('Valeria Montes');

@@ -26,6 +26,7 @@ export interface UserProfileSummary {
   readonly locationLabel: string;
   readonly status: ProfileLifecycleStatus;
   readonly activeTemplateId: TemplateId;
+  readonly hideBranding?: boolean;
   readonly totalViews: number;
   readonly totalClicks: number;
 }
@@ -99,6 +100,13 @@ export interface LoginCredentialsCommand {
 }
 
 export interface CreateLinkCommand {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly targetUrl: string;
+}
+
+export interface UpdateLinkCommand {
+  readonly id: LinkId;
   readonly title: string;
   readonly subtitle: string;
   readonly targetUrl: string;
