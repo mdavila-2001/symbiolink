@@ -10,7 +10,7 @@ aliases:
   - "Endpoints Catalog"
   - "REST API Specification"
 date: 2026-10-16
-updated: 2026-11-07
+updated: 2026-11-15
 related:
   - "[[MOC-SymbioLink]]"
   - "[[04-node-nestjs-gateway-eda]]"
@@ -109,13 +109,19 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 
 ---
 
-### 4. Fase 4 · Cambio de Plan y Suscripción
+### 4. Fase 4 · Cambio de Plan, Cobro de Suscripción y Capacidades PRO
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/plans/upgrade` | `ms-plan` | `UpgradeToPro` | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
+| `POST` | `/api/v1/payments/checkout-sessions` | `ms-payment` | `CreateCheckoutSession` (`PRO` / `ENTERPRISE`, `MONTHLY`) | `201 Created` / `401` / `409 DuplicatePendingPayment` / `422` |
+| `GET`  | `/api/v1/payments/:paymentId` | `ms-payment` | `GetPayment` (anti-IDOR `(id, accountId)`) | `200 OK` / `401` / `404 PaymentNotFound` |
+| `POST` | `/api/v1/payments/:paymentId/mock-outcome` | `ms-payment` | `SimulateMockOutcome` (solo `provider=mock`, anti-IDOR) | `200 OK` / `401` / `403` / `404` / `409 InvalidPaymentState` |
+| `POST` | `/api/v1/plans/upgrade` *(retirado en Sprint 03)* | `ms-plan` | Upgrade directo deshabilitado para clientes (ADR-016 §8) | `403 ERR_DIRECT_UPGRADE_DISABLED_403` |
 | `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
-| `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` | `200 OK` / `403 BrandingHideRejected` |
+| `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` (`removeBranding`) | `200 OK` / `403 ERR_BRANDING_HIDE_REJECTED_403` |
+
+> [!WARNING] Seguridad en Webhooks (`ms-payment`)
+> `POST /api/v1/payments/webhooks/mock` existe **únicamente dentro de la red interna** (`ms-payment`) autenticado por firma exacta (`X-Payment-Signature`). El API Gateway **no** expone `/api/v1/payments/webhooks/*` como ruta pública.
 
 ---
 

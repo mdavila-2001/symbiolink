@@ -14,6 +14,7 @@ SymbioLink is a decentralized enterprise personal link and digital presence plat
 | **api-gateway** | `apps/symbiolink-api-gateway` | NestJS + TypeScript | 3000 | Redis (Rate Limiting & JTI Blacklist) | Reverse proxy, whitelisted CORS, stateless JWT authentication. |
 | **ms-identity** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x | 8081 | NeonDB (`symbiolink_identity_db`) | Account management, token issuance, security, and multi-tenancy. |
 | **ms-profile** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | 8082 | NeonDB (`symbiolink_profile_db`) | Link block composite tree, profile states, and anti-IDOR enforcement. |
+| **ms-payment** | `apps/symbiolink-ms-payment` | Java 27 + Spring Boot 4.x (Gradle) | 8083 | NeonDB (`symbiolink_payments_db`, schema `payments_core`) + RabbitMQ (outbox relay) | Checkout sessions via mock gateway, idempotent signed webhooks, payment state machine, and transactional outbox event publishing. |
 | **ms-plan** | `apps/symbiolink-ms-plan` | Python 3.12 + Django Clean | 8000 | NeonDB (`symbiolink_plan_db`) | Subscription tiers, profile quotas, and billing domain rules. |
 | **ms-media** | `apps/symbiolink-ms-media` | Python 3.12 + Django Clean | 8001 | Local MinIO (S3 API) | Magic number validation, SHA-256 deduplication, WebP conversion. |
 | **ms-template** | `apps/symbiolink-ms-template` | NestJS + Mongoose | 3001 | MongoDB Atlas (`symbiolink_template_db`) | Theme catalog and multi-document transactions with `$jsonSchema`. |
@@ -93,6 +94,7 @@ symbiolink/
 │   ├── symbiolink-ms-analytics/         # NestJS CQRS Analytics Service
 │   ├── symbiolink-ms-identity/          # Java Spring Boot Identity Service
 │   ├── symbiolink-ms-media/             # Python Django MinIO Media Service
+│   ├── symbiolink-ms-payment/           # Java Spring Boot Payment Service
 │   ├── symbiolink-ms-plan/              # Python Django Subscription & Quota Service
 │   ├── symbiolink-ms-profile/           # Java Spring Boot Profile Service
 │   ├── symbiolink-ms-template/          # NestJS MongoDB Theme Service
@@ -118,7 +120,7 @@ Before making changes to any file, consult the specific rule governing that cont
 | :--- | :--- | :--- | :--- |
 | **00** | `00-constitucion-arquitecto.mdc` | Global (`alwaysApply: true`) | SOLID, functions <= 20 lines, max 3 params, CQS, zero nulls, cognitive complexity <= 8, zero empty catch blocks, secrets in env, RFC 9457 (obsoletes RFC 7807), anti-overengineering (KISS/YAGNI). |
 | **01** | `01-frontend-angular-ssr-csr.mdc` | `apps/symbiolink-web-client/**/*` | 100% Standalone, native Signals, Smart (Mediator/State machine) vs Dumb (OnPush/input/output), SSR on `/:username`, pure CSR on `/dashboard/**`. |
-| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/symbiolink-ms-identity/**/*`, `apps/symbiolink-ms-profile/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
+| **02** | `02-java-spring-ddd-hexagonal.mdc` | `apps/symbiolink-ms-identity/**/*`, `apps/symbiolink-ms-profile/**/*`, `apps/symbiolink-ms-payment/**/*` | 4 hexagonal layers, 0 Spring/JPA imports in domain/, Factory Method, State, Composite, Strategy, `@Version`, `PESSIMISTIC_WRITE`, anti-IDOR `(id, accountId)`. |
 | **03** | `03-python-django-clean.mdc` | `apps/symbiolink-ms-plan/**/*`, `apps/symbiolink-ms-media/**/*` | `mypy --strict`, `@dataclass(frozen=True)` without `models.Model`, Magic Numbers validation, SHA-256 deduplication, WebP with Pillow, MinIO S3 presigned URLs. |
 | **04** | `04-node-nestjs-gateway-eda.mdc` | `apps/symbiolink-api-gateway/**/*`, `apps/symbiolink-ms-template/**/*`, `apps/symbiolink-ms-analytics/**/*` | Strict NestJS, Gateway without RabbitMQ, CORS whitelist, Redis rate limiting & JTI blacklist, MongoDB multi-doc transactions with `session.endSession()`, `$jsonSchema`, analytics `202 Accepted` and daily rollup. |
 | **05** | `05-persistencia-seguridad-db.mdc` | `**/*.sql`, `infra/**/*` | Database-per-Service, `public` schema forbidden, `*_core`, `*_infra`, `extensions` schemas, app user restricted to DML, native `gen_random_uuid()`. |
@@ -210,11 +212,13 @@ npm --prefix apps/symbiolink-web-client run serve:ssr
 npm --prefix apps/symbiolink-web-client run test -- --watch=false
 ```
 
-### 5.3. Java Spring Boot Microservices (`ms-identity`, `ms-profile`)
+### 5.3. Java Spring Boot Microservices (`ms-identity`, `ms-profile`, `ms-payment`)
 ```bash
 # Compile and execute architectural and unit tests
 ./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml clean test
 ./apps/symbiolink-ms-profile/mvnw -f apps/symbiolink-ms-profile/pom.xml clean test
+# ms-payment uses Gradle instead of Maven
+./apps/symbiolink-ms-payment/gradlew -p apps/symbiolink-ms-payment clean test
 
 # Local execution
 ./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml spring-boot:run

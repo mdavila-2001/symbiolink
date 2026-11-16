@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-14
+updated: 2026-11-15
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -30,7 +30,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 | :--- | :--- | :--- | :--- |
 | **00** | [[00-constitucion-arquitecto]] | Global | SOLID, Clean Code, Anti-Sobreingeniería (KISS/YAGNI), RFC 9457, Memoria PKM |
 | **01** | [[01-frontend-angular-ssr-csr]] | `apps/symbiolink-web-client` | Angular 21+, Signals, Smart vs Dumb, SSR `/:username` |
-| **02** | [[02-java-spring-ddd-hexagonal]] | `apps/symbiolink-ms-identity`, `symbiolink-ms-profile` | DDD Hexagonal, Composite Pattern, Anti-IDOR, `@Version` |
+| **02** | [[02-java-spring-ddd-hexagonal]] | `apps/symbiolink-ms-identity`, `symbiolink-ms-profile`, `symbiolink-ms-payment` | DDD Hexagonal, Composite Pattern, Anti-IDOR, `@Version` |
 | **03** | [[03-python-django-clean]] | `apps/symbiolink-ms-plan`, `symbiolink-ms-media` | Clean Python, Magic Numbers, SHA-256, Pillow WebP, MinIO |
 | **04** | [[04-node-nestjs-gateway-eda]] | `apps/symbiolink-api-gateway`, `symbiolink-ms-template`, `symbiolink-ms-analytics` | Redis Rate Limit/JTI, MongoDB Multi-Doc, CQRS Rollup |
 | **05** | [[05-persistencia-seguridad-db]] | `**/*.sql`, `infra/**/*` | Database-per-Service, Schemas aislados, `gen_random_uuid()` |
@@ -90,7 +90,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-011-ms-identity-Argon2id-JWT-RS256-Blacklist-y-Outbox]]: `ms-identity` con Argon2id (perfil OWASP), JWT RS256 con los claims del gateway, refresh opaco rotativo con detección de reutilización, bloqueo 5/15 min (423), logout fail-closed en Redis y Outbox con relay confirmado.
 - [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]: Arquitectura Hexagonal en `ms-template`, `CreateTemplate` como borrador (`active: false`), emisión condicional de `template.policy.changed`, transacciones Mongoose y coordinación de rutas públicas con el Gateway.
-- [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]: **Propuesta** (servicio aparte y Spring Boot decididos el 2026-11-10; el resto sin aceptar): `ms-payments` cobra con checkout alojado y webhook firmado e idempotente, y `ms-plan` cambia el plan al recibir `payment.succeeded`; hoy el upgrade no cobra.
+- [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]: **Aceptado (2026-11-15)**: `ms-payment` (Gradle, Java 27) cobra con checkout mensual (`PRO` / `ENTERPRISE`), `mock-outcome` autenticado y webhook interno; `ms-plan` aplica el plan por `payment.succeeded` (`PAST_DUE` con 7 días de gracia); cancelación a fin de ciclo sin reembolso y devoluciones (`≤ 2 días` 100 % / `> 2 días` prorrateado) planificadas para Sprint 04.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
@@ -118,7 +118,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-00-infraestructura-zero-trust-gateway]]: Sprint 00 - Cimiento de infraestructura Docker, DDLs y API Gateway.
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
-- [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (planificado, 21 pts propuestos) - Enlaces reales en el panel y la página pública, cobro de suscripción y capacidades PRO.
+- [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (`active`, 21 pts: US-10, US-11, US-13) - Enlaces reales en el panel y la página pública, cobro de suscripción mensual y capacidades PRO.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---

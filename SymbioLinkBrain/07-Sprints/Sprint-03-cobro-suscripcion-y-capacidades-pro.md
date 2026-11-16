@@ -1,7 +1,7 @@
 ---
 title: "Sprint 03: Cobro de Suscripción y Capacidades PRO"
 type: sprint
-status: planned
+status: active
 sprint: 3
 goal: "Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium)."
 start: 2026-11-30
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 03"
   - "Sprint 03: Cobro y Capacidades PRO"
 date: 2026-11-13
-updated: 2026-11-14
+updated: 2026-11-15
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -39,9 +39,9 @@ related:
 # 🏃 Sprint 03: Cobro de Suscripción y Capacidades PRO
 
 > [!IMPORTANT]
-> **Sprint Goal propuesto:** Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium).
+> **Sprint Goal Oficial:** Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium).
 >
-> **Estado:** propuesta de planificación, `status: planned`. El Sprint Goal, el compromiso de puntos y las decisiones de la sección "Decisiones del Product Owner" quedan pendientes de aprobación del PO antes del inicio (2026-11-30).
+> **Estado:** `status: active`. El Product Owner aprobó el Sprint Goal, el compromiso de **21 pts**, [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (`accepted`) y las decisiones comerciales del Sprint 03 el **2026-11-15**.
 
 ---
 
@@ -76,9 +76,9 @@ La distribución respeta los dominios del Sprint 02 y se ajusta en la planificac
 
 | ID | Historia de Usuario | Pts | Servicio Principal | Estado |
 | :--- | :--- | :---: | :--- | :---: |
-| **US-10** | **Cobro de suscripción**<br>El creador elige PRO o ENTERPRISE, paga en un checkout simulado y su plan cambia por el evento `payment.succeeded`. El upgrade gratuito deja de estar disponible. | 8 | `ms-payment`, `ms-plan`, `api-gateway`, `web-client` | `refined` |
-| **US-11** | **Capacidades PRO**<br>Programar la visibilidad de un enlace, ocultar la marca y elegir templates premium, solo con el derecho correspondiente (`403` si no lo tiene). | 8 | `ms-profile`, `web-client` | `refined` |
-| **US-13** | **Panel y página pública con enlaces reales**<br>El editor de `/dashboard/links` guarda en `ms-profile` y la página `/:username` pinta el perfil y los enlaces reales en SSR. | 5 | `web-client`, `ms-profile` | `refined` |
+| **US-10** | **Cobro de suscripción**<br>El creador elige PRO o ENTERPRISE, paga en un checkout simulado y su plan cambia por el evento `payment.succeeded`. El upgrade gratuito deja de estar disponible. | 8 | `ms-payment`, `ms-plan`, `api-gateway`, `web-client` | `in-sprint` |
+| **US-11** | **Capacidades PRO**<br>Programar la visibilidad de un enlace, ocultar la marca y elegir templates premium, solo con el derecho correspondiente (`403` si no lo tiene). | 8 | `ms-profile`, `web-client` | `in-sprint` |
+| **US-13** | **Panel y página pública con enlaces reales**<br>El editor de `/dashboard/links` guarda en `ms-profile` y la página `/:username` pinta el perfil y los enlaces reales en SSR. | 5 | `web-client`, `ms-profile` | `in-sprint` |
 
 > [!NOTE]
 > **Cambio de alcance (PO, 2026-11-14):** entra **US-13** (5 pts) y sale **US-12** (cascada de downgrade y aviso de pago vencido, 5 pts), que vuelve al [[Product-Backlog]] en `refined`. El total propuesto sigue en 21 pts.
@@ -164,32 +164,33 @@ flowchart TD
 ## 🚧 Riesgos y Dependencias
 
 1. **Deuda DT-01 del Sprint 02.** La ingesta de visitas sigue síncrona. *Mitigación:* Mario la paga en este sprint si el PO la prioriza; si desplaza capacidad, el PO decide qué historia cede.
-2. **ADR-016 sigue `proposed`.** US-10 depende de que el PO lo acepte. *Mitigación:* decidirlo en la planificación; sin aceptación, US-10 sale del sprint.
+2. **ADR-016 aceptado por el PO (2026-11-15).** Ya pasa a `accepted`; se mantiene dentro de la meta que US-10 cierra `POST /api/v1/plans/upgrade` para clientes externos en T-03.5.
 3. **Consistencia eventual del plan.** Entre el pago y el cambio de plan hay un intervalo (evento + consumidor). *Mitigación:* T-03.4 reintenta `GET /plans/me`, igual que el onboarding con los `409 *_NOT_READY`.
 4. **Webhook con firma débil por diseño** (pasarela simulada). *Mitigación:* no se publica en el gateway (T-03.3); la confirmación desde el navegador usa `mock-outcome`, autenticado.
 5. **Un solo evento sin cola detiene el relay.** El relay de `ms-payment` publica con `mandatory`: un `event_type` sin binding frena el lote. *Mitigación:* todo evento nuevo declara su binding en `infra/rabbitmq/definitions.json` en el mismo cambio.
 6. **Frontend concentrado.** US-13 suma dos tareas de UI. *Mitigación:* Laura toma T-03.8 y T-03.12 y Sebastián T-03.13; T-03.12 va primero porque T-03.8 se apoya en el editor real.
-7. **Downgrade sin cascada.** Con US-11 dentro y US-12 fuera, una cuenta que baja a BASICO conserva marca oculta, tema premium y programaciones. *Mitigación:* el PO decide si lo acepta hasta que entre US-12 o si T-03.5 bloquea también el downgrade mientras tanto.
+7. **Downgrade temporal sin cascada completa ni cancelación a fin de ciclo.** Con US-11 dentro y US-12 fuera, la expiración automática tras 7 días en `PAST_DUE`, la conservación de beneficios pagados hasta fin de período en cancelación normal y la cascada completa sobre marca/template/schedules quedan diferidas al Sprint 04 ([[Product-Backlog]], `US-12` + `US-17`), mientras `POST /api/v1/plans/downgrade` sigue manteniendo el recorte de enlaces de `ms-profile`.
 
 ---
 
 ## ❓ Decisiones del Product Owner
 
-- [ ] Aprobar el Sprint Goal y el orden de las historias.
-- [ ] Fijar el compromiso del sprint. Propuesta: 21 pts (US-10, US-11 y US-13) frente a un forecast de 18 (promedio de 10, 18 y 26).
-- [x] **US-13 entra con 5 pts y US-12 sale** del sprint y vuelve al backlog (PO, 2026-11-14). El Sprint Goal propuesto se ajustó a ese alcance y sigue pendiente de aprobación.
-- [ ] Aceptar [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (cambia `proposed` a `accepted`).
-- [ ] Periodo de gracia ante `PAST_DUE`: hoy la suscripción conserva sus derechos sin límite de tiempo.
-- [ ] ¿`ENTERPRISE` se contrata por checkout o con contacto comercial? ¿Mensual, anual o ambos?
-- [ ] Retirar `POST /api/v1/plans/upgrade` en este sprint (T-03.5).
+- [x] Aprobar el Sprint Goal y el orden de las historias (PO, 2026-11-15).
+- [x] Fijar el compromiso del sprint: **21 pts** (`US-10`, `US-11` y `US-13`) frente a un forecast de 18 (PO, 2026-11-15).
+- [x] **US-13 entra con 5 pts y US-12 sale** del sprint y vuelve al backlog (PO, 2026-11-14).
+- [x] Aceptar [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (`status: accepted`, PO, 2026-11-15).
+- [x] **Periodo de gracia ante `PAST_DUE`:** **7 días** conservando derechos pagados antes de degradar a `BASICO` *(ejecución automática y aviso en dashboard planificados en Sprint 04 / `US-12`)* (PO, 2026-11-15).
+- [x] **`ENTERPRISE` y periodicidad:** contratación por **checkout directo (self-serve)** y únicamente **mensual (`MONTHLY`)** por el momento (PO, 2026-11-15).
+- [x] **Retirar/proteger `POST /api/v1/plans/upgrade` para clientes externos en T-03.5** (PO, 2026-11-15).
+- [x] **Política de cancelación vs. reembolsos (`Sprint 04`):** cancelación voluntaria sin devolución mantiene beneficios hasta fin de ciclo ya pagado; solicitud explícita de reembolso devuelve **100 % si ≤ 2 días (configurable)** o **prorrateado por días usados si > 2 días**, regresando a `BASICO` (`US-17` en [[Product-Backlog]]) (PO, 2026-11-15).
 
 ---
 
 ## 📅 Registro Diario de Actividades
 
 - **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre del Sprint 02 fusionado en el PR #46.
-
 - **2026-11-14:** Cambio de alcance decidido por el PO: entra US-13 (panel y página pública con enlaces reales, 5 pts) y sale US-12. Se añaden T-03.12 y T-03.13, se retiran T-03.9 y T-03.10 y se ajusta el Sprint Goal propuesto.
+- **2026-11-15:** El PO aprueba Sprint 03 (`21 pts`: US-10, US-11, US-13) y acepta ADR-016 con sus decisiones comerciales (`PAST_DUE` 7 días, `ENTERPRISE` checkout mensual, cancelación a fin de ciclo sin devolución y reembolsos ≤ 2 días 100 % / > 2 días prorrateado diferidos a Sprint 04). Inicia la implementación ordenada por ramas hacia `dev`.
 
 ## 🔍 Review
 - **Incremento:** Pendiente de desarrollo.
