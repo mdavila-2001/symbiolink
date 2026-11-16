@@ -16,7 +16,7 @@ export interface PlanEntitlementsDto {
   readonly advancedAnalytics: boolean;
 }
 
-/** Respuesta de `GET /plans/me`, `POST /plans/upgrade` y `POST /plans/downgrade` (ms-plan). */
+/** Respuesta de `GET /plans/me` y `POST /plans/downgrade` (ms-plan). */
 export interface AccountPlanDto {
   readonly subscriptionId: string;
   readonly accountId: string;

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoginCredentialsCommand, RegisterCredentialsCommand } from '../../../../core/models/bio-link.model';
-import { DEFAULT_PUBLIC_USERNAME } from '../../../../core/models/public-site.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
@@ -72,7 +71,6 @@ export class AuthPageContainerComponent implements OnInit {
   readonly mode = signal<AuthMode>('REGISTER');
   protected readonly submitting = signal<boolean>(false);
 
-  protected readonly publicProfilePath = `/${DEFAULT_PUBLIC_USERNAME}`;
   protected readonly pipelineSteps = PIPELINE_STEPS;
 
   ngOnInit(): void {
