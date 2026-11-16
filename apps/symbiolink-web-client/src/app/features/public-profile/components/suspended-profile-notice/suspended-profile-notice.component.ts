@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { DEFAULT_PUBLIC_USERNAME } from '../../../../core/models/public-site.model';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 
-/** Aviso de perfil suspendido: contenido estático con dos salidas como enlaces reales. */
+/** Aviso de perfil suspendido: contenido estático con una salida: registrarse para reclamar un identificador. */
 @Component({
   selector: 'app-suspended-profile-notice',
   standalone: true,
@@ -13,6 +12,4 @@ import { PublicLinkRowComponent } from '../../../../shared/components/molecules/
 })
 export class SuspendedProfileNoticeComponent {
   readonly username = input.required<string>();
-
-  protected readonly examplePath = `/${DEFAULT_PUBLIC_USERNAME}`;
 }
