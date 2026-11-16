@@ -6,6 +6,7 @@ import type {
   CreateLinkApiRequest,
   LinkApiResponse,
   ReorderLinksApiRequest,
+  ScheduleLinkApiRequest,
   UpdateLinkApiRequest,
 } from '../models/links-api.model';
 
@@ -45,6 +46,17 @@ export class LinksApiClient {
 
   deleteLink(profileId: string, linkId: string): Observable<void> {
     return this.http.delete<void>(this.singleLinkUrl(profileId, linkId));
+  }
+
+  scheduleLink(
+    profileId: string,
+    linkId: string,
+    request: ScheduleLinkApiRequest,
+  ): Observable<LinkApiResponse> {
+    return this.http.patch<LinkApiResponse>(
+      `${this.singleLinkUrl(profileId, linkId)}/schedule`,
+      request,
+    );
   }
 
   private linksBase(profileId: string): string {

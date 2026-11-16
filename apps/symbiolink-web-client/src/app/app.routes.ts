@@ -32,6 +32,14 @@ export const routes: Routes = [
         (m) => m.DashboardHomeContainerComponent,
       ),
   },
+  {
+    path: 'dashboard/payments/mock-checkout',
+    canActivate: [authSessionGuard],
+    loadComponent: () =>
+      import('./features/payments/containers/mock-checkout-page-container/mock-checkout-page-container.component').then(
+        (m) => m.MockCheckoutPageContainerComponent,
+      ),
+  },
   ...devOnlyRoutes,
   {
     path: ':username',

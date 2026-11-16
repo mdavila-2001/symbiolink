@@ -106,6 +106,14 @@ describe('DashboardNavbarComponent', () => {
     expect(plans).toEqual(['BASICO']);
   });
 
+  it('Given a non-Enterprise plan, When Pasar a Enterprise is pressed, Then planChangeRequested emits ENTERPRISE', async () => {
+    const { root, plans } = await render('LINKS', QUOTA);
+
+    footerButton(root, 'Pasar a Enterprise').click();
+
+    expect(plans).toEqual(['ENTERPRISE']);
+  });
+
   it('Given the footer, When "Cerrar sesión" is pressed, Then logoutRequested emits', async () => {
     const { root, logouts } = await render();
 

@@ -40,6 +40,11 @@
     <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
       planChangeLabel()
     }}</app-button>
+    @if (showEnterpriseOption()) {
+      <app-button variant="secondary" (pressed)="planChangeRequested.emit('ENTERPRISE')"
+        >Pasar a Enterprise</app-button
+      >
+    }
     <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
   </div>
 </aside>

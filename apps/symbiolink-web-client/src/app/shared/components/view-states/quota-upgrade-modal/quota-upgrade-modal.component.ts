@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import {
+  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   QuotaLockContext,
@@ -27,8 +28,9 @@ export class QuotaUpgradeModalComponent {
   readonly dismissed = output<void>();
 
   protected readonly proPrice = PRO_MONTHLY_PRICE_LABEL;
+  protected readonly enterprisePrice = ENTERPRISE_MONTHLY_PRICE_LABEL;
 
-  protected requestUpgrade(): void {
-    this.upgradeRequested.emit(UPGRADE_TARGET_PLAN);
+  protected requestUpgrade(plan: PlanCode = UPGRADE_TARGET_PLAN): void {
+    this.upgradeRequested.emit(plan);
   }
 }

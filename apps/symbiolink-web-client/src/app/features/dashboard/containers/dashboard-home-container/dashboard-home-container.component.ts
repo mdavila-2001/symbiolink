@@ -7,16 +7,17 @@ import {
   signal,
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { LinkId, UpdateLinkCommand } from '../../../../core/models/bio-link.model';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LinkId, ScheduleLinkCommand, UpdateLinkCommand } from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
 import {
   TemplateCategoryFilter,
   ThemeTemplate,
 } from '../../../../core/models/theme-template.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
-import { Router } from '@angular/router';
 import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import {
@@ -39,6 +40,7 @@ import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dash
     PageHeaderComponent,
     PanelComponent,
     BadgeComponent,
+    SwitchComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
     LiveDevicePreviewComponent,
@@ -55,6 +57,7 @@ import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dash
 export class DashboardHomeContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly themeEngine = inject(ThemeEngineService);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
@@ -89,7 +92,11 @@ export class DashboardHomeContainerComponent implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('SymbioLink Studio · Panel del Creador');
     this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
-    void this.guarded(() => this.facade.syncAccountPlan());
+    const returnedPaymentId = this.route?.snapshot.queryParamMap.get('payment_id')?.trim();
+    const action = returnedPaymentId
+      ? () => this.facade.reconcileAfterCheckoutReturn(returnedPaymentId)
+      : () => this.facade.syncAccountPlan();
+    void this.guarded(action);
   }
 
   protected changePlan(target: ChangeablePlan): Promise<void> {
@@ -98,6 +105,10 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   protected handleUpdateLink(command: UpdateLinkCommand): void {
     this.facade.updateLinkNode(command);
+  }
+
+  protected handleScheduleLink(command: ScheduleLinkCommand): void {
+    this.facade.scheduleLinkNode(command);
   }
 
   protected async handleLogout(): Promise<void> {

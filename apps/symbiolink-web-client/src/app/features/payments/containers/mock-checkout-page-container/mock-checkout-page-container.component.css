@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.checkout {
+  max-width: var(--sl-content-max-width);
+  margin: 0 auto;
+  padding: var(--sl-space-8) var(--sl-space-4);
+  display: grid;
+  gap: var(--sl-space-5);
+}
+
+.checkout__details {
+  display: grid;
+  gap: var(--sl-space-2);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink-secondary);
+}
+
+.checkout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sl-space-3);
+  margin-top: var(--sl-space-4);
+}
+
+.checkout__back {
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-sm);
+  text-decoration: underline;
+}

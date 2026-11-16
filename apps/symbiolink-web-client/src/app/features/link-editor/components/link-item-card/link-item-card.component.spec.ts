@@ -183,4 +183,24 @@ describe('LinkItemCardComponent', () => {
       },
     ]);
   });
+
+  it('Given a LINK node, When Programar is opened and Limpiar horario pressed, Then scheduleRequested emits nulls', async () => {
+    await TestBed.configureTestingModule({ imports: [LinkItemCardComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LinkItemCardComponent);
+    fixture.componentRef.setInput('node', LINK);
+    const schedules: unknown[] = [];
+    fixture.componentInstance.scheduleRequested.subscribe((cmd) => schedules.push(cmd));
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('button[aria-label^="Programar"]')?.click();
+    fixture.detectChanges();
+
+    const clearBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Limpiar horario'),
+    );
+    clearBtn?.click();
+
+    expect(schedules).toEqual([{ id: 'lnk-1', scheduleStart: null, scheduleEnd: null }]);
+  });
 });

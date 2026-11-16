@@ -14,6 +14,10 @@ export const serverRoutes: ServerRoute[] = [
     path: 'dashboard/links',
     renderMode: RenderMode.Client,
   },
+  {
+    path: 'dashboard/payments/mock-checkout',
+    renderMode: RenderMode.Client,
+  },
   ...devOnlyServerRoutes,
   {
     path: ':username',
