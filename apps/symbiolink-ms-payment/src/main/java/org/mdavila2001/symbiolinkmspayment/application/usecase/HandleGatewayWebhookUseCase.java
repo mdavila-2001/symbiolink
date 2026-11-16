@@ -1,9 +1,9 @@
 package org.mdavila2001.symbiolinkmspayment.application.usecase;
 
 import org.mdavila2001.symbiolinkmspayment.application.dto.HandleGatewayWebhookCommand;
+import org.mdavila2001.symbiolinkmspayment.application.port.PaymentEventSerializer;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidWebhookSignatureException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.PaymentNotFoundException;
-import org.mdavila2001.symbiolinkmspayment.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
@@ -13,20 +13,36 @@ import org.springframework.transaction.annotation.Transactional;
 
 public class HandleGatewayWebhookUseCase {
 
+    private static final String EVENT_CHECKOUT_COMPLETED = "checkout.session.completed";
+    private static final String EVENT_INTENT_SUCCEEDED = "payment_intent.succeeded";
+    private static final String EVENT_INTENT_FAILED = "payment_intent.payment_failed";
+
     private final PaymentRepository paymentRepository;
     private final WebhookEventRepository webhookEventRepository;
-    private final OutboxRepository outboxRepository;
     private final PaymentGateway paymentGateway;
+    private final PaymentOutcomeRecorder outcomeRecorder;
 
     public HandleGatewayWebhookUseCase(
             PaymentRepository paymentRepository,
             WebhookEventRepository webhookEventRepository,
             OutboxRepository outboxRepository,
             PaymentGateway paymentGateway) {
+        this(
+                paymentRepository,
+                webhookEventRepository,
+                paymentGateway,
+                new PaymentOutcomeRecorder(outboxRepository, defaultSerializer()));
+    }
+
+    public HandleGatewayWebhookUseCase(
+            PaymentRepository paymentRepository,
+            WebhookEventRepository webhookEventRepository,
+            PaymentGateway paymentGateway,
+            PaymentOutcomeRecorder outcomeRecorder) {
         this.paymentRepository = paymentRepository;
         this.webhookEventRepository = webhookEventRepository;
-        this.outboxRepository = outboxRepository;
         this.paymentGateway = paymentGateway;
+        this.outcomeRecorder = outcomeRecorder;
     }
 
     /**
@@ -63,28 +79,24 @@ public class HandleGatewayWebhookUseCase {
     }
 
     private void processEvent(Payment payment, HandleGatewayWebhookCommand command) {
-        if ("checkout.session.completed".equalsIgnoreCase(command.eventType())
-                || "payment_intent.succeeded".equalsIgnoreCase(command.eventType())) {
-            payment.markSucceeded(command.paymentId());
-            String payload = buildOutboxPayload(payment, "payment.succeeded");
-            outboxRepository.save(OutboxMessage.create("Payment", payment.id().toString(), "payment.succeeded", payload));
-        } else if ("payment_intent.payment_failed".equalsIgnoreCase(command.eventType())) {
-            payment.markFailed(command.failureReason() != null ? command.failureReason() : "CARD_DECLINED");
-            String payload = buildOutboxPayload(payment, "payment.failed");
-            outboxRepository.save(OutboxMessage.create("Payment", payment.id().toString(), "payment.failed", payload));
+        if (EVENT_CHECKOUT_COMPLETED.equalsIgnoreCase(command.eventType())
+                || EVENT_INTENT_SUCCEEDED.equalsIgnoreCase(command.eventType())) {
+            outcomeRecorder.recordSucceeded(payment, command.paymentId());
+        } else if (EVENT_INTENT_FAILED.equalsIgnoreCase(command.eventType())) {
+            outcomeRecorder.recordFailed(payment, command.failureReason());
         }
     }
 
-    private String buildOutboxPayload(Payment payment, String eventName) {
-        return "{\"eventId\":\"" + java.util.UUID.randomUUID()
-                + "\",\"eventType\":\"" + eventName
-                + "\",\"paymentId\":\"" + payment.id()
-                + "\",\"accountId\":\"" + payment.accountId()
-                + "\",\"planCode\":\"" + payment.planCode()
-                + "\",\"billingPeriod\":\"" + payment.billingPeriod()
-                + "\",\"amountMinor\":" + payment.money().amountMinor()
-                + ",\"currency\":\"" + payment.money().currency()
-                + "\",\"status\":\"" + payment.status() + "\"}";
+    private static PaymentEventSerializer defaultSerializer() {
+        return payload -> "{\"eventId\":\"" + payload.eventId()
+                + "\",\"eventType\":\"" + payload.eventType()
+                + "\",\"paymentId\":\"" + payload.paymentId()
+                + "\",\"accountId\":\"" + payload.accountId()
+                + "\",\"planCode\":\"" + payload.planCode()
+                + "\",\"billingPeriod\":\"" + payload.billingPeriod()
+                + "\",\"amountMinor\":" + payload.amountMinor()
+                + ",\"currency\":\"" + payload.currency()
+                + "\",\"status\":\"" + payload.status() + "\"}";
     }
 }
 

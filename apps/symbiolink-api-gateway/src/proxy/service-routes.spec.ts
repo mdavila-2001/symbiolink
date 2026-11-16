@@ -9,6 +9,9 @@ describe('resolveService', () => {
     ['/api/v1/public/profiles/mario', 'profile'],
     ['/api/v1/plans/upgrade', 'plan'],
     ['/api/v1/admin/plans/PRO/limits', 'plan'],
+    ['/api/v1/payments/checkout-sessions', 'payment'],
+    ['/api/v1/payments/123', 'payment'],
+    ['/api/v1/payments/123/mock-outcome', 'payment'],
     ['/api/v1/media/upload', 'media'],
     ['/api/v1/templates', 'template'],
     ['/api/v1/admin/templates/1/publish', 'template'],
@@ -32,6 +35,8 @@ describe('resolveService', () => {
     '/api/v1',
     '/api/v2/auth/login',
     '//evil.test/api/v1/auth/login',
+    '/api/v1/payments/webhooks/mock',
+    '/api/v1/payments/webhooks/stripe',
   ])('has no service for %s', (path) => {
     expect(resolveService(path)).toBeUndefined();
   });

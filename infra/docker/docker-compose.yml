@@ -123,6 +123,7 @@ services:
       MS_IDENTITY_URL: "http://ms-identity:8081"
       MS_PROFILE_URL: "http://ms-profile:8082"
       MS_PLAN_URL: "http://ms-plan:8000"
+      MS_PAYMENT_URL: "http://ms-payment:8083"
       MS_TEMPLATE_URL: "http://ms-template:3001"
       MS_MEDIA_URL: "http://ms-media:8001"
       MS_ANALYTICS_URL: "http://ms-analytics:3002"
@@ -248,6 +249,36 @@ services:
     healthcheck:
       # ms-profile no tiene /health propio: solo expone el endpoint de Actuator (permitAll).
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - internal-tier
+
+  ms-payment:
+    profiles: ["apps"]
+    build:
+      context: ../../apps/symbiolink-ms-payment
+    image: symbiolink-ms-payment:local
+    # Credenciales de payments_app_user en apps/symbiolink-ms-payment/.env (ADR-003/004/016).
+    env_file:
+      - path: ../../apps/symbiolink-ms-payment/.env
+        required: false
+    environment:
+      SERVER_PORT: "8083"
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      PAYMENT_GATEWAY_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:-change-me-min32-secret-webhook-key}"
+      PAYMENT_MOCK_CHECKOUT_BASE_URL: "http://localhost:${WEB_CLIENT_PORT:-4200}/dashboard/payments/mock-checkout"
+    expose:
+      - "8083"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5

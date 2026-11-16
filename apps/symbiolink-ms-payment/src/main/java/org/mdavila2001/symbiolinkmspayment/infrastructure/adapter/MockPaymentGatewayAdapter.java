@@ -1,5 +1,7 @@
 package org.mdavila2001.symbiolinkmspayment.infrastructure.adapter;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
@@ -18,9 +20,10 @@ public class MockPaymentGatewayAdapter implements PaymentGateway {
     public CheckoutSessionResult createCheckoutSession(Payment payment) {
         String sessionId = "mock_sess_" + UUID.randomUUID();
         String checkoutUrl = String.format(
-                "%s?session_id=%s&account_id=%s&plan=%s&period=%s&amount=%d&currency=%s",
+                "%s?session_id=%s&payment_id=%s&account_id=%s&plan=%s&period=%s&amount=%d&currency=%s",
                 checkoutBaseUrl,
                 sessionId,
+                payment.id(),
                 payment.accountId(),
                 payment.planCode(),
                 payment.billingPeriod(),
@@ -31,11 +34,12 @@ public class MockPaymentGatewayAdapter implements PaymentGateway {
 
     @Override
     public boolean verifyWebhookSignature(String rawPayload, String signatureHeader) {
-        if (signatureHeader == null || signatureHeader.isBlank()) {
+        if (signatureHeader == null || signatureHeader.isBlank() || webhookSecret == null || webhookSecret.isBlank()) {
             return false;
         }
-        // In the mock adapter, we accept either matching secret or test header 'mock-signature'
-        return signatureHeader.equals(webhookSecret) || signatureHeader.startsWith("mock_sig_");
+        return MessageDigest.isEqual(
+                webhookSecret.getBytes(StandardCharsets.UTF_8),
+                signatureHeader.getBytes(StandardCharsets.UTF_8));
     }
 }
 

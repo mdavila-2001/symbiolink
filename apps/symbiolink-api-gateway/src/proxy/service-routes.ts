@@ -3,6 +3,7 @@ import { hasDotSegments } from './path-safety.js';
 
 const API_PREFIX = ['api', 'v1'] as const;
 const GO_PREFIX = ['go'] as const;
+const PAYMENTS_WEBHOOK_PREFIX = ['payments', 'webhooks'] as const;
 
 const ROUTES: ReadonlyArray<readonly [readonly string[], ServiceName]> = [
   [['auth'], 'identity'],
@@ -13,6 +14,7 @@ const ROUTES: ReadonlyArray<readonly [readonly string[], ServiceName]> = [
   [['public', 'profiles'], 'profile'],
   [['go'], 'profile'],
   [['plans'], 'plan'],
+  [['payments'], 'payment'],
   [['media'], 'media'],
   [['templates'], 'template'],
   [['analytics'], 'analytics'],
@@ -34,5 +36,6 @@ export function resolveService(path: string): ServiceName | undefined {
   if (startsWith(afterRoot, GO_PREFIX)) return 'profile';
   if (!startsWith(afterRoot, API_PREFIX)) return undefined;
   const rest = afterRoot.slice(API_PREFIX.length);
+  if (startsWith(rest, PAYMENTS_WEBHOOK_PREFIX)) return undefined;
   return ROUTES.find(([prefix]) => startsWith(rest, prefix))?.[1];
 }

@@ -3,9 +3,12 @@ package org.mdavila2001.symbiolinkmspayment.infrastructure.config;
 import java.time.Clock;
 import java.time.Duration;
 import org.mdavila2001.symbiolinkmspayment.application.port.EventPublisher;
+import org.mdavila2001.symbiolinkmspayment.application.port.PaymentEventSerializer;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaymentsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.PaymentOutcomeRecorder;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.PublishOutboxMessagesUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.SimulateMockOutcomeUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.CreateCheckoutSessionUseCase;
@@ -40,12 +43,28 @@ public class PaymentBeanConfig {
     }
 
     @Bean
+    public PaymentOutcomeRecorder paymentOutcomeRecorder(
+            OutboxRepository outboxRepository,
+            PaymentEventSerializer eventSerializer) {
+        return new PaymentOutcomeRecorder(outboxRepository, eventSerializer);
+    }
+
+    @Bean
     public HandleGatewayWebhookUseCase handleGatewayWebhookUseCase(
             PaymentRepository paymentRepository,
             WebhookEventRepository webhookEventRepository,
-            OutboxRepository outboxRepository,
-            PaymentGateway paymentGateway) {
-        return new HandleGatewayWebhookUseCase(paymentRepository, webhookEventRepository, outboxRepository, paymentGateway);
+            PaymentGateway paymentGateway,
+            PaymentOutcomeRecorder outcomeRecorder) {
+        return new HandleGatewayWebhookUseCase(
+                paymentRepository, webhookEventRepository, paymentGateway, outcomeRecorder);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
+    public SimulateMockOutcomeUseCase simulateMockOutcomeUseCase(
+            PaymentRepository paymentRepository,
+            PaymentOutcomeRecorder outcomeRecorder) {
+        return new SimulateMockOutcomeUseCase(paymentRepository, outcomeRecorder);
     }
 
     @Bean
