@@ -115,4 +115,11 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     expect(jsonLd).toBeTruthy();
     expect(jsonLd?.textContent).toContain('ProfilePage');
   });
+
+  it('should send the root path to /auth, not to a demo profile that no longer exists in the backend', () => {
+    const root = routes.find((route) => route.path === '');
+
+    expect(root?.redirectTo).toBe('auth');
+    expect(root?.pathMatch).toBe('full');
+  });
 });

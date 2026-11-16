@@ -1,6 +1,7 @@
 // Runner E2E del Sprint 01 (Tarea 3.1): recorre el flujo completo a traves del API Gateway contra el stack real
 // de Docker Compose. Registro (Argon2id) -> evento AMQP -> plan BASICO + cuota de perfil -> login JWT RS256 ->
-// perfil PENDING -> @username ACTIVE (anti-IDOR) -> plan -> upgrade a PRO -> logout -> token revocado (Redis).
+// perfil PENDING -> @username ACTIVE (anti-IDOR) -> plan -> upgrade directo rechazado (403, ADR-016) -> logout -> token revocado (Redis).
+// El cambio a PRO ya no es gratuito: su flujo (checkout, evento y plan) lo cubre verify-sprint-03-e2e.mjs.
 //
 //   docker compose --env-file infra/docker/e2e.env -f infra/docker/docker-compose.yml \
 //     -f infra/docker/docker-compose.e2e.yml --profile apps up -d --build --wait
@@ -21,6 +22,7 @@ const POLL_INTERVAL_MS = 2000;
 const TRANSIENT_ATTEMPTS = 5;
 const JTI_PREFIX_LENGTH = 8;
 const MS_PER_SECOND = 1000;
+const DIRECT_UPGRADE_DISABLED_CODE = "ERR_DIRECT_UPGRADE_DISABLED_403";
 
 async function call(api, path, { method = "GET", token, body } = {}) {
   const headers = {};
@@ -130,13 +132,14 @@ function queueEvidenceStep(ctx) {
   return "plan/profile.user-registered.queue con consumidores y sin mensajes; dead-letter vacia";
 }
 
-async function upgradeStep(ctx) {
+async function directUpgradeRejectedStep(ctx) {
   const upgrade = await call(ctx.api, "/plans/upgrade", { method: "POST", ...authed(ctx) });
-  flow.expectStatus(upgrade, 200, "upgrade");
+  flow.expectStatus(upgrade, 403, "upgrade directo");
+  flow.expectEqual(upgrade.body?.code, DIRECT_UPGRADE_DISABLED_CODE, "code del upgrade directo");
   const plan = await call(ctx.api, "/plans/me", authed(ctx));
-  flow.expectStatus(plan, 200, "GET /plans/me tras el upgrade");
-  flow.assertPlan(plan.body, flow.EXPECTED_PRO_PLAN);
-  return "PRO · 10 perfiles · enlaces ilimitados (-1)";
+  flow.expectStatus(plan, 200, "GET /plans/me tras el upgrade rechazado");
+  flow.assertPlan(plan.body, flow.EXPECTED_BASIC_PLAN);
+  return `403 ${DIRECT_UPGRADE_DISABLED_CODE}: la cuenta sigue en BASICO (PRO solo por checkout)`;
 }
 
 async function logoutStep(ctx) {
@@ -166,7 +169,7 @@ const STEPS = [
   ["POST /profiles/:id/claim-username (anti-IDOR)", claimUsernameStep],
   ["GET /plans/me (BASICO aprovisionado por ms-plan)", basicPlanStep],
   ["RabbitMQ: colas user-registered consumidas", queueEvidenceStep],
-  ["POST /plans/upgrade (PRO)", upgradeStep],
+  ["POST /plans/upgrade (rechazado: PRO solo por checkout)", directUpgradeRejectedStep],
   ["POST /auth/logout (blacklist del jti)", logoutStep],
   ["GET /plans/me con el token revocado", revokedTokenStep],
   ["Redis: jwt:blacklist:<jti> existe", redisEvidenceStep],

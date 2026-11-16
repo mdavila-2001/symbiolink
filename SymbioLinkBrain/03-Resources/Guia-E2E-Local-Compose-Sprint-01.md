@@ -10,7 +10,7 @@ aliases:
   - "Guía E2E Sprint 01"
   - "Cómo correr el E2E"
 date: 2026-11-07
-updated: 2026-11-07
+updated: 2026-11-16
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
@@ -56,7 +56,7 @@ Códigos de salida del runner: `0` correcto · `1` algún paso falló · `2` pre
 4. **`claim-username`** → `ACTIVE`; con un perfil ajeno → `403` (anti-IDOR).
 5. **`GET /plans/me`** → `BASICO · 1 perfil · 5 enlaces` (`ms-plan` consumió el evento).
 6. **RabbitMQ** → colas `plan.user-registered.queue` y `profile.user-registered.queue` con consumidor y sin mensajes; `symbiolink.dead-letter.queue` vacía.
-7. **`upgrade`** → `PRO · 10 perfiles · enlaces ilimitados (-1)`.
+7. **`upgrade` directo** → `403 ERR_DIRECT_UPGRADE_DISABLED_403` y la cuenta sigue en `BASICO` (desde el Sprint 03 PRO solo se obtiene por checkout; ese flujo lo cubre `verify-sprint-03-e2e.mjs`, ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]).
 8. **Logout** → `204`.
 9. **Token revocado** → el gateway responde `401`.
 10. **Redis** → `EXISTS jwt:blacklist:<jti>` = `1`.

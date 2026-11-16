@@ -6,7 +6,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'valeria.arch',
+    redirectTo: 'auth',
   },
   {
     path: 'auth',
