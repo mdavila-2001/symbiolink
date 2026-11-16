@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-15
+updated: 2026-11-16
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -119,6 +119,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (`active`, 21 pts: US-10, US-11, US-13) - Enlaces reales en el panel y la página pública, cobro de suscripción mensual y capacidades PRO.
+- [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (borrador, sin aprobar) - Cancelación, vencimiento y reembolso de la suscripción, cascada de downgrade y administración de cuentas y templates.
+- [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (borrador, sin aprobar) - Foto, redes y templates desde el panel, estadísticas por período y cierre del proyecto frente al enunciado.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---

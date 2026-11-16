@@ -1,0 +1,465 @@
+---
+title: "Sprint 05: Personalización, Estadísticas y Cierre del Proyecto"
+type: sprint
+status: planned
+sprint: 5
+goal: "PROPUESTO (pendiente de aprobación del Product Owner): un creador personaliza su página desde el panel (foto, descripción, redes sociales y template del catálogo) y mide sus visitas y clics por período, y el proyecto queda verificado de punta a punta frente a los 13 requisitos del enunciado."
+start: 2026-12-28
+end: 2027-01-10
+committed_points: 0
+done_points: 0
+tags:
+  - project/sprint-05
+  - service/ms-profile
+  - service/ms-analytics
+  - service/ms-media
+  - service/ms-template
+  - gateway/routing
+  - frontend/angular
+aliases:
+  - "Sprint 5"
+  - "Sprint 05"
+  - "Sprint 05: Personalización y Cierre"
+date: 2026-11-16
+updated: 2026-11-16
+related:
+  - "[[Product-Backlog]]"
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]"
+  - "[[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]"
+  - "[[Fase-2-Personalizacion-Perfil-y-Bloques]]"
+  - "[[Fase-5-Visita-Publica-SSR-y-Analiticas]]"
+  - "[[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]"
+  - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
+  - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
+  - "[[Catalogo-Contratos-Endpoints-REST]]"
+  - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+  - "[[Catalogo-Templates-MongoDB-JsonSchema]]"
+  - "[[Seguridad-Zero-Trust-y-Anti-IDOR]]"
+  - "[[Sprints.base]]"
+---
+
+# 🏃 Sprint 05: Personalización, Estadísticas y Cierre del Proyecto
+
+> [!WARNING] Borrador de planificación
+> Esta nota **no es un compromiso**. El Sprint Goal, el alcance y los puntos comprometidos los fija el Product Owner en el planning. Hasta entonces `status: planned` y `committed_points: 0`. Los puntos son **estimaciones del Scrum Master**, no del equipo. Las fechas suponen sprints consecutivos de 14 días tras el [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion|Sprint 04]] y caen en fin de año: el PO puede adelantarlas o recortarlas. Este es el **último sprint del plan**; lo que no entre aquí queda fuera del proyecto o pasa a la lista de deuda.
+
+> [!IMPORTANT]
+> **Sprint Goal propuesto:** Un creador personaliza su página desde el panel (foto, descripción, redes sociales y template del catálogo) y mide sus visitas y clics por período, y el proyecto queda verificado de punta a punta frente a los 13 requisitos del enunciado.
+
+---
+
+## 📍 Estado de entrada (verificado en `dev` el 2026-11-16, commit `ed25cc8`)
+
+> [!NOTE]
+> Este sprint **supone el Sprint 04 cerrado**. Lo que sigue describe el código de hoy; las dependencias con el Sprint 04 se listan en "Riesgos y dependencias".
+
+- **`web-client`:** el panel ya gestiona enlaces, plan, checkout, marca y la selección de template contra el backend. **No hay clientes HTTP** para detalles del perfil, avatar ni subida de imágenes, el catálogo de `ms-template` ni las estadísticas. El `ThemeEngineService` usa un catálogo local de 4 temas.
+- **`ms-profile`:** ya existen `PATCH /api/v1/profiles/:id/details`, `…/avatar` y `…/template`. **No existe `PUT /api/v1/profiles/:id/social-links`**, que sí figura en el [[Catalogo-Contratos-Endpoints-REST|catálogo]], y la vista pública no expone redes ni bloques. La validación de templates premium usa una lista fija (`FREE_THEME_IDS = Set.of("minimal", "dark")`) en lugar del campo `isPremium` del catálogo.
+- **`ms-template`:** publica `template.policy.changed` con `{ templateId, isPremium, active, version }` por Outbox; `GET /api/v1/templates` y `/:code` existen, pero **no son rutas públicas del gateway** (solo se pueden consultar con sesión).
+- **`ms-media`:** `POST /api/v1/media/upload` operativo (magic numbers, SHA-256, WebP, MinIO).
+- **`ms-analytics`:** `GET /api/v1/analytics/profiles/:id/dashboard` devuelve visitas y clics de **hoy y totales**, sin filtro de fechas. La estructura es plana (controlador, servicio con SQL y consumer en la raíz de `src/`). `unique_visitors` no se escribe y la ingesta de visitas es síncrona (**DT-01**).
+- **Documentación:** la nota [[Avance-Proyecto-01-Plataforma-Enlaces-Personales|de avance]] describe una brecha que ya se cerró en parte y debe reescribirse como matriz final de cumplimiento.
+
+---
+
+## 📋 Sprint Backlog Candidato
+
+| ID | Historia | Pts (est.) | Servicios | Estado |
+| :--- | :--- | :---: | :--- | :---: |
+| **US-14** | Estadísticas de visitas y clics por período, con los enlaces más usados | 5 | `ms-analytics`, `web-client` | `idea` |
+| **US-15a** | Editar nombre, descripción y foto de perfil desde el panel | 3 | `web-client` (usa `ms-profile` y `ms-media`) | `idea` |
+| **US-15b** | Catálogo de templates de `ms-template` con vista previa, y premium validado por política | 5 | `ms-profile`, `api-gateway`, `web-client` | `idea` |
+| **US-15c** | Redes sociales del perfil, visibles en la página pública | 5 | `ms-profile`, `web-client` | `idea` |
+| **Cierre** | Capas de `ms-analytics`, deuda menor, matriz de cumplimiento y preparación de la defensa | 4 | transversal | `idea` |
+
+Total candidato: **22 pts**. Forecast provisional: **22 pts** (promedio de 18, 26 y 21), válido solo cuando los Sprints 03 y 04 estén cerrados formalmente.
+
+> [!NOTE] US-15 dividida
+> El backlog trae US-15 como una historia (≈ 8 pts). Al descomponerla, **redes sociales** necesita un contrato que el catálogo documenta (`PUT …/social-links`) pero que no está implementado, y el catálogo de templates exige tocar el gateway. Por eso se propone partirla en tres, como se hizo con US-07 y US-09. Cada porción cierra una parte distinta de la fila 3 y la fila 11 del enunciado.
+
+> [!TIP] Fuera del compromiso
+> **DT-01** (ingesta de visitas por cola, 4 pts) y las subtareas **marcadas como opcionales** (T-05.S1 y T-05.S2) entran solo si hay capacidad. Ninguna cierra un requisito del enunciado.
+
+### Criterios de aceptación de las historias
+
+**US-14**
+- **Dado** un perfil propio, **cuando** el creador abre las estadísticas y elige un período, **entonces** ve las visitas y los clics por día de ese rango y los enlaces ordenados por clics.
+- **Dado** un perfil ajeno, **cuando** se consultan sus estadísticas, **entonces** `403`.
+- **Dado** un perfil sin actividad, **cuando** se abre la vista, **entonces** muestra el estado vacío y no un error.
+
+**US-15a**
+- **Dado** un creador autenticado, **cuando** cambia nombre y descripción, **entonces** se guardan y la página pública los refleja.
+- **Dado** una imagen válida, **cuando** la sube como foto, **entonces** se convierte a WebP, se guarda y la página pública la muestra; una imagen inválida muestra el error sin cambiar nada.
+
+**US-15b**
+- **Dado** el catálogo de `ms-template`, **cuando** el creador abre el selector, **entonces** ve los templates activos con vista previa y los premium marcados como tales.
+- **Dado** una cuenta `BASICO`, **cuando** elige un template premium, **entonces** recibe `403` y se abre el modal de upgrade.
+- **Dado** un administrador que marca un template como premium o lo desactiva, **cuando** llega el evento, **entonces** la validación de `ms-profile` lo refleja sin tocar el código.
+
+**US-15c**
+- **Dado** un creador, **cuando** guarda sus redes sociales, **entonces** aparecen en su página pública en el orden elegido.
+- **Dado** una URL de red inválida o un destino no permitido, **cuando** se guarda, **entonces** `422` y nada cambia.
+
+---
+
+## 🧱 Definition of Done base (aplica a **todas** las subtareas)
+
+> [!IMPORTANT]
+> Igual que en el [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion|Sprint 04]], más la sección 6 de `AGENTS.md`:
+> - [ ] Funciones <= 20 líneas, complejidad cognitiva <= 8, máximo 3 parámetros y sin argumentos booleanos.
+> - [ ] Sin `null`/`None`, sin `catch` vacíos y sin magic numbers ni cadenas repetidas (SonarQube S1192).
+> - [ ] Errores RFC 9457 con `code` estable; anti-IDOR `(id, accountId)` en toda lectura y mutación de una cuenta.
+> - [ ] Tests unitarios F.I.R.S.T. en verde y 0 warnings de linter; tests de integración contra el DDL real donde haya SQL.
+> - [ ] Contratos y eventos registrados en los catálogos **antes** de implementarlos; todo evento nuevo con su binding en `definitions.json` en el mismo cambio.
+> - [ ] `node infra/scripts/check-infra-guardrails.mjs` en verde.
+> - [ ] Nota del vault actualizada y enlazada a [[MOC-SymbioLink]].
+
+---
+
+## 🛠️ Hitos, Subtareas y Dependencias
+
+```mermaid
+flowchart TD
+    subgraph H1 ["Hito 1 (Días 1-5): Backend y contratos"]
+        T1["T-05.1 ms-analytics: consulta por período"]
+        T2["T-05.2 ms-profile: política de templates"]
+        T3["T-05.3 ms-profile: redes sociales"]
+        T4["T-05.4 gateway: catálogo público"]
+    end
+    subgraph H2 ["Hito 2 (Días 4-10): Panel y fachada"]
+        T5["T-05.5 web: estadísticas"]
+        T6["T-05.6 web: detalles y foto"]
+        T7["T-05.7 web: catálogo de templates"]
+        T8["T-05.8 web: redes sociales"]
+    end
+    subgraph H3 ["Hito 3 (Días 9-14): Cierre"]
+        T9["T-05.9 ms-analytics: capas"]
+        T10["T-05.10 Deuda menor"]
+        T11["T-05.11 E2E del Sprint 05"]
+        T12["T-05.12 Quality Gate"]
+        T13["T-05.13 Matriz de cumplimiento y defensa"]
+    end
+    T1 --> T5
+    T2 --> T7
+    T3 --> T8
+    T4 --> T7
+    T1 --> T9
+    T5 --> T11
+    T6 --> T11
+    T7 --> T11
+    T8 --> T11
+    T9 --> T12
+    T10 --> T12
+    T11 --> T12
+    T12 --> T13
+```
+
+> [!NOTE]
+> "Responsable sugerido" respeta los dominios de los sprints anteriores y se confirma en el planning. Con la UI repartida entre Marcelo y Laura, las cuatro subtareas de `web-client` (T-05.5 a T-05.8) son las más fáciles de paralelizar.
+
+---
+
+### 📍 Hito 1 (Días 1-5): Backend y contratos
+
+#### T-05.1 · `ms-analytics`: consulta por período (`US-14`)
+**Responsable sugerido:** Mario · **Depende de:** nada
+
+**Alcance:** ampliar `GET /api/v1/analytics/profiles/:id/dashboard` con `from` y `to` (fechas `YYYY-MM-DD`, opcionales; por defecto los últimos 7 días). La respuesta añade la serie diaria de visitas y clics y los enlaces ordenados por clics en el rango, leyendo de los rollups (`daily_profile_rollups`, `daily_link_rollups`) con sus índices por fecha, sin tocar las tablas crudas. Se mantiene la respuesta actual (hoy y totales) para no romper a quien ya la usa. Contrato ampliado en el catálogo **antes** de codificar.
+
+**Criterios de aceptación**
+- **Dado** un perfil con actividad en varios días, **cuando** se pide `from=2026-12-01&to=2026-12-07`, **entonces** la serie trae un punto por día del rango (con 0 donde no hubo actividad) y los totales suman solo ese rango.
+- **Dado** `from` posterior a `to`, o un rango mayor a 90 días, o una fecha mal formada, **entonces** `422` con `ERR_VALIDATION_422`.
+- **Dado** un perfil de otra cuenta, **entonces** `403 ERR_PROFILE_ACCESS_DENIED_403`; sin cabecera de cuenta, `401`.
+- **Dado** el pedido sin parámetros, **entonces** devuelve los últimos 7 días y mantiene los campos actuales.
+- **Dado** un perfil sin filas en el rango, **entonces** `200` con ceros, no `404`.
+
+**Definition of Done**
+- [ ] Consulta O(rango) sobre los rollups, parametrizada (sin concatenar SQL) y con la fecha tratada en UTC de forma documentada.
+- [ ] Rango máximo y valor por defecto como constantes con nombre, no números mágicos.
+- [ ] Tests unitarios del servicio y de la validación, y de integración contra el DDL real (`05_symbiolink_analytics_db.sql`) con datos en días no consecutivos.
+- [ ] Catálogo de contratos actualizado; `lint` con 0 avisos y build sin errores.
+
+#### T-05.2 · `ms-profile`: política de templates por evento (`US-15b`)
+**Responsable sugerido:** Sebastián · **Depende de:** nada (se apoya en el consumer de `profile.template-policy.queue` del Sprint 04)
+
+**Alcance:** reemplazar `FREE_THEME_IDS` por una **proyección local** de las políticas de template: tabla nueva en `profile_core` (propuesta: `template_policies` con `theme_id`, `is_premium`, `active`, `version`) alimentada por `template.policy.changed`, con inbox idempotente y descarte de versiones anteriores a la ya guardada. `SelectTemplate` consulta la proyección: un template premium exige el derecho `premiumTemplates`; uno inactivo o desconocido se rechaza. El tema `minimal` queda como respaldo permanente. DDL idempotente en `02_symbiolink_profile_db.sql`.
+
+**Criterios de aceptación**
+- **Dado** un template marcado premium en el catálogo, **cuando** una cuenta `BASICO` lo elige, **entonces** `403 TemplateSelectionRejected` y el perfil no cambia.
+- **Dado** el mismo template tras un `template.policy.changed` con `isPremium: false`, **cuando** la misma cuenta lo elige, **entonces** `200`, sin desplegar código.
+- **Dado** un template inactivo o inexistente, **cuando** se elige, **entonces** `422`.
+- **Dado** dos eventos del mismo template fuera de orden, **cuando** se procesan, **entonces** prevalece el de `version` mayor.
+- **Dado** una base sin proyección todavía poblada, **cuando** se elige `minimal`, **entonces** funciona (respaldo permanente).
+
+**Definition of Done**
+- [ ] Sin lista de ids en el código; la regla vive en el dominio (`Entitlements` + política) sin Spring ni JPA (ArchUnit).
+- [ ] DDL idempotente probado sobre una base existente; rol DML con permisos mínimos sobre la tabla nueva.
+- [ ] Tests con Testcontainers (PostgreSQL y RabbitMQ), incluido el orden de versiones y la idempotencia.
+- [ ] Estrategia de poblado inicial documentada (cómo se llena la proyección en una base que ya tenía templates publicados).
+- [ ] [[Catalogo-Eventos-AMQP-RabbitMQ]] y [[Especificacion-DDL-Bases-de-Datos]] actualizados.
+
+#### T-05.3 · `ms-profile`: redes sociales del perfil (`US-15c`)
+**Responsable sugerido:** Sebastián · **Depende de:** nada
+
+**Alcance:** implementar `PUT /api/v1/profiles/:id/social-links` (`UpdateSocialLinks`, ya en el catálogo): reemplaza el conjunto de redes del perfil (red, URL y orden) respetando el patrón Composite de bloques (`SOCIALS_GROUP`) y expone el grupo en `GET /api/v1/public/profiles/:username`. Máximo de redes por perfil y lista de redes admitidas como constantes; URL con esquema `https` y host válido.
+
+**Criterios de aceptación**
+- **Dado** un perfil propio, **cuando** el creador guarda 3 redes en un orden, **entonces** `200` y la lectura pública las devuelve en ese orden.
+- **Dado** una lista vacía, **cuando** se guarda, **entonces** el grupo queda vacío y la página pública no muestra la sección.
+- **Dado** una URL `javascript:` o `http:` plano, o un host vacío, **entonces** `422`.
+- **Dado** más redes que el máximo, **entonces** `422`.
+- **Dado** el perfil de otra cuenta, **entonces** `403` (anti-IDOR); perfil suspendido, `404` en la lectura pública.
+- **Dado** el mismo `PUT` repetido, **entonces** el resultado es idéntico (idempotente).
+
+**Definition of Done**
+- [ ] Reemplazo del grupo en una sola transacción, con el bloqueo ya usado en el perfil.
+- [ ] Dominio puro sin Spring/JPA; validación de URL en un Value Object.
+- [ ] La vista pública sigue sin exponer datos privados de la cuenta (revisión explícita del DTO).
+- [ ] Tests unitarios y con Testcontainers; contrato del catálogo alineado con lo implementado.
+
+#### T-05.4 · `api-gateway`: lectura pública del catálogo de templates (`US-15b`)
+**Responsable sugerido:** Mario · **Depende de:** nada
+
+**Alcance:** `GET /api/v1/templates` y `GET /api/v1/templates/:code` pasan a rutas públicas (solo `GET`), como anticipó [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox|ADR-015]], para que el SSR anónimo y el selector puedan leerlos. Las rutas `admin/templates` siguen exigiendo sesión y rol. El rate limit general se mantiene.
+
+**Criterios de aceptación**
+- **Dado** una petición sin token, **cuando** hace `GET /api/v1/templates`, **entonces** `200` con el catálogo activo.
+- **Dado** una petición sin token a `POST /api/v1/admin/templates`, **entonces** `401`.
+- **Dado** una ruta con segmentos `..`, **cuando** intenta alcanzar `admin` a través de la ruta pública, **entonces** no se enruta (como hoy).
+- **Dado** que se supera el límite de peticiones, **entonces** `429`.
+
+**Definition of Done**
+- [ ] Tests de `isPublicRoute` y `resolveService`, incluidos los casos de método distinto de `GET` y de rutas con puntos.
+- [ ] `lint` con 0 avisos y build sin errores; el gateway no importa ningún cliente de RabbitMQ.
+- [ ] [[Seguridad-Zero-Trust-y-Anti-IDOR]] actualizado con la nueva lectura pública.
+
+---
+
+### 📍 Hito 2 (Días 4-10): Panel y fachada
+
+#### T-05.5 · `web-client`: estadísticas del panel (`US-14`)
+**Responsable sugerido:** Marcelo · **Depende de:** T-05.1
+
+**Alcance:** ruta CSR `/dashboard/stats` con selector de período (7 y 30 días y rango propio hasta 90), tarjetas de visitas y clics, serie diaria y tabla de enlaces más usados. Cliente HTTP nuevo y estados `LOADING`, `EMPTY`, `ERROR`. Una cuenta `BASICO` ve el período de 7 días; ampliar el rango muestra el modal de upgrade, según `entitlements.advancedAnalytics` de `GET /plans/me` (ver decisión del PO: es una restricción de interfaz, no del servidor).
+
+**Criterios de aceptación**
+- **Dado** un perfil con datos, **cuando** el creador elige 30 días, **entonces** ve la serie y la tabla de enlaces ordenada por clics.
+- **Dado** un perfil sin actividad, **entonces** ve el estado vacío con una indicación de cómo generar visitas.
+- **Dado** una cuenta `BASICO`, **cuando** intenta un rango mayor a 7 días, **entonces** se abre el modal de upgrade y no se hace la petición.
+- **Dado** un error del servidor, **entonces** se muestra el problema RFC 9457 y se puede reintentar.
+- **Dado** un perfil con varios, **cuando** se cambia de perfil activo, **entonces** las estadísticas corresponden al seleccionado.
+
+**Definition of Done**
+- [ ] Componentes Dumb `OnPush` con `input.required()` y `output()`; el estado vive en el contenedor y en signals.
+- [ ] El gráfico es accesible (alternativa en tabla, contraste y etiquetas); sin librerías pesadas si no hacen falta.
+- [ ] Tests Vitest de cliente, contenedor y componentes; build SSR y de navegador sin avisos.
+- [ ] [[Catalogo-Componentes-Web-Client]] actualizado.
+
+#### T-05.6 · `web-client`: detalles del perfil y foto (`US-15a`)
+**Responsable sugerido:** Laura · **Depende de:** nada (los endpoints ya existen)
+
+**Alcance:** formulario de nombre y descripción (`PATCH …/details`); carga de foto con `POST /api/v1/media/upload` (multipart) y luego `PATCH …/avatar` con la URL devuelta; vista previa, tamaño y tipo validados en cliente como ayuda (no como defensa), y el manejo de `413`, `415` y `422`. La respuesta `200` del servicio (imagen ya existente) se trata como éxito.
+
+**Criterios de aceptación**
+- **Dado** el formulario, **cuando** el creador guarda nombre y descripción válidos, **entonces** la página pública los muestra tras recargar.
+- **Dado** una imagen JPEG válida, **cuando** la sube, **entonces** ve la vista previa, la foto se guarda y la página pública la muestra en WebP.
+- **Dado** la misma imagen subida dos veces, **cuando** el servicio responde `200`, **entonces** no se muestra error ni se duplica nada.
+- **Dado** un archivo `.exe` renombrado a `.jpg`, **cuando** se sube, **entonces** el servidor responde `415` y la interfaz lo explica sin cambiar la foto.
+- **Dado** un archivo demasiado grande, **entonces** muestra el mensaje de `413`.
+- **Dado** un campo fuera de rango (nombre vacío o descripción larga), **entonces** el cliente lo señala y el servidor responde `422` si se evita la validación.
+
+**Definition of Done**
+- [ ] Clientes `ProfileApiClient` y `MediaApiClient` con tests; la subida usa `FormData`, nunca JSON con base64.
+- [ ] Sin URLs de imágenes externas aceptadas desde la interfaz: solo las devueltas por `ms-media`.
+- [ ] Estados de carga y de error accesibles; el foco vuelve al control tras el error.
+- [ ] Tests Vitest y build sin avisos.
+
+#### T-05.7 · `web-client`: catálogo de templates con vista previa (`US-15b`)
+**Responsable sugerido:** Laura · **Depende de:** T-05.2, T-05.4
+
+**Alcance:** `ThemeEngineService` lee el catálogo de `GET /api/v1/templates` (tokens validados con `$jsonSchema`, [[Catalogo-Templates-MongoDB-JsonSchema]]) y conserva los 4 temas locales como **respaldo** si el servicio no responde. El selector del panel muestra vista previa y la insignia premium; la página pública (SSR) aplica los tokens del template del perfil. Un `403` abre el modal de upgrade.
+
+**Criterios de aceptación**
+- **Dado** el catálogo disponible, **cuando** el creador abre el selector, **entonces** ve los templates activos con vista previa y los premium con su insignia.
+- **Dado** una cuenta `BASICO`, **cuando** elige un premium, **entonces** el servidor responde `403` y se abre el modal de upgrade sin cambiar el tema.
+- **Dado** que `ms-template` no responde, **cuando** se abre el panel, **entonces** se muestran los temas de respaldo y un aviso, no una pantalla rota.
+- **Dado** un perfil con un template del catálogo, **cuando** un visitante abre `/:username`, **entonces** el SSR aplica sus tokens sin parpadeo de estilos.
+- **Dado** un template que el administrador desactivó, **cuando** se abre el perfil, **entonces** se ve con `minimal`.
+
+**Definition of Done**
+- [ ] Un solo origen de verdad para los tokens: el catálogo; los temas locales son solo respaldo y están marcados como tales.
+- [ ] Los tokens recibidos se validan y se sanean antes de aplicarse como variables CSS (sin inyección de estilos).
+- [ ] Tests Vitest del servicio y del selector, con el catálogo simulado y con el respaldo.
+- [ ] Build SSR sin avisos y prueba de renderizado del servidor.
+
+#### T-05.8 · `web-client`: redes sociales (`US-15c`)
+**Responsable sugerido:** Marcelo · **Depende de:** T-05.3
+
+**Alcance:** editor de redes (añadir, ordenar, quitar) que guarda con `PUT …/social-links`, y renderizado del grupo en la fachada pública con los componentes existentes (`SocialGroupNode`), con iconos accesibles y enlaces `rel="noopener noreferrer"`.
+
+**Criterios de aceptación**
+- **Dado** el editor, **cuando** el creador añade 3 redes y reordena, **entonces** al guardar la página pública las muestra en ese orden.
+- **Dado** una URL inválida, **cuando** intenta guardar, **entonces** el campo se marca y, si se evita la validación, el servidor responde `422` y se muestra el problema.
+- **Dado** que se alcanza el máximo de redes, **entonces** no se puede añadir otra y se explica el límite.
+- **Dado** el perfil público, **cuando** un visitante hace clic en una red, **entonces** se abre en una pestaña nueva sin pasar información del referente.
+
+**Definition of Done**
+- [ ] Componentes Dumb `OnPush`; reordenamiento operable con teclado.
+- [ ] Todo enlace externo con `target="_blank"` y `rel="noopener noreferrer"` (verificado por test).
+- [ ] Tests Vitest del editor y del renderizado público; build SSR sin avisos.
+
+#### T-05.S1 *(opcional)* · `ms-analytics`: ingesta de visitas por cola (`DT-01`)
+**Responsable sugerido:** Mario · **Depende de:** T-05.9
+
+**Alcance:** pagar la deuda registrada en [[Product-Backlog]]: `POST /api/v1/analytics/visits` publica a `analytics.visits.queue` y responde `202` sin consultar la base; un consumer idempotente por `eventId` escribe visita y rollup.
+
+**Criterios de aceptación**
+- **Dado** un beacon válido, **cuando** llega, **entonces** `202` sin consultar la base de datos.
+- **Dado** Postgres caído, **cuando** llega un beacon, **entonces** sigue respondiendo `202` y el evento se procesa al volver.
+- **Dado** el mismo evento entregado dos veces, **entonces** se cuenta una sola vez.
+
+**Definition of Done**
+- [ ] Runner que dispara N visitas y demuestra que la latencia del `202` no depende de la base.
+- [ ] Límite por IP del gateway intacto; binding verificado contra RabbitMQ real; mensajes muertos en 0.
+
+#### T-05.S2 *(opcional)* · `ms-analytics`: tope de rango por nivel en el servidor
+**Responsable sugerido:** Mario · **Depende de:** T-05.1
+
+**Alcance:** hacer cumplir en el servidor lo que T-05.5 solo restringe en la interfaz: `ms-analytics` mantiene una proyección de `advancedAnalytics` por cuenta (consumiendo `plan.entitlements.changed` con una cola y su binding) y limita el rango a 7 días para `BASICO`.
+
+**Criterios de aceptación**
+- **Dado** una cuenta `BASICO`, **cuando** pide un rango de 30 días, **entonces** `403` con el código de capacidad no disponible.
+- **Dado** una cuenta que sube a `PRO`, **cuando** llega el evento, **entonces** el mismo pedido responde `200`.
+
+**Definition of Done**
+- [ ] Inbox idempotente y proyección con tests de integración; cuenta sin proyección tratada como `BASICO`.
+
+---
+
+### 📍 Hito 3 (Días 9-14): Cierre del proyecto
+
+#### T-05.9 · `ms-analytics`: arquitectura en capas
+**Responsable sugerido:** Mario · **Depende de:** T-05.1
+
+**Alcance:** separar `AnalyticsService` (que hoy mezcla reglas y SQL) y el consumer AMQP en `domain`, `application`, `infrastructure` y `presentation`, como el resto de los servicios (regla 04 y [[Seguridad-Zero-Trust-y-Anti-IDOR]]), **sin cambiar el comportamiento**. Se hace con pruebas de caracterización escritas antes de mover código. Si el equipo decide no refactorizar, se redacta un ADR que lo justifique para la defensa.
+
+**Criterios de aceptación**
+- **Dado** las pruebas de caracterización de visitas, clics, dashboard y anti-IDOR, **cuando** se ejecutan antes y después del refactor, **entonces** pasan sin cambios.
+- **Dado** el código resultante, **cuando** se revisa, **entonces** el dominio no importa `pg`, `amqplib` ni NestJS.
+- **Dado** el refactor, **cuando** se corre el runner del Sprint 02, **entonces** sigue en verde.
+
+**Definition of Done**
+- [ ] Una prueba de arquitectura automática (por ejemplo `dependency-cruiser`) que impide importar frameworks desde `domain/`.
+- [ ] Sin cambios de contrato HTTP ni de colas; cobertura no menor que la previa.
+- [ ] Nombres de archivo según la regla 09 (`kebab-case` + sufijo de rol).
+- [ ] Estructura documentada en la nota del servicio.
+
+#### T-05.10 · Deuda menor y limpieza
+**Responsable sugerido:** Laura · **Depende de:** nada
+
+**Alcance:** lo que quedó señalado en las revisiones de los Sprints 02 y 03: los enlaces de ejemplo a `/valeria.arch` de la página de login y del aviso de perfil suspendido (`DEFAULT_PUBLIC_USERNAME`), el estado `in-review` que el backlog usa y su leyenda no define, que los estados de historias reflejen la realidad, y la revisión de código muerto con `dead-code-duplication`.
+
+**Criterios de aceptación**
+- **Dado** la página de login y el aviso de perfil suspendido, **cuando** se revisan sus enlaces, **entonces** ninguno apunta a un perfil que no exista en el backend.
+- **Dado** el [[Product-Backlog]], **cuando** se revisa, **entonces** todos los estados usados figuran en su leyenda y coinciden con el código.
+- **Dado** el repositorio, **cuando** se corre la detección de código muerto, **entonces** no quedan exportaciones, clientes ni rutas sin llamadores introducidos en los sprints 03 a 05.
+
+**Definition of Done**
+- [ ] Cada limpieza tiene su test o su verificación manual descrita.
+- [ ] Sin cambios de comportamiento en rutas públicas; suites en verde.
+- [ ] Lo que se decida no limpiar queda en la lista de deuda con motivo.
+
+#### T-05.11 · E2E del Sprint 05
+**Responsable sugerido:** Laura · **Depende de:** T-05.5 a T-05.8
+
+**Alcance:** `infra/scripts/verify-sprint-05-e2e.mjs` (con wrappers `.sh` y `.ps1`) y un spec de Playwright. Flujo: registro → editar nombre y descripción → subir foto → guardar redes sociales → elegir template del catálogo (y `403` en uno premium con `BASICO`) → crear enlaces → visitar `/:username` como anónimo y hacer clic en `/go/:linkId` → ver las estadísticas del período con esas visitas y clics.
+
+**Criterios de aceptación**
+- **Dado** el stack de Compose con `ms-media` y MinIO, **cuando** se ejecuta el runner, **entonces** todos los pasos pasan y la cola de mensajes muertos queda en 0.
+- **Dado** la ejecución dos veces seguidas con cuentas distintas, **entonces** ambas pasan.
+- **Dado** los runners de los sprints 01 a 04, **cuando** se ejecutan, **entonces** siguen en verde.
+- **Dado** la visita del paso anterior, **cuando** se consultan las estadísticas, **entonces** la visita y el clic aparecen en el período (con reintento explícito por el salto asíncrono).
+
+**Definition of Done**
+- [ ] Salida `PASS/FAIL` por paso, códigos de salida 0/1/2, sin tokens ni contraseñas en la salida.
+- [ ] Tests unitarios de los helpers del runner.
+- [ ] Evidencia (comando, resultado y fecha) pegada en la sección Review.
+
+#### T-05.12 · Quality Gate del Sprint 05 y del proyecto
+**Responsable sugerido:** todo el equipo · **Depende de:** T-05.9, T-05.10, T-05.11
+
+**Alcance:** última medición completa de calidad sobre **todos** los servicios, no solo lo tocado en el sprint: SonarQube, suites, `mypy --strict`, ArchUnit y guardrails.
+
+**Criterios de aceptación**
+- **Dado** cada uno de los 9 servicios, **cuando** se mide con SonarQube, **entonces** Fiabilidad, Seguridad y Mantenibilidad son **A** y hay 0 issues abiertos de bloqueo o críticos.
+- **Dado** el repositorio, **cuando** se corren guardrails, suites y los runners E2E de los sprints 01 a 05, **entonces** todo en verde.
+- **Dado** cada historia de los sprints 03 a 05, **cuando** se revisa, **entonces** sus criterios de aceptación tienen evidencia enlazada.
+
+**Definition of Done**
+- [ ] Tabla de evidencia por servicio (suite, cobertura, SonarQube, fecha) en la sección Review.
+- [ ] Aprobación humana registrada en cada PR del sprint.
+- [ ] Velocidad, [[Product-Backlog]] y [[Sprints.base]] actualizados; Sprints 03 y 04 cerrados formalmente.
+
+#### T-05.13 · Matriz de cumplimiento del enunciado y preparación de la defensa
+**Responsable sugerido:** todo el equipo (coordina el Scrum Master) · **Depende de:** T-05.12
+
+**Alcance:** reescribir [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]] como **matriz final**: cada una de las 13 funcionalidades, los 6 criterios técnicos y los 5 servicios del enunciado, con su evidencia (endpoint, prueba, runner y nota del vault) y las decisiones que se justifican en la presentación. Preparar el guion de demostración, el diagrama de arquitectura final y las respuestas a las preguntas esperables, entre ellas por qué el servicio de pagos existe aunque el enunciado excluye el cobro real.
+
+**Criterios de aceptación**
+- **Dado** cada requisito del enunciado, **cuando** se revisa la matriz, **entonces** figura como Hecho con evidencia enlazada, o como no cubierto con el motivo.
+- **Dado** cada patrón de diseño (Strategy, State, Composite, Builder, Prototype, Outbox, Inbox, Cadena de Responsabilidad), **cuando** se revisa, **entonces** tiene su justificación y el ADR donde se decidió.
+- **Dado** el guion de demostración, **cuando** se ensaya con el stack local, **entonces** se completa sin intervenciones fuera de guion en el tiempo previsto.
+
+**Definition of Done**
+- [ ] Matriz final con enlaces a evidencia verificados (sin enlaces rotos en el vault).
+- [ ] Canvas de topología final actualizado en `05-Canvas/` con los 9 servicios.
+- [ ] Un ensayo completo del guion con el stack levantado, con captura del resultado.
+- [ ] [[MOC-SymbioLink]] actualizado y cada ADR en su estado real (`accepted` o `deprecated`).
+
+---
+
+## 🚧 Riesgos y dependencias
+
+1. **Supone el Sprint 04 cerrado.** T-05.2 usa el consumer de `profile.template-policy.queue` que nace allí. *Mitigación:* si el Sprint 04 se retrasa, T-05.2 incluye la cola; se coordina con la subtarea de moderación.
+2. **Fin de año.** Las fechas caen entre Navidad y Año Nuevo. *Mitigación:* el PO puede adelantar el sprint (el equipo viene cerrando antes del calendario) o recortar el alcance a lo que el enunciado exige.
+3. **Estadísticas "ampliadas" solo en la interfaz.** Sin T-05.S2, el tope de 7 días para `BASICO` no se hace cumplir en el servidor. *Mitigación:* se documenta como decisión del PO; los datos son de la propia cuenta, no hay fuga de información.
+4. **Subida de imágenes por el gateway.** `ms-media` documenta un límite de tamaño (`413`). *Mitigación:* T-05.6 prueba el límite real en el E2E y el mensaje de error es explícito.
+5. **Doble origen de tokens de template.** Catálogo y temas locales pueden divergir. *Mitigación:* T-05.7 define un único origen y marca los locales como respaldo.
+6. **Poblado inicial de la proyección de templates.** Los templates publicados antes de existir la tabla no generarán evento. *Mitigación:* T-05.2 documenta y prueba el poblado inicial.
+7. **Sin SonarQube corrido hasta ahora en los sprints recientes.** La Quality Gate del proyecto puede destapar deuda acumulada. *Mitigación:* empezar la medición en el día 9 y no el último día.
+8. **Sin CI de GitHub.** *Mitigación:* los runners y suites se ejecutan en local y su evidencia se pega en Review.
+
+---
+
+## ❓ Decisiones del Product Owner
+
+- [ ] ¿Se aprueba el Sprint Goal propuesto o se cambia?
+- [ ] **División de US-15** en 15a, 15b y 15c (y los puntos propuestos).
+- [ ] **Estadísticas básicas y ampliadas** (enunciado: "Estadísticas" en `Básico`, "analítica ampliada" en `Pro`): ¿basta con el tope de 7 días en la interfaz, o se exige el tope en el servidor (T-05.S2)?
+- [ ] ¿Rango máximo de 90 días y valor por defecto de 7 días?
+- [ ] ¿Cuántas redes sociales como máximo por perfil y cuáles se admiten?
+- [ ] ¿Entra **DT-01** (ingesta por cola) en este sprint o se acepta como deuda del proyecto?
+- [ ] ¿Se refactoriza `ms-analytics` en capas (T-05.9) o se justifica con un ADR?
+- [ ] Compromiso de puntos: el candidato suma 22 pts frente a un forecast provisional de 22.
+
+---
+
+## 📅 Registro diario
+- 2026-11-16: Nota creada como borrador de planificación a partir del estado de `dev` y de la brecha frente al enunciado.
+
+## 🔍 Review
+- **Incremento:** pendiente.
+- **Evidencia (comando, resultado, fecha):** pendiente.
+- **Feedback:** pendiente.
+- **Cambios propuestos al backlog:** pendiente.
+
+## 🔁 Retrospectiva
+- **Funcionó:** pendiente.
+- **Dolió:** pendiente.
+- **Acciones (máx. 3, con responsable):** pendiente. Revisar primero las acciones de la retro del Sprint 04.
+
+---
+
+## 🔗 Navegación
+- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]] · [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]] · [[Fase-2-Personalizacion-Perfil-y-Bloques]] · [[Fase-5-Visita-Publica-SSR-y-Analiticas]] · [[Sprints.base]]

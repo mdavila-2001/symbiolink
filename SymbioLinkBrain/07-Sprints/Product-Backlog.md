@@ -17,6 +17,8 @@ related:
   - "[[Sprint-02-fachada-publica-perfil-y-analitica]]"
   - "[[Sprint-03-cobro-suscripcion-y-capacidades-pro]]"
   - "[[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]"
+  - "[[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]"
+  - "[[Sprint-05-personalizacion-estadisticas-y-cierre]]"
 ---
 
 # 📋 Product Backlog de SymbioLink
@@ -67,7 +69,7 @@ Estados: `idea` -> `refined` -> `ready` -> `in-sprint` -> `done`.
 ## Propuestas sin ordenar (brecha frente al enunciado)
 
 > [!WARNING] Sin priorizar ni estimar
-> Historias en estado `idea`, propuestas el 2026-11-14 a partir de [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]. No están en el backlog ordenado: el Product Owner decide si entran y dónde, y el equipo las estima en refinement. US-10 a US-13 están en la planificación del Sprint 03 ([[Sprint-03-cobro-suscripcion-y-capacidades-pro]]): US-13, propuesta aquí, entró al sprint por decisión del PO el 2026-11-14.
+> Historias en estado `idea`, propuestas el 2026-11-14 a partir de [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]. No están en el backlog ordenado: el Product Owner decide si entran y dónde, y el equipo las estima en refinement. US-10 a US-13 están en la planificación del Sprint 03 ([[Sprint-03-cobro-suscripcion-y-capacidades-pro]]): US-13, propuesta aquí, entró al sprint por decisión del PO el 2026-11-14. US-14 a US-16 tienen borrador de planificación (sin aprobar) en [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]] y [[Sprint-05-personalizacion-estadisticas-y-cierre]], donde US-15 se divide en 15a, 15b y 15c.
 
 | ID | Historia | Criterios de aceptación | Fase | Estado |
 | :--- | :--- | :--- | :--- | :--- |
