@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from typing import Final
 
 from plans.application.dto.apply_payment_result_command import (
     ApplyPaymentResultCommand,
@@ -22,6 +23,12 @@ from plans.domain.ports.subscription_repository import SubscriptionRepository
 from plans.domain.ports.unit_of_work import UnitOfWork
 
 LOGGER = logging.getLogger(__name__)
+EVENT_PAYMENT_SUCCEEDED: Final[str] = "payment.succeeded"
+EVENT_PAYMENT_REFUNDED: Final[str] = "payment.refunded"
+REFUNDED_PAYMENT_EVENTS: Final[frozenset[str]] = frozenset({EVENT_PAYMENT_REFUNDED})
+SETTLED_PAYMENT_EVENTS: Final[frozenset[str]] = frozenset(
+    {EVENT_PAYMENT_SUCCEEDED, EVENT_PAYMENT_REFUNDED}
+)
 
 
 @dataclass(frozen=True)
@@ -76,30 +83,7 @@ class ApplyPaymentResultUseCase:
             self._flag_past_due(subscription, command)
 
     def _confirm(self, subscription: Subscription, command: ApplyPaymentResultCommand) -> None:
-        if self._has_payment_event(command, frozenset({"payment.refunded"})):
-            LOGGER.info(
-                "Ignoring late payment.succeeded for already refunded payment %s",
-                command.payment_id,
-            )
-            return
-        if self._is_stale_payment_for_confirm(subscription, command):
-            LOGGER.info(
-                "Ignoring stale payment.succeeded for payment %s (occurredAt=%s, current=%s)",
-                command.payment_id,
-                command.occurred_at,
-                subscription.last_payment_occurred_at,
-            )
-            return
-        if (
-            subscription.plan.tier is PlanTier.ENTERPRISE
-            and command.plan is PlanTier.PRO
-            and subscription.has_last_payment_id
-        ):
-            LOGGER.info(
-                "Ignoring stale PRO payment.succeeded %s while account %s is on ENTERPRISE",
-                command.payment_id,
-                subscription.account_id,
-            )
+        if self._should_ignore_confirm(subscription, command):
             return
         if subscription.plan.tier is not command.plan:
             self._change_plan.execute(
@@ -112,6 +96,36 @@ class ApplyPaymentResultUseCase:
             subscription.settle_payment(
                 command.occurred_at, command.payment_id, command.occurred_at
             ),
+        )
+
+    def _should_ignore_confirm(
+        self, subscription: Subscription, command: ApplyPaymentResultCommand
+    ) -> bool:
+        if self._has_payment_event(command, REFUNDED_PAYMENT_EVENTS):
+            LOGGER.info("Ignoring late payment.succeeded for already refunded payment %s", command.payment_id)
+            return True
+        if self._is_stale_payment_for_confirm(subscription, command):
+            LOGGER.info(
+                "Ignoring stale payment.succeeded for payment %s (occurredAt=%s, current=%s)",
+                command.payment_id, command.occurred_at, subscription.last_payment_occurred_at,
+            )
+            return True
+        if self._is_stale_pro_while_enterprise(subscription, command):
+            LOGGER.info(
+                "Ignoring stale PRO payment.succeeded %s while account %s is on ENTERPRISE",
+                command.payment_id, subscription.account_id,
+            )
+            return True
+        return False
+
+    @staticmethod
+    def _is_stale_pro_while_enterprise(
+        subscription: Subscription, command: ApplyPaymentResultCommand
+    ) -> bool:
+        return (
+            subscription.plan.tier is PlanTier.ENTERPRISE
+            and command.plan is PlanTier.PRO
+            and subscription.has_last_payment_id
         )
 
     def _is_stale_payment_for_confirm(
@@ -136,65 +150,73 @@ class ApplyPaymentResultUseCase:
         )
 
     def _refund(self, subscription: Subscription, command: ApplyPaymentResultCommand) -> None:
+        if self._should_ignore_refund(subscription, command):
+            return
+        self._change_plan.execute(
+            ChangePlanCommand(command.account_id, DOWNGRADE_TO_BASICO, command.occurred_at)
+        )
+
+    def _should_ignore_refund(
+        self, subscription: Subscription, command: ApplyPaymentResultCommand
+    ) -> bool:
         if (
             subscription.has_last_event_occurred_at
             and command.occurred_at < subscription.last_event_occurred_at
         ):
             LOGGER.info(
                 "Ignoring stale refund for payment %s (occurredAt=%s < lastEvent=%s)",
-                command.payment_id,
-                command.occurred_at,
-                subscription.last_event_occurred_at,
+                command.payment_id, command.occurred_at, subscription.last_event_occurred_at,
             )
-            return
+            return True
+        return self._is_refund_target_mismatched(subscription, command)
+
+    @staticmethod
+    def _is_refund_target_mismatched(
+        subscription: Subscription, command: ApplyPaymentResultCommand
+    ) -> bool:
         if subscription.plan.tier is PlanTier.BASICO:
             LOGGER.info("Account %s is already on BASICO; refund is a no-op", subscription.account_id)
-            return
+            return True
         if subscription.plan.tier is not command.plan:
             LOGGER.info(
                 "Ignoring refund for tier %s while account %s is on %s",
-                command.plan,
-                subscription.account_id,
-                subscription.plan.tier,
+                command.plan, subscription.account_id, subscription.plan.tier,
             )
-            return
+            return True
         if not subscription.has_last_payment_id or subscription.last_payment_id != command.payment_id:
             LOGGER.info(
                 "Ignoring refund for payment %s while account %s tracks %s",
-                command.payment_id,
-                subscription.account_id,
-                subscription.last_payment_id,
+                command.payment_id, subscription.account_id, subscription.last_payment_id,
             )
-            return
-        self._change_plan.execute(
-            ChangePlanCommand(command.account_id, DOWNGRADE_TO_BASICO, command.occurred_at)
-        )
+            return True
+        return False
 
     def _flag_past_due(
         self, subscription: Subscription, command: ApplyPaymentResultCommand
     ) -> None:
-        if self._has_payment_event(command, frozenset({"payment.succeeded", "payment.refunded"})):
-            LOGGER.info(
-                "Ignoring late payment.failed for already settled payment %s",
-                command.payment_id,
-            )
+        if self._should_ignore_past_due(subscription, command):
             return
+        self._save_status(subscription, subscription.fail_payment(command.occurred_at))
+
+    def _should_ignore_past_due(
+        self, subscription: Subscription, command: ApplyPaymentResultCommand
+    ) -> bool:
+        if self._has_payment_event(command, SETTLED_PAYMENT_EVENTS):
+            LOGGER.info("Ignoring late payment.failed for already settled payment %s", command.payment_id)
+            return True
         if subscription.plan.tier is not command.plan:
             LOGGER.info(
                 "Ignoring payment.failed for tier %s while account %s is on %s",
-                command.plan,
-                subscription.account_id,
-                subscription.plan.tier,
+                command.plan, subscription.account_id, subscription.plan.tier,
             )
-            return
+            return True
         if self._is_stale_payment_for_fail(subscription, command):
             LOGGER.info(
                 "Ignoring stale payment.failed for payment %s (occurredAt=%s)",
-                command.payment_id,
-                command.occurred_at,
+                command.payment_id, command.occurred_at,
             )
-            return
-        self._save_status(subscription, subscription.fail_payment(command.occurred_at))
+            return True
+        return False
 
     def _is_stale_payment_for_fail(
         self, subscription: Subscription, command: ApplyPaymentResultCommand

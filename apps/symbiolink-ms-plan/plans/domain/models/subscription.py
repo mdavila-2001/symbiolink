@@ -65,23 +65,22 @@ class Subscription:
     ) -> Subscription:
         """Moves the subscription to another plan; moving to BASICO clears paid lifecycle state
         while preserving last_payment_occurred_at and advancing last_event_occurred_at."""
-        event_time = (
-            occurred_at
-            if occurred_at != NO_PAYMENT_OCCURRED_AT
-            else self.last_event_occurred_at
-        )
+        event_time = _resolve_timestamp(occurred_at, self.last_event_occurred_at, NO_PAYMENT_OCCURRED_AT)
         if plan.tier is PlanTier.BASICO:
-            return replace(
-                self,
-                plan=plan,
-                status=SubscriptionStatus.ACTIVE,
-                period=BillingPeriod.open_ended_from(self.period.start),
-                cancel_at_period_end=False,
-                past_due_since=NOT_PAST_DUE,
-                last_payment_id=NO_PAYMENT_ID,
-                last_event_occurred_at=event_time,
-            )
+            return self._downgrade_to_basic(plan, event_time)
         return replace(self, plan=plan, last_event_occurred_at=event_time)
+
+    def _downgrade_to_basic(self, plan: PlanDefinition, event_time: datetime) -> Subscription:
+        return replace(
+            self,
+            plan=plan,
+            status=SubscriptionStatus.ACTIVE,
+            period=BillingPeriod.open_ended_from(self.period.start),
+            cancel_at_period_end=False,
+            past_due_since=NOT_PAST_DUE,
+            last_payment_id=NO_PAYMENT_ID,
+            last_event_occurred_at=event_time,
+        )
 
     def mark_cancel_at_period_end(self) -> Subscription:
         """Marks an active paid subscription to end when its current billing period closes."""
@@ -97,25 +96,25 @@ class Subscription:
         A free BASICO account owes nothing, and CANCELED/EXPIRED are not worsened.
         """
         if self.status is SubscriptionStatus.ACTIVE and self.plan.tier is not PlanTier.BASICO:
-            since = self.period.start if occurred_at == NOT_PAST_DUE else occurred_at
+            since = _resolve_timestamp(occurred_at, self.period.start, NOT_PAST_DUE)
             return replace(
                 self,
                 status=SubscriptionStatus.PAST_DUE,
                 past_due_since=since,
-                last_event_occurred_at=(
-                    occurred_at if occurred_at != NOT_PAST_DUE else self.last_event_occurred_at
+                last_event_occurred_at=_resolve_timestamp(
+                    occurred_at, self.last_event_occurred_at, NOT_PAST_DUE
                 ),
             )
         if self.status is SubscriptionStatus.PAST_DUE and occurred_at != NOT_PAST_DUE:
-            return replace(
-                self,
-                last_event_occurred_at=(
-                    occurred_at
-                    if not self.has_last_event_occurred_at or occurred_at > self.last_event_occurred_at
-                    else self.last_event_occurred_at
-                ),
-            )
+            return self._advance_past_due_event_time(occurred_at)
         return self
+
+    def _advance_past_due_event_time(self, occurred_at: datetime) -> Subscription:
+        should_advance = (
+            not self.has_last_event_occurred_at or occurred_at > self.last_event_occurred_at
+        )
+        next_time = occurred_at if should_advance else self.last_event_occurred_at
+        return replace(self, last_event_occurred_at=next_time)
 
     def settle_payment(
         self,
@@ -124,30 +123,29 @@ class Subscription:
         occurred_at: datetime = NO_PAYMENT_OCCURRED_AT,
     ) -> Subscription:
         """A charge succeeded: sets a 30-day billing period, restores ACTIVE and clears past_due_since."""
-        period_start = self.period.start if paid_at == NOT_PAST_DUE else paid_at
-        new_period = (
-            self.period
-            if self.plan.tier is PlanTier.BASICO and paid_at == NOT_PAST_DUE
-            else BillingPeriod.monthly_from(period_start)
+        next_payment_id = payment_id if payment_id != NO_PAYMENT_ID else self.last_payment_id
+        next_occurred_at = _resolve_timestamp(
+            occurred_at, self.last_payment_occurred_at, NO_PAYMENT_OCCURRED_AT
+        )
+        next_event_at = _resolve_timestamp(
+            occurred_at, self.last_event_occurred_at, NO_PAYMENT_OCCURRED_AT
         )
         return replace(
             self,
             status=SubscriptionStatus.ACTIVE,
-            period=new_period,
+            period=self._settled_period(paid_at),
             cancel_at_period_end=False,
             past_due_since=NOT_PAST_DUE,
-            last_payment_id=payment_id if payment_id != NO_PAYMENT_ID else self.last_payment_id,
-            last_payment_occurred_at=(
-                occurred_at
-                if occurred_at != NO_PAYMENT_OCCURRED_AT
-                else self.last_payment_occurred_at
-            ),
-            last_event_occurred_at=(
-                occurred_at
-                if occurred_at != NO_PAYMENT_OCCURRED_AT
-                else self.last_event_occurred_at
-            ),
+            last_payment_id=next_payment_id,
+            last_payment_occurred_at=next_occurred_at,
+            last_event_occurred_at=next_event_at,
         )
+
+    def _settled_period(self, paid_at: datetime) -> BillingPeriod:
+        if self.plan.tier is PlanTier.BASICO and paid_at == NOT_PAST_DUE:
+            return self.period
+        period_start = _resolve_timestamp(paid_at, self.period.start, NOT_PAST_DUE)
+        return BillingPeriod.monthly_from(period_start)
 
     def is_expired_at(
         self, now: datetime, grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS
@@ -174,3 +172,7 @@ class MissingSubscription:
 
 
 SubscriptionLookup = Subscription | MissingSubscription
+
+
+def _resolve_timestamp(candidate: datetime, fallback: datetime, sentinel: datetime) -> datetime:
+    return candidate if candidate != sentinel else fallback
