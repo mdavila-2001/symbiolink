@@ -3,50 +3,50 @@
     {
       "id": "node-client",
       "type": "text",
-      "text": "### 🖥️ web-client (Angular 21+)\n- **Zona A:** SSR en `/:username` (SEO)\n- **Zona B:** CSR en `/dashboard` (Signals)\n- [[01-frontend-angular-ssr-csr]]",
-      "x": 60,
-      "y": 280,
-      "width": 320,
-      "height": 160,
+      "text": "### 🖥️ web-client (Angular 22+)\n- **Zona A (`/:username`):** SSR + TransferState SEO + JSON-LD `sameAs`\n- **Zona B (`/dashboard`, `/stats`, `/admin`):** CSR OnPush + Signals\n- Proxy SSR `/api/*` (preserva `content-length`)\n- [[01-frontend-angular-ssr-csr]]",
+      "x": 40,
+      "y": 360,
+      "width": 340,
+      "height": 180,
       "color": "5"
     },
     {
       "id": "node-gateway",
       "type": "text",
-      "text": "### 🚪 api-gateway (NestJS)\n- Puerto 3000 / 8080 (Perímetro)\n- CORS por lista blanca\n- Verificación JWT Stateless\n- [[04-node-nestjs-gateway-eda]]",
+      "text": "### 🚪 api-gateway (NestJS)\n- Puerto `3000` (único backend expuesto)\n- CORS whitelist + Rate Limit (`ratelimit:*`)\n- JWT RS256 stateless + JTI & Account Blacklist\n- Catálogo público `GET /templates` (`T-05.4`)\n- [[04-node-nestjs-gateway-eda]]",
       "x": 460,
-      "y": 280,
-      "width": 300,
-      "height": 160,
+      "y": 350,
+      "width": 330,
+      "height": 190,
       "color": "4"
     },
     {
       "id": "node-redis",
       "type": "text",
-      "text": "### ⚡ Redis 7.4\n- `jwt:blacklist:<jti>`\n- Rate Limiting perimetral\n- TTL automático",
+      "text": "### ⚡ Redis 7.4\n- `jwt:blacklist:<jti>` + `jwt:account:blocked:<sub>`\n- Rate Limiting global y `/analytics/visits`\n- [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]",
       "x": 460,
-      "y": 80,
-      "width": 300,
-      "height": 130,
+      "y": 60,
+      "width": 330,
+      "height": 140,
       "color": "1"
     },
     {
       "id": "node-broker",
       "type": "text",
-      "text": "### 🐇 RabbitMQ 3.13 (AMQP)\n- VHost: `/symbiolink`\n- Topic Exchange: `symbiolink.events.topic`\n- DLX: `symbiolink.events.dlx`\n- [[Catalogo-Eventos-AMQP-RabbitMQ]]",
-      "x": 860,
-      "y": 280,
+      "text": "### 🐇 RabbitMQ 3.13 / 4.x (AMQP)\n- VHost: `/symbiolink`\n- Exchange: `symbiolink.events.topic`\n- DLX/DLQ: `symbiolink.dead-letter.queue`\n- [[Catalogo-Eventos-AMQP-RabbitMQ]]",
+      "x": 880,
+      "y": 360,
       "width": 340,
-      "height": 160,
+      "height": 170,
       "color": "3"
     },
     {
       "id": "node-ms-identity",
       "type": "text",
-      "text": "### 👤 ms-identity\n- Java 21 + Spring Boot 3\n- Argon2id / Cuentas / Sesiones\n- Transactional Outbox\n- [[Fase-1-Registro-y-Alta-Identity]]",
-      "x": 1300,
-      "y": 40,
-      "width": 300,
+      "text": "### 👤 ms-identity (`8081`)\n- Java 27 + Spring Boot 4\n- Argon2id / RS256 / Refresh rotativo\n- Moderación Admin & Outbox\n- [[Fase-1-Registro-y-Alta-Identity]]",
+      "x": 1320,
+      "y": 20,
+      "width": 320,
       "height": 150,
       "color": "2"
     },
@@ -54,99 +54,119 @@
       "id": "node-db-identity",
       "type": "text",
       "text": "### 🗄️ symbiolink_identity_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `identity_core`, `identity_infra`",
-      "x": 1680,
-      "y": 40,
-      "width": 300,
-      "height": 130,
+      "x": 1720,
+      "y": 30,
+      "width": 310,
+      "height": 120,
       "color": "6"
     },
     {
       "id": "node-ms-profile",
       "type": "text",
-      "text": "### 🌿 ms-profile (Core Domain)\n- Java 21 + Spring Boot 3\n- Composite Bloques / Links\n- Concurrencia Pesimista\n- Anti-IDOR: `(id, accountId)`",
-      "x": 1300,
-      "y": 230,
-      "width": 300,
-      "height": 160,
+      "text": "### 🌿 ms-profile (`8082`, Core)\n- Java 27 + Spring Boot 4\n- Composite `ContentBlock` + `SOCIALS_GROUP`\n- Proyección `template_policies` + Anti-IDOR `(id, accountId)`\n- Redirección `/go/:linkId` (`302`)",
+      "x": 1320,
+      "y": 200,
+      "width": 320,
+      "height": 170,
       "color": "2"
     },
     {
       "id": "node-db-profile",
       "type": "text",
-      "text": "### 🗄️ symbiolink_profile_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `profile_core`, `profile_infra`",
-      "x": 1680,
-      "y": 230,
-      "width": 300,
+      "text": "### 🗄️ symbiolink_profile_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `profile_core` (`template_policies`), `profile_infra`",
+      "x": 1720,
+      "y": 215,
+      "width": 310,
       "height": 130,
       "color": "6"
     },
     {
       "id": "node-ms-plan",
       "type": "text",
-      "text": "### 💳 ms-plan\n- Python 3.12 + Django Clean\n- Catálogo BÁSICO / PRO\n- Cuotas `MAX_PROFILES`\n- [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]",
-      "x": 1300,
-      "y": 430,
-      "width": 300,
-      "height": 150,
+      "text": "### 💳 ms-plan (`8000`)\n- Python 3.12 + Django Clean (`mypy --strict`)\n- Strategy `BASICO`/`PRO`/`ENTERPRISE`\n- `PATCH /admin/plans/:tier/limits` + `expiry` worker\n- [[Fase-4-Planes-y-Cuotas-Multi-Perfil]]",
+      "x": 1320,
+      "y": 400,
+      "width": 320,
+      "height": 160,
       "color": "2"
     },
     {
       "id": "node-db-plan",
       "type": "text",
       "text": "### 🗄️ symbiolink_plan_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `plan_core`, `plan_infra`",
-      "x": 1680,
-      "y": 430,
-      "width": 300,
-      "height": 130,
+      "x": 1720,
+      "y": 415,
+      "width": 310,
+      "height": 120,
+      "color": "6"
+    },
+    {
+      "id": "node-ms-payment",
+      "type": "text",
+      "text": "### 🧾 ms-payment (`8083`, Gradle)\n- Java 27 + Spring Boot 4\n- Checkout simulado + Webhook HMAC\n- State Machine + Reembolsos `100 %`/prorrateados\n- [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]",
+      "x": 1320,
+      "y": 590,
+      "width": 320,
+      "height": 165,
+      "color": "2"
+    },
+    {
+      "id": "node-db-payment",
+      "type": "text",
+      "text": "### 🗄️ symbiolink_payments_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `payments_core`, `payments_infra`",
+      "x": 1720,
+      "y": 605,
+      "width": 310,
+      "height": 120,
       "color": "6"
     },
     {
       "id": "node-ms-media",
       "type": "text",
-      "text": "### 🖼️ ms-media\n- Python 3.12 + Django Clean\n- Magic Numbers / SHA-256 WebP\n- MinIO S3 Local",
-      "x": 1300,
-      "y": 620,
-      "width": 300,
+      "text": "### 🖼️ ms-media (`8001`)\n- Python 3.12 + Django Clean\n- Magic Numbers / SHA-256 / Pillow WebP\n- URL prefirmada `900s`",
+      "x": 1320,
+      "y": 785,
+      "width": 320,
       "height": 140,
       "color": "2"
     },
     {
       "id": "node-storage-media",
       "type": "text",
-      "text": "### 🗄️ symbiolink_media_db & MinIO\n- NeonDB: `media_core`, `media_infra`\n- MinIO: bucket `symbiolink-media`",
-      "x": 1680,
-      "y": 620,
-      "width": 300,
+      "text": "### 🗄️ symbiolink_media_db & MinIO\n- NeonDB: `media_core`, `media_infra`\n- S3 / MinIO privado: bucket `symbiolink-media`",
+      "x": 1720,
+      "y": 790,
+      "width": 310,
       "height": 130,
       "color": "6"
     },
     {
       "id": "node-ms-template",
       "type": "text",
-      "text": "### 🎨 ms-template\n- NestJS + Mongoose\n- Design Tokens BSON\n- Transacciones Multi-Doc\n- [[Catalogo-Templates-MongoDB-JsonSchema]]",
-      "x": 1300,
-      "y": 800,
-      "width": 300,
+      "text": "### 🎨 ms-template (`3001`)\n- NestJS Hexagonal + Mongoose\n- Builder / Prototype + Transacciones Multi-Doc\n- [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]",
+      "x": 1320,
+      "y": 955,
+      "width": 320,
       "height": 150,
       "color": "2"
     },
     {
       "id": "node-db-template",
       "type": "text",
-      "text": "### 🍃 symbiolink_template_db\n- MongoDB Atlas\n- Colecciones: `templates` ($jsonSchema), `template_outbox` (TTL 7d)",
-      "x": 1680,
-      "y": 800,
-      "width": 300,
-      "height": 140,
+      "text": "### 🍃 symbiolink_template_db\n- MongoDB Atlas / Replica Set `rs0`\n- `$jsonSchema` (`templates`) + `template_outbox` (TTL 7d)",
+      "x": 1720,
+      "y": 960,
+      "width": 310,
+      "height": 130,
       "color": "6"
     },
     {
       "id": "node-ms-analytics",
       "type": "text",
-      "text": "### 📈 ms-analytics\n- NestJS + PostgreSQL\n- Ingesta `202 Accepted`\n- Rollups diarios O(1)\n- [[Fase-5-Visita-Publica-SSR-y-Analiticas]]",
-      "x": 1300,
-      "y": 990,
-      "width": 300,
+      "text": "### 📈 ms-analytics (`3002`)\n- NestJS Clean (4 capas, `T-05.9`)\n- Ingesta `202` + Rollups UTC `O(rango)` (`T-05.1`)\n- [[Fase-5-Visita-Publica-SSR-y-Analiticas]]",
+      "x": 1320,
+      "y": 1135,
+      "width": 320,
       "height": 150,
       "color": "2"
     },
@@ -154,9 +174,9 @@
       "id": "node-db-analytics",
       "type": "text",
       "text": "### 🗄️ symbiolink_analytics_db\n- NeonDB PostgreSQL 16+\n- Esquemas: `analytics_raw`, `analytics_cqrs`, `analytics_infra`",
-      "x": 1680,
-      "y": 990,
-      "width": 300,
+      "x": 1720,
+      "y": 1140,
+      "width": 310,
       "height": 130,
       "color": "6"
     }
@@ -168,7 +188,7 @@
       "fromSide": "right",
       "toNode": "node-gateway",
       "toSide": "left",
-      "label": "HTTP REST"
+      "label": "HTTP REST / SSR /api/*"
     },
     {
       "id": "edge-gw-redis",
@@ -176,7 +196,7 @@
       "fromSide": "top",
       "toNode": "node-redis",
       "toSide": "bottom",
-      "label": "JTI Blacklist"
+      "label": "JTI / Account Blacklist & Rate Limit"
     },
     {
       "id": "edge-gw-identity",
@@ -184,7 +204,7 @@
       "fromSide": "right",
       "toNode": "node-ms-identity",
       "toSide": "left",
-      "label": "/auth/*"
+      "label": "/auth/*, /admin/users/*"
     },
     {
       "id": "edge-gw-profile",
@@ -192,7 +212,7 @@
       "fromSide": "right",
       "toNode": "node-ms-profile",
       "toSide": "left",
-      "label": "/profiles/*"
+      "label": "/profiles/*, /public/*, /go/*"
     },
     {
       "id": "edge-gw-plan",
@@ -200,7 +220,15 @@
       "fromSide": "right",
       "toNode": "node-ms-plan",
       "toSide": "left",
-      "label": "/plans/*"
+      "label": "/plans/*, /admin/plans/*"
+    },
+    {
+      "id": "edge-gw-payment",
+      "fromNode": "node-gateway",
+      "fromSide": "right",
+      "toNode": "node-ms-payment",
+      "toSide": "left",
+      "label": "/payments/*"
     },
     {
       "id": "edge-gw-media",
@@ -216,7 +244,7 @@
       "fromSide": "right",
       "toNode": "node-ms-template",
       "toSide": "left",
-      "label": "/templates/*"
+      "label": "/templates/*, /admin/templates/*"
     },
     {
       "id": "edge-gw-analytics",
@@ -232,7 +260,7 @@
       "fromSide": "left",
       "toNode": "node-broker",
       "toSide": "right",
-      "label": "UserRegistered / Suspended"
+      "label": "user.registered / suspended / reactivated"
     },
     {
       "id": "edge-profile-broker",
@@ -240,7 +268,7 @@
       "fromSide": "left",
       "toNode": "node-broker",
       "toSide": "right",
-      "label": "ProfileCreated"
+      "label": "profile.created / link.clicked"
     },
     {
       "id": "edge-plan-broker",
@@ -248,7 +276,15 @@
       "fromSide": "left",
       "toNode": "node-broker",
       "toSide": "right",
-      "label": "EntitlementsChanged"
+      "label": "plan.entitlements.changed"
+    },
+    {
+      "id": "edge-payment-broker",
+      "fromNode": "node-ms-payment",
+      "fromSide": "left",
+      "toNode": "node-broker",
+      "toSide": "right",
+      "label": "payment.succeeded / failed / refunded"
     },
     {
       "id": "edge-template-broker",
@@ -256,7 +292,7 @@
       "fromSide": "left",
       "toNode": "node-broker",
       "toSide": "right",
-      "label": "TemplatePolicyChanged"
+      "label": "template.policy.changed / deactivated"
     },
     {
       "id": "edge-analytics-broker",
@@ -264,7 +300,7 @@
       "fromSide": "left",
       "toNode": "node-broker",
       "toSide": "right",
-      "label": "Consume Clicks / Visits"
+      "label": "Consume profile.created / link.clicked"
     },
     {
       "id": "edge-id-db",
@@ -285,6 +321,13 @@
       "fromNode": "node-ms-plan",
       "fromSide": "right",
       "toNode": "node-db-plan",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-pay-db",
+      "fromNode": "node-ms-payment",
+      "fromSide": "right",
+      "toNode": "node-db-payment",
       "toSide": "left"
     },
     {

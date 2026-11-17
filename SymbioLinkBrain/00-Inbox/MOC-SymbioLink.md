@@ -45,7 +45,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 
 ### 🎯 2.1. Proyectos y Fases Activas (`01-Projects/`)
 - [[MVP-Walking-Skeleton-Blueprint]]: **Guía Maestra y Blueprint de Ejecución del MVP Walking Skeleton (5 Oleadas)**.
-- [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]: Matriz de avance frente al enunciado académico (corte 2026-11-13): requisito por requisito, hecho, parcial o pendiente, con evidencia en `dev`.
+- [[Avance-Proyecto-01-Plataforma-Enlaces-Personales]]: **Matriz Final de Cumplimiento (13/13 requisitos, 6/6 criterios técnicos, 9/9 servicios)** y guion de defensa académica frente al enunciado.
 - [[Fase-0-Infraestructura-Zero-Trust]]: Docker Compose, redes bridge aisladas, RabbitMQ definitions y MinIO.
 - [[Fase-1-Registro-y-Alta-Identity]]: Registro de cuentas Argon2id, Transactional Outbox y creación inicial de perfil.
   - `ms-plan` Fase 1 (spec-kit): [[Spec-ms-plan-Fase-1-Aprovisionamiento]] · [[Plan-ms-plan-Fase-1-Aprovisionamiento]] · [[Tareas-ms-plan-Fase-1-Aprovisionamiento]]
@@ -99,6 +99,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]: Sesión del web client con Signals y `sessionStorage` (solo navegador), interceptores `jwtAuth`/`rfc9457Error` con renovación única, guards de ruta y onboarding encadenado contra el gateway.
 - [[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]: Integración E2E del Sprint 01: `ms-profile` en el Compose, proxy `/api/*` en el SSR del web client, Postgres desechable con los DDL oficiales y runner de 10 pasos (+ Playwright).
 - [[Guia-E2E-Local-Compose-Sprint-01]]: Cómo levantar el stack completo, ejecutar el runner y el spec de navegador, leer la evidencia y desmontar.
+- [[Guia-Desarrollo-Local-y-Paridad-Produccion]]: Entorno local unificado para los 4 integrantes (`local-stack.mjs`, `e2e-mongo` replica set, seeder idempotente `seed-local-dev.mjs`, matriz de paridad con Coolify/producción y comandos rápidos).
 - [[Catalogo-Componentes-Web-Client]]: Inventario de átomos, moléculas, organismos y contenedores con sus entradas, salidas y consumidores.
 - [[Identidad-Visual-Logo-Simbionte-Venom-90s]]: Identidad visual de marca, logotipo vectorial y favicon simbiótico inspirado en Venom de los 90 (paleta negro obsidiana, azul eléctrico y cian).
 
@@ -122,7 +123,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (completado, 21/21 pts: US-10, US-11, US-13) - Enlaces reales en el panel y la página pública, cobro de suscripción mensual y capacidades PRO.
 - [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (completado, 18/18 pts; `T-04.11` diferida al Sprint 05) - Cancelación, vencimiento y reembolso de suscripción (`US-12`, `US-17`), moderación de cuentas y retiro de templates (`US-16`, con `T-04.11` diferida al Sprint 05), Quality Gate SonarQube 'A' (9/9) y Playwright E2E.
-- [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (`planned`, 24 pts incl. `T-04.11` heredada) - Foto, redes y catálogo dinámico de templates desde el panel (`T-05.2` consume `template.policy.changed`), estadísticas por período y cierre del proyecto frente al enunciado.
+- [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (completado, `22/22 pts` + `T-04.11`) - Foto WebP, bio, redes sociales `SOCIALS_GROUP`, catálogo público y políticas dinámicas de templates (`template.policy.changed`), estadísticas por período UTC (`ms-analytics` 4 capas), límites admin por nivel (`T-04.11`) y cierre final `13/13`.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
