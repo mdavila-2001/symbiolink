@@ -196,59 +196,73 @@ UTF-8, LF line endings, trimmed trailing whitespace. Indentation: 2 spaces for T
 
 ## 5. RUNTIME COMMANDS & RAPID VALIDATION
 
-### 5.1. Local Infrastructure Environment
+### 5.1. Self-Contained Local Infrastructure & Team Seeder (9 Services)
+Use the self-contained Docker Compose stack (PostgreSQL + MongoDB `rs0` + MinIO + Redis + RabbitMQ + all 9 apps) for consistent local testing with production parity (full runbook and test accounts in `SymbioLinkBrain/03-Resources/Guia-Desarrollo-Local-y-Paridad-Produccion.md`):
 ```bash
-# Start local infrastructure dependencies (Redis, MinIO, RabbitMQ, databases)
-docker compose -f infra/docker/docker-compose.yml up -d
+# Recommended turnkey workflow for all 4 teammates (auto-generates JWT keys if missing)
+node infra/scripts/local-stack.mjs up       # Boot all 9 services + DB/theme seeds
+node infra/scripts/local-stack.mjs seed     # Seed idempotent admin (ROLE_ADMIN), BASICO & PRO accounts
+node infra/scripts/local-stack.mjs verify   # Run guardrails + Sprint 01..05 API E2E runners
+node infra/scripts/local-stack.mjs down     # Destroy containers and disposable volumes
+
+# Cloud-connected Compose (requires root .env and apps/*/.env)
+docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
 ```
 
-### 5.2. Frontend (Angular 22+)
+### 5.2. Test Pyramid & Fast Parallel Verification (`verify-fast.mjs`)
+All services separate **Unit** (fast, no Docker), **Integration** (Testcontainers / controller specs), and **E2E** (`local-stack.mjs verify` + Playwright Chrome):
 ```bash
-# CSR development server
-npm --prefix apps/symbiolink-web-client run start
+# Fast parallel pre-commit check across all 9 services (Unit + Lint + tsgo + mypy, no Docker)
+node infra/scripts/verify-fast.mjs
 
-# SSR production-like server
-npm --prefix apps/symbiolink-web-client run serve:ssr
-
-# Unit tests
-npm --prefix apps/symbiolink-web-client run test -- --watch=false
+# Optional: speed up repeated Java Testcontainers integration runs on local workstation
+# export TESTCONTAINERS_REUSE_ENABLE=true
 ```
 
-### 5.3. Java Spring Boot Microservices (`ms-identity`, `ms-profile`, `ms-payment`)
+### 5.3. Frontend (Angular 22+, `happy-dom` + `tsgo`)
 ```bash
-# Compile and execute architectural and unit tests
+yarn --cwd apps/symbiolink-web-client start              # CSR dev server
+yarn --cwd apps/symbiolink-web-client serve:ssr:symbiolink-web-client
+yarn --cwd apps/symbiolink-web-client typecheck          # Native Go tsgo app typecheck (~1s)
+yarn --cwd apps/symbiolink-web-client typecheck:e2e      # Native Go tsgo e2e typecheck (~1s)
+yarn --cwd apps/symbiolink-web-client test --watch=false # Unit tests (Vitest + happy-dom)
+yarn --cwd apps/symbiolink-web-client e2e                # Playwright Chrome E2E against Compose
+```
+
+### 5.4. Java Spring Boot Microservices (`ms-identity`, `ms-profile`, `ms-payment`)
+```bash
+# Unit + ArchUnit tests only (fast, no Docker)
+./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml test -DexcludedTestGroups=integration
+./apps/symbiolink-ms-profile/mvnw -f apps/symbiolink-ms-profile/pom.xml test -Punit
+./apps/symbiolink-ms-payment/gradlew -p apps/symbiolink-ms-payment unitTest
+
+# Full Unit + Integration suites (Testcontainers Postgres + RabbitMQ + Redis)
 ./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml clean test
 ./apps/symbiolink-ms-profile/mvnw -f apps/symbiolink-ms-profile/pom.xml clean test
-# ms-payment uses Gradle instead of Maven
 ./apps/symbiolink-ms-payment/gradlew -p apps/symbiolink-ms-payment clean test
-
-# Local execution
-./apps/symbiolink-ms-identity/mvnw -f apps/symbiolink-ms-identity/pom.xml spring-boot:run
 ```
 
-### 5.4. Python Django Microservices (`ms-plan`, `ms-media`)
+### 5.5. Python Django Microservices (`ms-plan`, `ms-media`)
 ```bash
-# Strict type checking with mypy
-mypy --strict apps/symbiolink-ms-plan/
-mypy --strict apps/symbiolink-ms-media/
+# Strict type checking (mypy daemon/cache outside NTFS /mnt/d on WSL2)
+mypy --strict --cache-dir /tmp/symbiolink-mypy-plan .
+mypy --strict --cache-dir /tmp/symbiolink-mypy-media .
 
-# Unit tests with pytest
-pytest apps/symbiolink-ms-plan/
-pytest apps/symbiolink-ms-media/
+# Unit tests in parallel (no Docker) vs Integration tests (Testcontainers)
+pytest -m "not integration" -n auto
+pytest -m integration
 ```
 
-### 5.5. Node NestJS Microservices (`api-gateway`, `ms-template`, `ms-analytics`)
+### 5.6. Node NestJS Microservices (`api-gateway`, `ms-template`, `ms-analytics`)
 ```bash
-# Build and strict type check
-npm --prefix apps/symbiolink-api-gateway run build
-npm --prefix apps/symbiolink-ms-template run build
-npm --prefix apps/symbiolink-ms-analytics run build
-
-# Unit tests
-npm --prefix apps/symbiolink-api-gateway run test
+# Per service (oxlint Rust+tsgolint, native Go tsgo, Vitest unit/e2e, Nest build)
+yarn --cwd apps/symbiolink-api-gateway lint && yarn --cwd apps/symbiolink-api-gateway typecheck
+yarn --cwd apps/symbiolink-api-gateway test && yarn --cwd apps/symbiolink-api-gateway test:e2e
+yarn --cwd apps/symbiolink-ms-template build && yarn --cwd apps/symbiolink-ms-template test
+yarn --cwd apps/symbiolink-ms-analytics build && yarn --cwd apps/symbiolink-ms-analytics test
 ```
 
-### 5.6. Infra guardrails (local)
+### 5.7. Infra guardrails (local)
 ```bash
 # Plantillas .env.example, endpoints versionados y migraciones declaradas.
 # No necesita red, credenciales ni base de datos: corre en segundos.
@@ -257,7 +271,7 @@ node infra/scripts/check-infra-guardrails.mjs
 # Contra otro checkout (por ejemplo una rama distinta en un worktree):
 node infra/scripts/check-infra-guardrails.mjs --root ../symbiolink-otra-rama
 ```
-No hay CI de GitHub (Actions se retiró por facturación): ejecútalo en local antes de abrir cada PR, junto con las suites y los runners E2E con Docker de la guía `Guia-E2E-Local-Compose-Sprint-01`.
+No hay CI de GitHub (Actions se retiró por facturación): ejecútalo en local antes de abrir cada PR, junto con las suites y los runners E2E con Docker de las guías `Guia-Desarrollo-Local-y-Paridad-Produccion` y `Guia-E2E-Local-Compose-Sprint-01`.
 
 ---
 
