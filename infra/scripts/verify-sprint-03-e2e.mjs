@@ -170,8 +170,8 @@ async function proCapabilitiesActiveStep(ctx) {
 }
 
 async function failedPaymentSetsPastDueStep(ctx) {
-  const payload = flow.buildCheckoutPayload({ planCode: flow.ENTERPRISE_PLAN_CODE, idempotencyKey: randomUUID() });
-  const failedPaymentId = flow.assertCheckoutCreated(await call(ctx.api, "/payments/checkout-sessions", { method: "POST", ...authed(ctx), body: payload }), flow.ENTERPRISE_PLAN_CODE);
+  const payload = flow.buildCheckoutPayload({ planCode: flow.PRO_PLAN_CODE, idempotencyKey: randomUUID() });
+  const failedPaymentId = flow.assertCheckoutCreated(await call(ctx.api, "/payments/checkout-sessions", { method: "POST", ...authed(ctx), body: payload }), flow.PRO_PLAN_CODE);
   const outcome = await call(ctx.api, `/payments/${failedPaymentId}/mock-outcome`, {
     method: "POST", ...authed(ctx), body: { outcome: "FAILED", failureReason: "mock_declined" },
   });
