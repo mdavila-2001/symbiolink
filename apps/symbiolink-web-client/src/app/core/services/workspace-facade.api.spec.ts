@@ -660,4 +660,75 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(facade.activeProfile().activeTemplateId).toBe('minimal');
     controller.verify();
   });
+
+  it('Given authenticated studio, When updating details, uploading deduplicated avatar, and saving social links, Then all real API calls execute and update signals', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.profiles.set([
+      {
+        id: 'prf-real-1',
+        accountId: TEST_ACCOUNT_ID,
+        username: 'ana_dev',
+        displayName: 'Ana Dev',
+        roleTitle: 'Creator',
+        bio: 'Initial',
+        avatarUrl: '/assets/valeria-portrait.svg',
+        locationLabel: '',
+        status: 'ACTIVE',
+        activeTemplateId: 'minimal',
+        totalViews: 0,
+        totalClicks: 0,
+      },
+    ]);
+    facade.activeProfileId.set('prf-real-1');
+
+    const detailsDone = facade.updateProfileDetails({ displayName: 'Ana Pro', bio: 'Updated Bio' });
+    (await next(controller, '/api/v1/profiles/prf-real-1/details')).flush({
+      id: 'prf-real-1',
+      username: 'ana_dev',
+      displayName: 'Ana Pro',
+      bio: 'Updated Bio',
+      status: 'ACTIVE',
+    });
+    await detailsDone;
+    expect(facade.activeProfile().displayName).toBe('Ana Pro');
+    expect(facade.activeProfile().bio).toBe('Updated Bio');
+
+    const file = new File(['png-bytes'], 'me.png', { type: 'image/png' });
+    const uploadDone = facade.uploadAndApplyAvatar(file);
+    (await next(controller, '/api/v1/media/upload')).flush({
+      assetId: 'ast-1',
+      profileId: 'prf-real-1',
+      path: '/media/prf-real-1/me.webp',
+      url: 'https://cdn.symbiolink.local/me.webp',
+      urlExpiresInSeconds: 900,
+      mimeType: 'image/webp',
+      sizeBytes: 1024,
+      deduplicated: true,
+    });
+    (await next(controller, '/api/v1/profiles/prf-real-1/avatar')).flush({
+      id: 'prf-real-1',
+      username: 'ana_dev',
+      displayName: 'Ana Pro',
+      bio: 'Updated Bio',
+      avatarUrl: 'https://cdn.symbiolink.local/me.webp',
+      status: 'ACTIVE',
+    });
+    await uploadDone;
+    expect(facade.activeProfile().avatarUrl).toBe('https://cdn.symbiolink.local/me.webp');
+    expect(facade.avatarNotice()).toContain('SHA-256');
+
+    const socialsDone = facade.saveSocialLinks([
+      { platform: 'github', url: 'https://github.com/anadev' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/social-links')).flush({
+      profileId: 'prf-real-1',
+      socialLinks: [{ platform: 'github', url: 'https://github.com/anadev' }],
+    });
+    await socialsDone;
+    expect(facade.socialLinks()).toEqual([
+      { platform: 'github', url: 'https://github.com/anadev' },
+    ]);
+    controller.verify();
+  });
 });

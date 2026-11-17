@@ -1,22 +1,14 @@
 <section class="plans-tab" aria-labelledby="plans-heading">
   <div class="plans-header">
     <h2 id="plans-heading" class="tab-title">Configuración de Niveles y Cuotas</h2>
-    <p class="tab-description">Catálogo vigente de niveles de suscripción en modo lectura (ms-plan).</p>
-  </div>
-
-  <div class="integration-notice" role="status">
-    <div class="notice-icon" aria-hidden="true">ℹ</div>
-    <div class="notice-body">
-      <h3 class="notice-title">Edición deshabilitada temporalmente</h3>
-      <p class="notice-text">
-        La configuración de límites estará disponible en Sprint 05. A continuación se muestran las cuotas vigentes de cada nivel en modo solo lectura.
-      </p>
-    </div>
+    <p class="tab-description">
+      Ajusta las cuotas vigentes por nivel y propaga cambios de derechos en cascada vía Outbox (ms-plan).
+    </p>
   </div>
 
   <div class="tiers-grid">
-    @for (tier of tiers; track tier.code) {
-      <article class="tier-card">
+    @for (tier of tiers(); track tier.code) {
+      <article class="tier-card" [attr.data-tier]="tier.code">
         <header class="tier-card-header">
           <div>
             <h3 class="tier-name">{{ tier.name }}</h3>
@@ -30,24 +22,30 @@
             <label class="feature-label" [for]="'max-profiles-' + tier.code">Perfiles máximos:</label>
             <input
               [id]="'max-profiles-' + tier.code"
-              type="text"
-              class="limit-readonly-input"
-              [value]="tier.maxProfiles"
-              disabled
-              readonly
+              type="number"
+              min="1"
+              step="1"
+              class="limit-input sl-tabular"
+              [value]="draftOf(tier.code).maxProfiles"
+              (input)="updateDraftField(tier.code, 'maxProfiles', $event)"
+              [disabled]="hasPendingSave()"
               [attr.aria-label]="'Perfiles máximos de ' + tier.name"
             />
           </li>
           <li>
-            <label class="feature-label" [for]="'max-links-' + tier.code">Enlaces activos:</label>
+            <label class="feature-label" [for]="'max-links-' + tier.code">
+              Enlaces activos ({{ formatDraftLimitHint(draftOf(tier.code).maxActiveLinks) }}):
+            </label>
             <input
               [id]="'max-links-' + tier.code"
-              type="text"
-              class="limit-readonly-input"
-              [value]="formatLimit(tier.maxActiveLinks)"
-              disabled
-              readonly
-              [attr.aria-label]="'Enlaces activos de ' + tier.name"
+              type="number"
+              min="-1"
+              step="1"
+              class="limit-input sl-tabular"
+              [value]="draftOf(tier.code).maxActiveLinks"
+              (input)="updateDraftField(tier.code, 'maxActiveLinks', $event)"
+              [disabled]="hasPendingSave()"
+              [attr.aria-label]="'Enlaces activos de ' + tier.name + ' (usa -1 para ilimitados)'"
             />
           </li>
           <li>
@@ -64,14 +62,21 @@
           </li>
         </ul>
 
+        @if (errorOf(tier.code); as err) {
+          <p class="tier-validation-error" role="alert">{{ err }}</p>
+        }
+
         <footer class="tier-card-footer">
+          <span class="tier-hint">Usa -1 para ilimitados</span>
           <app-button
-            variant="secondary"
+            variant="primary"
             size="sm"
-            state="disabled"
-            [ariaLabel]="'Editar límites de ' + tier.name + ' (disponible en Sprint 05)'"
+            [state]="savingTier() === tier.code ? 'loading' : hasPendingSave() ? 'disabled' : 'idle'"
+            loadingLabel="Guardando"
+            [ariaLabel]="'Guardar límites de ' + tier.name"
+            (pressed)="submitTierLimits(tier.code)"
           >
-            Editar límites
+            Guardar límites
           </app-button>
         </footer>
       </article>

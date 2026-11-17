@@ -37,8 +37,10 @@
             <li>
               <app-public-link-row
                 density="compact"
+                [external]="true"
                 [href]="channel.redirectSlug"
                 [title]="channel.platformName"
+                [subtitle]="channel.handleLabel"
                 [actionLabel]="channelActionLabel"
               />
             </li>

@@ -13,7 +13,8 @@ export type QuotaLockReason =
   | 'LINK_LIMIT_REACHED'
   | 'PREMIUM_THEME_REQUIRED'
   | 'SCHEDULED_LINKS_REQUIRED'
-  | 'REMOVE_BRANDING_REQUIRED';
+  | 'REMOVE_BRANDING_REQUIRED'
+  | 'ADVANCED_ANALYTICS_REQUIRED';
 
 export interface QuotaLockContext {
   readonly reason: QuotaLockReason;

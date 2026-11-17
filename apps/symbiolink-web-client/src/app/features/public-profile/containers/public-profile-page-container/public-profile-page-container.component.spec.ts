@@ -234,4 +234,54 @@ describe('PublicProfilePageContainerComponent', () => {
       expect.objectContaining({ profileId: 'prf-valeria-01', username: 'valeria.arch' }),
     );
   });
+
+  it('Given a profile with socialLinks and custom catalog theme, When rendered, Then social links open with noopener noreferrer and custom tokens apply', async () => {
+    const { fixture, controller } = setup({ username: 'custom-creator' });
+    controller.expectOne('/api/v1/public/profiles/custom-creator').flush({
+      ...VALERIA_DTO,
+      username: 'custom-creator',
+      themeId: 'emerald-custom',
+      socialLinks: [
+        { platform: 'github', url: 'https://github.com/custom' },
+        { platform: 'x', url: 'https://x.com/custom' },
+      ],
+    });
+    for (const beacon of controller.match('/api/v1/analytics/visits')) {
+      beacon.flush(null, statusOf(202));
+    }
+    const tplReq = controller.expectOne('/api/v1/templates/emerald-custom');
+    tplReq.flush({
+      id: 'emerald-custom',
+      studioAlias: 'Emerald',
+      name: 'Emerald Custom',
+      description: 'Custom',
+      category: 'DARK',
+      isPremium: false,
+      active: true,
+      version: 1,
+      previewImageUrl: 'https://assets.symbiolink.io/e.webp',
+      tokens: {
+        global: { fontFamily: 'Inter', backgroundColor: '#022C22', textColor: '#ECFDF5', accentColor: '#10B981' },
+        card: { backgroundColor: '#064E3B', textColor: '#ECFDF5', borderWidth: '1px', borderColor: '#047857', borderRadius: '12px', shadow: 'none' },
+        button: { variant: 'SOLID', backgroundColor: '#10B981', textColor: '#022C22', borderColor: '#10B981', borderWidth: '1px', borderRadius: '8px', hoverBackgroundColor: '#059669', hoverTextColor: '#FFFFFF', hoverBorderColor: '#059669', hoverScale: 1 },
+        avatar: { borderRadius: '9999px', borderWidth: '2px', borderColor: '#10B981' },
+        animation: { enabled: false, type: 'NONE', durationMs: 0 },
+        backgroundMedia: null,
+        customCssVariables: {},
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const anchors = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('a[target="_blank"]'),
+    );
+    expect(anchors).toHaveLength(2);
+    expect(anchors[0].getAttribute('rel')).toBe('noopener noreferrer');
+    expect(anchors[0].getAttribute('href')).toBe('https://github.com/custom');
+    const jsonLd = document.getElementById('symbiolink-jsonld');
+    expect(jsonLd?.textContent).toContain('https://github.com/custom');
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;
+    expect(stage.style.getPropertyValue('--theme-bg')).toBe('#022C22');
+  });
 });

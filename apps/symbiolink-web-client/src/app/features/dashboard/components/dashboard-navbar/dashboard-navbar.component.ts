@@ -40,6 +40,7 @@ export class DashboardNavbarComponent {
   readonly quota = input.required<AccountQuotaSummary>();
   readonly activeTab = input.required<StudioSectionTab>();
   readonly catalogSize = input.required<number>();
+  readonly socialLinksCount = input<number>(0);
   readonly isAdmin = input<boolean>(false);
 
   readonly tabSelected = output<StudioSectionTab>();
@@ -53,6 +54,7 @@ export class DashboardNavbarComponent {
     const details: Readonly<Record<StudioSectionTab, string>> = {
       LINKS: `${this.quota().usedActiveLinks}/${quotaLimitLabel(this.quota().maxActiveLinks)}`,
       THEMES: String(this.catalogSize()),
+      PROFILE: `${this.socialLinksCount()}/8`,
     };
     return STUDIO_SECTION_TABS.map((tab) => ({ ...tab, detail: details[tab.id] }));
   });

@@ -1,4 +1,10 @@
-<a class="row" [class.row--compact]="density() === 'compact'" [href]="href()">
+<a
+  class="row"
+  [class.row--compact]="density() === 'compact'"
+  [href]="href()"
+  [attr.target]="external() ? '_blank' : null"
+  [attr.rel]="external() ? 'noopener noreferrer' : null"
+>
   <span class="row__text">
     <span class="row__title">{{ title() }}</span>
     @if (subtitle()) {

@@ -21,4 +21,5 @@ export class PublicLinkRowComponent {
   readonly meta = input<string>('');
   readonly actionLabel = input<string>('');
   readonly density = input<LinkRowDensity>('comfortable');
+  readonly external = input<boolean>(false);
 }

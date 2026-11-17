@@ -7,6 +7,10 @@ import type {
   CreateProfileRequest,
   ProfileDto,
   PublicProfileApiResponse,
+  SocialLinkDto,
+  SocialLinksResponseDto,
+  UpdateAvatarRequest,
+  UpdateProfileDetailsRequest,
 } from '../models/profile-api.model';
 
 /** Cliente HTTP sobre los endpoints públicos y autenticados de perfiles en ms-profile. */
@@ -31,6 +35,36 @@ export class ProfileApiClient {
 
   claimUsername(profileId: string, request: ClaimUsernameRequest): Observable<ProfileDto> {
     return this.http.post<ProfileDto>(`${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/claim-username`, request);
+  }
+
+  updateDetails(profileId: string, request: UpdateProfileDetailsRequest): Observable<ProfileDto> {
+    return this.http.patch<ProfileDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/details`,
+      request,
+    );
+  }
+
+  updateAvatar(profileId: string, request: UpdateAvatarRequest): Observable<ProfileDto> {
+    return this.http.patch<ProfileDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/avatar`,
+      request,
+    );
+  }
+
+  getSocialLinks(profileId: string): Observable<SocialLinksResponseDto> {
+    return this.http.get<SocialLinksResponseDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/social-links`,
+    );
+  }
+
+  replaceSocialLinks(
+    profileId: string,
+    socialLinks: readonly SocialLinkDto[],
+  ): Observable<SocialLinksResponseDto> {
+    return this.http.put<SocialLinksResponseDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/social-links`,
+      { socialLinks },
+    );
   }
 
   selectTemplate(profileId: string, themeId: string): Observable<ProfileDto> {

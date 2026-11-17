@@ -3,6 +3,21 @@ import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config.token';
 import type { AccountPlanDto } from '../models/plan.model';
+import type { PlanCode } from '../models/view-state.model';
+
+export interface UpdatePlanLimitsRequest {
+  readonly maxProfiles: number;
+  readonly maxActiveLinks: number;
+}
+
+export interface UpdatedPlanLimitsDto {
+  readonly tier: PlanCode;
+  readonly name: string;
+  readonly maxProfiles: number;
+  readonly maxActiveLinks: number;
+  readonly updatedAccounts: number;
+  readonly outboxEventsQueued: number;
+}
 
 /** Capa fina sobre ms-plan. El cuerpo del downgrade se ignora en el servidor: el destino lo fija el endpoint. El upgrade ya no existe aquí: PRO se obtiene por el checkout (ADR-016). */
 @Injectable({ providedIn: 'root' })
@@ -20,5 +35,15 @@ export class PlanApiClient {
 
   cancel(): Observable<AccountPlanDto> {
     return this.http.post<AccountPlanDto>(`${this.baseUrl}/plans/cancel`, null);
+  }
+
+  updateTierLimits(
+    tier: PlanCode,
+    request: UpdatePlanLimitsRequest,
+  ): Observable<UpdatedPlanLimitsDto> {
+    return this.http.patch<UpdatedPlanLimitsDto>(
+      `${this.baseUrl}/admin/plans/${encodeURIComponent(tier)}/limits`,
+      request,
+    );
   }
 }

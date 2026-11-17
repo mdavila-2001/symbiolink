@@ -15,6 +15,13 @@ describe('app routes', () => {
     expect(linksRoute?.canActivate?.length).toBeGreaterThan(0);
   });
 
+  it('Given the route table, When /dashboard/stats is inspected, Then it is registered and protected by authSessionGuard', () => {
+    const statsRoute = routes.find((route) => route.path === 'dashboard/stats');
+
+    expect(statsRoute).toBeDefined();
+    expect(statsRoute?.canActivate?.length).toBeGreaterThan(0);
+  });
+
   it('Given the route table, When /admin is inspected, Then it is registered and protected by adminRoleGuard', () => {
     const adminRoute = routes.find((route) => route.path === 'admin');
 

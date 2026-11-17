@@ -97,7 +97,11 @@
     </div>
 
     <div [hidden]="activeTab() !== 'TIERS'" id="panel-tiers" role="tabpanel" aria-labelledby="tab-tiers">
-      <app-admin-plans-tab />
+      <app-admin-plans-tab
+        [tiers]="tierConfigs()"
+        [savingTier]="savingTier()"
+        (limitsUpdated)="handleUpdateTierLimits($event)"
+      />
     </div>
   </main>
 </div>

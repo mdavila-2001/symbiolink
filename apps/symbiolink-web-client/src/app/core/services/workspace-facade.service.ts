@@ -30,6 +30,7 @@ import {
   EMPTY_REAL_PROFILE_BASE,
   toUserProfileSummary,
   type ProfileDto,
+  type SocialLinkDto,
 } from '../models/profile-api.model';
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
 import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
@@ -44,6 +45,7 @@ import {
 } from '../models/view-state.model';
 import { AuthStateService } from './auth-state.service';
 import { LinksApiClient } from './links-api.client';
+import { MediaApiClient } from './media-api.client';
 import { retryWhileNotReady } from './not-ready-retry';
 import { PaymentApiClient } from './payment-api.client';
 import { PlanApiClient } from './plan-api.client';
@@ -209,6 +211,7 @@ export class WorkspaceFacadeService {
   private readonly auth = inject(AuthStateService);
   private readonly planApi = inject(PlanApiClient);
   private readonly profileApi = inject(ProfileApiClient);
+  private readonly mediaApi = inject(MediaApiClient);
   private readonly linksApi = inject(LinksApiClient);
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly router = inject(Router, { optional: true });
@@ -264,6 +267,11 @@ export class WorkspaceFacadeService {
   readonly loadingLatestPayment = signal<boolean>(false);
   readonly lifecycleActionPending = signal<boolean>(false);
   readonly downgradeCascadeNotice = signal<string | undefined>(undefined);
+  readonly socialLinks = signal<readonly SocialLinkDto[]>([]);
+  readonly savingProfileDetails = signal<boolean>(false);
+  readonly uploadingAvatar = signal<boolean>(false);
+  readonly avatarNotice = signal<string | null>(null);
+  readonly savingSocialLinks = signal<boolean>(false);
 
   readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
   readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
@@ -613,10 +621,126 @@ export class WorkspaceFacadeService {
     this.accountPlan.set(undefined);
     this.lastPayment.set(undefined);
     this.downgradeCascadeNotice.set(undefined);
+    this.socialLinks.set([]);
+    this.avatarNotice.set(null);
     this.profiles.set([INITIAL_PROFILE]);
     this.activeProfileId.set(INITIAL_PROFILE.id);
     this.nodes.set(INITIAL_NODES);
     this.recalculateLinkQuota();
+  }
+
+  async loadSocialLinks(profileId: ProfileId): Promise<void> {
+    if (!this.auth.isAuthenticated() || !profileId) {
+      return;
+    }
+    try {
+      const response = await firstValueFrom(this.profileApi.getSocialLinks(profileId));
+      this.socialLinks.set(response.socialLinks);
+    } catch (error) {
+      this.recordProblem(error);
+    }
+  }
+
+  async updateProfileDetails(payload: { readonly displayName: string; readonly bio: string }): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      this.profiles.update((list) =>
+        list.map((item) =>
+          item.id === profileId ? { ...item, displayName: payload.displayName, bio: payload.bio } : item,
+        ),
+      );
+      return;
+    }
+    this.savingProfileDetails.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.profileApi.updateDetails(profileId, {
+          displayName: payload.displayName,
+          bio: payload.bio,
+        }),
+      );
+      this.mergeUpdatedProfileDto(updated);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingProfileDetails.set(false);
+    }
+  }
+
+  async uploadAndApplyAvatar(file: File): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      this.avatarNotice.set('Avatar actualizado en modo local.');
+      return;
+    }
+    this.uploadingAvatar.set(true);
+    this.avatarNotice.set(null);
+    try {
+      const uploaded = await firstValueFrom(this.mediaApi.uploadImage(profileId, file, 'avatar'));
+      const updated = await firstValueFrom(
+        this.profileApi.updateAvatar(profileId, { avatarUrl: uploaded.url }),
+      );
+      this.mergeUpdatedProfileDto(updated);
+      this.avatarNotice.set(
+        uploaded.deduplicated
+          ? 'Imagen WebP deduplicada (SHA-256) y aplicada al perfil.'
+          : 'Avatar convertido a WebP en MinIO y aplicado al perfil.',
+      );
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.uploadingAvatar.set(false);
+    }
+  }
+
+  async removeAvatar(): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      this.profiles.update((list) =>
+        list.map((item) =>
+          item.id === profileId ? { ...item, avatarUrl: EMPTY_REAL_PROFILE_BASE.avatarUrl } : item,
+        ),
+      );
+      this.avatarNotice.set('Avatar restaurado al predeterminado.');
+      return;
+    }
+    this.uploadingAvatar.set(true);
+    this.avatarNotice.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.profileApi.updateAvatar(profileId, { avatarUrl: null }),
+      );
+      this.mergeUpdatedProfileDto({ ...updated, avatarUrl: EMPTY_REAL_PROFILE_BASE.avatarUrl });
+      this.avatarNotice.set('Avatar restaurado al predeterminado.');
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.uploadingAvatar.set(false);
+    }
+  }
+
+  async saveSocialLinks(links: readonly SocialLinkDto[]): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      this.socialLinks.set([...links]);
+      return;
+    }
+    this.savingSocialLinks.set(true);
+    try {
+      const res = await firstValueFrom(this.profileApi.replaceSocialLinks(profileId, links));
+      this.socialLinks.set(res.socialLinks);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingSocialLinks.set(false);
+    }
+  }
+
+  private mergeUpdatedProfileDto(dto: ProfileDto): void {
+    const accountId = this.auth.accountId() ?? EMPTY_REAL_PROFILE_BASE.accountId;
+    this.profiles.update((list) =>
+      list.map((item) => (item.id === dto.id ? toUserProfileSummary(dto, accountId, item) : item)),
+    );
   }
 
   restoreDefaultNodes(): void {

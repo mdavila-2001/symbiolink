@@ -1,0 +1,22 @@
+<section class="top-links" aria-labelledby="top-links-heading">
+  <h2 id="top-links-heading" class="top-links__title">Enlaces con más clics</h2>
+
+  @if (rows().length === 0) {
+    <p class="top-links__empty">Ningún enlace ha acumulado clics todavía.</p>
+  } @else {
+    <ol class="top-links__list">
+      @for (row of rows(); track row.linkId) {
+        <li class="top-links__row">
+          <div class="top-links__meta">
+            <span class="top-links__rank sl-tabular">#{{ row.rank }}</span>
+            <span class="top-links__name">{{ row.title }}</span>
+          </div>
+          <div class="top-links__metrics sl-tabular">
+            <strong>{{ row.clicks }} clics</strong>
+            <span class="top-links__share">{{ row.sharePct }} %</span>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

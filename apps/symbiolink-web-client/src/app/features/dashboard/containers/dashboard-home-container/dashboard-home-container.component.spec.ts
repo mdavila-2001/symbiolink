@@ -143,4 +143,17 @@ describe('DashboardHomeContainerComponent', () => {
     const modal = root.querySelector('app-subscription-lifecycle-modal [role="dialog"]');
     expect(modal).not.toBeNull();
   });
+
+  it('Given the Profile tab button, When clicked, Then profile details form and social links editor render', async () => {
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const profileBtn = Array.from(root.querySelectorAll('button.nav__item')).find((button) =>
+      button.textContent?.includes('Perfil y redes'),
+    ) as HTMLButtonElement | undefined;
+    profileBtn?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-profile-details-form')).not.toBeNull();
+    expect(root.querySelector('app-social-links-editor')).not.toBeNull();
+  });
 });
