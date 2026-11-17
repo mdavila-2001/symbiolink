@@ -121,7 +121,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (completado, 21/21 pts: US-10, US-11, US-13) - Enlaces reales en el panel y la página pública, cobro de suscripción mensual y capacidades PRO.
-- [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (completado, 10/18 pts; `US-16` parcial hasta `T-04.11`) - Cancelación, vencimiento y reembolso de suscripción (`US-12`, `US-17`), moderación de cuentas y retiro de templates (`US-16`, con `T-04.11` diferida al Sprint 05), Quality Gate SonarQube 'A' (9/9) y Playwright E2E.
+- [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (completado, 18/18 pts; `T-04.11` diferida al Sprint 05) - Cancelación, vencimiento y reembolso de suscripción (`US-12`, `US-17`), moderación de cuentas y retiro de templates (`US-16`, con `T-04.11` diferida al Sprint 05), Quality Gate SonarQube 'A' (9/9) y Playwright E2E.
 - [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (`planned`, 24 pts incl. `T-04.11` heredada) - Foto, redes y catálogo dinámico de templates desde el panel (`T-05.2` consume `template.policy.changed`), estadísticas por período y cierre del proyecto frente al enunciado.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 

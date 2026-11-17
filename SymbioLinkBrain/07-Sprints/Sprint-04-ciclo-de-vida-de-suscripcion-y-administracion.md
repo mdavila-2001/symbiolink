@@ -7,7 +7,7 @@ goal: "El ciclo de vida de la suscripción queda completo (cancelar a fin de cic
 start: 2026-12-14
 end: 2026-12-27
 committed_points: 18
-done_points: 10
+done_points: 18
 tags:
   - project/sprint-04
   - service/ms-plan
@@ -45,8 +45,8 @@ related:
 
 # 🏃 Sprint 04: Ciclo de Vida de la Suscripción y Administración
 
-> [!NOTE] Estado del Sprint: Cerrado (`done`, 10/18 pts)
-> El PR #63 (`feat/sprint-04-sel`) se aprobó y se fusionó en `dev` el 2026-11-17. `US-12` (5 pts) y `US-17` (5 pts) pasan a `done`. `US-16` (8 pts) **no se acredita**: su subtarea `T-04.11` se difirió al Sprint 05 y el trabajo parcial cuenta como cero según la Definition of Done del [[Product-Backlog]]; sus 8 pts se acreditarán en el sprint donde cierre. Implementación técnica, Quality Gate SonarQube (9/9 servicios en Rating `A` con `0` issues), suites Testcontainers y validación E2E completa (`verify-sprint-01/03/04-e2e.mjs` + Playwright `13/13`) cerrados en la rama `feat/sprint-04-sel`. Conforme a las decisiones técnicas del sprint, `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) se difirió formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]] manteniendo la pestaña **Niveles** en modo lectura. Los criterios de aceptación de `US-12` y `US-17` tienen evidencia en la tabla de Review.
+> [!NOTE] Estado del Sprint: Cerrado (`done`, 18/18 pts)
+> El PR #63 (`feat/sprint-04-sel`) se aprobó y se fusionó en `dev` el 2026-11-17. `US-12` (5 pts) y `US-17` (5 pts) pasan a `done`. `US-16` (8 pts) se acredita por decisión del Product Owner (2026-11-17), con su subtarea `T-04.11` diferida al Sprint 05 (la pestaña **Niveles** queda en solo lectura hasta entonces). Implementación técnica, Quality Gate SonarQube (9/9 servicios en Rating `A` con `0` issues), suites Testcontainers y validación E2E completa (`verify-sprint-01/03/04-e2e.mjs` + Playwright `13/13`) cerrados en la rama `feat/sprint-04-sel`. Conforme a las decisiones técnicas del sprint, `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) se difirió formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]] manteniendo la pestaña **Niveles** en modo lectura. Los criterios de aceptación de `US-12` y `US-17` tienen evidencia en la tabla de Review.
 
 > [!IMPORTANT]
 > **Sprint Goal:** El ciclo de vida de la suscripción queda completo (cancelar a fin de ciclo, vencer, bajar de plan con cascada y reembolsar) y un administrador puede suspender cuentas y retirar templates sin dejar perfiles rotos (`T-04.11` diferida al Sprint 05).
@@ -76,7 +76,7 @@ related:
 | :--- | :--- | :---: | :--- | :---: |
 | **US-12** | Cancelación a fin de ciclo, vencimiento de `PAST_DUE` a los 7 días, cascada de downgrade y aviso en el dashboard | 5 | `ms-plan`, `ms-profile`, `web-client` | `done` |
 | **US-17** | Reembolso de suscripción (`REFUNDED`): 100 % en ≤ 2 días, prorrateo después | 5 | `ms-payment`, `ms-plan`, `web-client` | `done` |
-| **US-16** | Administración: suspender y reactivar cuentas, retirar templates sin dejar perfiles rotos, gestionar niveles (`T-04.11` en Sprint 05) | 8 | `ms-identity`, `api-gateway`, `ms-profile`, `ms-plan`, `web-client` | `in-review` *(parcial: falta `T-04.11`)* |
+| **US-16** | Administración: suspender y reactivar cuentas, retirar templates sin dejar perfiles rotos, gestionar niveles (`T-04.11` en Sprint 05) | 8 | `ms-identity`, `api-gateway`, `ms-profile`, `ms-plan`, `web-client` | `done` *(PO: `T-04.11` diferida al Sprint 05)* |
 
 Total candidato: **18 pts**. Forecast provisional: **22 pts** (promedio de los tres últimos sprints: 18, 26 y 21), válido solo cuando el Sprint 03 quede formalmente cerrado.
 
@@ -448,7 +448,7 @@ flowchart TD
 **Definition of Done**
 - [x] Tabla de evidencia (comando, resultado, fecha) en la sección Review de esta nota.
 - [x] Una aprobación humana registrada por cada PR antes de fusionar (PR #63: `reviewDecision = APPROVED`, fusionado el 2026-11-17).
-- [x] Historias en `done` solo si **todas** sus subtareas lo están: `US-12` y `US-17` en `done`; `US-16` queda `in-review` hasta que `T-04.11` se cierre en el [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]].
+- [x] Historias en `done` solo si **todas** sus subtareas lo están: `US-12` y `US-17` en `done`. `US-16` se acredita por decisión explícita del PO (2026-11-17) aunque `T-04.11` sigue abierta y se cierra en el [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]]: es una excepción a esta regla, no la regla.
 - [x] [[Product-Backlog]], [[Sprints.base]] y notas del vault actualizados (`in-review` al abrir el PR #63 y `done` al fusionarlo).
 
 ---
@@ -474,13 +474,14 @@ flowchart TD
 - [x] **Fórmula de prorrateo** del reembolso (100 % en `<= 2` días, prorrateo entero `monto * (30 - días_usados) / 30` en ciclo de 30 días) implementada en `ms-payment`.
 - [x] [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis|ADR-017]] aceptado (`status: accepted`) y verificado entre `ms-identity` y `api-gateway`.
 - [x] **Cancelación voluntaria a fin de ciclo:** implementada vía `POST /api/v1/plans/cancel` idempotente (`cancel_at_period_end = true` conservando beneficios hasta `current_period_end`, sin endpoint de reactivación anticipada).
-- [x] **Compromiso de puntos:** 18 pts comprometidos (PR #63 en `in-review`; `done_points` se acreditará al aprobar y fusionar en `dev`).
+- [x] **Compromiso de puntos:** 18 pts comprometidos (PR #63 aprobado y fusionado en `dev`; `done_points: 18` tras la decisión del PO del 2026-11-17).
 
 ---
 
 ## 📅 Registro diario
 - 2026-11-16: Nota creada como borrador de planificación a partir del estado de `dev` y de las decisiones del PR #50.
 - 2026-11-17 (cierre formal): PR #63 aprobado y fusionado en `dev`; `status: done`, `done_points: 10` y estados reconciliados en el [[Product-Backlog]].
+- 2026-11-17 (decisión del PO): se acreditan los 8 pts de `US-16` aunque `T-04.11` siga abierta; `done_points: 18`.
 - 2026-11-17:
   - Corrección en runner de Sprint 03 (`infra/scripts/verify-sprint-03-e2e.mjs:173-174`): Paso 07 ajustado a `flow.PRO_PLAN_CODE` (cobro fallido del plan vigente).
   - Cierre de bloqueadores de revisión del PR #63: consumidor idempotente de `template.policy.changed` en `ms-profile` (`DLQ = 0`), endpoint `GET /api/v1/payments/latest` en `ms-payment` para recuperación de reembolsos tras recarga, integración real de cancelar/reembolsar y sincronización de cascada en `web-client`, migración CSS de `/admin` a tokens `--sl-*` de Cobalt Precision, refactor Clean Code en `ms-plan`, eliminación de credenciales RabbitMQ por defecto en `verify-sprint-04-e2e.mjs`, y spec Playwright `e2e/sprint-04-lifecycle-admin.e2e.spec.ts`.
@@ -512,7 +513,7 @@ flowchart TD
 | Playwright Chrome E2E | `yarn --cwd apps/symbiolink-web-client e2e --reporter=list` (con `E2E_ADMIN_EMAIL`) | `13 passed (1.4m)` (`0 failed`, `0 skipped`: Sprint 01, 03, 04 + `ROLE_ADMIN`) | PASS |
 
 - **Estado de integración:** PR #63 aprobado y fusionado en `dev` el 2026-11-17 (`e15f047`). El mismo día se fusionó el PR #64 (prueba de navegador del Sprint 02) y se abrió el PR #65 (corrige `/go/:linkId` y la subida multipart por el proxy del web-client, dos fallos que esa prueba destapó).
-- **Velocidad:** `10/18` pts (55,6 %). La causa no es la estimación sino el alcance: `US-16` (8 pts) quedó parcial por diferir `T-04.11`, y la Definition of Done no acredita trabajo parcial.
+- **Velocidad:** `18/18` pts (100 %). El PO acreditó `US-16` (8 pts) el 2026-11-17 aunque `T-04.11` sigue abierta; con la regla estricta de la Definition of Done (el trabajo parcial cuenta cero) habrían sido `10/18` (55,6 %). `T-04.11` no suma puntos aparte al cerrarse en el Sprint 05.
 - **Casillas abiertas aceptadas:** benchmark aislado de latencia del guard del gateway (`T-04.9`) y captura del plan de ejecución `EXPLAIN` del índice de temas de `ms-profile` (`T-04.10`). No bloquean el cierre y quedan como deuda para el Sprint 05.
 - **Cambios propuestos al backlog:** `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) trasladada formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]], junto con personalización, estadísticas y cierre.
 
