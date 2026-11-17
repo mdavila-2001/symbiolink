@@ -16,6 +16,11 @@ from plans.domain.models.identifiers import (
 from plans.domain.models.inbox_event import InboxEvent, InboxRegistration
 from plans.domain.models.plan_definition import PlanDefinition
 from plans.domain.models.plan_tier import PlanTier
+from plans.domain.models.plan_tier_limits import (
+    DEFAULT_TIER_LIMITS,
+    PlanTierLimits,
+    TierLimitsResult,
+)
 from plans.domain.models.subscription import (
     DEFAULT_GRACE_PERIOD_DAYS,
     NOT_PAST_DUE,
@@ -25,7 +30,11 @@ from plans.domain.models.subscription import (
 )
 from plans.domain.ports.plan_definition_repository import PlanDefinitionRepository
 from plans.domain.ports.processed_event_repository import ProcessedEventRepository
-from plans.domain.ports.subscription_repository import SubscriptionRepository
+from plans.domain.ports.subscription_repository import (
+    BATCH_START_ACCOUNT_ID,
+    DEFAULT_ACCOUNT_BATCH_LIMIT,
+    SubscriptionRepository,
+)
 from plans.domain.ports.unit_of_work import UnitOfWork
 
 STARTED_AT = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
@@ -114,16 +123,38 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
             and sub.is_expired_at(now, grace_period_days)
         ]
 
+    def list_account_ids_by_tier(
+        self,
+        tier: PlanTier,
+        after_account_id: AccountId = BATCH_START_ACCOUNT_ID,
+        limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT,
+    ) -> list[AccountId]:
+        matching = sorted(
+            sub.account_id
+            for sub in self.by_account.values()
+            if sub.plan.tier is tier and sub.account_id > after_account_id
+        )
+        return matching[:limit]
+
 
 class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
     def __init__(self, *plans: PlanDefinition) -> None:
         self.by_tier = {plan.tier: plan for plan in plans or (BASICO_PLAN, PRO_PLAN)}
+        self.limits_by_tier: dict[PlanTier, PlanTierLimits] = {}
 
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         try:
             return self.by_tier[tier]
         except KeyError as exc:
             raise PlanDefinitionNotFoundException(tier) from exc
+
+    def get_limits(self, tier: PlanTier) -> TierLimitsResult:
+        return self.limits_by_tier.get(tier, DEFAULT_TIER_LIMITS)
+
+    def update_limits(self, tier: PlanTier, limits: PlanTierLimits) -> PlanDefinition:
+        plan = self.get_by_tier(tier)
+        self.limits_by_tier[tier] = limits
+        return plan
 
 
 class RecordingUnitOfWork(UnitOfWork):

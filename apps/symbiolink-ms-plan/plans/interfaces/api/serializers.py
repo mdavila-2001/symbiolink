@@ -3,6 +3,7 @@ from plans.application.dto.account_plan_view import (
     AccountPlanView,
     EntitlementsView,
 )
+from plans.application.dto.update_plan_limits_command import UpdatedPlanLimitsView
 
 
 def serialize_account_plan(view: AccountPlanView) -> dict[str, object]:
@@ -30,6 +31,17 @@ def _serialize_entitlements(rights: EntitlementsView) -> dict[str, object]:
         "removeBranding": rights.remove_branding,
         "scheduledLinks": rights.scheduled_links,
         "advancedAnalytics": rights.advanced_analytics,
+    }
+
+
+def serialize_updated_plan_limits(view: UpdatedPlanLimitsView) -> dict[str, object]:
+    return {
+        "tier": view.tier,
+        "name": view.name,
+        "maxProfiles": view.max_profiles,
+        "maxActiveLinks": view.max_active_links,
+        "updatedAccounts": view.updated_accounts,
+        "outboxEventsQueued": view.outbox_events_queued,
     }
 
 

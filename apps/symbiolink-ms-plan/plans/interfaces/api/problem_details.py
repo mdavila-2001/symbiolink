@@ -22,6 +22,7 @@ DIRECT_UPGRADE_DISABLED_DETAIL: Final[str] = (
 
 class ProblemCode(Enum):
     UNAUTHENTICATED = (HTTPStatus.UNAUTHORIZED, "Unauthenticated", "ERR_UNAUTHENTICATED_401")
+    FORBIDDEN = (HTTPStatus.FORBIDDEN, "Forbidden", "ERR_FORBIDDEN_403")
     DIRECT_UPGRADE_DISABLED = (
         HTTPStatus.FORBIDDEN,
         "Direct Upgrade Disabled",
@@ -38,6 +39,11 @@ class ProblemCode(Enum):
         "ERR_INVALID_PLAN_TRANSITION_409",
     )
     NOT_FOUND = (HTTPStatus.NOT_FOUND, "Resource Not Found", "ERR_NOT_FOUND_404")
+    VALIDATION_ERROR = (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "Validation Error",
+        "ERR_VALIDATION_422",
+    )
     INTERNAL_ERROR = (
         HTTPStatus.INTERNAL_SERVER_ERROR,
         "Internal Server Error",

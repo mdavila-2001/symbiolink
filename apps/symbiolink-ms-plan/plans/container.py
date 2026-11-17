@@ -21,6 +21,10 @@ from plans.application.use_cases.provision_basic_subscription_use_case import (
     ProvisioningPorts,
 )
 from plans.application.use_cases.relay_outbox_use_case import RelayOutboxPorts, RelayOutboxUseCase
+from plans.application.use_cases.update_plan_limits_use_case import (
+    UpdatePlanLimitsPorts,
+    UpdatePlanLimitsUseCase,
+)
 from plans.domain.ports.event_publisher import EventPublisher
 from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 from plans.infrastructure.adapters.django_outbox_repository import DjangoOutboxRepository
@@ -52,7 +56,9 @@ from plans.infrastructure.messaging.user_registered_handler import (
 
 def build_get_account_plan_use_case() -> GetAccountPlanUseCase:
     return GetAccountPlanUseCase(
-        DjangoSubscriptionRepository(), PlanStrategyRegistry.with_defaults()
+        DjangoSubscriptionRepository(),
+        PlanStrategyRegistry.with_defaults(),
+        DjangoPlanDefinitionRepository(),
     )
 
 
@@ -143,4 +149,16 @@ def build_expire_subscriptions_use_case() -> ExpireSubscriptionsUseCase:
 def build_subscription_expiry_worker() -> SubscriptionExpiryWorker:
     return SubscriptionExpiryWorker(
         build_expire_subscriptions_use_case(), settings.EXPIRY_POLL_SECONDS
+    )
+
+
+def build_update_plan_limits_use_case() -> UpdatePlanLimitsUseCase:
+    return UpdatePlanLimitsUseCase(
+        UpdatePlanLimitsPorts(
+            plan_definitions=DjangoPlanDefinitionRepository(),
+            subscriptions=DjangoSubscriptionRepository(),
+            outbox=DjangoOutboxRepository(),
+            unit_of_work=DjangoUnitOfWork(),
+        ),
+        PlanStrategyRegistry.with_defaults(),
     )

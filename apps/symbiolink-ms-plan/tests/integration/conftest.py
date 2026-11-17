@@ -1,13 +1,31 @@
 from collections.abc import Iterator
 
 import pytest
-from pytest_django.plugin import DjangoDbBlocker
 from django.db import connection
+from pytest_django.plugin import DjangoDbBlocker
 
 DELETE_STATEMENTS = (
+    "DELETE FROM plan_infra.outbox_messages",
     "DELETE FROM plan_infra.inbox_events",
     "DELETE FROM plan_core.subscriptions",
 )
+
+RESTORE_PLAN_FEATURE_LIMITS_SQL = """
+    UPDATE plan_core.plan_features AS pf
+    SET enabled = seed.enabled,
+        limit_value = seed.limit_value
+    FROM (
+        VALUES
+            ('BASICO', 'MAX_PROFILES', TRUE, 1),
+            ('BASICO', 'MAX_ACTIVE_LINKS', TRUE, 5),
+            ('PRO', 'MAX_PROFILES', TRUE, 10),
+            ('PRO', 'MAX_ACTIVE_LINKS', TRUE, NULL::INT),
+            ('ENTERPRISE', 'MAX_PROFILES', TRUE, 20),
+            ('ENTERPRISE', 'MAX_ACTIVE_LINKS', TRUE, NULL::INT)
+    ) AS seed(tier, code, enabled, limit_value)
+    JOIN plan_core.plan_definitions AS pd ON pd.code = seed.tier
+    WHERE pf.plan_definition_id = pd.id AND pf.code = seed.code
+"""
 
 
 def _wipe() -> None:
@@ -16,6 +34,7 @@ def _wipe() -> None:
     with connection.cursor() as cursor:
         for statement in DELETE_STATEMENTS:
             cursor.execute(statement)
+        cursor.execute(RESTORE_PLAN_FEATURE_LIMITS_SQL)
 
 
 @pytest.fixture(autouse=True)

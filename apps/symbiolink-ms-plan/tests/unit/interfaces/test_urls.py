@@ -4,13 +4,25 @@ from http import HTTPStatus
 from django.test import Client
 from django.urls import resolve
 
-from plans.interfaces.api.views import CancelPlanView, HealthView, PlanMeView
+from plans.interfaces.api.views import (
+    AdminPlanLimitsView,
+    CancelPlanView,
+    HealthView,
+    PlanMeView,
+)
 
 VIEW_CLASS_ATTRIBUTE = "view_class"  # set by View.as_view() on the callable it returns
 
 
 def test_given_plans_me_path_when_resolve_then_plan_me_view() -> None:
     assert getattr(resolve("/api/v1/plans/me").func, VIEW_CLASS_ATTRIBUTE) is PlanMeView
+
+
+def test_given_admin_plan_limits_path_when_resolve_then_admin_plan_limits_view() -> None:
+    assert (
+        getattr(resolve("/api/v1/admin/plans/PRO/limits").func, VIEW_CLASS_ATTRIBUTE)
+        is AdminPlanLimitsView
+    )
 
 
 def test_given_plans_cancel_path_when_resolve_then_cancel_plan_view() -> None:

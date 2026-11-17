@@ -4,6 +4,7 @@ from django.db import connection
 from django.db.models import Q, QuerySet
 
 from plans.domain.models.identifiers import AccountId
+from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import (
     DEFAULT_GRACE_PERIOD_DAYS,
     NOT_PAST_DUE,
@@ -11,7 +12,11 @@ from plans.domain.models.subscription import (
     Subscription,
     SubscriptionLookup,
 )
-from plans.domain.ports.subscription_repository import SubscriptionRepository
+from plans.domain.ports.subscription_repository import (
+    BATCH_START_ACCOUNT_ID,
+    DEFAULT_ACCOUNT_BATCH_LIMIT,
+    SubscriptionRepository,
+)
 from plans.infrastructure.persistence.mappers import (
     to_db_last_event_occurred_at,
     to_db_last_payment_id,
@@ -142,6 +147,22 @@ class DjangoSubscriptionRepository(SubscriptionRepository):
             SubscriptionModel.objects.exclude(plan_definition__code="BASICO")
             .filter(due_past_due | due_canceled)
             .values_list("account_id", flat=True)
+        )
+        return [AccountId(account_id) for account_id in account_ids]
+
+    def list_account_ids_by_tier(
+        self,
+        tier: PlanTier,
+        after_account_id: AccountId = BATCH_START_ACCOUNT_ID,
+        limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT,
+    ) -> list[AccountId]:
+        account_ids = (
+            SubscriptionModel.objects.filter(
+                plan_definition__code=tier.value,
+                account_id__gt=after_account_id,
+            )
+            .order_by("account_id")
+            .values_list("account_id", flat=True)[:limit]
         )
         return [AccountId(account_id) for account_id in account_ids]
 

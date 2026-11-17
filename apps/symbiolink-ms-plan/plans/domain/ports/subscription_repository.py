@@ -1,13 +1,19 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+from typing import Final
+from uuid import UUID
 
 from plans.domain.models.identifiers import AccountId
+from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import (
     DEFAULT_GRACE_PERIOD_DAYS,
     NOT_PAST_DUE,
     Subscription,
     SubscriptionLookup,
 )
+
+BATCH_START_ACCOUNT_ID: Final[AccountId] = AccountId(UUID(int=0))
+DEFAULT_ACCOUNT_BATCH_LIMIT: Final[int] = 100
 
 
 class SubscriptionRepository(ABC):
@@ -37,3 +43,12 @@ class SubscriptionRepository(ABC):
         grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS,
     ) -> list[AccountId]:
         """Account ids of paid subscriptions that have reached their expiry threshold at `now`."""
+
+    @abstractmethod
+    def list_account_ids_by_tier(
+        self,
+        tier: PlanTier,
+        after_account_id: AccountId = BATCH_START_ACCOUNT_ID,
+        limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT,
+    ) -> list[AccountId]:
+        """Paginated ordered account ids currently subscribed to `tier` after cursor."""
