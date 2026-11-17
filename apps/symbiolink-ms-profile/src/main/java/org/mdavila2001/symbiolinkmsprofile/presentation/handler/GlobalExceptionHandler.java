@@ -11,7 +11,9 @@ import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedExce
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidTemplateSelectionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
@@ -83,7 +85,12 @@ public class GlobalExceptionHandler {
         return buildAndWrap(ProblemCode.LINK_NOT_FOUND, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({InvalidLinkException.class, InvalidBlockException.class})
+    @ExceptionHandler({
+        InvalidLinkException.class,
+        InvalidBlockException.class,
+        InvalidTemplateSelectionException.class,
+        InvalidSocialLinkException.class
+    })
     public ResponseEntity<ProblemDetail> handleDomainValidation(
             ProfileDomainException ex,
             HttpServletRequest request) {

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public record TemplateDeactivatedEvent(
         UUID eventId,
         String eventType,
@@ -12,7 +13,17 @@ public record TemplateDeactivatedEvent(
         Instant occurredAt,
         Payload payload) {
 
-    public record Payload(String templateId, String fallbackThemeId) {
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record Payload(
+            String templateId,
+            String fallbackThemeId,
+            Boolean isPremium,
+            Boolean active,
+            Long version) {
+
+        public Payload(String templateId, String fallbackThemeId) {
+            this(templateId, fallbackThemeId, null, null, null);
+        }
     }
 
     public Optional<String> templateId() {

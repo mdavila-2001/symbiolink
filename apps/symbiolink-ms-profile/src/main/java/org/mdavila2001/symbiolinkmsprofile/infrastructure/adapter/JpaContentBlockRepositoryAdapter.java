@@ -56,6 +56,14 @@ public class JpaContentBlockRepositoryAdapter implements ContentBlockRepository 
     }
 
     @Override
+    public List<ContentBlock> findByProfileIdAndType(ProfileId profileId, BlockType type) {
+        return repository.findByProfileIdAndTypeOrderBySortOrderAsc(profileId.value(), type.name())
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public void delete(BlockId id) {
         repository.deleteById(id.value());
     }

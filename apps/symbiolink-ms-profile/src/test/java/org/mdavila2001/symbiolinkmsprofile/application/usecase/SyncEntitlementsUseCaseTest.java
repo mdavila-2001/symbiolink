@@ -22,9 +22,11 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkUrl;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 
 class SyncEntitlementsUseCaseTest {
 
@@ -32,6 +34,7 @@ class SyncEntitlementsUseCaseTest {
     private ProcessedEventRepository processedEventRepository;
     private ProfileRepository profileRepository;
     private LinkRepository linkRepository;
+    private TemplatePolicyRepository templatePolicyRepository;
     private SyncEntitlementsUseCase useCase;
 
     private UUID accountIdRaw;
@@ -43,11 +46,16 @@ class SyncEntitlementsUseCaseTest {
         processedEventRepository = mock(ProcessedEventRepository.class);
         profileRepository = mock(ProfileRepository.class);
         linkRepository = mock(LinkRepository.class);
+        templatePolicyRepository = mock(TemplatePolicyRepository.class);
+        when(templatePolicyRepository.findByThemeId("dark"))
+                .thenReturn(Optional.of(new TemplatePolicy("dark", false, true, 1L)));
+        when(templatePolicyRepository.findByThemeId("creator"))
+                .thenReturn(Optional.of(new TemplatePolicy("creator", true, true, 1L)));
 
         useCase = new SyncEntitlementsUseCase(
                 entitlementsRepository,
                 processedEventRepository,
-                new ProfileLinkQuotaEnforcer(profileRepository, linkRepository));
+                new ProfileLinkQuotaEnforcer(profileRepository, linkRepository, templatePolicyRepository));
 
         accountIdRaw = UUID.randomUUID();
         accountId = new AccountId(accountIdRaw);

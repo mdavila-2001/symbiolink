@@ -14,18 +14,22 @@ import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidTemplateSelectionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 
 class UpdateProfileCustomizationUseCaseTest {
 
     private ProfileRepository profileRepository;
     private EntitlementsRepository entitlementsRepository;
+    private TemplatePolicyRepository templatePolicyRepository;
     private UpdateProfileCustomizationUseCase useCase;
 
     private UUID accountRaw;
@@ -37,7 +41,9 @@ class UpdateProfileCustomizationUseCaseTest {
     void setUp() {
         profileRepository = mock(ProfileRepository.class);
         entitlementsRepository = mock(EntitlementsRepository.class);
-        useCase = new UpdateProfileCustomizationUseCase(profileRepository, entitlementsRepository);
+        templatePolicyRepository = mock(TemplatePolicyRepository.class);
+        useCase = new UpdateProfileCustomizationUseCase(
+                profileRepository, entitlementsRepository, templatePolicyRepository);
 
         accountRaw = UUID.randomUUID();
         accountId = new AccountId(accountRaw);
@@ -81,6 +87,10 @@ class UpdateProfileCustomizationUseCaseTest {
         Profile profile = ownedProfile();
         when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
         when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(Entitlements.basicFor(accountId)));
+        when(templatePolicyRepository.findByThemeId("dark"))
+                .thenReturn(Optional.of(new TemplatePolicy("dark", false, true, 1L)));
+        when(templatePolicyRepository.findByThemeId("creator"))
+                .thenReturn(Optional.of(new TemplatePolicy("creator", true, true, 1L)));
         when(profileRepository.save(profile)).thenReturn(profile);
 
         ProfileView darkView = useCase.selectTemplate(accountRaw, profileRaw, "dark");
@@ -98,10 +108,30 @@ class UpdateProfileCustomizationUseCaseTest {
         Entitlements pro = new Entitlements(accountId, "PRO", 3, -1, true, true, true, true);
         when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
         when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(pro));
+        when(templatePolicyRepository.findByThemeId("creator"))
+                .thenReturn(Optional.of(new TemplatePolicy("creator", true, true, 1L)));
         when(profileRepository.save(profile)).thenReturn(profile);
 
         ProfileView view = useCase.selectTemplate(accountRaw, profileRaw, "creator");
 
         assertThat(view.themeId()).isEqualTo("creator");
+    }
+
+    @Test
+    void rejectsUnknownOrInactiveTemplatesAndAllowsMinimalPermanently() {
+        Profile profile = ownedProfile();
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(templatePolicyRepository.findByThemeId("missing")).thenReturn(Optional.empty());
+        when(templatePolicyRepository.findByThemeId("retired"))
+                .thenReturn(Optional.of(new TemplatePolicy("retired", false, false, 2L)));
+        when(profileRepository.save(profile)).thenReturn(profile);
+
+        assertThatThrownBy(() -> useCase.selectTemplate(accountRaw, profileRaw, "missing"))
+                .isInstanceOf(InvalidTemplateSelectionException.class);
+        assertThatThrownBy(() -> useCase.selectTemplate(accountRaw, profileRaw, "retired"))
+                .isInstanceOf(InvalidTemplateSelectionException.class);
+
+        ProfileView fallback = useCase.selectTemplate(accountRaw, profileRaw, "minimal");
+        assertThat(fallback.themeId()).isEqualTo("minimal");
     }
 }

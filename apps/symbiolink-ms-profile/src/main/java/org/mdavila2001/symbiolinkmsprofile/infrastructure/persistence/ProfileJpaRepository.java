@@ -1,8 +1,10 @@
 package org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +12,11 @@ import org.springframework.data.repository.query.Param;
 public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UUID> {
 
     Optional<ProfileJpaEntity> findByIdAndAccountId(UUID id, UUID accountId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProfileJpaEntity p WHERE p.id = :id AND p.accountId = :accountId")
+    Optional<ProfileJpaEntity> findByIdAndAccountIdForUpdate(
+            @Param("id") UUID id, @Param("accountId") UUID accountId);
 
     Optional<ProfileJpaEntity> findByUsername(String username);
 

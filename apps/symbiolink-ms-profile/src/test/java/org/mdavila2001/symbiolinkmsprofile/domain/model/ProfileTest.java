@@ -70,18 +70,22 @@ class ProfileTest {
 
         Entitlements proEntitlements = new Entitlements(
                 accountId, "PRO", 10, -1, true, true, true, true);
-        profile.enforceEntitlements(proEntitlements);
+        TemplatePolicy creatorPolicy = new TemplatePolicy("creator", true, true, 1L);
+        profile.enforceEntitlements(proEntitlements, creatorPolicy);
         assertThat(profile.themeId()).isEqualTo("creator");
         assertThat(profile.isHideBranding()).isTrue();
 
         Entitlements basicEntitlements = Entitlements.basicFor(accountId);
-        profile.enforceEntitlements(basicEntitlements);
+        profile.enforceEntitlements(basicEntitlements, creatorPolicy);
         assertThat(profile.themeId()).isEqualTo("minimal");
         assertThat(profile.isHideBranding()).isFalse();
 
         profile.selectTemplate("dark");
-        profile.enforceEntitlements(basicEntitlements);
+        profile.enforceEntitlements(basicEntitlements, new TemplatePolicy("dark", false, true, 1L));
         assertThat(profile.themeId()).isEqualTo("dark");
+
+        profile.enforceEntitlements(basicEntitlements, new TemplatePolicy("dark", false, false, 2L));
+        assertThat(profile.themeId()).isEqualTo("minimal");
     }
 
     @Test

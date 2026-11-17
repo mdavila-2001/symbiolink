@@ -55,6 +55,14 @@ public class JpaProfileRepositoryAdapter implements ProfileRepository {
     }
 
     @Override
+    @Transactional
+    public Optional<Profile> findByIdAndAccountIdForUpdate(ProfileId id, AccountId accountId) {
+        return jpaRepository
+                .findByIdAndAccountIdForUpdate(id.value(), accountId.value())
+                .map(mapper::toDomain);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<Profile> findByUsername(Username username) {
         return jpaRepository.findByUsername(username.value()).map(mapper::toDomain);

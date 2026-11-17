@@ -71,9 +71,20 @@ public abstract class IntegrationTestBase {
 
     @AfterEach
     void cleanDatabaseTables() {
+        jdbcTemplate.execute("DELETE FROM profile_core.content_blocks");
         jdbcTemplate.execute("DELETE FROM profile_core.profiles");
         jdbcTemplate.execute("DELETE FROM profile_core.entitlements_projections");
         jdbcTemplate.execute("DELETE FROM profile_infra.inbox_events");
+        jdbcTemplate.execute("DELETE FROM profile_core.template_policies");
+        jdbcTemplate.update("""
+                INSERT INTO profile_core.template_policies (theme_id, is_premium, active, version)
+                VALUES
+                    ('minimal', FALSE, TRUE, 1),
+                    ('dark', FALSE, TRUE, 1),
+                    ('creator', TRUE, TRUE, 1),
+                    ('professional', TRUE, TRUE, 1)
+                ON CONFLICT (theme_id) DO NOTHING
+                """);
     }
 
     private static PostgreSQLContainer initPostgresIfNeeded() {
@@ -87,7 +98,7 @@ public abstract class IntegrationTestBase {
 
     private static boolean hasExternalDatasource() {
         String url = resolveEnvValue(DATASOURCE_URL_KEY);
-        return !url.isBlank() && !url.contains("<host>");
+        return !url.isBlank() && !url.contains("<host>") && !url.contains("neon.tech");
     }
 
     private static PostgreSQLContainer createPostgresContainer() {

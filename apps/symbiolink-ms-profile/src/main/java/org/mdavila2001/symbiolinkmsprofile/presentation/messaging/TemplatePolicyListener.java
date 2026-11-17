@@ -2,8 +2,8 @@ package org.mdavila2001.symbiolinkmsprofile.presentation.messaging;
 
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.TemplateDeactivatedEvent;
-import org.mdavila2001.symbiolinkmsprofile.application.usecase.AcknowledgeTemplatePolicyChangeUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ResetDeactivatedTemplateUseCase;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncTemplatePolicyUseCase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -18,13 +18,13 @@ public class TemplatePolicyListener {
             "Rejected template-policy message: missing eventId, eventType, or templateId.";
 
     private final ResetDeactivatedTemplateUseCase resetDeactivatedTemplateUseCase;
-    private final AcknowledgeTemplatePolicyChangeUseCase acknowledgeTemplatePolicyChangeUseCase;
+    private final SyncTemplatePolicyUseCase syncTemplatePolicyUseCase;
 
     public TemplatePolicyListener(
             ResetDeactivatedTemplateUseCase resetDeactivatedTemplateUseCase,
-            AcknowledgeTemplatePolicyChangeUseCase acknowledgeTemplatePolicyChangeUseCase) {
+            SyncTemplatePolicyUseCase syncTemplatePolicyUseCase) {
         this.resetDeactivatedTemplateUseCase = resetDeactivatedTemplateUseCase;
-        this.acknowledgeTemplatePolicyChangeUseCase = acknowledgeTemplatePolicyChangeUseCase;
+        this.syncTemplatePolicyUseCase = syncTemplatePolicyUseCase;
     }
 
     @RabbitListener(queues = "${rabbitmq.queue.template-policy:profile.template-policy.queue}")
@@ -40,8 +40,8 @@ public class TemplatePolicyListener {
             handleTemplateDeactivated(eventId, templateId, event.resolvedFallbackThemeId());
             return;
         }
-        if (AcknowledgeTemplatePolicyChangeUseCase.EVENT_TYPE.equals(eventType)) {
-            handleTemplatePolicyChanged(eventId, templateId);
+        if (SyncTemplatePolicyUseCase.EVENT_TYPE.equals(eventType)) {
+            handleTemplatePolicyChanged(eventId, templateId, event);
             return;
         }
         throw new AmqpRejectAndDontRequeueException("Unsupported template-policy eventType: " + eventType);
@@ -59,12 +59,13 @@ public class TemplatePolicyListener {
                 updated);
     }
 
-    private void handleTemplatePolicyChanged(UUID eventId, String templateId) {
+    private void handleTemplatePolicyChanged(
+            UUID eventId, String templateId, TemplateDeactivatedEvent event) {
         boolean recorded = executeOrReject(
-                eventId, () -> acknowledgeTemplatePolicyChangeUseCase.execute(eventId, templateId));
+                eventId, () -> syncTemplatePolicyUseCase.execute(eventId, event));
         LOGGER.info(
                 "Processed {} event {} for template {} (newlyRecorded: {})",
-                AcknowledgeTemplatePolicyChangeUseCase.EVENT_TYPE,
+                SyncTemplatePolicyUseCase.EVENT_TYPE,
                 eventId,
                 templateId,
                 recorded);

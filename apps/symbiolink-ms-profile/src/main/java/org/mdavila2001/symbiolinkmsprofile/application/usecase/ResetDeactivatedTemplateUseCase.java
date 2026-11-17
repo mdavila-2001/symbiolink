@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,12 +16,15 @@ public class ResetDeactivatedTemplateUseCase {
 
     private final ProfileRepository profileRepository;
     private final ProcessedEventRepository processedEventRepository;
+    private final TemplatePolicyRepository templatePolicyRepository;
 
     public ResetDeactivatedTemplateUseCase(
             ProfileRepository profileRepository,
-            ProcessedEventRepository processedEventRepository) {
+            ProcessedEventRepository processedEventRepository,
+            TemplatePolicyRepository templatePolicyRepository) {
         this.profileRepository = Objects.requireNonNull(profileRepository, "profileRepository");
         this.processedEventRepository = Objects.requireNonNull(processedEventRepository, "processedEventRepository");
+        this.templatePolicyRepository = Objects.requireNonNull(templatePolicyRepository, "templatePolicyRepository");
     }
 
     @Transactional
@@ -35,6 +39,7 @@ public class ResetDeactivatedTemplateUseCase {
         if (processedEventRepository.existsByEventId(eventId)) {
             return 0;
         }
+        templatePolicyRepository.markDeactivated(targetTemplateId);
         int updatedActive = profileRepository.reassignActiveTheme(targetTemplateId, resolvedFallback);
         int updatedInactive = profileRepository.reassignInactiveTheme(targetTemplateId, resolvedFallback);
         processedEventRepository.markProcessed(eventId, EVENT_TYPE);
