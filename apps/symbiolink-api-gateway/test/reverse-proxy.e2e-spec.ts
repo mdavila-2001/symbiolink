@@ -62,6 +62,7 @@ describe('ReverseProxyController (e2e)', () => {
   let bearer: string;
   let identity: Awaited<ReturnType<typeof listen>>;
   let profile: Awaited<ReturnType<typeof listen>>;
+  let template: Awaited<ReturnType<typeof listen>>;
 
   beforeEach(async () => {
     auth = await createTestAuth();
@@ -76,8 +77,12 @@ describe('ReverseProxyController (e2e)', () => {
     profile = await listen((_seen, reply) =>
       reply(200, 'application/json', '{"service":"profile"}'),
     );
+    template = await listen((_seen, reply) =>
+      reply(200, 'application/json', '[{"id":"minimal"}]'),
+    );
     process.env.MS_IDENTITY_URL = identity.url;
     process.env.MS_PROFILE_URL = profile.url;
+    process.env.MS_TEMPLATE_URL = template.url;
     process.env.MS_PLAN_URL = 'http://127.0.0.1:1';
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(REDIS_CLIENT)
@@ -97,6 +102,7 @@ describe('ReverseProxyController (e2e)', () => {
     await app.close();
     identity.server.close();
     profile.server.close();
+    template.server.close();
   });
 
   it('preserves method, path, query and body', async () => {
@@ -282,5 +288,31 @@ describe('ReverseProxyController (e2e)', () => {
     expect(identity.state.last?.url).toBe('/api/v1/admin/users');
     expect(identity.state.last?.headers['x-account-id']).toBe('admin-1');
     expect(identity.state.last?.headers['x-user-role']).toBe('ROLE_ADMIN');
+  });
+
+  it('allows anonymous GET /api/v1/templates/:code without forwarding identity headers', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/templates/minimal')
+      .expect(200);
+
+    expect(template.state.last?.url).toBe('/api/v1/templates/minimal');
+    expect(template.state.last?.headers['x-account-id']).toBeUndefined();
+  });
+
+  it('rejects anonymous POST /api/v1/admin/templates with 401 before reaching template upstream', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/admin/templates')
+      .send({ id: 'evil' })
+      .expect(401);
+
+    expect(template.state.last).toBeUndefined();
+  });
+
+  it('rejects dot-segment traversal on public templates prefix with 401 before reaching template upstream', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/templates/%2e%2e/admin/templates')
+      .expect(401);
+
+    expect(template.state.last).toBeUndefined();
   });
 });
