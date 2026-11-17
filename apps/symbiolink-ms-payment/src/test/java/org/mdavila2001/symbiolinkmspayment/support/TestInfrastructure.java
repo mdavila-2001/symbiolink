@@ -32,6 +32,8 @@ public final class TestInfrastructure {
     private static final String DDL = "infra/database/migrations/07_symbiolink_payments_db.sql";
     private static final String DEFINITIONS = "infra/rabbitmq/definitions.json";
     private static final String BROKER_CONF = "infra/rabbitmq/rabbitmq.conf";
+    private static final boolean REUSE_CONTAINERS =
+            Boolean.parseBoolean(System.getenv().getOrDefault("TESTCONTAINERS_REUSE_ENABLE", "false"));
 
     private static PostgreSQLContainer<?> postgres;
     private static RabbitMQContainer rabbitmq;
@@ -43,7 +45,8 @@ public final class TestInfrastructure {
             PostgreSQLContainer<?> container = new PostgreSQLContainer<>("postgres:16-alpine")
                     .withDatabaseName(DATABASE)
                     .withUsername(SUPERUSER)
-                    .withPassword(SUPERUSER);
+                    .withPassword(SUPERUSER)
+                    .withReuse(REUSE_CONTAINERS);
             container.start();
             applyOfficialDdl(container);
             postgres = container;
@@ -57,7 +60,8 @@ public final class TestInfrastructure {
                     .withCopyFileToContainer(
                             MountableFile.forHostPath(repoFile(BROKER_CONF)), "/etc/rabbitmq/rabbitmq.conf")
                     .withCopyFileToContainer(
-                            MountableFile.forHostPath(repoFile(DEFINITIONS)), "/etc/rabbitmq/definitions.json");
+                            MountableFile.forHostPath(repoFile(DEFINITIONS)), "/etc/rabbitmq/definitions.json")
+                    .withReuse(REUSE_CONTAINERS);
             container.start();
             rabbitmq = container;
         }
