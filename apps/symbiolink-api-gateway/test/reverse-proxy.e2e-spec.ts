@@ -240,4 +240,47 @@ describe('ReverseProxyController (e2e)', () => {
 
     expect(response.headers['content-type']).toContain(PROBLEM_JSON);
   });
+
+  it('rejects a valid token of a suspended account with 401 without calling upstream', async () => {
+    auth.blockAccount('acc-1');
+
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/profiles/me')
+      .set('Authorization', bearer)
+      .expect(401);
+
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON);
+    expect(response.body).toMatchObject({
+      status: 401,
+      detail: 'Token revoked',
+    });
+    expect(profile.state.last).toBeUndefined();
+  });
+
+  it('rejects ROLE_USER on /api/v1/admin/** with 403 without calling upstream', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/admin/users')
+      .set('Authorization', bearer)
+      .expect(403);
+
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON);
+    expect(response.body).toMatchObject({
+      status: 403,
+      title: 'Forbidden',
+    });
+    expect(identity.state.last).toBeUndefined();
+  });
+
+  it('forwards ROLE_ADMIN on /api/v1/admin/** to upstream with identity headers', async () => {
+    const adminBearer = `Bearer ${await auth.tokenFor('ROLE_ADMIN', 'admin-1')}`;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/users')
+      .set('Authorization', adminBearer)
+      .expect(201);
+
+    expect(identity.state.last?.url).toBe('/api/v1/admin/users');
+    expect(identity.state.last?.headers['x-account-id']).toBe('admin-1');
+    expect(identity.state.last?.headers['x-user-role']).toBe('ROLE_ADMIN');
+  });
 });
