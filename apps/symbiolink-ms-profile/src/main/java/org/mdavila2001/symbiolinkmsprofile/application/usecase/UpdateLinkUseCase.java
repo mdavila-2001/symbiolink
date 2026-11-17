@@ -33,7 +33,7 @@ public class UpdateLinkUseCase {
         ProfileLink link = requireOwnedLink(command, profile.id());
 
         LinkTitle newTitle = command.title().map(LinkTitle::of).orElse(link.title());
-        Optional<String> newSubtitle = command.subtitle() != null && command.subtitle().isPresent()
+        Optional<String> newSubtitle = command.subtitle().isPresent()
                 ? command.subtitle()
                 : link.subtitle();
         LinkUrl newUrl = command.targetUrl().map(LinkUrl::of).orElse(link.url());

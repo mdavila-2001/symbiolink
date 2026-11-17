@@ -43,6 +43,7 @@ public abstract class IntegrationTestBase {
     public static final String USER_REACTIVATED_ROUTING_KEY = "identity.user.reactivated";
     public static final String TEMPLATE_POLICY_QUEUE = "profile.template-policy.queue";
     public static final String TEMPLATE_DEACTIVATED_ROUTING_KEY = "template.deactivated";
+    public static final String TEMPLATE_POLICY_CHANGED_ROUTING_KEY = "template.policy.changed";
 
     private static final String POSTGRES_IMAGE = "postgres:16-alpine";
     private static final String RABBIT_IMAGE = "rabbitmq:4-management-alpine";
@@ -249,6 +250,13 @@ public abstract class IntegrationTestBase {
             return BindingBuilder.bind(templatePolicyQueue)
                     .to(symbiolinkTopicExchange)
                     .with(TEMPLATE_DEACTIVATED_ROUTING_KEY);
+        }
+
+        @Bean
+        Binding templatePolicyChangedBinding(Queue templatePolicyQueue, TopicExchange symbiolinkTopicExchange) {
+            return BindingBuilder.bind(templatePolicyQueue)
+                    .to(symbiolinkTopicExchange)
+                    .with(TEMPLATE_POLICY_CHANGED_ROUTING_KEY);
         }
     }
 }

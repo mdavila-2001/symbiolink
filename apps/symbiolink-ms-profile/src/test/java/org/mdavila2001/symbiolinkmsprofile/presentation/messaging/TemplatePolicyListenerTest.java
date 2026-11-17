@@ -177,6 +177,40 @@ class TemplatePolicyListenerTest extends IntegrationTestBase {
     }
 
     @Test
+    void consumesTemplatePolicyChangedIdempotentlyWithoutDeadLetteringOrMutatingProfiles() {
+        drainDeadLetterQueue();
+        Profile affected = createProfile("policyuser", "editorial-free", ProfileStatus.ACTIVE);
+        UUID eventId = UUID.randomUUID();
+        Message policyChanged = buildJsonMessage("""
+                {
+                  "eventId": "%s",
+                  "eventType": "template.policy.changed",
+                  "aggregateId": "editorial-free",
+                  "occurredAt": "2026-11-17T11:00:00Z",
+                  "payload": {
+                    "templateId": "editorial-free",
+                    "isPremium": true,
+                    "active": true,
+                    "version": 2
+                  }
+                }
+                """.formatted(eventId));
+
+        rabbitTemplate.send(TOPIC_EXCHANGE, TEMPLATE_POLICY_CHANGED_ROUTING_KEY, policyChanged);
+        rabbitTemplate.send(TOPIC_EXCHANGE, TEMPLATE_POLICY_CHANGED_ROUTING_KEY, policyChanged);
+
+        Awaitility.await()
+                .atMost(FIVE_SECONDS)
+                .untilAsserted(() -> assertThat(processedEventRepository.existsByEventId(eventId)).isTrue());
+
+        assertThat(rabbitTemplate.receive(DEAD_LETTER_QUEUE, 500L)).isNull();
+        assertThat(profileRepository.findById(affected.id()))
+                .get()
+                .extracting(Profile::themeId)
+                .isEqualTo("editorial-free");
+    }
+
+    @Test
     void routesMalformedTemplateDeactivatedMessageToDeadLetterQueue() {
         drainDeadLetterQueue();
         Message invalidMessage = buildJsonMessage("{\"eventType\":\"template.deactivated\"}");
