@@ -1,0 +1,144 @@
+<section class="accounts-tab" aria-labelledby="accounts-heading">
+  <div class="accounts-header">
+    <div>
+      <h2 id="accounts-heading" class="tab-title">Moderación de Cuentas</h2>
+      <p class="tab-description">Gestión de estados y suspensión preventiva de usuarios (ms-identity y Redis).</p>
+    </div>
+    <app-button
+      variant="secondary"
+      size="sm"
+      (pressed)="refreshRequested.emit()"
+      [state]="loading() ? 'loading' : 'idle'"
+      loadingLabel="Actualizando..."
+      ariaLabel="Actualizar listado de cuentas"
+    >
+      Actualizar listado
+    </app-button>
+  </div>
+
+  @if (pendingConfirmation(); as confirm) {
+    <div
+      class="confirmation-banner"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="account-confirm-title"
+    >
+      <div class="confirmation-body">
+        <h3 id="account-confirm-title" class="confirmation-title">
+          {{ confirm.action === 'SUSPEND' ? 'Confirmar suspensión de cuenta' : 'Confirmar reactivación de cuenta' }}
+        </h3>
+        <p class="confirmation-text">
+          {{
+            confirm.action === 'SUSPEND'
+              ? 'La cuenta ' + confirm.account.maskedEmail + ' perderá acceso inmediato y sus perfiles públicos dejarán de mostrarse.'
+              : 'La cuenta ' + confirm.account.maskedEmail + ' recuperará el acceso y sus perfiles suspendidos por moderación.'
+          }}
+        </p>
+      </div>
+      <div class="confirmation-actions">
+        <app-button variant="secondary" size="sm" (pressed)="cancelConfirmation()">
+          Cancelar
+        </app-button>
+        <app-button
+          [variant]="confirm.action === 'SUSPEND' ? 'danger' : 'primary'"
+          size="sm"
+          (pressed)="confirmPendingAction()"
+        >
+          {{ confirm.action === 'SUSPEND' ? 'Confirmar suspensión' : 'Confirmar reactivación' }}
+        </app-button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && accounts().length === 0) {
+    <app-skeleton-loader [rows]="4" title="Cargando cuentas registradas" />
+  } @else if (!loading() && accounts().length === 0) {
+    <app-empty-state-card
+      title="No hay cuentas registradas"
+      description="El microservicio ms-identity no devolvió cuentas para la página solicitada."
+      actionLabel="Reintentar carga"
+      (actionTriggered)="refreshRequested.emit()"
+    />
+  } @else {
+    <div class="table-container">
+      <table class="accounts-table">
+        <thead>
+          <tr>
+            <th scope="col">Identificador</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="actions-col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of accounts(); track account.accountId) {
+            <tr>
+              <td class="mono-cell">{{ account.accountId.substring(0, 8) }}...</td>
+              <td>{{ account.maskedEmail }}</td>
+              <td>
+                <app-badge [tone]="account.role === 'ROLE_ADMIN' ? 'accent' : 'neutral'" [label]="account.role" />
+              </td>
+              <td>
+                <app-badge [tone]="statusTone(account.status)" [label]="account.status" />
+              </td>
+              <td class="actions-col">
+                @if (account.status === 'ACTIVE') {
+                  <app-button
+                    variant="danger"
+                    size="sm"
+                    [state]="buttonStateFor(account.accountId)"
+                    (pressed)="requestConfirmation(account, 'SUSPEND')"
+                    [ariaLabel]="'Suspender cuenta ' + account.maskedEmail"
+                  >
+                    Suspender
+                  </app-button>
+                } @else if (account.status === 'SUSPENDED') {
+                  <app-button
+                    variant="secondary"
+                    size="sm"
+                    [state]="buttonStateFor(account.accountId)"
+                    (pressed)="requestConfirmation(account, 'REACTIVATE')"
+                    [ariaLabel]="'Reactivar cuenta ' + account.maskedEmail"
+                  >
+                    Reactivar
+                  </app-button>
+                } @else {
+                  <span class="status-note">Pendiente de verificación</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 0) {
+      <nav class="pagination-bar" aria-label="Paginación de cuentas">
+        <span class="pagination-summary">
+          Página {{ page() + 1 }} de {{ totalPages() }} · {{ totalElements() }} cuentas
+        </span>
+        <div class="pagination-controls">
+          <app-button
+            variant="secondary"
+            size="sm"
+            [state]="page() <= 0 || loading() ? 'disabled' : 'idle'"
+            (pressed)="goToPreviousPage()"
+            ariaLabel="Página anterior"
+          >
+            Anterior
+          </app-button>
+          <app-button
+            variant="secondary"
+            size="sm"
+            [state]="page() + 1 >= totalPages() || loading() ? 'disabled' : 'idle'"
+            (pressed)="goToNextPage()"
+            ariaLabel="Página siguiente"
+          >
+            Siguiente
+          </app-button>
+        </div>
+      </nav>
+    }
+  }
+</section>

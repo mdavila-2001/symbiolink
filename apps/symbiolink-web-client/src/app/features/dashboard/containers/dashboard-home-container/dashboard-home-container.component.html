@@ -5,10 +5,12 @@
     [quota]="facade.quota()"
     [activeTab]="activeTab()"
     [catalogSize]="catalogSize()"
+    [isAdmin]="isAdmin()"
     (tabSelected)="activeTab.set($event)"
     (profileSelected)="facade.selectProfile($event)"
     (createProfileRequested)="facade.requestSecondProfileCreation()"
     (planChangeRequested)="changePlan($event)"
+    (manageSubscriptionRequested)="openLifecycleModal()"
     (logoutRequested)="handleLogout()"
   />
 
@@ -25,6 +27,14 @@
         (toggleRequested)="facade.toggleHideBranding(!facade.activeProfile().hideBranding)"
       />
     </app-page-header>
+
+    <app-subscription-alert-banner
+      [isPastDue]="facade.isPastDue()"
+      [pastDueDaysRemaining]="facade.pastDueDaysRemaining()"
+      [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
+      [currentPeriodEnd]="facade.currentPeriodEnd()"
+      (manageSubscriptionRequested)="openLifecycleModal()"
+    />
 
     @switch (state()) {
       @case ('LOADING') {
@@ -122,5 +132,14 @@
         </div>
       }
     }
+
+    <app-subscription-lifecycle-modal
+      [isOpen]="isLifecycleModalOpen()"
+      [currentPlan]="facade.quota().planCode"
+      [currentPeriodEnd]="facade.currentPeriodEnd()"
+      [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
+      [refundEstimate]="facade.refundEstimate()"
+      (closed)="closeLifecycleModal()"
+    />
   </main>
 </div>

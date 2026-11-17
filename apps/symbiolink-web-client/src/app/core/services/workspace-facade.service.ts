@@ -17,7 +17,15 @@ import {
 import { toBioLinkNode } from '../models/links-api.model';
 import { type PaidPlanCode, type PaymentStatusResponse } from '../models/payment-api.model';
 import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
-import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
+import {
+  calculateGracePeriodRemainingDays,
+  calculateRefundEstimate,
+  quotaLimitLabel,
+  toAccountQuotaSummary,
+  type AccountPlanDto,
+  type QuotaUsage,
+  type RefundEstimate,
+} from '../models/plan.model';
 import {
   EMPTY_REAL_PROFILE_BASE,
   toUserProfileSummary,
@@ -251,6 +259,25 @@ export class WorkspaceFacadeService {
     nodes: this.nodes(),
   }));
 
+  readonly accountPlan = signal<AccountPlanDto | undefined>(undefined);
+  readonly lastPayment = signal<PaymentStatusResponse | undefined>(undefined);
+
+  readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
+  readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
+  readonly currentPeriodEnd = computed<string | undefined>(
+    () => this.accountPlan()?.currentPeriodEnd ?? undefined,
+  );
+  readonly pastDueDaysRemaining = computed<number | undefined>(() =>
+    calculateGracePeriodRemainingDays(this.accountPlan()?.pastDueSince),
+  );
+  readonly refundEstimate = computed<RefundEstimate | undefined>(() => {
+    const payment = this.lastPayment();
+    if (!payment || payment.status !== 'SUCCEEDED') {
+      return undefined;
+    }
+    return calculateRefundEstimate(payment.paidAt, payment.amountMinor);
+  });
+
   selectTemplate(template: ThemeTemplate): void {
     if (!this.auth.isAuthenticated()) {
       if (template.isPremium && this.quota().planCode === 'BASICO') {
@@ -457,6 +484,7 @@ export class WorkspaceFacadeService {
 
   async loadAccountPlan(): Promise<void> {
     const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
+    this.accountPlan.set(plan);
     this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
   }
 
@@ -474,6 +502,7 @@ export class WorkspaceFacadeService {
   async changePlan(target: ChangeablePlan): Promise<void> {
     if (target === 'BASICO') {
       const plan = await firstValueFrom(this.planApi.downgrade());
+      this.accountPlan.set(plan);
       this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
       this.viewState.set('LOADED');
       return;
@@ -497,6 +526,7 @@ export class WorkspaceFacadeService {
       return;
     }
     const status = await this.pollPaymentUntilFinalized(paymentId);
+    this.lastPayment.set(status);
     await this.syncAccountPlan();
     if (status.status === 'SUCCEEDED') {
       await this.waitUntilPlanApplied(status.planCode);
@@ -512,6 +542,8 @@ export class WorkspaceFacadeService {
 
   async signOut(): Promise<void> {
     await this.auth.logout();
+    this.accountPlan.set(undefined);
+    this.lastPayment.set(undefined);
     this.profiles.set([INITIAL_PROFILE]);
     this.activeProfileId.set(INITIAL_PROFILE.id);
     this.nodes.set(INITIAL_NODES);

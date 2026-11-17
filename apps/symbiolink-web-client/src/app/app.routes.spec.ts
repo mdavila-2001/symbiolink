@@ -14,4 +14,11 @@ describe('app routes', () => {
     expect(linksRoute).toBeDefined();
     expect(linksRoute?.canActivate?.length).toBeGreaterThan(0);
   });
+
+  it('Given the route table, When /admin is inspected, Then it is registered and protected by adminRoleGuard', () => {
+    const adminRoute = routes.find((route) => route.path === 'admin');
+
+    expect(adminRoute).toBeDefined();
+    expect(adminRoute?.canActivate?.length).toBeGreaterThan(0);
+  });
 });

@@ -1,0 +1,211 @@
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import type { AdminAccountItemDto } from '../../../../core/models/account-admin-api.model';
+import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
+import type { TemplateViewDto } from '../../../../core/models/template-api.model';
+import type { ProblemDetails } from '../../../../core/models/view-state.model';
+import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { TemplateApiClient } from '../../../../core/services/template-api.client';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
+import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states/problem-details-banner/problem-details-banner.component';
+import { AdminAccountsTabComponent } from '../../components/admin-accounts-tab/admin-accounts-tab.component';
+import { AdminPlansTabComponent } from '../../components/admin-plans-tab/admin-plans-tab.component';
+import { AdminTemplatesTabComponent } from '../../components/admin-templates-tab/admin-templates-tab.component';
+
+export type AdminTab = 'TEMPLATES' | 'ACCOUNTS' | 'TIERS';
+
+const PAGE_TITLE = 'Panel de Administración | SymbioLink';
+const ROBOTS_NOINDEX = 'noindex, nofollow';
+const DEFAULT_ACCOUNTS_PAGE_SIZE = 20;
+const GENERIC_ADMIN_ERROR = 'Ocurrió un error inesperado al procesar la operación administrativa.';
+
+@Component({
+  selector: 'app-admin-dashboard-container',
+  standalone: true,
+  imports: [
+    BadgeComponent,
+    ButtonComponent,
+    BrandComponent,
+    ProblemDetailsBannerComponent,
+    AdminTemplatesTabComponent,
+    AdminAccountsTabComponent,
+    AdminPlansTabComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './admin-dashboard-container.component.html',
+  styleUrl: './admin-dashboard-container.component.css',
+})
+export class AdminDashboardContainerComponent implements OnInit {
+  private readonly auth = inject(AuthStateService);
+  private readonly templateApi = inject(TemplateApiClient);
+  private readonly accountAdminApi = inject(AccountAdminApiClient);
+  private readonly router = inject(Router);
+  private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
+
+  readonly activeTab = signal<AdminTab>('TEMPLATES');
+  readonly templates = signal<readonly TemplateViewDto[]>([]);
+  readonly loading = signal<boolean>(false);
+  readonly actionInProgressId = signal<string | null>(null);
+
+  readonly accounts = signal<readonly AdminAccountItemDto[]>([]);
+  readonly accountsLoading = signal<boolean>(false);
+  readonly accountsPage = signal<number>(0);
+  readonly accountsTotalElements = signal<number>(0);
+  readonly accountsTotalPages = signal<number>(0);
+  readonly accountActionInProgressId = signal<string | null>(null);
+
+  readonly problem = signal<ProblemDetails | null>(null);
+  readonly successNotice = signal<string | null>(null);
+  readonly adminEmail = this.auth.email;
+
+  private accountsLoaded = false;
+
+  ngOnInit(): void {
+    this.titleService.setTitle(PAGE_TITLE);
+    this.metaService.updateTag({ name: 'robots', content: ROBOTS_NOINDEX });
+    void this.loadTemplates();
+  }
+
+  setTab(tab: AdminTab): void {
+    this.activeTab.set(tab);
+    this.problem.set(null);
+    this.successNotice.set(null);
+    if (tab === 'ACCOUNTS' && !this.accountsLoaded) {
+      void this.loadAccounts(0);
+    }
+  }
+
+  async loadTemplates(): Promise<void> {
+    this.loading.set(true);
+    this.problem.set(null);
+    try {
+      const data = await firstValueFrom(this.templateApi.listTemplates());
+      this.templates.set(data);
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async loadAccounts(page: number = this.accountsPage()): Promise<void> {
+    this.accountsLoading.set(true);
+    this.problem.set(null);
+    try {
+      const result = await firstValueFrom(
+        this.accountAdminApi.listAccounts({ page, size: DEFAULT_ACCOUNTS_PAGE_SIZE }),
+      );
+      this.accounts.set(result.items);
+      this.accountsPage.set(result.page);
+      this.accountsTotalElements.set(result.totalElements);
+      this.accountsTotalPages.set(result.totalPages);
+      this.accountsLoaded = true;
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.accountsLoading.set(false);
+    }
+  }
+
+  async handlePublishTemplate(payload: { id: string; isPremium: boolean }): Promise<void> {
+    if (this.actionInProgressId() !== null) {
+      return;
+    }
+    this.actionInProgressId.set(payload.id);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.templateApi.publishTemplate(payload.id, payload.isPremium));
+      this.successNotice.set('Plantilla publicada exitosamente.');
+      await this.loadTemplates();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.actionInProgressId.set(null);
+    }
+  }
+
+  async handleDeactivateTemplate(id: string): Promise<void> {
+    if (this.actionInProgressId() !== null) {
+      return;
+    }
+    this.actionInProgressId.set(id);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.templateApi.deactivateTemplate(id));
+      this.successNotice.set('Plantilla desactivada correctamente.');
+      await this.loadTemplates();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.actionInProgressId.set(null);
+    }
+  }
+
+  async handleSuspendAccount(accountId: string): Promise<void> {
+    if (this.accountActionInProgressId() !== null) {
+      return;
+    }
+    this.accountActionInProgressId.set(accountId);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.accountAdminApi.suspendAccount(accountId));
+      this.successNotice.set('Cuenta suspendida correctamente.');
+      await this.loadAccounts(this.accountsPage());
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.accountActionInProgressId.set(null);
+    }
+  }
+
+  async handleReactivateAccount(accountId: string): Promise<void> {
+    if (this.accountActionInProgressId() !== null) {
+      return;
+    }
+    this.accountActionInProgressId.set(accountId);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.accountAdminApi.reactivateAccount(accountId));
+      this.successNotice.set('Cuenta reactivada correctamente.');
+      await this.loadAccounts(this.accountsPage());
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.accountActionInProgressId.set(null);
+    }
+  }
+
+  retryActiveTab(): void {
+    if (this.activeTab() === 'ACCOUNTS') {
+      void this.loadAccounts(this.accountsPage());
+      return;
+    }
+    void this.loadTemplates();
+  }
+
+  dismissNotice(): void {
+    this.successNotice.set(null);
+  }
+
+  dismissProblem(): void {
+    this.problem.set(null);
+  }
+
+  navigateToDashboard(): void {
+    void this.router.navigateByUrl('/dashboard');
+  }
+
+  private handleError(error: unknown): void {
+    if (isRfc9457ProblemError(error)) {
+      this.problem.set(error.problem);
+      return;
+    }
+    this.problem.set(localProblem(500, 'ERR_ADMIN_OPERATION', GENERIC_ADMIN_ERROR).problem);
+  }
+}

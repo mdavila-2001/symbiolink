@@ -1,0 +1,127 @@
+<section class="templates-tab" aria-labelledby="templates-heading">
+  <div class="templates-header">
+    <div>
+      <h2 id="templates-heading" class="tab-title">Catálogo de Plantillas</h2>
+      <p class="tab-description">Administra el ciclo de vida de los temas visuales del sistema (ms-template).</p>
+    </div>
+    <app-button
+      variant="secondary"
+      size="sm"
+      (pressed)="refreshRequested.emit()"
+      [state]="loading() ? 'loading' : 'idle'"
+      loadingLabel="Actualizando..."
+    >
+      Actualizar catálogo
+    </app-button>
+  </div>
+
+  @if (pendingAction(); as pending) {
+    <div
+      class="confirmation-banner"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="template-confirm-title"
+    >
+      <div class="confirmation-body">
+        <h3 id="template-confirm-title" class="confirmation-title">
+          {{ pending.kind === 'DEACTIVATE' ? 'Confirmar desactivación de plantilla' : 'Confirmar publicación de plantilla' }}
+        </h3>
+        <p class="confirmation-text">
+          @if (pending.kind === 'DEACTIVATE') {
+            Desactivar "{{ pending.template.name }}" migrará automáticamente los perfiles que la usan al tema minimal.
+          } @else {
+            Se publicará "{{ pending.template.name }}" como tema {{ pending.isPremium ? 'PRO' : 'Gratuito' }} en el catálogo.
+          }
+        </p>
+      </div>
+      <div class="confirmation-actions">
+        <app-button variant="secondary" size="sm" (pressed)="cancelPendingAction()">
+          Cancelar
+        </app-button>
+        <app-button
+          [variant]="pending.kind === 'DEACTIVATE' ? 'danger' : 'primary'"
+          size="sm"
+          (pressed)="confirmPendingAction()"
+        >
+          {{ pending.kind === 'DEACTIVATE' ? 'Confirmar desactivación' : 'Confirmar publicación' }}
+        </app-button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && templates().length === 0) {
+    <div class="skeleton-grid">
+      <app-skeleton-loader variant="card" />
+      <app-skeleton-loader variant="card" />
+      <app-skeleton-loader variant="card" />
+    </div>
+  } @else if (!loading() && templates().length === 0) {
+    <app-empty-state-card
+      title="No hay plantillas disponibles"
+      description="El microservicio ms-template no devolvió ninguna plantilla en el catálogo."
+      actionLabel="Reintentar carga"
+      (actionTriggered)="refreshRequested.emit()"
+    />
+  } @else {
+    <div class="templates-grid">
+      @for (tmpl of templates(); track tmpl.id) {
+        <article class="template-card" [class.is-inactive]="!tmpl.active">
+          <header class="card-header">
+            <div class="title-group">
+              <h3 class="template-name">{{ tmpl.name }}</h3>
+              <span class="studio-alias">({{ tmpl.studioAlias }})</span>
+            </div>
+            <div class="badge-group">
+              <app-badge
+                [tone]="tmpl.active ? 'success' : 'neutral'"
+                [label]="tmpl.active ? 'Publicado' : 'Borrador'"
+              />
+              <app-badge
+                [tone]="tmpl.isPremium ? 'accent' : 'neutral'"
+                [label]="tmpl.isPremium ? 'PRO' : 'Gratis'"
+              />
+              <app-badge tone="neutral" [label]="tmpl.category" />
+            </div>
+          </header>
+
+          <p class="template-desc">{{ tmpl.description || 'Sin descripción detallada.' }}</p>
+
+          <footer class="card-actions">
+            @if (tmpl.active) {
+              <app-button
+                variant="danger"
+                size="sm"
+                [state]="buttonStateFor(tmpl.id)"
+                (pressed)="requestDeactivate(tmpl)"
+                [ariaLabel]="'Desactivar ' + tmpl.name"
+              >
+                Desactivar tema
+              </app-button>
+            } @else {
+              <div class="publish-actions">
+                <app-button
+                  variant="secondary"
+                  size="sm"
+                  [state]="buttonStateFor(tmpl.id)"
+                  (pressed)="requestPublish(tmpl, false)"
+                  [ariaLabel]="'Publicar ' + tmpl.name + ' como gratuito'"
+                >
+                  Publicar Gratis
+                </app-button>
+                <app-button
+                  variant="primary"
+                  size="sm"
+                  [state]="buttonStateFor(tmpl.id)"
+                  (pressed)="requestPublish(tmpl, true)"
+                  [ariaLabel]="'Publicar ' + tmpl.name + ' como PRO'"
+                >
+                  Publicar PRO
+                </app-button>
+              </div>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>

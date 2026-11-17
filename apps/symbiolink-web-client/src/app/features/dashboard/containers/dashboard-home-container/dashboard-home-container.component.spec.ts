@@ -107,4 +107,40 @@ describe('DashboardHomeContainerComponent', () => {
     const updatedIds = facade.nodes().map((n) => n.id);
     expect(updatedIds[2]).toBe(initialIds[0]);
   });
+
+  it('Given a PAST_DUE accountPlan in facade, When rendered, Then the subscription alert banner is displayed and opens the lifecycle modal', async () => {
+    const { fixture, facade } = await render();
+    facade.accountPlan.set({
+      subscriptionId: 'sub-1',
+      accountId: 'acc-1',
+      tier: 'PRO',
+      name: 'Plan Pro',
+      status: 'PAST_DUE',
+      price: 9.99,
+      currency: 'USD',
+      currentPeriodStart: '2026-11-01T10:00:00Z',
+      currentPeriodEnd: null,
+      entitlements: {
+        maxProfiles: 10,
+        maxActiveLinks: -1,
+        premiumTemplates: true,
+        removeBranding: true,
+        scheduledLinks: true,
+        advancedAnalytics: true,
+      },
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('app-subscription-alert-banner [role="status"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('Suscripción en periodo de gracia por impago');
+
+    const manageBtn = banner?.querySelector('button') as HTMLButtonElement | null;
+    manageBtn?.click();
+    fixture.detectChanges();
+
+    const modal = root.querySelector('app-subscription-lifecycle-modal [role="dialog"]');
+    expect(modal).not.toBeNull();
+  });
 });

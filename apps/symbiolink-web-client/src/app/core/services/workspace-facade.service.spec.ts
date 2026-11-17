@@ -98,3 +98,64 @@ describe('WorkspaceFacadeService activation quota', () => {
     expect(facade.viewState()).toBe('LOADED');
   });
 });
+
+describe('WorkspaceFacadeService subscription lifecycle signals', () => {
+  it('Given a PAST_DUE plan without pastDueSince, When evaluated, Then isPastDue is true and pastDueDaysRemaining is undefined', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.accountPlan.set({
+      subscriptionId: 'sub-1',
+      accountId: 'acc-1',
+      tier: 'PRO',
+      name: 'Plan Pro',
+      status: 'PAST_DUE',
+      price: 9.99,
+      currency: 'USD',
+      currentPeriodStart: '2026-11-01T10:00:00Z',
+      currentPeriodEnd: null,
+      entitlements: {
+        maxProfiles: 10,
+        maxActiveLinks: -1,
+        premiumTemplates: true,
+        removeBranding: true,
+        scheduledLinks: true,
+        advancedAnalytics: true,
+      },
+    });
+
+    expect(facade.isPastDue()).toBe(true);
+    expect(facade.pastDueDaysRemaining()).toBeUndefined();
+    expect(facade.isCancelAtPeriodEnd()).toBe(false);
+    expect(facade.currentPeriodEnd()).toBeUndefined();
+  });
+
+  it('Given a plan marked with cancelAtPeriodEnd and currentPeriodEnd, When evaluated, Then computed signals reflect them', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+
+    facade.accountPlan.set({
+      subscriptionId: 'sub-1',
+      accountId: 'acc-1',
+      tier: 'PRO',
+      name: 'Plan Pro',
+      status: 'ACTIVE',
+      price: 9.99,
+      currency: 'USD',
+      currentPeriodStart: '2026-11-01T10:00:00Z',
+      currentPeriodEnd: '2026-12-01T10:00:00Z',
+      cancelAtPeriodEnd: true,
+      entitlements: {
+        maxProfiles: 10,
+        maxActiveLinks: -1,
+        premiumTemplates: true,
+        removeBranding: true,
+        scheduledLinks: true,
+        advancedAnalytics: true,
+      },
+    });
+
+    expect(facade.isCancelAtPeriodEnd()).toBe(true);
+    expect(facade.currentPeriodEnd()).toBe('2026-12-01T10:00:00Z');
+  });
+});

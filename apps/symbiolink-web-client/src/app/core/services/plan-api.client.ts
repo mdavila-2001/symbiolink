@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config.token';
 import type { AccountPlanDto } from '../models/plan.model';
 
-/** Capa fina sobre ms-plan. El cuerpo de upgrade/downgrade se ignora en el servidor: el destino lo fija el endpoint. */
+/** Capa fina sobre ms-plan. El cuerpo de downgrade se ignora en el servidor: el destino lo fija el endpoint. */
 @Injectable({ providedIn: 'root' })
 export class PlanApiClient {
   private readonly http = inject(HttpClient);
@@ -12,10 +12,6 @@ export class PlanApiClient {
 
   getMyPlan(): Observable<AccountPlanDto> {
     return this.http.get<AccountPlanDto>(`${this.baseUrl}/plans/me`);
-  }
-
-  upgrade(): Observable<AccountPlanDto> {
-    return this.http.post<AccountPlanDto>(`${this.baseUrl}/plans/upgrade`, null);
   }
 
   downgrade(): Observable<AccountPlanDto> {

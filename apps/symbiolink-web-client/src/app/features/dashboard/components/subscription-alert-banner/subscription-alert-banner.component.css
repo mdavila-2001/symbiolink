@@ -1,0 +1,7 @@
+:host {
+  display: block;
+}
+
+.subscription-alert {
+  margin-bottom: var(--sl-space-4);
+}

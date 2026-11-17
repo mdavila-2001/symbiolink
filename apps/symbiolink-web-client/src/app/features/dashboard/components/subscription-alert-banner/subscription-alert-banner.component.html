@@ -1,0 +1,15 @@
+@if (isVisible()) {
+  <section class="subscription-alert" role="status" aria-live="polite">
+    <app-panel [tone]="panelTone()" [title]="alertTitle()" [description]="alertDescription()">
+      <app-badge slot="actions" [tone]="badgeTone()" [label]="badgeLabel()" />
+      <app-button
+        slot="footer"
+        variant="secondary"
+        size="sm"
+        (pressed)="manageSubscriptionRequested.emit()"
+      >
+        Gestionar suscripción
+      </app-button>
+    </app-panel>
+  </section>
+}
