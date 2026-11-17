@@ -131,6 +131,12 @@ services:
       e2e-pg:
         condition: service_healthy
 
+  ms-plan-expiry:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
   # MinIO local (misma imagen y credenciales que el perfil `minio-offline`), activo tambien con `--profile apps`.
   minio:
     profiles: !override ["apps"]

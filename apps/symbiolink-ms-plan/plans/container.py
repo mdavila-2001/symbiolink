@@ -6,7 +6,15 @@ from plans.application.use_cases.apply_payment_result_use_case import (
     ApplyPaymentResultUseCase,
     PaymentResultPorts,
 )
+from plans.application.use_cases.cancel_subscription_use_case import (
+    CancelSubscriptionPorts,
+    CancelSubscriptionUseCase,
+)
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
+from plans.application.use_cases.expire_subscriptions_use_case import (
+    ExpireSubscriptionsPorts,
+    ExpireSubscriptionsUseCase,
+)
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
 from plans.application.use_cases.provision_basic_subscription_use_case import (
     ProvisionBasicSubscriptionUseCase,
@@ -31,6 +39,7 @@ from plans.infrastructure.messaging.amqp_event_publisher import (
     AmqpPublisherSettings,
 )
 from plans.infrastructure.messaging.outbox_relay_worker import OutboxRelayWorker
+from plans.infrastructure.messaging.subscription_expiry_worker import SubscriptionExpiryWorker
 from plans.infrastructure.messaging.inbox_queue_consumer import (
     AmqpConsumerSettings,
     InboxQueueConsumer,
@@ -108,4 +117,30 @@ def build_outbox_relay_worker(publisher: EventPublisher) -> OutboxRelayWorker:
     ports = RelayOutboxPorts(DjangoOutboxRepository(), publisher, DjangoUnitOfWork())
     return OutboxRelayWorker(
         RelayOutboxUseCase(ports, settings.OUTBOX_BATCH_SIZE), settings.OUTBOX_POLL_SECONDS
+    )
+
+
+def build_cancel_subscription_use_case() -> CancelSubscriptionUseCase:
+    return CancelSubscriptionUseCase(
+        CancelSubscriptionPorts(
+            subscriptions=DjangoSubscriptionRepository(),
+            unit_of_work=DjangoUnitOfWork(),
+        )
+    )
+
+
+def build_expire_subscriptions_use_case() -> ExpireSubscriptionsUseCase:
+    return ExpireSubscriptionsUseCase(
+        ExpireSubscriptionsPorts(
+            subscriptions=DjangoSubscriptionRepository(),
+            unit_of_work=DjangoUnitOfWork(),
+        ),
+        build_change_plan_use_case(),
+        grace_period_days=settings.PAST_DUE_GRACE_DAYS,
+    )
+
+
+def build_subscription_expiry_worker() -> SubscriptionExpiryWorker:
+    return SubscriptionExpiryWorker(
+        build_expire_subscriptions_use_case(), settings.EXPIRY_POLL_SECONDS
     )

@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -239,7 +240,7 @@ class ProfileControllerTest extends IntegrationTestBase {
                 .andReturn();
 
         String createdBlockJson = containerResult.getResponse().getContentAsString();
-        String foreignBlockId = createdBlockJson.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        String foreignBlockId = JsonPath.read(createdBlockJson, "$.id");
 
         mockMvc.perform(
                         post(PROFILES_PATH + "/" + otherProfile.id().value() + "/blocks")

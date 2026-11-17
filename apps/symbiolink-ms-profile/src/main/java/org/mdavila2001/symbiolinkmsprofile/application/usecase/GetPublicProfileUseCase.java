@@ -30,6 +30,10 @@ public class GetPublicProfileUseCase {
         Profile profile = profileRepository.findByUsername(username)
                 .orElseThrow(() -> new ProfileNotFoundException(rawUsername));
 
+        if (profile.status() == ProfileStatus.SUSPENDED) {
+            throw new ProfileSuspendedException(rawUsername);
+        }
+
         if (profile.status() != ProfileStatus.ACTIVE) {
             throw new ProfileNotFoundException(rawUsername);
         }
@@ -53,6 +57,12 @@ public class GetPublicProfileUseCase {
 
     public static class ProfileNotFoundException extends ProfileDomainException {
         public ProfileNotFoundException(String username) {
+            super("Perfil @" + username + " no encontrado o no activo");
+        }
+    }
+
+    public static class ProfileSuspendedException extends ProfileDomainException {
+        public ProfileSuspendedException(String username) {
             super("Perfil @" + username + " no encontrado o no activo");
         }
     }

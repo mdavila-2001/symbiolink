@@ -16,6 +16,11 @@ public interface SpringDataPaymentRepository extends JpaRepository<PaymentJpaEnt
 
     Optional<PaymentJpaEntity> findByIdAndAccountId(UUID id, UUID accountId);
 
+    Optional<PaymentJpaEntity> findFirstByAccountIdOrderByCreatedAtDescIdDesc(UUID accountId);
+
+    Optional<PaymentJpaEntity> findFirstByAccountIdAndStatusOrderByCreatedAtDescIdDesc(
+            UUID accountId, String status);
+
     Optional<PaymentJpaEntity> findByAccountIdAndIdempotencyKey(UUID accountId, String idempotencyKey);
 
     Optional<PaymentJpaEntity> findByProviderAndProviderSessionId(String provider, String providerSessionId);

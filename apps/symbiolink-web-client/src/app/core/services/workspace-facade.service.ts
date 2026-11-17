@@ -15,9 +15,17 @@ import {
   UserProfileSummary,
 } from '../models/bio-link.model';
 import { toBioLinkNode } from '../models/links-api.model';
-import { type PaidPlanCode, type PaymentStatusResponse } from '../models/payment-api.model';
+import { formatMinorAmount, type PaidPlanCode, type PaymentStatusResponse } from '../models/payment-api.model';
 import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
-import { quotaLimitLabel, toAccountQuotaSummary, type QuotaUsage } from '../models/plan.model';
+import {
+  calculateGracePeriodRemainingDays,
+  calculateRefundEstimate,
+  quotaLimitLabel,
+  toAccountQuotaSummary,
+  type AccountPlanDto,
+  type QuotaUsage,
+  type RefundEstimate,
+} from '../models/plan.model';
 import {
   EMPTY_REAL_PROFILE_BASE,
   toUserProfileSummary,
@@ -251,6 +259,32 @@ export class WorkspaceFacadeService {
     nodes: this.nodes(),
   }));
 
+  readonly accountPlan = signal<AccountPlanDto | undefined>(undefined);
+  readonly lastPayment = signal<PaymentStatusResponse | undefined>(undefined);
+  readonly loadingLatestPayment = signal<boolean>(false);
+  readonly lifecycleActionPending = signal<boolean>(false);
+  readonly downgradeCascadeNotice = signal<string | undefined>(undefined);
+
+  readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
+  readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
+  readonly currentPeriodEnd = computed<string | undefined>(
+    () => this.accountPlan()?.currentPeriodEnd ?? undefined,
+  );
+  readonly pastDueDaysRemaining = computed<number | undefined>(() =>
+    calculateGracePeriodRemainingDays(this.accountPlan()?.pastDueSince),
+  );
+  readonly refundEstimate = computed<RefundEstimate | undefined>(() => {
+    const payment = this.lastPayment();
+    if (!payment || payment.status !== 'SUCCEEDED') {
+      return undefined;
+    }
+    return calculateRefundEstimate(payment.paidAt, payment.amountMinor);
+  });
+
+  dismissDowngradeCascadeNotice(): void {
+    this.downgradeCascadeNotice.set(undefined);
+  }
+
   selectTemplate(template: ThemeTemplate): void {
     if (!this.auth.isAuthenticated()) {
       if (template.isPremium && this.quota().planCode === 'BASICO') {
@@ -456,8 +490,15 @@ export class WorkspaceFacadeService {
   }
 
   async loadAccountPlan(): Promise<void> {
+    const previousTier = this.accountPlan()?.tier;
     const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
+    this.accountPlan.set(plan);
     this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+    if (previousTier !== undefined && previousTier !== 'BASICO' && plan.tier === 'BASICO') {
+      this.downgradeCascadeNotice.set(
+        'Tu cuenta bajó al Plan Básico. Se restauró la marca visible, el tema minimal, se limpiaron las programaciones y permanecen activos hasta 5 enlaces por orden.',
+      );
+    }
   }
 
   /** Al abrir el estudio: carga plan, perfiles y enlaces reales desde el backend (nunca datos demo). */
@@ -471,9 +512,65 @@ export class WorkspaceFacadeService {
     this.viewState.set('LOADED');
   }
 
+  async ensureLatestPaidPaymentLoaded(): Promise<void> {
+    if (!this.auth.isAuthenticated() || this.quota().planCode === 'BASICO') {
+      return;
+    }
+    if (this.lastPayment()?.status === 'SUCCEEDED') {
+      return;
+    }
+    this.loadingLatestPayment.set(true);
+    try {
+      const payment = await firstValueFrom(this.paymentApi.getLatestSucceededPayment());
+      this.lastPayment.set(payment);
+    } catch (error) {
+      if (!isRfc9457ProblemError(error) || error.problem.status !== 404) {
+        throw error;
+      }
+    } finally {
+      this.loadingLatestPayment.set(false);
+    }
+  }
+
+  async cancelSubscriptionAtPeriodEnd(): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.lifecycleActionPending.set(true);
+    try {
+      const plan = await firstValueFrom(this.planApi.cancel());
+      this.accountPlan.set(plan);
+      this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
+    } finally {
+      this.lifecycleActionPending.set(false);
+    }
+  }
+
+  async requestPaymentRefund(): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.lifecycleActionPending.set(true);
+    try {
+      await this.ensureLatestPaidPaymentLoaded();
+      const target = this.lastPayment();
+      if (!target || target.status !== 'SUCCEEDED') {
+        return;
+      }
+      const refunded = await firstValueFrom(this.paymentApi.refund(target.paymentId));
+      this.lastPayment.set(refunded);
+      await this.waitUntilPlanApplied('BASICO');
+      await this.waitUntilProfileCascadeApplied();
+      this.recordRefundCascadeNotice(refunded);
+    } finally {
+      this.lifecycleActionPending.set(false);
+    }
+  }
+
   async changePlan(target: ChangeablePlan): Promise<void> {
     if (target === 'BASICO') {
       const plan = await firstValueFrom(this.planApi.downgrade());
+      this.accountPlan.set(plan);
       this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
       this.viewState.set('LOADED');
       return;
@@ -497,6 +594,7 @@ export class WorkspaceFacadeService {
       return;
     }
     const status = await this.pollPaymentUntilFinalized(paymentId);
+    this.lastPayment.set(status);
     await this.syncAccountPlan();
     if (status.status === 'SUCCEEDED') {
       await this.waitUntilPlanApplied(status.planCode);
@@ -512,6 +610,9 @@ export class WorkspaceFacadeService {
 
   async signOut(): Promise<void> {
     await this.auth.logout();
+    this.accountPlan.set(undefined);
+    this.lastPayment.set(undefined);
+    this.downgradeCascadeNotice.set(undefined);
     this.profiles.set([INITIAL_PROFILE]);
     this.activeProfileId.set(INITIAL_PROFILE.id);
     this.nodes.set(INITIAL_NODES);
@@ -608,11 +709,27 @@ export class WorkspaceFacadeService {
     return latest;
   }
 
-  private async waitUntilPlanApplied(expectedTier: PaidPlanCode): Promise<void> {
+  private async waitUntilPlanApplied(expectedTier: PlanCode): Promise<void> {
     for (let attempt = 1; attempt < CHECKOUT_POLL_ATTEMPTS && this.quota().planCode !== expectedTier; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, CHECKOUT_POLL_INTERVAL_MS));
       await this.loadAccountPlan();
     }
+  }
+
+  private async waitUntilProfileCascadeApplied(): Promise<void> {
+    await this.loadWorkspaceProfilesAndLinks();
+    for (let attempt = 1; attempt < CHECKOUT_POLL_ATTEMPTS && this.activeProfile().hideBranding; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, CHECKOUT_POLL_INTERVAL_MS));
+      await this.loadWorkspaceProfilesAndLinks();
+    }
+  }
+
+  private recordRefundCascadeNotice(refunded: PaymentStatusResponse): void {
+    const refundedMinor = refunded.refundedAmountMinor ?? refunded.amountMinor;
+    const formatted = formatMinorAmount(refundedMinor, refunded.currency);
+    this.downgradeCascadeNotice.set(
+      `Devolución confirmada (${formatted}). Regresaste al Plan Básico: marca visible, tema minimal, sin programaciones y hasta 5 enlaces activos por orden.`,
+    );
   }
 
   private openQuotaLockForBranding(): void {

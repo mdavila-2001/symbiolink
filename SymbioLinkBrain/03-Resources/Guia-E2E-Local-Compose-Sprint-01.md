@@ -10,7 +10,7 @@ aliases:
   - "Guía E2E Sprint 01"
   - "Cómo correr el E2E"
 date: 2026-11-07
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
@@ -44,8 +44,10 @@ docker compose --env-file infra/docker/e2e.env \
 | Flujo de API (10 pasos + evidencia RabbitMQ/Redis) | `node infra/scripts/verify-sprint-01-e2e.mjs` | `10 paso(s), 0 con fallo` · exit 0 |
 | Sin Docker (solo HTTP) | `node infra/scripts/verify-sprint-01-e2e.mjs --skip-docker-evidence` | pasos 6 y 10 `SKIP` |
 | Sprint 02: subida de imágenes (`ms-media` + MinIO) y pasos pendientes | `node infra/scripts/verify-sprint-02-e2e.mjs` | `19 paso(s), 0 con fallo, 5 omitido(s)` · exit 0 (con `--strict-pending` los pendientes fallan) |
-| Navegador (imagen real + proxy) | `yarn --cwd apps/symbiolink-web-client e2e` | 5 pruebas verdes |
-| Lógica pura del runner | `node --test infra/scripts/*.test.mjs` | todo verde |
+| Sprint 03: checkout mensual, capacidades PRO y pago fallido | `node infra/scripts/verify-sprint-03-e2e.mjs` | `8 paso(s), 0 con fallo` · exit 0 |
+| Sprint 04: ciclo de vida de suscripción y administración | `node infra/scripts/verify-sprint-04-e2e.mjs` | `8 paso(s): 8 PASS, 0 FAIL, 0 SKIP · Flujo D: REST_E2E -> COMPLETO` · exit 0 |
+| Navegador (Sprints 01, 03 y 04 + consola `/admin`) | `yarn --cwd apps/symbiolink-web-client e2e` | 13 pruebas verdes (`13/13`, requiriendo `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` para moderación admin) |
+| Lógica pura del runner y scripts | `node --test infra/scripts/*.test.mjs` | 81 pruebas verdes (81/81 PASS) |
 
 Códigos de salida del runner: `0` correcto · `1` algún paso falló · `2` precondición (argumento inválido o gateway inalcanzable).
 

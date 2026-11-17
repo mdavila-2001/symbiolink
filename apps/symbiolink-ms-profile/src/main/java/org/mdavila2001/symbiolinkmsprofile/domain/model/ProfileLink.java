@@ -125,6 +125,15 @@ public final class ProfileLink {
         this.scheduleEnd = validatedEnd;
     }
 
+    public boolean hasSchedule() {
+        return scheduleStart.isPresent() || scheduleEnd.isPresent();
+    }
+
+    public void clearSchedule() {
+        this.scheduleStart = Optional.empty();
+        this.scheduleEnd = Optional.empty();
+    }
+
     public boolean isVisibleAt(Instant now) {
         Objects.requireNonNull(now, "now must not be null");
         if (!active) {

@@ -6,7 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmsidentity.domain.event.AccountModerationEvent;
 import org.mdavila2001.symbiolinkmsidentity.domain.event.UserRegisteredEvent;
+import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmsidentity.domain.port.OutboxRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -50,12 +52,29 @@ public class JdbcOutboxRepositoryAdapter implements OutboxRepository {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(UserRegisteredEvent event) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("accountId", event.accountId().toString());
+        payload.put("email", event.email().value());
+        payload.put("role", event.role().name());
+        insert(new Row(event.eventId(), UserRegisteredEvent.EVENT_TYPE, event.accountId(), event.occurredAt(), payload));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueue(AccountModerationEvent event) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("accountId", event.accountId().toString());
+        payload.put("reason", AccountModerationEvent.REASON);
+        insert(new Row(event.eventId(), event.eventType(), event.accountId(), event.occurredAt(), payload));
+    }
+
+    private void insert(Row row) {
         jdbc.sql(INSERT)
-                .param("id", event.eventId())
+                .param("id", row.eventId())
                 .param("aggregateType", UserRegisteredEvent.AGGREGATE_TYPE)
-                .param("aggregateId", event.accountId().toString())
-                .param("eventType", UserRegisteredEvent.EVENT_TYPE)
-                .param("payload", mapper.writeValueAsString(envelope(event)))
+                .param("aggregateId", row.accountId().toString())
+                .param("eventType", row.eventType())
+                .param("payload", mapper.writeValueAsString(envelope(row)))
                 .update();
     }
 
@@ -88,18 +107,18 @@ public class JdbcOutboxRepositoryAdapter implements OutboxRepository {
     }
 
     /** The exact envelope of Catalogo-Eventos-AMQP-RabbitMQ.md, which ms-plan and ms-profile consume. */
-    private static Map<String, Object> envelope(UserRegisteredEvent event) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("accountId", event.accountId().toString());
-        payload.put("email", event.email().value());
-        payload.put("role", event.role().name());
-
+    private static Map<String, Object> envelope(Row row) {
         Map<String, Object> envelope = new LinkedHashMap<>();
-        envelope.put("eventId", event.eventId().toString());
-        envelope.put("eventType", UserRegisteredEvent.EVENT_TYPE);
-        envelope.put("aggregateId", event.accountId().toString());
-        envelope.put("occurredAt", event.occurredAt().truncatedTo(ChronoUnit.MILLIS).toString());
-        envelope.put("payload", payload);
+        envelope.put("eventId", row.eventId().toString());
+        envelope.put("eventType", row.eventType());
+        envelope.put("aggregateId", row.accountId().toString());
+        envelope.put("occurredAt", row.occurredAt().truncatedTo(ChronoUnit.MILLIS).toString());
+        envelope.put("payload", row.payload());
         return envelope;
+    }
+
+    /** One outbox row before serialisation: the envelope fields plus the event-specific payload. */
+    private record Row(
+            UUID eventId, String eventType, AccountId accountId, Instant occurredAt, Map<String, Object> payload) {
     }
 }

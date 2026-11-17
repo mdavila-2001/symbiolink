@@ -7,5 +7,9 @@ public interface ProfileState {
 
     ProfileState claimUsername(Username username);
 
+    ProfileState suspend();
+
+    ProfileState reactivate();
+
     ProfileStatus status();
 }

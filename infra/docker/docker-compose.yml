@@ -385,6 +385,19 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  ms-plan-expiry:
+    <<: *ms-plan
+    command: ["python", "manage.py", "run_subscription_expiry"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "check"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   ms-analytics:
     profiles: ["apps"]
     build:

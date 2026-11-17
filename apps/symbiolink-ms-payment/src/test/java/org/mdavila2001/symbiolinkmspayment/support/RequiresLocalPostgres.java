@@ -6,13 +6,15 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.context.ContextConfiguration;
 
 /**
- * Runs the test only when the PostgreSQL of application-test.properties answers (the local Docker database with
- * the official DDL applied). Without it the test is skipped with the reason instead of failing the whole build.
+ * Runs the integration test against throwaway Testcontainers PostgreSQL (with the official DDL and DML-only role)
+ * and RabbitMQ (with the official definitions.json topology).
  */
 @Documented
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @ExtendWith(LocalPostgresCondition.class)
+@ContextConfiguration(initializers = TestInfrastructure.Initializer.class)
 public @interface RequiresLocalPostgres {}

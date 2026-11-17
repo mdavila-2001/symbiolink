@@ -1,21 +1,25 @@
 package org.mdavila2001.symbiolinkmspayment.domain.model;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidPaymentStateException;
 import org.mdavila2001.symbiolinkmspayment.domain.state.FailedState;
 import org.mdavila2001.symbiolinkmspayment.domain.state.PaymentState;
 import org.mdavila2001.symbiolinkmspayment.domain.state.PendingState;
-import org.mdavila2001.symbiolinkmspayment.domain.state.RefundedState;
 import org.mdavila2001.symbiolinkmspayment.domain.state.SucceededState;
 
 public class Payment {
+
+    public static final long BILLING_CYCLE_DAYS = 30L;
 
     private final UUID id;
     private final UUID accountId;
     private final PlanCode planCode;
     private final BillingPeriod billingPeriod;
     private final Money money;
+    private Long refundedAmountMinor;
     private PaymentState state;
     private final String provider;
     private String providerSessionId;
@@ -45,11 +49,50 @@ public class Payment {
             Instant paidAt,
             Instant createdAt,
             Instant updatedAt) {
+        this(
+                id,
+                accountId,
+                planCode,
+                billingPeriod,
+                money,
+                null,
+                state,
+                provider,
+                providerSessionId,
+                providerPaymentId,
+                checkoutUrl,
+                idempotencyKey,
+                failureCode,
+                version,
+                paidAt,
+                createdAt,
+                updatedAt);
+    }
+
+    public Payment(
+            UUID id,
+            UUID accountId,
+            PlanCode planCode,
+            BillingPeriod billingPeriod,
+            Money money,
+            Long refundedAmountMinor,
+            PaymentState state,
+            String provider,
+            String providerSessionId,
+            String providerPaymentId,
+            String checkoutUrl,
+            String idempotencyKey,
+            String failureCode,
+            long version,
+            Instant paidAt,
+            Instant createdAt,
+            Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.accountId = Objects.requireNonNull(accountId, "accountId must not be null");
         this.planCode = Objects.requireNonNull(planCode, "planCode must not be null");
         this.billingPeriod = Objects.requireNonNull(billingPeriod, "billingPeriod must not be null");
         this.money = Objects.requireNonNull(money, "money must not be null");
+        this.refundedAmountMinor = refundedAmountMinor;
         this.state = Objects.requireNonNull(state, "state must not be null");
         this.provider = Objects.requireNonNull(provider, "provider must not be null");
         this.providerSessionId = providerSessionId;
@@ -125,6 +168,46 @@ public class Payment {
 
     public void markRefunded() {
         this.state.markRefunded(this);
+        if (this.refundedAmountMinor == null) {
+            this.refundedAmountMinor = this.money.amountMinor();
+        }
+    }
+
+    public Money calculateRefund(Instant now, Duration fullRefundWindow) {
+        Objects.requireNonNull(now, "now must not be null");
+        Objects.requireNonNull(fullRefundWindow, "fullRefundWindow must not be null");
+        if (status() != PaymentStatus.SUCCEEDED || this.paidAt == null) {
+            throw new InvalidPaymentStateException(status(), "requestRefund");
+        }
+        Duration elapsed = Duration.between(this.paidAt, now);
+        if (elapsed.isNegative()) {
+            throw new InvalidPaymentStateException(status(), "requestRefund");
+        }
+        if (elapsed.compareTo(fullRefundWindow) <= 0) {
+            return this.money;
+        }
+        return calculateProratedRefund(elapsed.toDays());
+    }
+
+    private Money calculateProratedRefund(long usedDays) {
+        if (usedDays >= BILLING_CYCLE_DAYS) {
+            throw new InvalidPaymentStateException(status(), "requestRefund");
+        }
+        long remainingDays = BILLING_CYCLE_DAYS - usedDays;
+        long amount = this.money.amountMinor();
+        long refundedMinor = (amount / BILLING_CYCLE_DAYS) * remainingDays
+                + ((amount % BILLING_CYCLE_DAYS) * remainingDays) / BILLING_CYCLE_DAYS;
+        if (refundedMinor <= 0) {
+            throw new InvalidPaymentStateException(status(), "requestRefund");
+        }
+        return new Money(refundedMinor, this.money.currency());
+    }
+
+    public void refund(Instant now, Duration fullRefundWindow) {
+        Money refundMoney = calculateRefund(now, fullRefundWindow);
+        this.state.markRefunded(this);
+        this.refundedAmountMinor = refundMoney.amountMinor();
+        this.updatedAt = now;
     }
 
     public boolean isOwnedBy(UUID accountId) {
@@ -136,6 +219,7 @@ public class Payment {
     public PlanCode planCode() { return planCode; }
     public BillingPeriod billingPeriod() { return billingPeriod; }
     public Money money() { return money; }
+    public Long refundedAmountMinor() { return refundedAmountMinor; }
     public PaymentStatus status() { return state.status(); }
     public PaymentState state() { return state; }
     public String provider() { return provider; }

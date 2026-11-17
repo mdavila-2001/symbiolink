@@ -8,14 +8,36 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaymentsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.PublishOutboxMessagesUseCase;
+import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
+import org.mdavila2001.symbiolinkmspayment.domain.model.PaymentStatus;
+import org.mdavila2001.symbiolinkmspayment.domain.model.PlanCode;
+import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentRepository;
 import org.mdavila2001.symbiolinkmspayment.support.RequiresLocalPostgres;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -29,15 +51,20 @@ import org.springframework.web.context.WebApplicationContext;
 @SpringBootTest
 @ActiveProfiles("test")
 @RequiresLocalPostgres
+@Import(PaymentApiIntegrationTest.BarrierRepositoryConfig.class)
 class PaymentApiIntegrationTest {
 
     private static final String CHECKOUT = "/api/v1/payments/checkout-sessions";
     private static final String WEBHOOK = "/api/v1/payments/webhooks/mock";
+    private static final String PLAN_PAYMENT_QUEUE = "plan.payment-result.queue";
     private static final String PROBLEM_JSON = "application/problem+json";
+    private static final AtomicReference<Consumer<Payment>> AFTER_READ_BARRIER = new AtomicReference<>();
 
     @Autowired private WebApplicationContext context;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ExpirePendingPaymentsUseCase expirePending;
+    @Autowired private PublishOutboxMessagesUseCase outboxRelay;
+    @Autowired private RabbitTemplate rabbitTemplate;
 
     private MockMvc mvc;
 
@@ -166,5 +193,229 @@ class PaymentApiIntegrationTest {
         mvc.perform(asAccount(get("/api/v1/payments/" + paymentId), account))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EXPIRED"));
         checkout(account, "PRO", "MONTHLY", "abandon-2").andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("Should refund 666 cents on 10-day-old 999-cent payment, reject duplicate/IDOR, and relay payment.refunded to RabbitMQ")
+    void shouldRefundProratedAndPublishToRabbitMq() throws Exception {
+        UUID account = UUID.randomUUID();
+        String paymentId = createSucceededMonthlyProPayment(account, "refund-flow-1");
+        jdbc.update("UPDATE payments_core.payments SET paid_at = now() - interval '10 days' WHERE id = ?::uuid", paymentId);
+        drainPlanQueue();
+
+        mvc.perform(asAccount(post("/api/v1/payments/" + paymentId + "/refund"), UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ERR_PAYMENT_NOT_FOUND_404"));
+
+        mvc.perform(asAccount(post("/api/v1/payments/" + paymentId + "/refund"), account))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUNDED"))
+                .andExpect(jsonPath("$.amountMinor").value(999))
+                .andExpect(jsonPath("$.refundedAmountMinor").value(666));
+
+        mvc.perform(asAccount(post("/api/v1/payments/" + paymentId + "/refund"), account))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ERR_INVALID_PAYMENT_STATE_409"));
+
+        assertThat(outboxRelay.publishPendingBatch()).isGreaterThanOrEqualTo(1);
+        String publishedJson = receiveRefundEventForPayment(paymentId);
+        assertThat((String) JsonPath.read(publishedJson, "$.eventType")).isEqualTo("payment.refunded");
+        assertThat(((Number) JsonPath.read(publishedJson, "$.amountMinor")).longValue()).isEqualTo(999L);
+        assertThat(((Number) JsonPath.read(publishedJson, "$.refundedAmountMinor")).longValue()).isEqualTo(666L);
+        assertThat((String) JsonPath.read(publishedJson, "$.status")).isEqualTo("REFUNDED");
+        assertThat((String) JsonPath.read(publishedJson, "$.occurredAt")).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("Should force two concurrent refund transactions through a read-write barrier so @Version rejects one with 409")
+    void shouldHandleConcurrentRefundRequestsSafely() throws Exception {
+        UUID account = UUID.randomUUID();
+        String paymentId = createSucceededMonthlyProPayment(account, "refund-conc-1");
+        UUID targetId = UUID.fromString(paymentId);
+        List<PaymentStatus> readStatuses = new CopyOnWriteArrayList<>();
+        List<Long> readVersions = new CopyOnWriteArrayList<>();
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        AFTER_READ_BARRIER.set(loaded -> awaitMidTransactionBarrier(loaded, targetId, readStatuses, readVersions, barrier));
+
+        try {
+            CompletableFuture<Integer> first = CompletableFuture.supplyAsync(() -> callRefund(account, paymentId));
+            CompletableFuture<Integer> second = CompletableFuture.supplyAsync(() -> callRefund(account, paymentId));
+
+            List<Integer> statuses = List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        } finally {
+            AFTER_READ_BARRIER.set(null);
+        }
+
+        assertThat(readStatuses).containsExactly(PaymentStatus.SUCCEEDED, PaymentStatus.SUCCEEDED);
+        assertThat(readVersions).hasSize(2).containsOnly(readVersions.getFirst());
+        assertSingleCommittedRefundState(paymentId, readVersions.getFirst() + 1L);
+    }
+
+    @Test
+    @DisplayName("Should recover the latest SUCCEEDED payment via /payments/latest even after a newer FAILED attempt and isolate accounts")
+    void shouldReturnLatestSucceededPaymentViaEndpoint() throws Exception {
+        UUID account = UUID.randomUUID();
+        String succeededId = createSucceededMonthlyProPayment(account, "latest-ok");
+
+        String failedBody = checkout(account, "ENTERPRISE", "MONTHLY", "latest-fail")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String failedId = JsonPath.read(failedBody, "$.paymentId");
+        mvc.perform(asAccount(post("/api/v1/payments/" + failedId + "/mock-outcome"), account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"outcome\":\"FAILED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"));
+
+        mvc.perform(asAccount(get("/api/v1/payments/latest").param("status", "SUCCEEDED"), account))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentId").value(succeededId))
+                .andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+        mvc.perform(asAccount(get("/api/v1/payments/latest").param("status", "SUCCEEDED"), UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ERR_PAYMENT_NOT_FOUND_404"));
+    }
+
+    private void assertSingleCommittedRefundState(String paymentId, long expectedVersion) {
+        Integer refundEvents = jdbc.queryForObject(
+                "SELECT count(*) FROM payments_infra.outbox_messages WHERE aggregate_id = ? AND event_type = 'payment.refunded'",
+                Integer.class,
+                paymentId);
+        assertThat(refundEvents).isEqualTo(1);
+
+        String finalStatus = jdbc.queryForObject(
+                "SELECT status FROM payments_core.payments WHERE id = ?::uuid", String.class, paymentId);
+        Long finalRefunded = jdbc.queryForObject(
+                "SELECT refunded_amount_minor FROM payments_core.payments WHERE id = ?::uuid", Long.class, paymentId);
+        Long finalVersion = jdbc.queryForObject(
+                "SELECT version FROM payments_core.payments WHERE id = ?::uuid", Long.class, paymentId);
+        assertThat(finalStatus).isEqualTo("REFUNDED");
+        assertThat(finalRefunded).isEqualTo(999L);
+        assertThat(finalVersion).isEqualTo(expectedVersion);
+    }
+
+    private static void awaitMidTransactionBarrier(
+            Payment loaded,
+            UUID targetId,
+            List<PaymentStatus> readStatuses,
+            List<Long> readVersions,
+            CyclicBarrier barrier) {
+        if (!loaded.id().equals(targetId)) {
+            return;
+        }
+        readStatuses.add(loaded.status());
+        readVersions.add(loaded.version());
+        try {
+            barrier.await(5, TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Barrier timed out waiting for concurrent transaction", ex);
+        }
+    }
+
+    private String createSucceededMonthlyProPayment(UUID account, String idempotencyKey) throws Exception {
+        String body = checkout(account, "PRO", "MONTHLY", idempotencyKey)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String paymentId = JsonPath.read(body, "$.paymentId");
+        String sessionId = JsonPath.read(body, "$.providerSessionId");
+        webhook("mock-test-secret", "evt_" + UUID.randomUUID(), sessionId).andExpect(status().isOk());
+        return paymentId;
+    }
+
+    private int callRefund(UUID account, String paymentId) {
+        try {
+            return mvc.perform(asAccount(post("/api/v1/payments/" + paymentId + "/refund"), account))
+                    .andReturn().getResponse().getStatus();
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    @TestConfiguration
+    static class BarrierRepositoryConfig {
+        @Bean
+        static BeanPostProcessor paymentRepositoryBarrierPostProcessor() {
+            return new BeanPostProcessor() {
+                @Override
+                public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
+                    if (bean instanceof PaymentRepository delegate) {
+                        return new BarrierPaymentRepository(delegate);
+                    }
+                    return bean;
+                }
+            };
+        }
+    }
+
+    private record BarrierPaymentRepository(PaymentRepository delegate) implements PaymentRepository {
+        @Override
+        public Optional<Payment> findById(UUID id) {
+            return delegate.findById(id);
+        }
+
+        @Override
+        public Optional<Payment> findByIdAndAccountId(UUID id, UUID accountId) {
+            Optional<Payment> loaded = delegate.findByIdAndAccountId(id, accountId);
+            Consumer<Payment> hook = AFTER_READ_BARRIER.get();
+            if (hook != null && loaded.isPresent()) {
+                hook.accept(loaded.get());
+            }
+            return loaded;
+        }
+
+        @Override
+        public Optional<Payment> findLatestByAccountId(UUID accountId) {
+            return delegate.findLatestByAccountId(accountId);
+        }
+
+        @Override
+        public Optional<Payment> findLatestByAccountIdAndStatus(UUID accountId, PaymentStatus status) {
+            return delegate.findLatestByAccountIdAndStatus(accountId, status);
+        }
+
+        @Override
+        public Optional<Payment> findByAccountIdAndIdempotencyKey(UUID accountId, String idempotencyKey) {
+            return delegate.findByAccountIdAndIdempotencyKey(accountId, idempotencyKey);
+        }
+
+        @Override
+        public Optional<Payment> findByProviderSessionId(String provider, String sessionId) {
+            return delegate.findByProviderSessionId(provider, sessionId);
+        }
+
+        @Override
+        public Optional<Payment> findPendingByAccountAndPlan(UUID accountId, PlanCode planCode) {
+            return delegate.findPendingByAccountAndPlan(accountId, planCode);
+        }
+
+        @Override
+        public List<Payment> findPendingCreatedBefore(Instant cutoff, int limit) {
+            return delegate.findPendingCreatedBefore(cutoff, limit);
+        }
+
+        @Override
+        public Payment save(Payment payment) {
+            return delegate.save(payment);
+        }
+    }
+
+    private void drainPlanQueue() {
+        while (rabbitTemplate.receive(PLAN_PAYMENT_QUEUE) != null) {
+            // drain previous messages
+        }
+    }
+
+    private String receiveRefundEventForPayment(String paymentId) {
+        for (int i = 0; i < 20; i++) {
+            Message msg = rabbitTemplate.receive(PLAN_PAYMENT_QUEUE, 2000);
+            assertThat(msg).isNotNull();
+            String json = new String(msg.getBody(), StandardCharsets.UTF_8);
+            if (json.contains(paymentId) && json.contains("\"payment.refunded\"")) {
+                return json;
+            }
+        }
+        throw new AssertionError("Did not receive payment.refunded for " + paymentId);
     }
 }

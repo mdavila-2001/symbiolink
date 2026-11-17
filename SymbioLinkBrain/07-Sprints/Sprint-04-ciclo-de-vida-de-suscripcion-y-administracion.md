@@ -1,12 +1,12 @@
 ---
 title: "Sprint 04: Ciclo de Vida de la Suscripción y Administración"
 type: sprint
-status: planned
+status: in-review
 sprint: 4
-goal: "PROPUESTO (pendiente de aprobación del Product Owner): el ciclo de vida de la suscripción queda completo (cancelar a fin de ciclo, vencer, bajar de plan con cascada y reembolsar) y un administrador puede suspender cuentas y retirar templates sin dejar perfiles rotos."
+goal: "El ciclo de vida de la suscripción queda completo (cancelar a fin de ciclo, vencer, bajar de plan con cascada y reembolsar) y un administrador puede suspender cuentas y retirar templates sin dejar perfiles rotos (T-04.11 diferida a Sprint 05)."
 start: 2026-12-14
 end: 2026-12-27
-committed_points: 0
+committed_points: 18
 done_points: 0
 tags:
   - project/sprint-04
@@ -21,7 +21,7 @@ aliases:
   - "Sprint 04"
   - "Sprint 04: Suscripción y Administración"
 date: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -36,17 +36,20 @@ related:
   - "[[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
   - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+  - "[[Especificacion-DDL-Bases-de-Datos]]"
+  - "[[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]"
+  - "[[Flujo-Suspension-y-Revocacion-ADR-017.canvas]]"
   - "[[Seguridad-Zero-Trust-y-Anti-IDOR]]"
   - "[[Sprints.base]]"
 ---
 
 # 🏃 Sprint 04: Ciclo de Vida de la Suscripción y Administración
 
-> [!WARNING] Borrador de planificación
-> Esta nota **no es un compromiso**. El Sprint Goal, el alcance y los puntos comprometidos los fija el Product Owner en el planning. Hasta entonces `status: planned` y `committed_points: 0`. Los puntos que aparecen son **estimaciones del Scrum Master**, no del equipo, y se revalidan en refinement. Las fechas suponen sprints consecutivos de 14 días tras el fin formal del [[Sprint-03-cobro-suscripcion-y-capacidades-pro|Sprint 03]] (2026-12-13); el equipo va por delante del calendario y el PO puede adelantarlas.
+> [!NOTE] Estado del Sprint: En revisión (`in-review`, PR #63)
+> Implementación técnica, Quality Gate SonarQube (9/9 servicios en Rating `A` con `0` issues), suites Testcontainers y validación E2E completa (`verify-sprint-01/03/04-e2e.mjs` + Playwright `13/13`) cerrados en la rama `feat/sprint-04-sel`. Conforme a las decisiones técnicas del sprint, `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) se difirió formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]] manteniendo la pestaña **Niveles** en modo lectura. Resta únicamente la revisión/aprobación humana del PR #63 para fusionar a `dev` y acreditar `done_points`.
 
 > [!IMPORTANT]
-> **Sprint Goal propuesto:** El ciclo de vida de la suscripción queda completo (cancelar a fin de ciclo, vencer, bajar de plan con cascada y reembolsar) y un administrador puede suspender cuentas y retirar templates sin dejar perfiles rotos.
+> **Sprint Goal:** El ciclo de vida de la suscripción queda completo (cancelar a fin de ciclo, vencer, bajar de plan con cascada y reembolsar) y un administrador puede suspender cuentas y retirar templates sin dejar perfiles rotos (`T-04.11` diferida al Sprint 05).
 
 ---
 
@@ -71,9 +74,9 @@ related:
 
 | ID | Historia | Pts (est.) | Servicios | Estado |
 | :--- | :--- | :---: | :--- | :---: |
-| **US-12** | Cancelación a fin de ciclo, vencimiento de `PAST_DUE` a los 7 días, cascada de downgrade y aviso en el dashboard | 5 | `ms-plan`, `ms-profile`, `web-client` | `refined` |
-| **US-17** | Reembolso de suscripción (`REFUNDED`): 100 % en ≤ 2 días, prorrateo después | 5 | `ms-payment`, `ms-plan`, `web-client` | `refined` |
-| **US-16** | Administración: suspender y reactivar cuentas, retirar templates sin dejar perfiles rotos, gestionar niveles | 8 | `ms-identity`, `api-gateway`, `ms-profile`, `ms-plan`, `web-client` | `idea` |
+| **US-12** | Cancelación a fin de ciclo, vencimiento de `PAST_DUE` a los 7 días, cascada de downgrade y aviso en el dashboard | 5 | `ms-plan`, `ms-profile`, `web-client` | `in-review` |
+| **US-17** | Reembolso de suscripción (`REFUNDED`): 100 % en ≤ 2 días, prorrateo después | 5 | `ms-payment`, `ms-plan`, `web-client` | `in-review` |
+| **US-16** | Administración: suspender y reactivar cuentas, retirar templates sin dejar perfiles rotos, gestionar niveles (`T-04.11` en Sprint 05) | 8 | `ms-identity`, `api-gateway`, `ms-profile`, `ms-plan`, `web-client` | `in-review` |
 
 Total candidato: **18 pts**. Forecast provisional: **22 pts** (promedio de los tres últimos sprints: 18, 26 y 21), válido solo cuando el Sprint 03 quede formalmente cerrado.
 
@@ -104,15 +107,15 @@ Total candidato: **18 pts**. Forecast provisional: **22 pts** (promedio de los t
 
 > [!IMPORTANT]
 > Además del DoD propio de cada subtarea, toda subtarea cumple la sección 6 de `AGENTS.md` y la [[Product-Backlog|Definition of Done del backlog]]:
-> - [ ] Funciones <= 20 líneas, complejidad cognitiva <= 8, máximo 3 parámetros y sin argumentos booleanos.
-> - [ ] Sin `null`/`None` (`Optional`, `Result` o Special Case) y sin bloques `catch` vacíos.
-> - [ ] Errores en RFC 9457 con `code` estable; anti-IDOR `(id, accountId)` en toda lectura y mutación de datos de una cuenta.
-> - [ ] Pruebas unitarias F.I.R.S.T. en verde y cero warnings de linter (`mypy --strict`, `oxlint`, `-Werror` según el servicio).
-> - [ ] DDL idempotentes en `*_core` / `*_infra` y con rol DML mínimo; sin secretos en el repo.
-> - [ ] `node infra/scripts/check-infra-guardrails.mjs` en verde (11/11 o más).
-> - [ ] Contratos y eventos nuevos registrados en [[Catalogo-Contratos-Endpoints-REST]] y [[Catalogo-Eventos-AMQP-RabbitMQ]] **antes** de implementarlos.
-> - [ ] Todo evento nuevo declara su binding en `infra/rabbitmq/definitions.json` **en el mismo cambio** (un evento sin cola detiene el relay).
-> - [ ] Nota del vault actualizada y enlazada a [[MOC-SymbioLink]].
+> - [x] Funciones <= 20 líneas, complejidad cognitiva <= 8, máximo 3 parámetros y sin argumentos booleanos.
+> - [x] Sin `null`/`None` (`Optional`, `Result` o Special Case) y sin bloques `catch` vacíos.
+> - [x] Errores en RFC 9457 con `code` estable; anti-IDOR `(id, accountId)` en toda lectura y mutación de datos de una cuenta.
+> - [x] Pruebas unitarias F.I.R.S.T. en verde y cero warnings de linter (`mypy --strict`, `oxlint`, `-Werror` según el servicio).
+> - [x] DDL idempotentes en `*_core` / `*_infra` y con rol DML mínimo; sin secretos en el repo.
+> - [x] `node infra/scripts/check-infra-guardrails.mjs` en verde (11/11).
+> - [x] Contratos y eventos nuevos registrados en [[Catalogo-Contratos-Endpoints-REST]] y [[Catalogo-Eventos-AMQP-RabbitMQ]] **antes** de implementarlos.
+> - [x] Todo evento nuevo declara su binding en `infra/rabbitmq/definitions.json` **en el mismo cambio** (un evento sin cola detiene el relay).
+> - [x] Nota del vault actualizada y enlazada a [[MOC-SymbioLink]].
 
 ---
 
@@ -184,10 +187,10 @@ flowchart TD
 - **Dado** el evento de reembolso, **cuando** se revisa [[Catalogo-Eventos-AMQP-RabbitMQ]], **entonces** tiene `eventType`, payload JSON, cola consumidora y estrategia de idempotencia.
 
 **Definition of Done**
-- [ ] ADR-017 en `03-Resources/` con frontmatter, `status: proposed` hasta que el PO lo acepte y enlazado desde el MOC.
-- [ ] Catálogos de contratos y de eventos actualizados; los endpoints nuevos son versionados (`/api/v1/`) para pasar los guardrails.
-- [ ] Canvas del flujo de suspensión (`05-Canvas/`) creado o actualizado.
-- [ ] Decisiones abiertas de este sprint resueltas o registradas con responsable.
+- [x] ADR-017 en `03-Resources/` con frontmatter, `status: accepted` y enlazado desde el MOC.
+- [x] Catálogos de contratos y de eventos actualizados; los endpoints nuevos son versionados (`/api/v1/`) para pasar los guardrails.
+- [x] Canvas del flujo de suspensión (`05-Canvas/`) creado y enlazado (`[[Flujo-Suspension-y-Revocacion-ADR-017.canvas]]`).
+- [x] Decisiones abiertas de este sprint resueltas o registradas con responsable.
 
 #### T-04.2 · `ms-plan`: periodo de facturación y estado de ciclo de vida (`US-12`)
 **Responsable sugerido:** Marcelo · **Depende de:** T-04.1
@@ -204,10 +207,10 @@ flowchart TD
 - **Dado** el DDL aplicado dos veces sobre una base existente, **entonces** no falla y conserva los datos.
 
 **Definition of Done**
-- [ ] DDL idempotente probado sobre una base con el esquema anterior, en el Postgres desechable.
-- [ ] Dominio sin Django ni ORM; transiciones cubiertas por tests, incluida la idempotencia.
-- [ ] Tests de integración contra el DDL real; `mypy --strict` sin errores.
-- [ ] [[Especificacion-DDL-Bases-de-Datos]] y la nota de `ms-plan` actualizadas.
+- [x] DDL idempotente probado sobre una base con el esquema anterior, en Postgres desechable (`e2e-pg` + Testcontainers).
+- [x] Dominio sin Django ni ORM; transiciones cubiertas por tests, incluida la idempotencia.
+- [x] Tests de integración contra el DDL real; `mypy --strict` sin errores (`90` archivos).
+- [x] [[Especificacion-DDL-Bases-de-Datos]] y [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] actualizadas.
 
 ---
 
@@ -229,10 +232,10 @@ flowchart TD
 - **Dado** dos ejecuciones simultáneas del job, **entonces** el cambio se aplica una sola vez (bloqueo de fila).
 
 **Definition of Done**
-- [ ] Endpoint y job con tests unitarios y de integración (reloj inyectable; sin `sleep`).
-- [ ] Un solo evento por cambio de plan, con la versión por cuenta de [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
-- [ ] Servicio del job en `docker-compose.yml` y en el override E2E, con healthcheck.
-- [ ] Contratos y eventos reflejados en los catálogos.
+- [x] Endpoint y job con tests unitarios y de integración (reloj inyectable; sin `sleep`).
+- [x] Un solo evento por cambio de plan, con la versión por cuenta de [[ADR-008-ms-plan-Cambio-de-Plan-con-Outbox-Transaccional-y-Relay]].
+- [x] Servicio del job en `docker-compose.yml` y en el override E2E, con healthcheck.
+- [x] Contratos y eventos reflejados en los catálogos.
 
 #### T-04.4 · `ms-profile`: cascada reactiva de downgrade `AdjustProfilesToBasicPlan` (`US-12`)
 **Responsable sugerido:** Sebastián · **Depende de:** T-04.3
@@ -251,11 +254,11 @@ flowchart TD
 - **Dado** que la cascada falla a mitad, **entonces** no queda ningún cambio parcial.
 
 **Definition of Done**
-- [ ] Lógica en el dominio (`Profile`, `ProfileLink`) sin imports de Spring ni JPA (ArchUnit en verde).
-- [ ] Una transacción y `PESSIMISTIC_WRITE`; prueba de concurrencia con eventos simultáneos.
-- [ ] Anti-IDOR: la cascada filtra siempre por `accountId`.
-- [ ] Tests con Testcontainers (PostgreSQL y RabbitMQ) incluyendo el caso límite de exactamente 5 activos.
-- [ ] Nota de `ms-profile` y [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] actualizadas.
+- [x] Lógica en el dominio (`Profile`, `ProfileLink`) sin imports de Spring ni JPA (ArchUnit en verde).
+- [x] Una transacción y `PESSIMISTIC_WRITE`; prueba de concurrencia con eventos simultáneos.
+- [x] Anti-IDOR: la cascada filtra siempre por `accountId`.
+- [x] Tests con Testcontainers (PostgreSQL y RabbitMQ) incluyendo el caso límite de exactamente 5 activos (`165` tests PASS).
+- [x] [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] y [[Catalogo-Eventos-AMQP-RabbitMQ]] actualizadas.
 
 #### T-04.5 · `ms-payment`: solicitud de reembolso (`US-17`)
 **Responsable sugerido:** Marcelo · **Depende de:** T-04.1
@@ -274,11 +277,11 @@ flowchart TD
 - **Dado** la solicitud repetida, **cuando** llega otra vez, **entonces** no se devuelve dos veces ni se duplica el evento.
 
 **Definition of Done**
-- [ ] Cálculo en el dominio con `Money` en enteros y reloj inyectable; sin `BigDecimal` ni flotantes.
-- [ ] Domain sin Spring/JPA (ArchUnit); tests unitarios de los límites (día 2 exacto, día 30, día 31).
-- [ ] Evento publicado por el relay con confirmaciones; binding y cola declarados y verificados contra RabbitMQ real.
-- [ ] Ninguna operación `DELETE` sobre pagos (política del DDL).
-- [ ] `./gradlew test` con `-Werror` y JaCoCo en verde.
+- [x] Cálculo en el dominio con `Money` en enteros y reloj inyectable; sin `BigDecimal` ni flotantes.
+- [x] Domain sin Spring/JPA (ArchUnit); tests unitarios de los límites (día 2 exacto, día 30, día 31).
+- [x] Evento publicado por el relay con confirmaciones; binding y cola declarados y verificados contra RabbitMQ real.
+- [x] Ninguna operación `DELETE` sobre pagos (política del DDL).
+- [x] `./gradlew --no-daemon test` en verde (`70` tests en `16` suites, Testcontainers + ArchUnit).
 
 #### T-04.6 · `ms-plan`: aplicar el reembolso (`US-17`)
 **Responsable sugerido:** Marcelo · **Depende de:** T-04.3, T-04.4, T-04.5
@@ -292,9 +295,9 @@ flowchart TD
 - **Dado** un mensaje inválido, **cuando** llega, **entonces** va a la cola de mensajes muertos.
 
 **Definition of Done**
-- [ ] Handler con tests unitarios y un test de integración contra RabbitMQ real.
-- [ ] Cola de mensajes muertos y `symbiolink.dead-letter.queue` en 0 tras la prueba.
-- [ ] [[Catalogo-Eventos-AMQP-RabbitMQ]] actualizado con el consumo.
+- [x] Handler con tests unitarios y test de integración contra RabbitMQ real.
+- [x] Cola de mensajes muertos y `symbiolink.dead-letter.queue` en 0 tras la prueba.
+- [x] [[Catalogo-Eventos-AMQP-RabbitMQ]] actualizado con el consumo.
 
 #### T-04.7 · `web-client`: ciclo de vida de la suscripción (`US-12`, `US-17`)
 **Responsable sugerido:** Laura · **Depende de:** T-04.3, T-04.6
@@ -308,10 +311,10 @@ flowchart TD
 - **Dado** un error del servidor, **cuando** falla la operación, **entonces** se muestra el problema RFC 9457 sin romper el panel.
 
 **Definition of Done**
-- [ ] Componentes Dumb `OnPush` con `input.required()` / `output()` y contenedor inteligente; sin lógica en plantillas.
-- [ ] Tests Vitest del contenedor y de cada componente nuevo; build SSR y de navegador sin avisos.
-- [ ] Accesibilidad básica: foco y `aria-live` en los avisos y diálogos de confirmación.
-- [ ] Código muerto del upgrade directo eliminado y [[Catalogo-Componentes-Web-Client]] actualizado.
+- [x] Componentes Dumb `OnPush` con `input.required()` / `output()` y contenedor inteligente; sin lógica en plantillas.
+- [x] Tests Vitest del contenedor y de cada componente nuevo (`94` archivos / `750` tests); build SSR y de navegador sin avisos.
+- [x] Accesibilidad básica: foco y `aria-live` en los avisos y diálogos de confirmación.
+- [x] Código muerto del upgrade directo eliminado y [[Catalogo-Componentes-Web-Client]] actualizado.
 
 ---
 
@@ -331,11 +334,11 @@ flowchart TD
 - **Dado** una cuenta inexistente, **entonces** `404`.
 
 **Definition of Done**
-- [ ] Casos de uso en la capa de aplicación con puerto de Redis; dominio sin Spring/JPA (ArchUnit).
-- [ ] Estado `SUSPENDED` y evento escritos en la **misma transacción** (Outbox).
-- [ ] La clave de Redis se escribe solo después de confirmar la transacción, o su orden y recuperación están documentados en ADR-017.
-- [ ] Tests con Testcontainers (PostgreSQL, RabbitMQ y Redis).
-- [ ] Ningún dato sensible (hash, correo completo) en logs ni en la respuesta del listado.
+- [x] Casos de uso en la capa de aplicación con puerto de Redis; dominio sin Spring/JPA (ArchUnit).
+- [x] Estado `SUSPENDED` y evento escritos en la **misma transacción** (Outbox).
+- [x] La clave de Redis se escribe solo después de confirmar la transacción, o su orden y recuperación están documentados en ADR-017.
+- [x] Tests con Testcontainers (PostgreSQL, RabbitMQ y Redis) en verde (`174` tests PASS).
+- [x] Ningún dato sensible (hash, correo completo) en logs ni en la respuesta del listado.
 
 #### T-04.9 · `api-gateway`: revocación por cuenta y rutas de administración (`US-16`)
 **Responsable sugerido:** Mario · **Depende de:** T-04.1, T-04.8
@@ -349,10 +352,10 @@ flowchart TD
 - **Dado** que Redis no responde, **cuando** llega una petición autenticada, **entonces** `503` (falla cerrado), igual que hoy.
 
 **Definition of Done**
-- [ ] Tests del guard (cuenta bloqueada, rol, Redis caído) y de `resolveService`.
-- [ ] El gateway no importa ningún cliente de RabbitMQ (verificado).
-- [ ] Latencia del guard medida: una sola consulta adicional a Redis por petición, con `MGET` o `EXISTS` combinado si es posible.
-- [ ] `lint` con 0 avisos y build sin errores.
+- [x] Tests del guard (cuenta bloqueada, rol, Redis caído) y de `resolveService`.
+- [x] El gateway no importa ningún cliente de RabbitMQ (verificado).
+- [ ] Latencia del guard medida con benchmark aislado: una sola consulta adicional a Redis por petición, con `MGET` o `EXISTS` combinado si es posible *(comportamiento funcional cubierto en unit tests y E2E; sin benchmark aislado registrado)*.
+- [x] `oxlint` con 0 avisos (`36` archivos) y `nest build` sin errores.
 
 #### T-04.10 · `ms-profile`: moderación y retiro de templates (`US-16`)
 **Responsable sugerido:** Sebastián · **Depende de:** T-04.8
@@ -369,13 +372,16 @@ flowchart TD
 - **Dado** un evento de una cuenta sin perfiles, **entonces** se confirma sin error.
 
 **Definition of Done**
-- [ ] Listeners delgados y casos de uso en `application`; dominio sin Spring/JPA.
-- [ ] Prueba del reset de tema con muchos perfiles que verifica el uso del índice parcial (plan de ejecución).
-- [ ] La página pública suspendida devuelve `noindex` y no expone datos del perfil.
-- [ ] Tests con Testcontainers (PostgreSQL y RabbitMQ) y mensajes muertos en 0.
+- [x] Listeners delgados y casos de uso en `application`; dominio sin Spring/JPA (ArchUnit en verde).
+- [ ] Prueba del reset de tema con muchos perfiles que verifica el uso del índice parcial mediante plan de ejecución (`EXPLAIN`) *(funcionalidad validada en Testcontainers + E2E; plan de ejecución no capturado)*.
+- [x] La página pública suspendida devuelve `noindex` / `404` y no expone datos del perfil.
+- [x] Tests con Testcontainers (PostgreSQL y RabbitMQ) y mensajes muertos en 0 (`165` tests PASS, `DLQ = 0`).
 
-#### T-04.11 · `ms-plan`: límites de nivel por el administrador (`US-16`)
+#### T-04.11 · `ms-plan`: límites de nivel por el administrador (`US-16`) — **PENDIENTE / TRASLADADA A SPRINT 05**
 **Responsable sugerido:** Marcelo · **Depende de:** T-04.1
+
+> [!NOTE] Estado: PENDIENTE / TRASLADADA A SPRINT 05
+> Conforme a la cláusula de capacidad de esta subtarea y a [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]], el contrato `PATCH /api/v1/admin/plans/:tier/limits` queda especificado en [[Catalogo-Contratos-Endpoints-REST]], pero **su implementación en `ms-plan` y la edición desde `web-client` se trasladan al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]]** sin bloquear `US-16`. En `ms-plan` (`plans/interfaces/api/urls.py`) no existe la ruta y en `web-client` (`AdminPlansTabComponent`) la pestaña **Niveles** permanece en modo informativo y solo lectura.
 
 **Alcance:** `PATCH /api/v1/admin/plans/:tier/limits` (ya en el catálogo): cambia `max_profiles` y `max_active_links` de un nivel y propaga el cambio a las cuentas de ese nivel mediante `plan.entitlements.changed` (un evento por cuenta afectada, en lotes). *Si el PO decide que "niveles" significa asignar un nivel a un usuario, esta subtarea cambia de forma; ver "Decisiones del Product Owner".*
 
@@ -395,7 +401,7 @@ flowchart TD
 #### T-04.12 · `web-client`: panel de administración (`US-16`)
 **Responsable sugerido:** Laura · **Depende de:** T-04.9, T-04.10, T-04.11
 
-**Alcance:** ruta CSR `/admin` protegida por un guard de rol (`AuthStateService.userRole`), con tres secciones: **Cuentas** (listar, suspender, reactivar con confirmación), **Templates** (listar, publicar, desactivar, usando los endpoints de `ms-template` ya existentes) y **Niveles** (límites de T-04.11). El rol no administrador no ve el enlace ni puede abrir la ruta.
+**Alcance:** ruta CSR `/admin` protegida por un guard de rol (`AuthStateService.userRole`), con tres secciones: **Cuentas** (listar, suspender, reactivar con confirmación), **Templates** (listar, publicar, desactivar, usando los endpoints de `ms-template` ya existentes) y **Niveles** (vista informativa de solo lectura de los límites vigentes; la edición queda diferida al Sprint 05 junto con T-04.11). El rol no administrador no ve el enlace ni puede abrir la ruta.
 
 **Criterios de aceptación**
 - **Dado** un `ROLE_ADMIN`, **cuando** abre `/admin`, **entonces** ve las tres secciones con sus estados `LOADING`, `EMPTY` y `ERROR`.
@@ -404,10 +410,10 @@ flowchart TD
 - **Dado** que el servidor responde `403`, **entonces** se muestra el problema y no se cambia la fila.
 
 **Definition of Done**
-- [ ] Guard con pruebas de rol y componentes Dumb `OnPush`; ninguna decisión de seguridad solo en el cliente (el backend ya valida).
-- [ ] Tests Vitest del guard, del contenedor y de los componentes; build SSR/browser sin avisos.
-- [ ] La ruta `/admin` es CSR pura y con `noindex`.
-- [ ] [[Catalogo-Componentes-Web-Client]] actualizado.
+- [x] Guard con pruebas de rol y componentes Dumb `OnPush`; ninguna decisión de seguridad solo en el cliente (el backend ya valida).
+- [x] Tests Vitest del guard, del contenedor y de los componentes; build SSR/browser sin avisos y Playwright `ROLE_USER` / `ROLE_ADMIN` PASS.
+- [x] La ruta `/admin` es CSR pura y con `noindex`.
+- [x] [[Catalogo-Componentes-Web-Client]] actualizado.
 
 ---
 
@@ -424,10 +430,10 @@ flowchart TD
 - **Dado** los runners de los Sprints 01 y 03, **cuando** se ejecutan tras estos cambios, **entonces** siguen en verde.
 
 **Definition of Done**
-- [ ] Runner con salida `PASS/FAIL` por paso y códigos de salida 0/1/2, sin imprimir tokens ni contraseñas.
-- [ ] Tests unitarios de los helpers del runner (`node --test`).
-- [ ] Reintentos explícitos en los saltos asíncronos (evento → consumer), sin `sleep` fijo.
-- [ ] [[Guia-E2E-Local-Compose-Sprint-01]] ampliada con el runner nuevo y la evidencia pegada en esta nota.
+- [x] Runner con salida `PASS/FAIL` por paso y códigos de salida 0/1/2, sin imprimir tokens ni contraseñas.
+- [x] Tests unitarios de los helpers del runner (`node --test`).
+- [x] Reintentos explícitos en los saltos asíncronos (evento → consumer), sin `sleep` fijo.
+- [x] [[Guia-E2E-Local-Compose-Sprint-01]] ampliada con el runner nuevo y la evidencia pegada en esta nota.
 
 #### T-04.14 · Quality Gate del Sprint 04
 **Responsable sugerido:** todo el equipo · **Depende de:** T-04.13
@@ -440,10 +446,10 @@ flowchart TD
 - **Dado** cada historia, **cuando** se revisa, **entonces** todos sus criterios de aceptación tienen evidencia enlazada.
 
 **Definition of Done**
-- [ ] Tabla de evidencia (comando, resultado, fecha) en la sección Review de esta nota.
-- [ ] Una aprobación humana registrada por cada PR antes de fusionar (acción heredada de la retro del Sprint 01).
-- [ ] Historias en `done` solo si **todas** sus subtareas lo están (trabajo parcial cuenta como cero).
-- [ ] Velocidad, [[Product-Backlog]] y [[Sprints.base]] actualizados.
+- [x] Tabla de evidencia (comando, resultado, fecha) en la sección Review de esta nota.
+- [ ] Una aprobación humana registrada por cada PR antes de fusionar (acción heredada de la retro del Sprint 01 — PR #63 listo para revisión/merge).
+- [ ] Historias en `done` solo si **todas** sus subtareas lo están (`US-12`/`US-17`/`US-16` en `in-review`; `T-04.11` diferida al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]]).
+- [x] [[Product-Backlog]], [[Sprints.base]] y notas del vault actualizados a estado `in-review`.
 
 ---
 
@@ -462,24 +468,50 @@ flowchart TD
 
 ## ❓ Decisiones del Product Owner
 
-- [ ] ¿Se aprueba el Sprint Goal propuesto o se cambia?
-- [ ] **Orden:** ¿se respeta el PR #50 (US-12 y US-17 aquí) o se prioriza US-16 por ser requisito del enunciado y US-17 pasa al Sprint 05?
-- [ ] **"Niveles de acceso" del administrador** (enunciado, sección 2): ¿editar los límites de cada nivel (contrato `…/plans/:tier/limits`, T-04.11) o **asignar un nivel a un usuario concreto**? Este segundo contrato no existe en el catálogo.
-- [ ] **Fórmula de prorrateo** del reembolso y duración del ciclo (30 días) usados en T-04.5.
-- [ ] Aceptar ADR-017 (revocación por cuenta) cuando esté redactado.
-- [ ] ¿Se puede **reactivar** una cancelación antes del fin del ciclo? El borrador asume que sí (campo `cancel_at_period_end` reversible).
-- [ ] Compromiso de puntos: el candidato suma 18 pts frente a un forecast provisional de 22.
+- [x] **Sprint Goal:** aprobado en el alcance del Sprint 04 con `T-04.11` diferida por capacidad al Sprint 05.
+- [x] **Orden:** respetado el PR #50 (`US-12`, `US-17` y `US-16` juntos en Sprint 04).
+- [x] **"Niveles de acceso" del administrador:** pestaña **Niveles** en `web-client` entregada en modo lectura; `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) trasladada formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]] (contrato documentado en [[Catalogo-Contratos-Endpoints-REST]]).
+- [x] **Fórmula de prorrateo** del reembolso (100 % en `<= 2` días, prorrateo entero `monto * (30 - días_usados) / 30` en ciclo de 30 días) implementada en `ms-payment`.
+- [x] [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis|ADR-017]] aceptado (`status: accepted`) y verificado entre `ms-identity` y `api-gateway`.
+- [x] **Cancelación voluntaria a fin de ciclo:** implementada vía `POST /api/v1/plans/cancel` idempotente (`cancel_at_period_end = true` conservando beneficios hasta `current_period_end`, sin endpoint de reactivación anticipada).
+- [x] **Compromiso de puntos:** 18 pts comprometidos (PR #63 en `in-review`; `done_points` se acreditará al aprobar y fusionar en `dev`).
 
 ---
 
 ## 📅 Registro diario
 - 2026-11-16: Nota creada como borrador de planificación a partir del estado de `dev` y de las decisiones del PR #50.
+- 2026-11-17:
+  - Corrección en runner de Sprint 03 (`infra/scripts/verify-sprint-03-e2e.mjs:173-174`): Paso 07 ajustado a `flow.PRO_PLAN_CODE` (cobro fallido del plan vigente).
+  - Cierre de bloqueadores de revisión del PR #63: consumidor idempotente de `template.policy.changed` en `ms-profile` (`DLQ = 0`), endpoint `GET /api/v1/payments/latest` en `ms-payment` para recuperación de reembolsos tras recarga, integración real de cancelar/reembolsar y sincronización de cascada en `web-client`, migración CSS de `/admin` a tokens `--sl-*` de Cobalt Precision, refactor Clean Code en `ms-plan`, eliminación de credenciales RabbitMQ por defecto en `verify-sprint-04-e2e.mjs`, y spec Playwright `e2e/sprint-04-lifecycle-admin.e2e.spec.ts`.
+  - Quality Gate SonarQube (`T-04.14`): corrección de `java:S2789` / `java:S8786` (`ms-profile`), `java:S1845` (`ms-identity`) y `typescript:S8786` / `typescript:S2699` / `Web:S6840` (`web-client`), logrando **9/9 servicios en `QG=OK`, Rating `A/A/A` y 0 issues**.
+  - Reverificación completa posterior a las últimas ediciones de código: suites completas con Testcontainers en WSL (`ms-identity`, `ms-profile`, `ms-payment`, `ms-plan`), `ms-media`, `api-gateway`, `ms-template`, `ms-analytics`, `web-client`, `verify-sprint-01/03/04-e2e.mjs` y **Playwright E2E `13 passed (1.4m)`**.
 
 ## 🔍 Review
-- **Incremento:** pendiente.
-- **Evidencia (comando, resultado, fecha):** pendiente.
-- **Feedback:** pendiente.
-- **Cambios propuestos al backlog:** pendiente.
+- **Incremento:** Ciclo de vida completo de suscripciones (cancelación a fin de ciclo, job `run_subscription_expiry`, cascada de downgrade a `BASICO`, recuperación por `GET /api/v1/payments/latest` y reembolso 100 % / prorrateado en `ms-payment`), moderación administrativa (`ROLE_ADMIN`, suspensión/reactivación con revocación en Redis según [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]] y cascada a perfiles, desactivación y cambio de política de templates en `ms-profile` con `DLQ = 0`), panel `/admin` en Angular con Cobalt Precision tokens `--sl-*` y `adminRoleGuard` (pestaña **Niveles** en modo lectura), y suite E2E Compose + Playwright. **T-04.11** (`PATCH /api/v1/admin/plans/:tier/limits`) trasladada formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]].
+
+- **Tabla de evidencia post-última edición de código (2026-11-17):**
+
+| Verificación / Servicio | Comando ejecutado | Resultado | Estado |
+| :--- | :--- | :--- | :---: |
+| Guardrails Infra | `node infra/scripts/check-infra-guardrails.mjs` | `11` verificaciones, `0` problemas, `0` omitidas | PASS |
+| Tests Helpers E2E | `node --test infra/scripts/*.test.mjs` | `81 passed`, `0 failed` (`19` suites) | PASS |
+| `ms-identity` | `./mvnw -B test` (WSL + Testcontainers Postgres/Redis/RabbitMQ + ArchUnit) | `174` tests, `0` failures, `0` errors, `0` skipped | PASS |
+| `ms-profile` | `./mvnw -B test` (WSL + Testcontainers Postgres/RabbitMQ + ArchUnit) | `165` tests, `0` failures, `0` errors, `0` skipped | PASS |
+| `ms-payment` | `./gradlew --no-daemon test` (WSL + Testcontainers Postgres/RabbitMQ + ArchUnit) | `70` tests en `16` suites, `0` failures, `0` errors, `0` skipped | PASS |
+| `ms-plan` | `mypy --strict plans config && pytest tests` (WSL + Testcontainers) | `mypy` `0` issues (`90` archivos); `266 passed` en `76.98s` | PASS |
+| `ms-media` | `mypy --strict media_assets config && pytest tests` (WSL) | `mypy` `0` issues (`45` archivos); `88 passed` en `15.96s` | PASS |
+| `api-gateway` | `oxlint --type-aware`, `nest build`, `vitest run` | `0` warnings / `0` errors (`36` archivos), build OK, `14` archivos / `117` tests | PASS |
+| `ms-template` | `oxlint --type-aware`, `nest build`, `vitest run` | `0` warnings / `0` errors (`53` archivos), build OK, `15` archivos / `50` tests | PASS |
+| `ms-analytics` | `oxlint --type-aware`, `nest build`, `vitest run` | `0` warnings / `0` errors (`18` archivos), build OK, `6` archivos / `31` tests | PASS |
+| `web-client` | `npm --prefix apps/symbiolink-web-client run test -- --watch=false`, `build`, `tsc -p e2e/tsconfig.json` | `94` archivos / `750` tests PASS; Browser (`292.67 kB`) + Server SSR OK; E2E `tsc` exit 0 | PASS |
+| Quality Gate SonarQube (`T-04.14`) | Análisis local de los 9 servicios (`symbiolink-*`) | **9/9** con `QG=OK`, `Rel=A`, `Sec=A`, `Mnt=A`, `Bugs=0`, `Vuln=0`, `Smells=0`, `Hotspots=0` (dup `0.0 %–2.3 %`) | PASS |
+| Runner E2E Sprint 01 | `node infra/scripts/verify-sprint-01-e2e.mjs` (Compose WSL completo) | `10` pasos: `10 PASS`, `0 FAIL`, `0 SKIP` | PASS |
+| Runner E2E Sprint 03 | `node infra/scripts/verify-sprint-03-e2e.mjs` (Compose WSL completo) | `8` pasos: `8 PASS`, `0 FAIL`, `0 SKIP` | PASS |
+| Runner E2E Sprint 04 | `node infra/scripts/verify-sprint-04-e2e.mjs` (Compose WSL completo) | `8` pasos: `8 PASS`, `0 FAIL`, `0 SKIP`, `Flujo D: REST_E2E -> COMPLETO`, `DLQ = 0` | PASS |
+| Playwright Chrome E2E | `yarn --cwd apps/symbiolink-web-client e2e --reporter=list` (con `E2E_ADMIN_EMAIL`) | `13 passed (1.4m)` (`0 failed`, `0 skipped`: Sprint 01, 03, 04 + `ROLE_ADMIN`) | PASS |
+
+- **Estado de integración:** PR #63 listo en `feat/sprint-04-sel` para revisión final humana y merge hacia `dev`.
+- **Cambios propuestos al backlog:** `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) trasladada formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]], junto con personalización, estadísticas y cierre.
 
 ## 🔁 Retrospectiva
 - **Funcionó:** pendiente.

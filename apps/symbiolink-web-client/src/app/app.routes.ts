@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { devOnlyRoutes } from '../environments/environment';
+import { adminRoleGuard } from './core/guards/admin-role.guard';
 import { authSessionGuard, guestOnlyGuard } from './core/guards/auth-session.guard';
 
 export const routes: Routes = [
@@ -14,6 +15,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/containers/auth-page-container/auth-page-container.component').then(
         (m) => m.AuthPageContainerComponent,
+      ),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminRoleGuard],
+    loadComponent: () =>
+      import('./features/admin/containers/admin-dashboard-container/admin-dashboard-container.component').then(
+        (m) => m.AdminDashboardContainerComponent,
       ),
   },
   {

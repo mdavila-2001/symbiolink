@@ -40,11 +40,13 @@ export class DashboardNavbarComponent {
   readonly quota = input.required<AccountQuotaSummary>();
   readonly activeTab = input.required<StudioSectionTab>();
   readonly catalogSize = input.required<number>();
+  readonly isAdmin = input<boolean>(false);
 
   readonly tabSelected = output<StudioSectionTab>();
   readonly profileSelected = output<ProfileId>();
   readonly createProfileRequested = output<void>();
   readonly planChangeRequested = output<PlanCode>();
+  readonly manageSubscriptionRequested = output<void>();
   readonly logoutRequested = output<void>();
 
   protected readonly navItems = computed<readonly NavItem[]>(() => {

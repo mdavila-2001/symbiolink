@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from django.db import OperationalError
 
+from plans.domain.models.identifiers import PaymentId
 from plans.domain.models.inbox_event import InboxEvent, InboxRegistration
 from plans.domain.ports.processed_event_repository import ProcessedEventRepository
 from plans.infrastructure.messaging.amqp_types import MessageCallback
@@ -35,6 +36,9 @@ class FlakyProcessedEventRepository(ProcessedEventRepository):
             self._remaining_failures -= 1
             raise OperationalError("connection dropped")
         return self._delegate.register_if_new(event)
+
+    def has_payment_event(self, payment_id: PaymentId, event_types: frozenset[str]) -> bool:
+        return self._delegate.has_payment_event(payment_id, event_types)
 
 
 @dataclass(frozen=True)

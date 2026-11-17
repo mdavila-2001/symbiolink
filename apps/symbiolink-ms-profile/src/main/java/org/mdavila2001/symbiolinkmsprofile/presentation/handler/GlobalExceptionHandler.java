@@ -5,6 +5,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
@@ -37,6 +38,8 @@ public class GlobalExceptionHandler {
     private static final String CODE_PROPERTY = "code";
     private static final String TIMESTAMP_PROPERTY = "timestamp";
     private static final String RETRY_AFTER_SECONDS = "5";
+    private static final String X_ROBOTS_TAG_HEADER = "X-Robots-Tag";
+    private static final String NOINDEX_NOFOLLOW = "noindex, nofollow";
     private static final String GENERIC_INTERNAL_DETAIL = "An unexpected internal error occurred.";
     private static final String MALFORMED_PAYLOAD_DETAIL = "Malformed or unreadable request payload.";
 
@@ -59,6 +62,18 @@ public class GlobalExceptionHandler {
             ProfileNotFoundException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ProfileSuspendedException.class)
+    public ResponseEntity<ProblemDetail> handleProfileSuspended(
+            ProfileSuspendedException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = buildProblem(
+                ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
+        return ResponseEntity.status(ProblemCode.PROFILE_NOT_FOUND.status())
+                .header(X_ROBOTS_TAG_HEADER, NOINDEX_NOFOLLOW)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
     }
 
     @ExceptionHandler(LinkNotFoundException.class)

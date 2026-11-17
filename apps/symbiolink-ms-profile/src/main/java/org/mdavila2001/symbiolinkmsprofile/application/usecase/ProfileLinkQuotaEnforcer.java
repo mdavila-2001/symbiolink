@@ -22,23 +22,49 @@ public class ProfileLinkQuotaEnforcer {
     }
 
     public void enforce(AccountId accountId, int maxActiveLinks) {
-        if (maxActiveLinks == Entitlements.UNLIMITED_LINKS) {
+        enforce(new Entitlements(accountId, Entitlements.BASIC_MAX_PROFILES, maxActiveLinks));
+    }
+
+    public void enforce(Entitlements entitlements) {
+        List<Profile> profiles = profileRepository.findByAccountId(entitlements.accountId());
+        for (Profile profile : profiles) {
+            enforceProfileCustomization(profile, entitlements);
+            enforceProfileSchedules(profile.id(), entitlements);
+            enforceProfileLinksQuota(profile.id(), entitlements.maxActiveLinks());
+        }
+    }
+
+    private void enforceProfileCustomization(Profile profile, Entitlements entitlements) {
+        boolean previousBranding = profile.isHideBranding();
+        String previousTheme = profile.themeId();
+        profile.enforceEntitlements(entitlements);
+        if (previousBranding != profile.isHideBranding() || !previousTheme.equals(profile.themeId())) {
+            profileRepository.save(profile);
+        }
+    }
+
+    private void enforceProfileSchedules(ProfileId profileId, Entitlements entitlements) {
+        if (entitlements.scheduledLinks()) {
             return;
         }
-        List<Profile> profiles = profileRepository.findByAccountId(accountId);
-        for (Profile p : profiles) {
-            enforceProfileLinksQuota(p.id(), maxActiveLinks);
+        List<ProfileLink> allLinks = linkRepository.findByProfileId(profileId);
+        for (ProfileLink link : allLinks) {
+            if (link.hasSchedule()) {
+                link.clearSchedule();
+                linkRepository.save(link);
+            }
         }
     }
 
     private void enforceProfileLinksQuota(ProfileId profileId, int maxActiveLinks) {
+        if (maxActiveLinks == Entitlements.UNLIMITED_LINKS) {
+            return;
+        }
         List<ProfileLink> activeLinks = linkRepository.findActiveByProfileId(profileId);
-        if (activeLinks.size() > maxActiveLinks) {
-            for (int i = maxActiveLinks; i < activeLinks.size(); i++) {
-                ProfileLink excess = activeLinks.get(i);
-                excess.deactivate();
-                linkRepository.save(excess);
-            }
+        for (int i = maxActiveLinks; i < activeLinks.size(); i++) {
+            ProfileLink excess = activeLinks.get(i);
+            excess.deactivate();
+            linkRepository.save(excess);
         }
     }
 }

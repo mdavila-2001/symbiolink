@@ -16,6 +16,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,9 +28,13 @@ public class SecurityConfig {
     };
     private static final String[] PUBLIC_GETS = {"/health", "/actuator/health", "/actuator/health/**"};
     private static final String UNAUTHENTICATED_DETAIL = "Missing or invalid X-Account-Id gateway header.";
+    private static final String FORBIDDEN_DETAIL = "This operation requires the ROLE_ADMIN role.";
+    private static final String ADMIN_PATHS = "/api/v1/admin/**";
+    private static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationEntryPoint entryPoint)
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, AuthenticationEntryPoint entryPoint, AccessDeniedHandler deniedHandler)
             throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -38,8 +43,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, PUBLIC_POSTS).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GETS).permitAll()
+                        .requestMatchers(ADMIN_PATHS).hasAuthority(ADMIN_AUTHORITY)
                         .anyRequest().authenticated())
-                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler))
                 .addFilterBefore(new GatewayIdentityFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -47,6 +53,11 @@ public class SecurityConfig {
     @Bean
     public AuthenticationEntryPoint problemEntryPoint(JsonMapper mapper, Clock clock) {
         return (request, response, ex) -> writeUnauthenticated(mapper, clock, request, response);
+    }
+
+    @Bean
+    public AccessDeniedHandler problemAccessDeniedHandler(JsonMapper mapper, Clock clock) {
+        return (request, response, ex) -> writeProblem(mapper, clock, request, response);
     }
 
     /** An empty user store keeps Spring Boot from generating (and logging) a default password. */
@@ -61,6 +72,15 @@ public class SecurityConfig {
         var problem = ProblemResponses.problem(
                 ProblemCode.UNAUTHENTICATED, UNAUTHENTICATED_DETAIL, request.getRequestURI(), clock);
         response.setStatus(ProblemCode.UNAUTHENTICATED.status().value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        mapper.writeValue(response.getOutputStream(), problem);
+    }
+
+    private static void writeProblem(
+            JsonMapper mapper, Clock clock, HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        var problem = ProblemResponses.problem(ProblemCode.FORBIDDEN, FORBIDDEN_DETAIL, request.getRequestURI(), clock);
+        response.setStatus(ProblemCode.FORBIDDEN.status().value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         mapper.writeValue(response.getOutputStream(), problem);
     }

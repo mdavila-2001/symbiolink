@@ -1,12 +1,16 @@
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+import pytest
+
+from plans.domain.exceptions import InvalidPlanTransitionException
+from plans.domain.models.billing_period import BillingPeriod
 from plans.domain.models.identifiers import AccountId, PlanDefinitionId
 from plans.domain.models.plan_definition import PlanDefinition
 from plans.domain.models.plan_tier import PlanTier
-from plans.domain.models.subscription import Subscription
+from plans.domain.models.subscription import NOT_PAST_DUE, Subscription
 from plans.domain.models.subscription_status import SubscriptionStatus
 
 STARTED_AT = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
@@ -87,3 +91,97 @@ def test_given_past_due_when_payment_settles_then_active() -> None:
     )
 
     assert overdue.settle_payment().status is SubscriptionStatus.ACTIVE
+
+
+def test_given_active_paid_when_fail_payment_twice_then_past_due_since_is_not_reset() -> None:
+    first_failure = STARTED_AT + timedelta(days=5)
+    second_failure = STARTED_AT + timedelta(days=8)
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+
+    overdue_once = paid.fail_payment(first_failure)
+    overdue_twice = overdue_once.fail_payment(second_failure)
+
+    assert overdue_once.status is SubscriptionStatus.PAST_DUE
+    assert overdue_once.past_due_since == first_failure
+    assert overdue_twice.past_due_since == first_failure
+
+
+def test_given_past_due_when_settle_payment_with_paid_at_then_period_is_30_days_and_past_due_cleared() -> None:
+    paid_at = STARTED_AT + timedelta(days=3)
+    overdue = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).fail_payment(
+        STARTED_AT + timedelta(days=1)
+    )
+
+    settled = overdue.settle_payment(paid_at)
+
+    assert settled.status is SubscriptionStatus.ACTIVE
+    assert settled.has_past_due_since is False
+    assert settled.past_due_since == NOT_PAST_DUE
+    assert settled.period == BillingPeriod.monthly_from(paid_at)
+
+
+def test_given_paid_or_basic_subscription_when_mark_cancel_at_period_end_then_paid_marks_and_basic_raises() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(STARTED_AT)
+    canceled = paid.mark_cancel_at_period_end()
+    assert canceled.cancel_at_period_end is True
+
+    basic = Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT)
+    with pytest.raises(InvalidPlanTransitionException):
+        basic.mark_cancel_at_period_end()
+
+
+def test_given_past_due_or_canceled_subscription_when_is_expired_at_checked_then_respects_boundaries() -> None:
+    overdue = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).fail_payment(STARTED_AT)
+    assert overdue.is_expired_at(STARTED_AT + timedelta(days=6)) is False
+    assert overdue.is_expired_at(STARTED_AT + timedelta(days=7)) is True
+    assert overdue.is_expired_at(STARTED_AT + timedelta(days=8)) is True
+
+    canceled = (
+        Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+        .settle_payment(STARTED_AT)
+        .mark_cancel_at_period_end()
+    )
+    assert canceled.is_expired_at(STARTED_AT + timedelta(days=29)) is False
+    assert canceled.is_expired_at(STARTED_AT + timedelta(days=30)) is True
+
+
+def test_given_combined_past_due_and_cancel_at_period_end_when_evaluated_then_expires_on_whichever_hits_first() -> None:
+    # Case A: period ends on day 30, payment failed on day 28 (only 2 days in PAST_DUE when period ends)
+    failed_near_end = (
+        Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+        .settle_payment(STARTED_AT)
+        .mark_cancel_at_period_end()
+        .fail_payment(STARTED_AT + timedelta(days=28))
+    )
+    assert failed_near_end.is_expired_at(STARTED_AT + timedelta(days=29, hours=23, minutes=59)) is False
+    assert failed_near_end.is_expired_at(STARTED_AT + timedelta(days=30)) is True
+
+    # Case B: period ends on day 30, payment failed on day 5 (7-day grace expires on day 12, before period end)
+    failed_early = (
+        Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+        .settle_payment(STARTED_AT)
+        .mark_cancel_at_period_end()
+        .fail_payment(STARTED_AT + timedelta(days=5))
+    )
+    assert failed_early.is_expired_at(STARTED_AT + timedelta(days=11, hours=23, minutes=59)) is False
+    assert failed_early.is_expired_at(STARTED_AT + timedelta(days=12)) is True
+
+
+def test_given_payment_events_when_settled_failed_and_downgraded_then_advances_last_event_occurred_at() -> None:
+    t1 = STARTED_AT
+    t2 = STARTED_AT + timedelta(days=1)
+    t3 = STARTED_AT + timedelta(days=2)
+
+    sub = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
+    assert sub.has_last_event_occurred_at is False
+
+    settled = sub.settle_payment(occurred_at=t1)
+    assert settled.last_event_occurred_at == t1
+
+    failed = settled.fail_payment(occurred_at=t2)
+    assert failed.last_event_occurred_at == t2
+
+    downgraded = failed.change_plan(BASICO_PLAN, occurred_at=t3)
+    assert downgraded.last_event_occurred_at == t3
+    assert downgraded.last_payment_occurred_at == t1
+    assert downgraded.has_last_payment_id is False

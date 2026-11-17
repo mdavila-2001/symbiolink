@@ -3,11 +3,17 @@ from datetime import UTC, datetime
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views import View
 
+from plans.application.dto.cancel_subscription_command import CancelSubscriptionCommand
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
+from plans.application.use_cases.cancel_subscription_use_case import CancelSubscriptionUseCase
 from plans.application.use_cases.change_plan_use_case import ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
-from plans.container import build_change_plan_use_case, build_get_account_plan_use_case
+from plans.container import (
+    build_cancel_subscription_use_case,
+    build_change_plan_use_case,
+    build_get_account_plan_use_case,
+)
 from plans.domain.exceptions import InvalidPlanTransitionException, SubscriptionNotReadyException
 from plans.domain.models.plan_transition import (
     DOWNGRADE_TO_BASICO,
@@ -92,6 +98,30 @@ class UpgradePlanView(View):
 
 class DowngradePlanView(PlanChangeView):
     transition = DOWNGRADE_TO_BASICO
+
+
+class CancelPlanView(View):
+    """POST /api/v1/plans/cancel: marks cancel_at_period_end without immediate downgrade."""
+
+    cancel_use_case: CancelSubscriptionUseCase = build_cancel_subscription_use_case()
+    plan_use_case: GetAccountPlanUseCase = build_get_account_plan_use_case()
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        try:
+            account = authenticate(request)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        return self._cancel(request, account)
+
+    def _cancel(self, request: HttpRequest, account: AuthenticatedAccount) -> HttpResponse:
+        try:
+            self.cancel_use_case.execute(CancelSubscriptionCommand(account.account_id))
+        except SubscriptionNotReadyException as exc:
+            return subscription_not_ready_response(str(exc), request.path)
+        except InvalidPlanTransitionException as exc:
+            return to_problem_response(ProblemCode.INVALID_PLAN_TRANSITION, str(exc), request.path)
+        view = self.plan_use_case.execute(GetAccountPlanQuery(account.account_id))
+        return JsonResponse(serialize_account_plan(view))
 
 
 class HealthView(View):

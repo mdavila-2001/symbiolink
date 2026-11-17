@@ -23,6 +23,7 @@ public final class PaymentMapper {
         entity.setAccountId(domain.accountId());
         entity.setPlanCode(domain.planCode().name());
         entity.setAmountMinor(domain.money().amountMinor());
+        entity.setRefundedAmountMinor(domain.refundedAmountMinor());
         entity.setCurrency(domain.money().currency());
         entity.setBillingPeriod(domain.billingPeriod().name());
         entity.setStatus(domain.status().name());
@@ -51,6 +52,7 @@ public final class PaymentMapper {
                 plan,
                 period,
                 money,
+                entity.getRefundedAmountMinor(),
                 state,
                 entity.getProvider(),
                 entity.getProviderSessionId(),

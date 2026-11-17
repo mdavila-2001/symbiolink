@@ -1,0 +1,80 @@
+<section class="plans-tab" aria-labelledby="plans-heading">
+  <div class="plans-header">
+    <h2 id="plans-heading" class="tab-title">Configuración de Niveles y Cuotas</h2>
+    <p class="tab-description">Catálogo vigente de niveles de suscripción en modo lectura (ms-plan).</p>
+  </div>
+
+  <div class="integration-notice" role="status">
+    <div class="notice-icon" aria-hidden="true">ℹ</div>
+    <div class="notice-body">
+      <h3 class="notice-title">Edición deshabilitada temporalmente</h3>
+      <p class="notice-text">
+        La configuración de límites estará disponible en Sprint 05. A continuación se muestran las cuotas vigentes de cada nivel en modo solo lectura.
+      </p>
+    </div>
+  </div>
+
+  <div class="tiers-grid">
+    @for (tier of tiers; track tier.code) {
+      <article class="tier-card">
+        <header class="tier-card-header">
+          <div>
+            <h3 class="tier-name">{{ tier.name }}</h3>
+            <span class="tier-price">{{ tier.priceLabel }}</span>
+          </div>
+          <app-badge [tone]="tier.code === 'BASICO' ? 'neutral' : 'accent'" [label]="tier.code" />
+        </header>
+
+        <ul class="tier-features" aria-label="Límites del nivel">
+          <li>
+            <label class="feature-label" [for]="'max-profiles-' + tier.code">Perfiles máximos:</label>
+            <input
+              [id]="'max-profiles-' + tier.code"
+              type="text"
+              class="limit-readonly-input"
+              [value]="tier.maxProfiles"
+              disabled
+              readonly
+              [attr.aria-label]="'Perfiles máximos de ' + tier.name"
+            />
+          </li>
+          <li>
+            <label class="feature-label" [for]="'max-links-' + tier.code">Enlaces activos:</label>
+            <input
+              [id]="'max-links-' + tier.code"
+              type="text"
+              class="limit-readonly-input"
+              [value]="formatLimit(tier.maxActiveLinks)"
+              disabled
+              readonly
+              [attr.aria-label]="'Enlaces activos de ' + tier.name"
+            />
+          </li>
+          <li>
+            <span class="feature-label">Templates premium:</span>
+            <strong class="feature-value">{{ tier.premiumTemplates ? 'Permitido' : 'Bloqueado' }}</strong>
+          </li>
+          <li>
+            <span class="feature-label">Ocultar marca:</span>
+            <strong class="feature-value">{{ tier.removeBranding ? 'Permitido' : 'Bloqueado' }}</strong>
+          </li>
+          <li>
+            <span class="feature-label">Enlaces programados:</span>
+            <strong class="feature-value">{{ tier.scheduledLinks ? 'Permitido' : 'Bloqueado' }}</strong>
+          </li>
+        </ul>
+
+        <footer class="tier-card-footer">
+          <app-button
+            variant="secondary"
+            size="sm"
+            state="disabled"
+            [ariaLabel]="'Editar límites de ' + tier.name + ' (disponible en Sprint 05)'"
+          >
+            Editar límites
+          </app-button>
+        </footer>
+      </article>
+    }
+  </div>
+</section>

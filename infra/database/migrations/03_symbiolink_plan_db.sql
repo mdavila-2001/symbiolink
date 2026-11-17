@@ -80,6 +80,11 @@ CREATE TABLE IF NOT EXISTS plan_core.subscriptions (
     status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
     current_period_start TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     current_period_end TIMESTAMP WITH TIME ZONE NULL,
+    cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+    past_due_since TIMESTAMP WITH TIME ZONE NULL,
+    last_payment_id UUID NULL,
+    last_payment_occurred_at TIMESTAMP WITH TIME ZONE NULL,
+    last_event_occurred_at TIMESTAMP WITH TIME ZONE NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -88,6 +93,17 @@ CREATE TABLE IF NOT EXISTS plan_core.subscriptions (
         REFERENCES plan_core.plan_definitions(id),
     CONSTRAINT ck_subscriptions_status CHECK (status IN ('ACTIVE', 'PAST_DUE', 'CANCELED', 'EXPIRED'))
 );
+
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS past_due_since TIMESTAMP WITH TIME ZONE NULL;
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS last_payment_id UUID NULL;
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS last_payment_occurred_at TIMESTAMP WITH TIME ZONE NULL;
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS last_event_occurred_at TIMESTAMP WITH TIME ZONE NULL;
 
 DROP INDEX IF EXISTS plan_core.idx_subscriptions_account;
 
@@ -144,8 +160,15 @@ CREATE INDEX IF NOT EXISTS idx_plan_outbox_pending ON plan_infra.outbox_messages
 CREATE TABLE IF NOT EXISTS plan_infra.inbox_events (
     event_id UUID PRIMARY KEY,
     event_type VARCHAR(128) NOT NULL,
+    payment_id UUID NULL,
     processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE plan_infra.inbox_events
+    ADD COLUMN IF NOT EXISTS payment_id UUID NULL;
+
+CREATE INDEX IF NOT EXISTS idx_plan_inbox_payment_id ON plan_infra.inbox_events(payment_id)
+    WHERE payment_id IS NOT NULL;
 
 -- ==============================================================================
 -- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML

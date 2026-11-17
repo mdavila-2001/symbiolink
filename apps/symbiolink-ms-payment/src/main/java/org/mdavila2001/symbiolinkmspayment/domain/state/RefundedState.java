@@ -33,7 +33,7 @@ public class RefundedState implements PaymentState {
 
     @Override
     public void markRefunded(Payment payment) {
-        // idempotent
+        throw new InvalidPaymentStateException(status(), "markRefunded");
     }
 }
 

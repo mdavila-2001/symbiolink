@@ -100,4 +100,98 @@ class SyncEntitlementsUseCaseTest {
         org.assertj.core.api.Assertions.assertThat(link3.isActive()).isFalse();
         verify(processedEventRepository).markProcessed(eventId, "plan.entitlements.changed");
     }
+
+    @Test
+    void fullDowngradeCascadeResetsBrandingThemeSchedulesAndKeepsFirstFiveActiveLinksAcrossAccountProfiles() {
+        UUID eventId = UUID.randomUUID();
+        ProfileId p1Id = new ProfileId(UUID.randomUUID());
+        Profile p1 = Profile.restore(p1Id, accountId, new DisplayName("P1"));
+        p1.selectTemplate("creator");
+        p1.updateHideBranding(true);
+
+        ProfileId p2Id = new ProfileId(UUID.randomUUID());
+        Profile p2 = Profile.restore(p2Id, accountId, new DisplayName("P2"));
+        p2.selectTemplate("dark");
+        p2.updateHideBranding(true);
+
+        java.time.Instant start = java.time.Instant.parse("2026-11-16T00:00:00Z");
+        java.time.Instant end = java.time.Instant.parse("2026-11-20T00:00:00Z");
+
+        java.util.List<ProfileLink> eightActiveLinks = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            ProfileLink link = new ProfileLink(
+                    LinkId.newId(),
+                    p1Id,
+                    LinkTitle.of("Link " + i),
+                    Optional.empty(),
+                    LinkUrl.of("https://symbiolink.io/" + i),
+                    Optional.empty(),
+                    i,
+                    true,
+                    i < 2 ? Optional.of(start) : Optional.empty(),
+                    i < 2 ? Optional.of(end) : Optional.empty());
+            eightActiveLinks.add(link);
+        }
+        ProfileLink inactiveScheduled = new ProfileLink(
+                LinkId.newId(),
+                p1Id,
+                LinkTitle.of("Inactive Scheduled"),
+                Optional.empty(),
+                LinkUrl.of("https://symbiolink.io/inactive"),
+                Optional.empty(),
+                8,
+                false,
+                Optional.of(start),
+                Optional.empty());
+
+        java.util.List<ProfileLink> allP1Links = new java.util.ArrayList<>(eightActiveLinks);
+        allP1Links.add(inactiveScheduled);
+
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(Entitlements.basicFor(accountId)));
+        when(profileRepository.findByAccountId(accountId)).thenReturn(List.of(p1, p2));
+        when(linkRepository.findByProfileId(p1Id)).thenReturn(allP1Links);
+        when(linkRepository.findActiveByProfileId(p1Id)).thenReturn(eightActiveLinks);
+        when(linkRepository.findByProfileId(p2Id)).thenReturn(List.of());
+        when(linkRepository.findActiveByProfileId(p2Id)).thenReturn(List.of());
+
+        useCase.execute(eventId, Entitlements.basicFor(accountId));
+
+        org.assertj.core.api.Assertions.assertThat(p1.isHideBranding()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(p1.themeId()).isEqualTo("minimal");
+        org.assertj.core.api.Assertions.assertThat(p2.isHideBranding()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(p2.themeId()).isEqualTo("dark");
+        verify(profileRepository).save(p1);
+        verify(profileRepository).save(p2);
+
+        for (int i = 0; i < 8; i++) {
+            ProfileLink link = eightActiveLinks.get(i);
+            org.assertj.core.api.Assertions.assertThat(link.hasSchedule()).isFalse();
+            org.assertj.core.api.Assertions.assertThat(link.isActive()).isEqualTo(i < 5);
+        }
+        org.assertj.core.api.Assertions.assertThat(inactiveScheduled.hasSchedule()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(inactiveScheduled.isActive()).isFalse();
+        verify(linkRepository, never()).delete(any());
+    }
+
+    @Test
+    void upgradeEventPreservesAllProfileCustomizationsAndLinks() {
+        UUID eventId = UUID.randomUUID();
+        ProfileId p1Id = new ProfileId(UUID.randomUUID());
+        Profile p1 = Profile.restore(p1Id, accountId, new DisplayName("Pro User"));
+        p1.selectTemplate("creator");
+        p1.updateHideBranding(true);
+
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(Entitlements.basicFor(accountId)));
+        when(profileRepository.findByAccountId(accountId)).thenReturn(List.of(p1));
+
+        Entitlements pro = new Entitlements(accountId, "PRO", 10, -1, true, true, true, true);
+        useCase.execute(eventId, pro);
+
+        org.assertj.core.api.Assertions.assertThat(p1.isHideBranding()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(p1.themeId()).isEqualTo("creator");
+        verify(profileRepository, never()).save(any());
+        verify(linkRepository, never()).save(any());
+    }
 }

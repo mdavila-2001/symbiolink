@@ -2,10 +2,15 @@ package org.mdavila2001.symbiolinkmspayment.domain.model;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.math.BigInteger;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidPaymentStateException;
+import org.mdavila2001.symbiolinkmspayment.domain.state.SucceededState;
+import org.mdavila2001.symbiolinkmspayment.support.PaymentFixtures;
 
 class PaymentTest {
 
@@ -125,6 +130,142 @@ class PaymentTest {
 
         payment.markFailed("ERROR");
         assertThrows(InvalidPaymentStateException.class, () -> payment.markSucceeded("pi_123"));
+    }
+
+    @Test
+    @DisplayName("Should refund 100% before 48 hours and at exact 48-hour boundary")
+    void shouldRefundFullAmountWithinAndAtExact48Hours() {
+        Instant paidAt = Instant.parse("2026-11-01T12:00:00Z");
+        Duration window = Duration.ofHours(48);
+
+        Payment beforeBoundary = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-24h", paidAt);
+        beforeBoundary.refund(paidAt.plus(Duration.ofHours(24)), window);
+        assertEquals(PaymentStatus.REFUNDED, beforeBoundary.status());
+        assertEquals(999L, beforeBoundary.money().amountMinor());
+        assertEquals(999L, beforeBoundary.refundedAmountMinor());
+
+        Payment exactBoundary = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-48h", paidAt);
+        exactBoundary.refund(paidAt.plus(Duration.ofHours(48)), window);
+        assertEquals(PaymentStatus.REFUNDED, exactBoundary.status());
+        assertEquals(999L, exactBoundary.refundedAmountMinor());
+    }
+
+    @Test
+    @DisplayName("Should prorate refund after 48 hours using integer math (999 cents, 10 days used = 666 cents)")
+    void shouldProrateRefundAfter48Hours() {
+        Instant paidAt = Instant.parse("2026-11-01T12:00:00Z");
+        Duration window = Duration.ofHours(48);
+
+        Payment justAfter48h = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-48h1s", paidAt);
+        justAfter48h.refund(paidAt.plus(Duration.ofHours(48).plusSeconds(1)), window);
+        assertEquals(PaymentStatus.REFUNDED, justAfter48h.status());
+        assertEquals(999L, justAfter48h.money().amountMinor());
+        assertEquals(932L, justAfter48h.refundedAmountMinor());
+
+        Payment tenDaysUsed = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-10d", paidAt);
+        tenDaysUsed.refund(paidAt.plus(Duration.ofDays(10)), window);
+        assertEquals(PaymentStatus.REFUNDED, tenDaysUsed.status());
+        assertEquals(999L, tenDaysUsed.money().amountMinor());
+        assertEquals(666L, tenDaysUsed.refundedAmountMinor());
+    }
+
+    @Test
+    @DisplayName("Should reject refund at exact 30 days, day 31, or when prorated amount truncates to zero")
+    void shouldRejectRefundWhenCycleConsumedOrCalculatedAmountZero() {
+        Instant paidAt = Instant.parse("2026-11-01T12:00:00Z");
+        Duration window = Duration.ofHours(48);
+
+        Payment day30 = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-30d", paidAt);
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> day30.refund(paidAt.plus(Duration.ofDays(30)), window));
+        assertEquals(PaymentStatus.SUCCEEDED, day30.status());
+        assertNull(day30.refundedAmountMinor());
+
+        Payment day31 = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-31d", paidAt);
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> day31.refund(paidAt.plus(Duration.ofDays(31)), window));
+
+        Payment tinyPayment = PaymentFixtures.succeededWithAmountPaidAt(UUID.randomUUID(), "ref-1cent", 1L, paidAt);
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> tinyPayment.refund(paidAt.plus(Duration.ofDays(10)), window));
+        assertEquals(PaymentStatus.SUCCEEDED, tinyPayment.status());
+        assertNull(tinyPayment.refundedAmountMinor());
+    }
+
+    @Test
+    @DisplayName("Should reject second refund on already REFUNDED payment or SUCCEEDED payment without paidAt")
+    void shouldRejectRepeatedRefundAndMissingPaidAt() {
+        Instant paidAt = Instant.parse("2026-11-01T12:00:00Z");
+        Duration window = Duration.ofHours(48);
+
+        Payment payment = PaymentFixtures.succeededPaidAt(UUID.randomUUID(), "ref-twice", paidAt);
+        payment.refund(paidAt.plus(Duration.ofHours(12)), window);
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> payment.refund(paidAt.plus(Duration.ofHours(13)), window));
+        assertThrows(InvalidPaymentStateException.class, payment::markRefunded);
+
+        Payment withoutPaidAt = new Payment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                PlanCode.PRO,
+                BillingPeriod.MONTHLY,
+                Money.ofUsd(999L),
+                null,
+                new SucceededState(),
+                "mock",
+                "sess_no_paid_at",
+                "pi_no_paid_at",
+                null,
+                "idemp-no-paid-at",
+                null,
+                1L,
+                null,
+                paidAt,
+                paidAt);
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> withoutPaidAt.refund(paidAt.plus(Duration.ofHours(1)), window));
+    }
+
+    @Test
+    @DisplayName("Should calculate exact prorated refund for small amounts and near/at Long.MAX_VALUE without overflow")
+    void shouldCalculateProratedRefundWithoutLongOverflow() {
+        Instant paidAt = Instant.parse("2026-11-01T12:00:00Z");
+        Duration window = Duration.ofHours(48);
+
+        Payment twoCents = PaymentFixtures.succeededWithAmountPaidAt(UUID.randomUUID(), "ref-2c", 2L, paidAt);
+        twoCents.refund(paidAt.plus(Duration.ofDays(2).plusSeconds(1)), window);
+        assertEquals(1L, twoCents.refundedAmountMinor());
+
+        long nearMax = Long.MAX_VALUE - 17L;
+        Payment nearMaxPayment =
+                PaymentFixtures.succeededWithAmountPaidAt(UUID.randomUUID(), "ref-near-max", nearMax, paidAt);
+        nearMaxPayment.refund(paidAt.plus(Duration.ofDays(10)), window);
+        assertEquals(expectedProrated(nearMax, 10L), nearMaxPayment.refundedAmountMinor());
+        assertTrue(nearMaxPayment.refundedAmountMinor() > 0L);
+        assertTrue(nearMaxPayment.refundedAmountMinor() < nearMax);
+
+        for (long usedDays : new long[] {2L, 3L, 10L, 15L, 28L, 29L}) {
+            Payment maxPayment = PaymentFixtures.succeededWithAmountPaidAt(
+                    UUID.randomUUID(), "ref-max-" + usedDays, Long.MAX_VALUE, paidAt);
+            Instant requestAt = paidAt.plus(Duration.ofDays(usedDays).plusSeconds(1));
+            maxPayment.refund(requestAt, window);
+            long refunded = maxPayment.refundedAmountMinor();
+            assertEquals(expectedProrated(Long.MAX_VALUE, usedDays), refunded);
+            assertTrue(refunded > 0L);
+            assertTrue(refunded < Long.MAX_VALUE);
+        }
+    }
+
+    private static long expectedProrated(long amountMinor, long usedDays) {
+        return BigInteger.valueOf(amountMinor)
+                .multiply(BigInteger.valueOf(30L - usedDays))
+                .divide(BigInteger.valueOf(30L))
+                .longValueExact();
     }
 }
 

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -98,3 +98,72 @@ def test_given_a_subscription_when_found_for_update_then_it_is_the_same_as_a_pla
     repository.add_if_absent(provisioned(account))
 
     assert repository.find_by_account_for_update(account) == repository.find_by_account(account)
+
+
+def test_given_paid_subscription_when_replace_status_then_period_and_lifecycle_columns_persist() -> None:
+    repository = DjangoSubscriptionRepository()
+    account = AccountId(uuid4())
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+    sub = Subscription.provision(account, pro, STARTED_AT)
+    repository.add_if_absent(sub)
+
+    settled = sub.settle_payment(STARTED_AT).mark_cancel_at_period_end().fail_payment(STARTED_AT)
+    repository.replace_status(settled)
+
+    found = repository.find_by_account(account)
+    assert isinstance(found, Subscription)
+    assert found.status == settled.status
+    assert found.period == settled.period
+    assert found.cancel_at_period_end is True
+    assert found.past_due_since == STARTED_AT
+
+
+def test_given_future_and_due_subscriptions_when_list_expiry_candidates_then_only_due_are_selected() -> None:
+    repository = DjangoSubscriptionRepository()
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+
+    # 1. Canceled, but period ends in 20 days -> NOT selected at day 10
+    future_canceled_account = AccountId(uuid4())
+    future_canceled = (
+        Subscription.provision(future_canceled_account, pro, STARTED_AT)
+        .settle_payment(STARTED_AT)
+        .mark_cancel_at_period_end()
+    )
+    repository.add_if_absent(future_canceled)
+
+    # 2. PAST_DUE for only 3 days at day 10 -> NOT selected at day 10
+    recent_past_due_account = AccountId(uuid4())
+    recent_past_due = Subscription.provision(
+        recent_past_due_account, pro, STARTED_AT
+    ).fail_payment(STARTED_AT + timedelta(days=7))
+    repository.add_if_absent(recent_past_due)
+
+    # 3. PAST_DUE for 8 days at day 10 -> SELECTED at day 10
+    expired_past_due_account = AccountId(uuid4())
+    expired_past_due = Subscription.provision(
+        expired_past_due_account, pro, STARTED_AT
+    ).fail_payment(STARTED_AT + timedelta(days=2))
+    repository.add_if_absent(expired_past_due)
+
+    # 4. Combined PAST_DUE (only 2 days) + canceled period ended at day 30 -> SELECTED at day 30
+    combined_account = AccountId(uuid4())
+    combined = (
+        Subscription.provision(combined_account, pro, STARTED_AT)
+        .settle_payment(STARTED_AT)
+        .mark_cancel_at_period_end()
+        .fail_payment(STARTED_AT + timedelta(days=28))
+    )
+    repository.add_if_absent(combined)
+
+    at_day_10 = repository.list_expiry_candidates(STARTED_AT + timedelta(days=10), grace_period_days=7)
+    assert at_day_10 == [expired_past_due_account]
+
+    at_day_30 = set(
+        repository.list_expiry_candidates(STARTED_AT + timedelta(days=30), grace_period_days=7)
+    )
+    assert at_day_30 == {
+        future_canceled_account,
+        recent_past_due_account,
+        expired_past_due_account,
+        combined_account,
+    }

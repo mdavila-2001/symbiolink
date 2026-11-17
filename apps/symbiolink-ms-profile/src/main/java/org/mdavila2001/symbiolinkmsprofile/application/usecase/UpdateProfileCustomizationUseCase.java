@@ -2,7 +2,6 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateProfileDetailsCommand;
@@ -20,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UpdateProfileCustomizationUseCase {
-
-    private static final Set<String> FREE_THEME_IDS = Set.of("minimal", "dark");
 
     private final ProfileRepository profileRepository;
     private final EntitlementsRepository entitlementsRepository;
@@ -56,7 +53,7 @@ public class UpdateProfileCustomizationUseCase {
     public ProfileView selectTemplate(UUID accountIdRaw, UUID profileIdRaw, String themeId) {
         Profile profile = loadOwned(accountIdRaw, profileIdRaw);
         String normalizedTheme = themeId.trim().toLowerCase(Locale.ROOT);
-        if (!FREE_THEME_IDS.contains(normalizedTheme)) {
+        if (!Profile.FREE_THEME_IDS.contains(normalizedTheme)) {
             requireEntitlements(accountIdRaw).ensureCanSelectPremiumTemplate();
         }
         profile.selectTemplate(normalizedTheme);

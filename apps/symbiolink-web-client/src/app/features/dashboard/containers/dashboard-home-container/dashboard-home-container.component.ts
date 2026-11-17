@@ -14,9 +14,11 @@ import {
   TemplateCategoryFilter,
   ThemeTemplate,
 } from '../../../../core/models/theme-template.model';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
@@ -31,15 +33,20 @@ import { LinkItemCardComponent } from '../../../link-editor/components/link-item
 import { LiveDevicePreviewComponent } from '../../../live-preview/components/live-device-preview/live-device-preview.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
+import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
+import { SubscriptionLifecycleModalComponent } from '../../components/subscription-lifecycle-modal/subscription-lifecycle-modal.component';
 
 @Component({
   selector: 'app-dashboard-home-container',
   standalone: true,
   imports: [
     DashboardNavbarComponent,
+    SubscriptionAlertBannerComponent,
+    SubscriptionLifecycleModalComponent,
     PageHeaderComponent,
     PanelComponent,
     BadgeComponent,
+    ButtonComponent,
     SwitchComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
@@ -56,6 +63,7 @@ import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dash
 })
 export class DashboardHomeContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
+  private readonly auth = inject(AuthStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly themeEngine = inject(ThemeEngineService);
@@ -63,9 +71,11 @@ export class DashboardHomeContainerComponent implements OnInit {
   private readonly metaService = inject(Meta);
 
   protected readonly state = this.facade.viewState;
+  protected readonly isAdmin = computed<boolean>(() => this.auth.userRole() === 'ROLE_ADMIN');
   protected readonly activeTab = signal<StudioSectionTab>('LINKS');
   protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
   protected readonly draggedNodeId = signal<LinkId | undefined>(undefined);
+  protected readonly isLifecycleModalOpen = signal<boolean>(false);
 
   protected readonly pageTitle = computed(
     () => `Estudio de presencia digital · ${this.facade.activeProfile().displayName}`,
@@ -130,6 +140,38 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   protected handleDragEnd(): void {
     this.draggedNodeId.set(undefined);
+  }
+
+  protected openLifecycleModal(): void {
+    this.isLifecycleModalOpen.set(true);
+    void this.guarded(() => this.facade.ensureLatestPaidPaymentLoaded());
+  }
+
+  protected closeLifecycleModal(): void {
+    this.isLifecycleModalOpen.set(false);
+  }
+
+  protected handleCancelSubscription(): void {
+    void this.guardedLifecycleAction(() => this.facade.cancelSubscriptionAtPeriodEnd(), false);
+  }
+
+  protected handleRequestRefund(): void {
+    void this.guardedLifecycleAction(() => this.facade.requestPaymentRefund(), true);
+  }
+
+  private async guardedLifecycleAction(
+    action: () => Promise<void>,
+    closeOnSuccess: boolean,
+  ): Promise<void> {
+    try {
+      await action();
+      if (closeOnSuccess) {
+        this.isLifecycleModalOpen.set(false);
+      }
+    } catch (error) {
+      this.isLifecycleModalOpen.set(false);
+      this.facade.recordProblem(error);
+    }
   }
 
   /** Los fallos HTTP llegan como Rfc9457ProblemError y se reflejan en los estados ERROR / QUOTA_LOCKED_403. */

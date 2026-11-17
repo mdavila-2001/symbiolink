@@ -5,6 +5,8 @@ from typing import Final
 UNLIMITED_QUOTA_VALUE: Final[int] = -1
 # Wire contract: an open-ended period has no end; the serializer renders it as JSON null.
 OPEN_ENDED_PERIOD_END: Final[str] = ""
+# Wire contract: an account that is not past due has no timestamp; serialized as JSON null.
+NO_PAST_DUE_SINCE: Final[str] = ""
 
 
 @dataclass(frozen=True)
@@ -29,3 +31,5 @@ class AccountPlanView:
     current_period_start: str
     current_period_end: str
     entitlements: EntitlementsView
+    cancel_at_period_end: bool = False
+    past_due_since: str = NO_PAST_DUE_SINCE

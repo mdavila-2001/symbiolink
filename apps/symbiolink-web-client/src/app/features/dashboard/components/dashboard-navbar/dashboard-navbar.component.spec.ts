@@ -44,13 +44,15 @@ async function render(activeTab: StudioSectionTab = 'LINKS', quota: AccountQuota
   const tabs: StudioSectionTab[] = [];
   const plans: PlanCode[] = [];
   let logouts = 0;
+  let manageSubscriptions = 0;
   fixture.componentInstance.tabSelected.subscribe((tab) => tabs.push(tab));
   fixture.componentInstance.planChangeRequested.subscribe((plan) => plans.push(plan));
+  fixture.componentInstance.manageSubscriptionRequested.subscribe(() => (manageSubscriptions += 1));
   fixture.componentInstance.logoutRequested.subscribe(() => (logouts += 1));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const navItems = Array.from(root.querySelectorAll('button.nav__item'));
-  return { root, navItems, tabs, plans, logouts: () => logouts };
+  return { root, navItems, tabs, plans, logouts: () => logouts, manageSubscriptions: () => manageSubscriptions };
 }
 
 describe('DashboardNavbarComponent', () => {
@@ -114,6 +116,14 @@ describe('DashboardNavbarComponent', () => {
     expect(plans).toEqual(['ENTERPRISE']);
   });
 
+  it('Given the footer, When "Ciclo de vida y reembolsos" is pressed, Then manageSubscriptionRequested emits', async () => {
+    const { root, manageSubscriptions } = await render();
+
+    footerButton(root, 'Ciclo de vida y reembolsos').click();
+
+    expect(manageSubscriptions()).toBe(1);
+  });
+
   it('Given the footer, When "Cerrar sesión" is pressed, Then logoutRequested emits', async () => {
     const { root, logouts } = await render();
 
@@ -122,13 +132,33 @@ describe('DashboardNavbarComponent', () => {
     expect(logouts()).toBe(1);
   });
 
-  it('Given the active profile, When rendered, Then the footer links to its public page', async () => {
+  it('Given the active profile, When rendered as non-admin, Then the footer links only to its public page', async () => {
     const { root } = await render();
     const hrefs = Array.from(root.querySelectorAll('.sidebar__footer a')).map((anchor) =>
       anchor.getAttribute('href'),
     );
 
     expect(hrefs).toEqual(['/valeria.arch']);
+  });
+
+  it('Given an admin user, When isAdmin is true, Then the footer includes a link to /admin', async () => {
+    await TestBed.configureTestingModule({
+      imports: [DashboardNavbarComponent],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(DashboardNavbarComponent);
+    fixture.componentRef.setInput('profiles', [PROFILE]);
+    fixture.componentRef.setInput('activeProfile', PROFILE);
+    fixture.componentRef.setInput('quota', QUOTA);
+    fixture.componentRef.setInput('activeTab', 'LINKS');
+    fixture.componentRef.setInput('catalogSize', 4);
+    fixture.componentRef.setInput('isAdmin', true);
+    fixture.detectChanges();
+
+    const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar__footer a')).map(
+      (anchor) => anchor.getAttribute('href'),
+    );
+    expect(hrefs).toContain('/admin');
   });
 
   it('Given the sidebar, When rendered, Then it holds the brand and the switcher', async () => {

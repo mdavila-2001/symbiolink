@@ -84,7 +84,7 @@ class RegisterAccountUseCaseTest {
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(accounts, never()).save(any());
-        verify(outbox, never()).enqueue(any());
+        verify(outbox, never()).enqueue(any(UserRegisteredEvent.class));
     }
 
     @Test
@@ -112,7 +112,7 @@ class RegisterAccountUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new RegisterAccountCommand("race@user.io", "s3cret-pass")))
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
-        verify(outbox, never()).enqueue(any());
+        verify(outbox, never()).enqueue(any(UserRegisteredEvent.class));
     }
 
     @Test

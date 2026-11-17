@@ -10,7 +10,7 @@ aliases:
   - "Catálogo de componentes"
   - "Design system web-client"
 date: 2026-11-07
-updated: 2026-11-07
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-006-Atomic-Design-Moleculas-y-Organismos-Web-Client]]"
@@ -45,7 +45,12 @@ Inventario del design system de `apps/symbiolink-web-client` por nivel atómico.
 | `app-link-create-form` | link-editor | panel, badge, text-input, form-actions, button |
 | `app-link-item-card` | link-editor | badge, button (más helpers `asStandardLink`, `asMediaEmbed`, `asSocialGroup`) |
 | `app-profile-switcher-dropdown` | profiles | badge, select, button |
-| `app-dashboard-navbar` | dashboard | brand, profile-switcher, badge, button, link-button (salidas `tabSelected`, `profileSelected`, `createProfileRequested`, `planChangeRequested`, `logoutRequested`) |
+| `app-dashboard-navbar` | dashboard | brand, profile-switcher, badge, button, link-button (salidas `tabSelected`, `profileSelected`, `createProfileRequested`, `planChangeRequested`, `manageSubscriptionRequested`, `logoutRequested`) |
+| `app-subscription-alert-banner` | dashboard | panel, badge, button (`role="status"`, avisos `PAST_DUE` y cancelación a fin de ciclo con `formatIsoDateOnly`) |
+| `app-subscription-lifecycle-modal` | dashboard | panel, badge, button (confirmación en 2 pasos para cancelación `POST /plans/cancel` y reembolso `POST /payments/:id/refund`) |
+| `app-admin-accounts-tab` | admin | badge, button, skeleton-loader, empty-state-card (tabla paginada de cuentas enmascaradas, suspensión/reactivación con confirmación) |
+| `app-admin-templates-tab` | admin | badge, button, skeleton-loader, empty-state-card (catálogo, publicación PRO/Gratis y desactivación con confirmación) |
+| `app-admin-plans-tab` | admin | badge (catálogo de cuotas vigente en modo solo lectura; edición diferida a `T-04.11` / Sprint 05) |
 | `app-template-selector` | themes | panel, tab-list, template-card |
 | `app-live-device-preview` | live-preview | panel, link-button, avatar, public-link-row (modelo `toPreviewRows`) |
 | `app-composite-block-renderer` | public-profile | public-link-row (`@switch` por tipo de nodo) |
@@ -54,4 +59,4 @@ Inventario del design system de `apps/symbiolink-web-client` por nivel atómico.
 View-states (`shared/components/view-states/`): `app-skeleton-loader`, `app-empty-state-card`, `app-problem-details-banner`, `app-quota-upgrade-modal`, todos sobre `panel`, `badge` y `button`.
 
 ## Contenedores Smart (`features/<feature>/containers/`)
-`app-auth-page-container` (`/auth`, CSR), `app-dashboard-home-container` (`/dashboard`, CSR) y `app-public-profile-page-container` (`/:username`, SSR con JSON-LD generado por `buildProfileJsonLd`). Cada uno mantiene su propio `@switch` de los 5 estados de vista.
+`app-auth-page-container` (`/auth`, CSR), `app-dashboard-home-container` (`/dashboard`, CSR), `app-mock-checkout-page-container` (`/dashboard/payments/mock-checkout`, CSR), `app-admin-dashboard-container` (`/admin`, CSR protegido por `adminRoleGuard` con 3 pestañas y meta `noindex`) y `app-public-profile-page-container` (`/:username`, SSR con JSON-LD generado por `buildProfileJsonLd`). Cada uno mantiene su propio `@switch` de los 5 estados de vista.

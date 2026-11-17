@@ -2,10 +2,14 @@ package org.mdavila2001.symbiolinkmsprofile.domain.model;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.mdavila2001.symbiolinkmsprofile.domain.state.PendingState;
 import org.mdavila2001.symbiolinkmsprofile.domain.state.ProfileState;
 
 public final class Profile {
+
+    public static final String DEFAULT_THEME_ID = "minimal";
+    public static final Set<String> FREE_THEME_IDS = Set.of(DEFAULT_THEME_ID, "dark");
 
     private final ProfileId id;
     private final AccountId accountId;
@@ -84,10 +88,28 @@ public final class Profile {
         this.hideBranding = hideBranding;
     }
 
+    public void enforceEntitlements(Entitlements entitlements) {
+        Objects.requireNonNull(entitlements, "entitlements must not be null");
+        if (!entitlements.removeBranding()) {
+            this.hideBranding = false;
+        }
+        if (!entitlements.premiumTemplates() && !FREE_THEME_IDS.contains(this.themeId)) {
+            this.themeId = DEFAULT_THEME_ID;
+        }
+    }
+
     public void claimUsername(Username candidate) {
         Objects.requireNonNull(candidate, "Username must not be null");
         this.state = this.state.claimUsername(candidate);
         this.username = Optional.of(candidate);
+    }
+
+    public void suspend() {
+        this.state = this.state.suspend();
+    }
+
+    public void reactivate() {
+        this.state = this.state.reactivate();
     }
 
     public ProfileId id() {

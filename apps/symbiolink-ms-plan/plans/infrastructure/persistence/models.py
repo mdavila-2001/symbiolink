@@ -59,6 +59,11 @@ class SubscriptionModel(models.Model):
     status = models.CharField(max_length=32)
     current_period_start = models.DateTimeField()
     current_period_end = models.DateTimeField(null=True)
+    cancel_at_period_end = models.BooleanField(default=False)
+    past_due_since = models.DateTimeField(null=True)
+    last_payment_id = models.UUIDField(null=True)
+    last_payment_occurred_at = models.DateTimeField(null=True)
+    last_event_occurred_at = models.DateTimeField(null=True)
     created_at = models.DateTimeField()
     updated_at = models.DateTimeField()
 
@@ -71,6 +76,7 @@ class SubscriptionModel(models.Model):
 class InboxEventModel(models.Model):
     event_id = models.UUIDField(primary_key=True)
     event_type = models.CharField(max_length=128)
+    payment_id = models.UUIDField(null=True)
     processed_at = models.DateTimeField()
 
     class Meta:

@@ -1,0 +1,103 @@
+<div class="admin-shell">
+  <header class="admin-navbar">
+    <div class="nav-brand-group">
+      <app-brand />
+      <span class="nav-divider" aria-hidden="true">/</span>
+      <h1 class="nav-title">Administración</h1>
+      <app-badge tone="accent" label="ROLE_ADMIN" />
+    </div>
+
+    <div class="nav-user-actions">
+      <span class="user-email">{{ adminEmail() }}</span>
+      <app-button
+        variant="secondary"
+        size="sm"
+        (pressed)="navigateToDashboard()"
+        ariaLabel="Volver al panel personal"
+      >
+        Volver al Dashboard
+      </app-button>
+    </div>
+  </header>
+
+  <nav class="admin-tabs-nav" role="tablist" aria-label="Secciones del panel de administración">
+    <button
+      role="tab"
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'TEMPLATES'"
+      [attr.aria-selected]="activeTab() === 'TEMPLATES'"
+      aria-controls="panel-templates"
+      (click)="setTab('TEMPLATES')"
+    >
+      Catálogo de Templates
+    </button>
+    <button
+      role="tab"
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'ACCOUNTS'"
+      [attr.aria-selected]="activeTab() === 'ACCOUNTS'"
+      aria-controls="panel-accounts"
+      (click)="setTab('ACCOUNTS')"
+    >
+      Moderación de Cuentas
+    </button>
+    <button
+      role="tab"
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'TIERS'"
+      [attr.aria-selected]="activeTab() === 'TIERS'"
+      aria-controls="panel-tiers"
+      (click)="setTab('TIERS')"
+    >
+      Límites de Niveles
+    </button>
+  </nav>
+
+  <main class="admin-content">
+    @if (successNotice(); as notice) {
+      <div class="success-banner" role="status" aria-live="polite">
+        <span>{{ notice }}</span>
+        <button type="button" class="dismiss-btn" (click)="dismissNotice()" aria-label="Cerrar aviso">✕</button>
+      </div>
+    }
+
+    @if (problem(); as p) {
+      <div class="problem-container" aria-live="assertive">
+        <app-problem-details-banner [problem]="p" (retryRequested)="retryActiveTab()" />
+      </div>
+    }
+
+    <div [hidden]="activeTab() !== 'TEMPLATES'" id="panel-templates" role="tabpanel" aria-labelledby="tab-templates">
+      <app-admin-templates-tab
+        [templates]="templates()"
+        [loading]="loading()"
+        [actionInProgressId]="actionInProgressId()"
+        (publishRequested)="handlePublishTemplate($event)"
+        (deactivateRequested)="handleDeactivateTemplate($event)"
+        (refreshRequested)="loadTemplates()"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'ACCOUNTS'" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts">
+      <app-admin-accounts-tab
+        [accounts]="accounts()"
+        [loading]="accountsLoading()"
+        [actionInProgressId]="accountActionInProgressId()"
+        [page]="accountsPage()"
+        [totalElements]="accountsTotalElements()"
+        [totalPages]="accountsTotalPages()"
+        (suspendRequested)="handleSuspendAccount($event)"
+        (reactivateRequested)="handleReactivateAccount($event)"
+        (pageChanged)="loadAccounts($event)"
+        (refreshRequested)="loadAccounts(accountsPage())"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'TIERS'" id="panel-tiers" role="tabpanel" aria-labelledby="tab-tiers">
+      <app-admin-plans-tab />
+    </div>
+  </main>
+</div>

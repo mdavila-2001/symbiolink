@@ -10,11 +10,12 @@ aliases:
   - "Endpoints Catalog"
   - "REST API Specification"
 date: 2026-10-16
-updated: 2026-11-15
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[04-node-nestjs-gateway-eda]]"
   - "[[Catalogo-Eventos-AMQP-RabbitMQ]]"
+  - "[[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]"
 ---
 
 # 🌐 Catálogo de Contratos y Endpoints REST (SymbioLink)
@@ -109,15 +110,18 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 
 ---
 
-### 4. Fase 4 · Cambio de Plan, Cobro de Suscripción y Capacidades PRO
+### 4. Fase 4 · Cambio de Plan, Cobro de Suscripción, Ciclo de Vida y Reembolsos
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/payments/checkout-sessions` | `ms-payment` | `CreateCheckoutSession` (`PRO` / `ENTERPRISE`, `MONTHLY`) | `201 Created` / `401` / `409 DuplicatePendingPayment` / `422` |
+| `GET`  | `/api/v1/payments/latest` | `ms-payment` | `GetPayment.executeLatest` (recuperación tras recarga; `?status=SUCCEEDED` opcional; anti-IDOR `accountId`) | `200 OK` / `401` / `404 ERR_PAYMENT_NOT_FOUND_404` |
 | `GET`  | `/api/v1/payments/:paymentId` | `ms-payment` | `GetPayment` (anti-IDOR `(id, accountId)`) | `200 OK` / `401` / `404 PaymentNotFound` |
 | `POST` | `/api/v1/payments/:paymentId/mock-outcome` | `ms-payment` | `SimulateMockOutcome` (solo `provider=mock`, anti-IDOR) | `200 OK` / `401` / `403` / `404` / `409 InvalidPaymentState` |
+| `POST` | `/api/v1/payments/:paymentId/refund` | `ms-payment` | `RequestRefund` (US-17: 100 % en `<= 48h` desde `paidAt`, prorrateo a 30d después; anti-IDOR `(id, accountId)`) | `200 OK` / `401 Unauthenticated` / `404 ERR_PAYMENT_NOT_FOUND_404` / `409 ERR_INVALID_PAYMENT_STATE_409` |
 | `POST` | `/api/v1/plans/upgrade` *(retirado en Sprint 03)* | `ms-plan` | Upgrade directo deshabilitado para clientes (ADR-016 §8) | `403 ERR_DIRECT_UPGRADE_DISABLED_403` |
-| `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
+| `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` (bajada inmediata) | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
+| `POST` | `/api/v1/plans/cancel` | `ms-plan` | `CancelSubscriptionAtPeriodEnd` (US-12: marca `cancel_at_period_end = true`, conserva derechos hasta `currentPeriodEnd`, idempotente) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `409 ERR_INVALID_PLAN_TRANSITION_409` / `409 ERR_SUBSCRIPTION_NOT_READY_409` |
 | `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` (`removeBranding`) | `200 OK` / `403 ERR_BRANDING_HIDE_REJECTED_403` |
 
 > [!WARNING] Seguridad en Webhooks (`ms-payment`)
@@ -140,12 +144,13 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/admin/templates` | `ms-template` | `CreateTemplate` | `201 Created` |
-| `PATCH`| `/api/v1/admin/templates/:id/publish` | `ms-template` | `PublishTemplate` | `200 OK` |
-| `PATCH`| `/api/v1/admin/templates/:id/deactivate` | `ms-template` | `DeactivateTemplate` | `200 OK` |
-| `PATCH`| `/api/v1/admin/plans/:tier/limits` | `ms-plan` | `ChangePlanLimits` | `200 OK` |
-| `PATCH`| `/api/v1/admin/users/:id/suspend` | `ms-identity` | `SuspendUser` | `200 OK` |
-| `PATCH`| `/api/v1/admin/users/:id/reactivate` | `ms-identity` | `ReactivateUser` | `200 OK` |
+| `POST` | `/api/v1/admin/templates` | `ms-template` | `CreateTemplate` | `201 Created` / `401` / `403` / `409` / `422` |
+| `PATCH`| `/api/v1/admin/templates/:id/publish` | `ms-template` | `PublishTemplate` | `200 OK` / `401` / `403` / `404` |
+| `PATCH`| `/api/v1/admin/templates/:id/deactivate` | `ms-template` | `DeactivateTemplate` | `200 OK` / `401` / `403` / `404` / `409` |
+| `PATCH`| `/api/v1/admin/plans/:tier/limits` *(contrato especificado; implementación diferida al Sprint 05, T-04.11)* | `ms-plan` | `ChangePlanLimits` (actualiza `maxProfiles` y `maxActiveLinks` del tier y emite `plan.entitlements.changed` por lotes) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_NOT_FOUND_404` / `422 ERR_VALIDATION_422` |
+| `GET`  | `/api/v1/admin/users` | `ms-identity` | `ListAccountsForAdmin` (devuelve `accountId`, `maskedEmail`, `role`, `status`, `createdAt`; sin hash ni correo completo) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` |
+| `PATCH`| `/api/v1/admin/users/:id/suspend` | `ms-identity` | `SuspendAccount` (idempotente; revoca `refresh_sessions`, escribe `jwt:account:blocked:<id>` en Redis y publica `identity.user.suspended` en Outbox; ver [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `409 ERR_CANNOT_SUSPEND_SELF_409` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |
+| `PATCH`| `/api/v1/admin/users/:id/reactivate` | `ms-identity` | `ReactivateAccount` (idempotente; borra `jwt:account:blocked:<id>` en Redis y publica `identity.user.reactivated` en Outbox) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |
 
 ---
 

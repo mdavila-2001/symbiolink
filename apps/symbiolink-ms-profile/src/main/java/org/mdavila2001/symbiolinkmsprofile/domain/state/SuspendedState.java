@@ -15,6 +15,16 @@ public final class SuspendedState implements ProfileState {
     }
 
     @Override
+    public ProfileState suspend() {
+        return this;
+    }
+
+    @Override
+    public ProfileState reactivate() {
+        return new ActiveState();
+    }
+
+    @Override
     public ProfileStatus status() {
         return ProfileStatus.SUSPENDED;
     }

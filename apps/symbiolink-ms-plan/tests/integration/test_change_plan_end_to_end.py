@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from uuid import UUID, uuid4
 
@@ -8,6 +8,10 @@ from django.test import Client
 
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
+from plans.application.use_cases.expire_subscriptions_use_case import (
+    ExpireSubscriptionsPorts,
+    ExpireSubscriptionsUseCase,
+)
 from plans.application.use_cases.relay_outbox_use_case import RelayOutboxPorts, RelayOutboxUseCase
 from plans.domain.models.identifiers import AccountId
 from plans.domain.models.outbox_message import OutboxMessage
@@ -168,3 +172,59 @@ def test_given_the_broker_is_down_when_relayed_then_the_event_stays_pending_with
     stored = OutboxMessageModel.objects.get(aggregate_id=str(account))
     assert relayed == 0
     assert (stored.published_at, stored.attempts) == (None, 1)
+
+
+def test_given_pro_when_post_cancel_then_keeps_pro_until_expiry_job_runs_after_period_end() -> None:
+    account = AccountId(uuid4())
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+    sub = Subscription.provision(account, pro, NOW).settle_payment(NOW)
+    DjangoSubscriptionRepository().add_if_absent(sub)
+
+    status_first, body_first = change_plan(account, "/api/v1/plans/cancel")
+    status_second, _ = change_plan(account, "/api/v1/plans/cancel")
+
+    assert (status_first, status_second) == (HTTPStatus.OK, HTTPStatus.OK)
+    assert body_first["tier"] == "PRO"
+    assert body_first["cancelAtPeriodEnd"] is True
+    assert OutboxMessageModel.objects.filter(aggregate_id=str(account)).count() == 0
+
+    expiry = ExpireSubscriptionsUseCase(
+        ExpireSubscriptionsPorts(DjangoSubscriptionRepository(), DjangoUnitOfWork()),
+        ChangePlanUseCase(
+            ChangePlanPorts(
+                DjangoSubscriptionRepository(),
+                DjangoPlanDefinitionRepository(),
+                DjangoOutboxRepository(),
+                DjangoUnitOfWork(),
+            )
+        ),
+    )
+    assert expiry.execute(lambda: NOW + timedelta(days=29)) == 0
+    assert expiry.execute(lambda: NOW + timedelta(days=30)) == 1
+    assert expiry.execute(lambda: NOW + timedelta(days=30)) == 0
+    assert plan_of(account) == BASICO_ID
+    assert OutboxMessageModel.objects.filter(aggregate_id=str(account)).count() == 1
+
+
+def test_given_past_due_when_expiry_job_runs_then_downgrades_after_7_days_once() -> None:
+    account = AccountId(uuid4())
+    pro = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.PRO)
+    overdue = Subscription.provision(account, pro, NOW).fail_payment(NOW)
+    DjangoSubscriptionRepository().add_if_absent(overdue)
+
+    expiry = ExpireSubscriptionsUseCase(
+        ExpireSubscriptionsPorts(DjangoSubscriptionRepository(), DjangoUnitOfWork()),
+        ChangePlanUseCase(
+            ChangePlanPorts(
+                DjangoSubscriptionRepository(),
+                DjangoPlanDefinitionRepository(),
+                DjangoOutboxRepository(),
+                DjangoUnitOfWork(),
+            )
+        ),
+    )
+    assert expiry.execute(lambda: NOW + timedelta(days=6)) == 0
+    assert expiry.execute(lambda: NOW + timedelta(days=8)) == 1
+    assert expiry.execute(lambda: NOW + timedelta(days=8)) == 0
+    assert plan_of(account) == BASICO_ID
+    assert OutboxMessageModel.objects.filter(aggregate_id=str(account)).count() == 1

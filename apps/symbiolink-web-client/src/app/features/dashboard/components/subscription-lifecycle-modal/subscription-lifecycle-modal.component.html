@@ -1,0 +1,139 @@
+@if (isOpen()) {
+  <div
+    class="lifecycle-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lifecycle-dialog-title"
+    (keydown.escape)="handleClose()"
+    tabindex="-1"
+  >
+    <div class="lifecycle-dialog">
+      <header class="lifecycle-dialog__header">
+        <div>
+          <h2 id="lifecycle-dialog-title" class="lifecycle-dialog__title">
+            Ciclo de vida de la suscripción y reembolsos
+          </h2>
+          <p class="lifecycle-dialog__subtitle">
+            Gestiona la cancelación a fin de ciclo o solicita una devolución según la política vigente.
+          </p>
+        </div>
+        <app-badge tone="accent" [label]="planBadgeLabel()" />
+      </header>
+
+      <div class="lifecycle-dialog__sections" aria-live="polite">
+        <app-panel
+          tone="subtle"
+          title="1. Cancelación programada a fin de ciclo (US-12)"
+          description="La cancelación voluntaria conserva tus beneficios vigentes hasta el cierre del periodo de facturación sin realizar un downgrade inmediato."
+        >
+          <app-badge slot="actions" [tone]="cancelSectionBadgeTone()" [label]="cancelSectionBadge()" />
+          <p class="lifecycle-dialog__note">{{ periodEndSummary() }}</p>
+          <p class="lifecycle-dialog__note">
+            Al vencer el ciclo, la cascada ajustará el perfil al Plan Básico: marca visible, tema minimal, limpieza de programaciones y hasta 5 enlaces activos por orden sin eliminar ninguno.
+          </p>
+
+          @if (pendingAction() === 'CANCEL') {
+            <div slot="footer" class="lifecycle-confirm" role="alertdialog" aria-label="Confirmar cancelación a fin de ciclo">
+              <p class="lifecycle-confirm__text">
+                ¿Confirmas programar la cancelación al cierre del ciclo sin nuevos cobros?
+              </p>
+              <div class="lifecycle-confirm__actions">
+                <app-button variant="secondary" size="sm" (pressed)="dismissConfirmation()">
+                  Volver
+                </app-button>
+                <app-button
+                  variant="danger"
+                  size="sm"
+                  [state]="actionButtonState()"
+                  loadingLabel="Cancelando..."
+                  (pressed)="confirmAction()"
+                >
+                  Confirmar cancelación
+                </app-button>
+              </div>
+            </div>
+          } @else if (canCancelAtPeriodEnd()) {
+            <app-button
+              slot="footer"
+              variant="secondary"
+              [state]="actionButtonState()"
+              loadingLabel="Procesando..."
+              (pressed)="requestCancelConfirmation()"
+            >
+              Cancelar suscripción a fin de ciclo
+            </app-button>
+          }
+        </app-panel>
+
+        <app-panel
+          tone="subtle"
+          title="2. Reembolso de suscripción (US-17)"
+          description="Política PO: 100 % de devolución hasta 48 horas desde paidAt; prorrateo monto × (30 − días usados) / 30 truncado a centavos enteros después."
+        >
+          <app-badge slot="actions" [label]="policyBadgeLabel()" />
+
+          @if (isLoadingPayment()) {
+            <p class="lifecycle-dialog__note">Consultando el último pago confirmado de tu cuenta...</p>
+          } @else if (hasRefundEstimate()) {
+            <dl class="lifecycle-estimate sl-tabular">
+              <div class="lifecycle-estimate__row">
+                <dt>Importe cobrado confirmado:</dt>
+                <dd>{{ paidAmountLabel() }}</dd>
+              </div>
+              <div class="lifecycle-estimate__row">
+                <dt>Tiempo transcurrido:</dt>
+                <dd>{{ usedDaysLabel() }}</dd>
+              </div>
+              <div class="lifecycle-estimate__row">
+                <dt>Devolución estimada:</dt>
+                <dd class="lifecycle-estimate__amount">{{ estimatedRefundAmountLabel() }}</dd>
+              </div>
+            </dl>
+          } @else {
+            <p class="lifecycle-dialog__note">
+              No se encontró un cobro pagado reciente elegible para reembolso en esta cuenta.
+            </p>
+          }
+
+          @if (pendingAction() === 'REFUND') {
+            <div slot="footer" class="lifecycle-confirm" role="alertdialog" aria-label="Confirmar solicitud de devolución">
+              <p class="lifecycle-confirm__text">
+                Se reembolsarán {{ estimatedRefundAmountLabel() }} y tu cuenta volverá de inmediato al Plan Básico (marca visible, tema minimal y máx. 5 enlaces activos).
+              </p>
+              <div class="lifecycle-confirm__actions">
+                <app-button variant="secondary" size="sm" (pressed)="dismissConfirmation()">
+                  Volver
+                </app-button>
+                <app-button
+                  variant="danger"
+                  size="sm"
+                  [state]="actionButtonState()"
+                  loadingLabel="Reembolsando..."
+                  (pressed)="confirmAction()"
+                >
+                  Confirmar devolución
+                </app-button>
+              </div>
+            </div>
+          } @else if (canRequestRefund()) {
+            <app-button
+              slot="footer"
+              variant="danger"
+              [state]="actionButtonState()"
+              loadingLabel="Procesando..."
+              (pressed)="requestRefundConfirmation()"
+            >
+              Solicitar devolución
+            </app-button>
+          }
+        </app-panel>
+      </div>
+
+      <footer class="lifecycle-dialog__footer">
+        <app-button variant="secondary" [state]="actionButtonState()" (pressed)="handleClose()">
+          Cerrar ventana
+        </app-button>
+      </footer>
+    </div>
+  </div>
+}

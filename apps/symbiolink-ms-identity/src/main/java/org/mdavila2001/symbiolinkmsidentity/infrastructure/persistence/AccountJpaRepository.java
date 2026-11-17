@@ -12,4 +12,7 @@ public interface AccountJpaRepository extends JpaRepository<AccountJpaEntity, UU
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AccountJpaEntity> findByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccountJpaEntity> findForUpdateById(UUID id);
 }

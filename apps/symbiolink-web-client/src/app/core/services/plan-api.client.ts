@@ -17,4 +17,8 @@ export class PlanApiClient {
   downgrade(): Observable<AccountPlanDto> {
     return this.http.post<AccountPlanDto>(`${this.baseUrl}/plans/downgrade`, null);
   }
+
+  cancel(): Observable<AccountPlanDto> {
+    return this.http.post<AccountPlanDto>(`${this.baseUrl}/plans/cancel`, null);
+  }
 }

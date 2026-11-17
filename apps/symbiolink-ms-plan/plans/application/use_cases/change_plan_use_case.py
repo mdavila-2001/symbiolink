@@ -53,7 +53,9 @@ class ChangePlanUseCase:
     def _change(self, subscription: Subscription, command: ChangePlanCommand) -> None:
         command.transition.ensure_allowed_from(subscription.plan.tier)
         plan = self._ports.plan_definitions.get_by_tier(command.transition.target)
-        self._ports.subscriptions.replace_plan(subscription.change_plan(plan))
+        self._ports.subscriptions.replace_plan(
+            subscription.change_plan(plan, command.occurred_at)
+        )
         self._record_event(subscription, plan, command)
         LOGGER.info("Account %s moved to %s", subscription.account_id, plan.tier)
 

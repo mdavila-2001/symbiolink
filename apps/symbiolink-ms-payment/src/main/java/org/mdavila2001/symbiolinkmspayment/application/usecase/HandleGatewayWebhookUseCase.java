@@ -96,7 +96,8 @@ public class HandleGatewayWebhookUseCase {
                 + "\",\"billingPeriod\":\"" + payload.billingPeriod()
                 + "\",\"amountMinor\":" + payload.amountMinor()
                 + ",\"currency\":\"" + payload.currency()
-                + "\",\"status\":\"" + payload.status() + "\"}";
+                + "\",\"status\":\"" + payload.status()
+                + "\",\"occurredAt\":\"" + payload.occurredAt() + "\"}";
     }
 }
 

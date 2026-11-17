@@ -44,6 +44,21 @@ public class JpaPaymentRepositoryAdapter implements PaymentRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Payment> findLatestByAccountId(UUID accountId) {
+        return springDataRepository.findFirstByAccountIdOrderByCreatedAtDescIdDesc(accountId)
+                .map(PaymentMapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Payment> findLatestByAccountIdAndStatus(UUID accountId, PaymentStatus status) {
+        return springDataRepository.findFirstByAccountIdAndStatusOrderByCreatedAtDescIdDesc(
+                        accountId, status.name())
+                .map(PaymentMapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Payment> findByAccountIdAndIdempotencyKey(UUID accountId, String idempotencyKey) {
         return springDataRepository.findByAccountIdAndIdempotencyKey(accountId, idempotencyKey).map(PaymentMapper::toDomain);
     }

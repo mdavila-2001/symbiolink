@@ -116,8 +116,8 @@ describe('DashboardHomeContainerComponent · real flows', () => {
   it('Given no session, When the studio opens, Then no request is made', async () => {
     const { controller } = await render(false);
 
-    controller.expectNone('/api/v1/plans/me');
-    controller.expectNone('/api/v1/profiles');
+    expect(controller.match('/api/v1/plans/me')).toHaveLength(0);
+    expect(controller.match('/api/v1/profiles')).toHaveLength(0);
   });
 
   it('Given the Basic plan, When "Pasar al Plan Pro" is pressed, Then checkout session is created and user navigates to mock-checkout', async () => {
@@ -203,5 +203,47 @@ describe('DashboardHomeContainerComponent · real flows', () => {
 
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/auth'));
     expect(TestBed.inject(AuthStateService).isAuthenticated()).toBe(false);
+  });
+
+  it('Given a PRO session, When opening lifecycle modal and confirming cancellation, Then GET /payments/latest and POST /plans/cancel run and banner appears', async () => {
+    const { fixture, controller } = await render();
+    await flushStudioInit(controller, 'PRO', REAL_LINKS);
+    await settled(fixture, 'Plan PRO · $9.99 / mes');
+
+    const lifecycleBtn = Array.from(root(fixture).querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ciclo de vida y reembolsos'),
+    ) as HTMLButtonElement | undefined;
+    lifecycleBtn?.click();
+    fixture.detectChanges();
+
+    (await vi.waitFor(() => controller.expectOne('/api/v1/payments/latest?status=SUCCEEDED'))).flush({
+      paymentId: 'pay-pro-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+    await settled(fixture, '$9.99 USD');
+
+    const cancelBtn = Array.from(root(fixture).querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Cancelar suscripción a fin de ciclo'),
+    ) as HTMLButtonElement | undefined;
+    cancelBtn?.click();
+    await settled(fixture, 'Confirmar cancelación');
+
+    const confirmBtn = Array.from(root(fixture).querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Confirmar cancelación'),
+    ) as HTMLButtonElement | undefined;
+    confirmBtn?.click();
+
+    const cancelReq = await vi.waitFor(() => controller.expectOne('/api/v1/plans/cancel'));
+    expect(cancelReq.request.method).toBe('POST');
+    cancelReq.flush({ ...plan('PRO'), cancelAtPeriodEnd: true, currentPeriodEnd: '2026-12-07T12:00:00Z' });
+
+    await settled(fixture, 'Tu plan termina el 2026-12-07');
+    expect(root(fixture).textContent).toContain('Cancelación programada');
   });
 });

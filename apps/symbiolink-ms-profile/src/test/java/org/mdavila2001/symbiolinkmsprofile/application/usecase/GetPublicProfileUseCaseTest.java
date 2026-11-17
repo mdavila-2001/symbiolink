@@ -1,7 +1,10 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -11,6 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
+import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
@@ -59,5 +64,40 @@ class GetPublicProfileUseCaseTest {
         assertThat(result.hideBranding()).isTrue();
         assertThat(result.themeId()).isEqualTo("creator");
         assertThat(result.links()).extracting("title").containsExactly("In Window");
+    }
+
+    @Test
+    void throwsProfileSuspendedExceptionWithoutLoadingLinksWhenSuspended() {
+        ProfileRepository profileRepository = mock(ProfileRepository.class);
+        LinkRepository linkRepository = mock(LinkRepository.class);
+        GetPublicProfileUseCase useCase = new GetPublicProfileUseCase(profileRepository, linkRepository);
+
+        ProfileId profileId = new ProfileId(UUID.randomUUID());
+        Profile suspended = Profile.restore(profileId, new AccountId(UUID.randomUUID()), new DisplayName("Secret Name"))
+                .restoreLifecycle(Optional.of(Username.of("bob")), ProfileStatus.SUSPENDED, 1L)
+                .restoreCustomization(Optional.of("Secret Bio"), Optional.empty(), "creator", true);
+
+        when(profileRepository.findByUsername(Username.of("bob"))).thenReturn(Optional.of(suspended));
+
+        assertThatThrownBy(() -> useCase.execute("bob"))
+                .isInstanceOf(ProfileSuspendedException.class)
+                .hasMessage("Perfil @bob no encontrado o no activo");
+        verify(linkRepository, never()).findActiveByProfileId(profileId);
+    }
+
+    @Test
+    void throwsProfileNotFoundWhenProfileIsPendingOrMissing() {
+        ProfileRepository profileRepository = mock(ProfileRepository.class);
+        LinkRepository linkRepository = mock(LinkRepository.class);
+        GetPublicProfileUseCase useCase = new GetPublicProfileUseCase(profileRepository, linkRepository);
+
+        Profile pending = Profile.restore(new ProfileId(UUID.randomUUID()), new AccountId(UUID.randomUUID()), new DisplayName("Pend"))
+                .restoreLifecycle(Optional.of(Username.of("pend")), ProfileStatus.PENDING, 0L);
+
+        when(profileRepository.findByUsername(Username.of("pend"))).thenReturn(Optional.of(pending));
+        when(profileRepository.findByUsername(Username.of("ghost"))).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute("pend")).isInstanceOf(ProfileNotFoundException.class);
+        assertThatThrownBy(() -> useCase.execute("ghost")).isInstanceOf(ProfileNotFoundException.class);
     }
 }

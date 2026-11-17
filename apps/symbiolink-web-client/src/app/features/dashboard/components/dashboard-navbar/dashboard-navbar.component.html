@@ -31,6 +31,11 @@
   </div>
 
   <div class="sidebar__footer">
+    @if (isAdmin()) {
+      <app-link-button variant="secondary" layout="block" [routerLink]="['/admin']"
+        >Panel de administración</app-link-button
+      >
+    }
     <app-link-button
       variant="secondary"
       layout="block"
@@ -45,6 +50,9 @@
         >Pasar a Enterprise</app-button
       >
     }
+    <app-button variant="secondary" (pressed)="manageSubscriptionRequested.emit()"
+      >Ciclo de vida y reembolsos</app-button
+    >
     <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
   </div>
 </aside>

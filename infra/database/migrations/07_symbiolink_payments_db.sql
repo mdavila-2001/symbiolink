@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS payments_core.payments (
     plan_code VARCHAR(32) NOT NULL,
     -- Dinero en la unidad minima de la moneda (centavos): sin decimales ni redondeos. 999 = USD 9.99.
     amount_minor BIGINT NOT NULL,
+    -- Importe efectivamente devuelto en centavos cuando el pago pasa a REFUNDED (US-17).
+    refunded_amount_minor BIGINT NULL,
     currency VARCHAR(3) NOT NULL DEFAULT 'USD',
     -- MONTHLY o ANNUAL: define el monto y el periodo que ms-plan activa. Se guarda, no se deduce del monto.
     billing_period VARCHAR(8) NOT NULL DEFAULT 'MONTHLY',
@@ -65,6 +67,7 @@ CREATE TABLE IF NOT EXISTS payments_core.payments (
     CONSTRAINT uk_payments_provider_session UNIQUE (provider, provider_session_id),
     CONSTRAINT ck_payments_plan CHECK (plan_code IN ('PRO', 'ENTERPRISE')),
     CONSTRAINT ck_payments_amount CHECK (amount_minor > 0),
+    CONSTRAINT ck_payments_refunded_amount CHECK (refunded_amount_minor IS NULL OR (refunded_amount_minor > 0 AND refunded_amount_minor <= amount_minor)),
     CONSTRAINT ck_payments_billing_period CHECK (billing_period IN ('MONTHLY', 'ANNUAL')),
     CONSTRAINT ck_payments_currency CHECK (currency ~ '^[A-Z]{3}$'),
     CONSTRAINT ck_payments_status CHECK (status IN ('PENDING', 'SUCCEEDED', 'FAILED', 'CANCELED', 'EXPIRED', 'REFUNDED')),
@@ -82,6 +85,18 @@ DO $$ BEGIN
     ) THEN
         ALTER TABLE payments_core.payments
             ADD CONSTRAINT ck_payments_billing_period CHECK (billing_period IN ('MONTHLY', 'ANNUAL'));
+    END IF;
+END $$;
+
+ALTER TABLE payments_core.payments ADD COLUMN IF NOT EXISTS refunded_amount_minor BIGINT NULL;
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'payments_core.payments'::regclass AND conname = 'ck_payments_refunded_amount'
+    ) THEN
+        ALTER TABLE payments_core.payments
+            ADD CONSTRAINT ck_payments_refunded_amount
+            CHECK (refunded_amount_minor IS NULL OR (refunded_amount_minor > 0 AND refunded_amount_minor <= amount_minor));
     END IF;
 END $$;
 

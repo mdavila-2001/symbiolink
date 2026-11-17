@@ -10,11 +10,12 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-11-11
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
+  - "[[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]"
 ---
 
 # 🐇 Topología y Catálogo de Eventos AMQP (RabbitMQ)
@@ -36,17 +37,17 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | Nombre de Cola | Microservicio Consumidor | Routing Key (Binding) | Evento de Integración |
 | :--- | :--- | :--- | :--- |
 | `plan.user-registered.queue` | `ms-plan` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Crea suscripción BÁSICO) |
-| `plan.payment-result.queue` | `ms-plan` (`run_payment_result_consumer`) | `payment.succeeded`<br>`payment.failed` | `PaymentResultIntegrationEvent` (`succeeded` → pasa al plan pagado y reactiva; `failed` → `PAST_DUE`; publicado por `ms-payment` desde su outbox; ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) |
+| `plan.payment-result.queue` | `ms-plan` (`run_payment_result_consumer`) | `payment.succeeded`<br>`payment.failed`<br>`payment.refunded` | `PaymentResultIntegrationEvent` (`succeeded` → pasa al plan pagado y reactiva; `failed` → `PAST_DUE`; `refunded` → regresa a `BASICO` y emite `plan.entitlements.changed`; publicado por `ms-payment` desde su outbox; ver [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]) |
 | `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
 | `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
-| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent`<br>`TemplateDeactivatedIntegrationEvent` |
+| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (registrado en inbox por `AcknowledgeTemplatePolicyChangeUseCase` en Sprint 04; proyección completa de `isPremium` diferida a T-05.2)<br>`TemplateDeactivatedIntegrationEvent` (resetea a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
 | `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
 | `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
 
-> [!SUCCESS] Verificado en vivo (2026-11-07)
-> `identity.user.registered` llega a `plan.user-registered.queue` y `profile.user-registered.queue` con un consumidor cada una y sin mensajes pendientes; `symbiolink.dead-letter.queue` queda vacía. `profile.entitlements-changed.queue` está ligada, pero `ms-profile` todavía no la consume. Ver [[Guia-E2E-Local-Compose-Sprint-01]].
+> [!SUCCESS] Verificado en vivo (2026-11-17)
+> Todas las colas del walking skeleton y Sprint 04 (`plan.user-registered.queue`, `plan.payment-result.queue`, `profile.user-registered.queue`, `profile.user-moderation.queue`, `profile.entitlements-changed.queue`, `profile.template-policy.queue`) cuentan con consumidores activos, quedan en `0` mensajes listos/sin confirmar tras la corrida E2E completa y `symbiolink.dead-letter.queue` permanece en `0`. Ver [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]].
 
 ---
 
@@ -116,14 +117,50 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
   "billingPeriod": "ANNUAL",
   "amountMinor": 29900,
   "currency": "USD",
-  "status": "SUCCEEDED"
+  "status": "SUCCEEDED",
+  "occurredAt": "2026-11-16T20:15:00Z"
 }
 ```
-`eventType` también puede ser `payment.failed`. `ms-plan` deduplica por `eventId` en su inbox (el relay es *at-least-once*).
+`eventType` también puede ser `payment.failed` o `payment.refunded`. `ms-plan` deduplica por `eventId` en su inbox (el relay es *at-least-once*).
 
-**Efecto en `ms-plan`** (decidido por Marcelo el 2026-11-11):
-- `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE`. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
-- `payment.failed`: una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE` y **conserva sus derechos** (sin periodo de gracia definido todavía, no se emite evento). Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se tocan.
+```json
+{
+  "eventId": "1a2b3c4d-5e6f-47a8-9b0c-112233445566",
+  "eventType": "payment.refunded",
+  "paymentId": "94779f12-de8c-4010-9c36-aaea6d566132",
+  "accountId": "7a1f2c3d-0000-4000-8000-00000000abcd",
+  "planCode": "PRO",
+  "billingPeriod": "MONTHLY",
+  "amountMinor": 999,
+  "refundedAmountMinor": 666,
+  "currency": "USD",
+  "status": "REFUNDED",
+  "occurredAt": "2026-11-16T20:20:00Z"
+}
+```
+
+**Efecto en `ms-plan`**:
+- `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`) y fija `current_period_end` (+1 mes); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE` y limpia `past_due_since`. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
+- `payment.failed`: una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE`, registra `past_due_since` (si aún no lo tenía) y **conserva sus derechos** durante el periodo de gracia de 7 días. Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se empeoran.
+- `payment.refunded` (Sprint 04, `US-17`): si la cuenta está en un plan de pago (`PRO` o `ENTERPRISE`), `ms-plan` baja la suscripción a `BASICO` mediante `ChangePlanUseCase` (que escribe `plan.entitlements.changed` en el Outbox y dispara la cascada en `ms-profile`). Si la cuenta ya estaba en `BASICO` (p. ej. por vencimiento previo), es no-op idempotente y confirma el mensaje.
+
+---
+
+### 5. `UserSuspendedIntegrationEvent` y `UserReactivatedIntegrationEvent` (`US-16`, [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]])
+Publicados por `ms-identity` desde `identity_infra.outbox_messages` hacia `profile.user-moderation.queue`. `ms-profile` deduplica por `eventId` en `profile_infra.inbox_events`.
+```json
+{
+  "eventId": "d1e2f3a4-b5c6-47d8-9e0f-1234567890ab",
+  "eventType": "identity.user.suspended",
+  "aggregateId": "550e8400-e29b-41d4-a716-446655440000",
+  "occurredAt": "2026-11-16T18:00:00Z",
+  "payload": {
+    "accountId": "550e8400-e29b-41d4-a716-446655440000",
+    "reason": "ADMIN_MODERATION"
+  }
+}
+```
+*(Para `identity.user.reactivated`, la estructura del sobre es idéntica con `"eventType": "identity.user.reactivated"`).*
 
 ---
 

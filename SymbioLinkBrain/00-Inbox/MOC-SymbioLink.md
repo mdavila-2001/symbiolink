@@ -10,7 +10,7 @@ aliases:
   - "MOC-SymbioLink"
   - "SymbioLink Master Index"
 date: 2026-10-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[00-constitucion-arquitecto]]"
   - "[[07-obsidian-segundo-cerebro]]"
@@ -91,6 +91,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]: Arquitectura Hexagonal en `ms-template`, `CreateTemplate` como borrador (`active: false`), emisión condicional de `template.policy.changed`, transacciones Mongoose y coordinación de rutas públicas con el Gateway.
 - [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]: **Aceptado (2026-11-15)**: `ms-payment` (Gradle, Java 27) cobra con checkout mensual (`PRO` / `ENTERPRISE`), `mock-outcome` autenticado y webhook interno; `ms-plan` aplica el plan por `payment.succeeded` (`PAST_DUE` con 7 días de gracia); cancelación a fin de ciclo sin reembolso y devoluciones (`≤ 2 días` 100 % / `> 2 días` prorrateado) planificadas para Sprint 04.
+- [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]: **Aceptado (2026-11-17)**: revocación inmediata de sesiones por cuenta en Redis (`jwt:account:blocked:<sub_id>`, TTL 900 s), comprobación `EXISTS` multiclave en 1 round-trip en el Gateway y defensa en profundidad para `/api/v1/admin/**`.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
@@ -108,6 +109,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
 - [[Flujo-Autenticacion-web-client-Tarea-2-2.canvas]]: Contenedores → fachada → `AuthStateService` → interceptores → gateway → `ms-identity`/`ms-plan`/`ms-profile`, con los guards de ruta.
 - [[Flujo-E2E-Sprint-01.canvas]]: Los 10 pasos del E2E (runner y navegador) a través del proxy SSR, el gateway, los tres servicios, RabbitMQ, Redis y el Postgres desechable.
+- [[Flujo-Suspension-y-Revocacion-ADR-017.canvas]]: Flujo de suspensión y reactivación de cuentas con revocación en Redis (ADR-017) y cascada AMQP hacia `ms-profile`.
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.
@@ -119,8 +121,8 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Sprint-01-identidad-planes-diseno-componentes]]: Sprint 01 - Identidad, Planes, Diseño UX/UI y creación de componentes Angular.
 - [[Sprint-02-fachada-publica-perfil-y-analitica]]: Sprint 02 (completado, 26/26 pts) - Perfil, enlaces, fachada pública SSR, analítica y aduana multimedia.
 - [[Sprint-03-cobro-suscripcion-y-capacidades-pro]]: Sprint 03 (`active`, 21 pts: US-10, US-11, US-13) - Enlaces reales en el panel y la página pública, cobro de suscripción mensual y capacidades PRO.
-- [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (borrador, sin aprobar) - Cancelación, vencimiento y reembolso de la suscripción, cascada de downgrade y administración de cuentas y templates.
-- [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (borrador, sin aprobar) - Foto, redes y templates desde el panel, estadísticas por período y cierre del proyecto frente al enunciado.
+- [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]: Sprint 04 (`in-review`, PR #63) - Cancelación, vencimiento y reembolso de suscripción (`US-12`, `US-17`), moderación de cuentas y retiro de templates (`US-16`, con `T-04.11` diferida al Sprint 05), Quality Gate SonarQube 'A' (9/9) y Playwright E2E.
+- [[Sprint-05-personalizacion-estadisticas-y-cierre]]: Sprint 05 (`planned`, 24 pts incl. `T-04.11` heredada) - Foto, redes y catálogo dinámico de templates desde el panel (`T-05.2` consume `template.policy.changed`), estadísticas por período y cierre del proyecto frente al enunciado.
 - [[Sprints.base]]: Historial tabular de sprints con objetivo, estado y puntos Done.
 
 ---
