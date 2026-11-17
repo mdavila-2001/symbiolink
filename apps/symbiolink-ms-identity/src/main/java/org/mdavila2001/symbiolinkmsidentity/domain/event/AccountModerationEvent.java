@@ -20,11 +20,11 @@ public record AccountModerationEvent(UUID eventId, String eventType, AccountId a
         Objects.requireNonNull(occurredAt, "occurredAt");
     }
 
-    public static AccountModerationEvent suspended(AccountId accountId, Instant occurredAt) {
+    public static AccountModerationEvent forSuspension(AccountId accountId, Instant occurredAt) {
         return new AccountModerationEvent(UUID.randomUUID(), SUSPENDED, accountId, occurredAt);
     }
 
-    public static AccountModerationEvent reactivated(AccountId accountId, Instant occurredAt) {
+    public static AccountModerationEvent forReactivation(AccountId accountId, Instant occurredAt) {
         return new AccountModerationEvent(UUID.randomUUID(), REACTIVATED, accountId, occurredAt);
     }
 }

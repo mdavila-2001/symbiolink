@@ -55,7 +55,7 @@ public class ReactivateAccountUseCase {
         Account reactivated = current.reactivate();
         if (reactivated.status() != current.status()) {
             accounts.save(reactivated);
-            outbox.enqueue(AccountModerationEvent.reactivated(target, clock.instant()));
+            outbox.enqueue(AccountModerationEvent.forReactivation(target, clock.instant()));
         }
     }
 

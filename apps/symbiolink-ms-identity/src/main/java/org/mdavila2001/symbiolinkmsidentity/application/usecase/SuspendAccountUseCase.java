@@ -62,6 +62,6 @@ public class SuspendAccountUseCase {
     private void persist(Account suspended, Instant now) {
         accounts.save(suspended);
         sessions.revokeAllActive(suspended.id(), now);
-        outbox.enqueue(AccountModerationEvent.suspended(suspended.id(), now));
+        outbox.enqueue(AccountModerationEvent.forSuspension(suspended.id(), now));
     }
 }
