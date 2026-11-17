@@ -51,7 +51,7 @@ function finished(response: FakeResponse): Promise<void> {
 }
 
 describe('buildUpstreamHeaders', () => {
-  it('drops hop-by-hop headers, host and content-length but keeps the caller identity', () => {
+  it('drops hop-by-hop headers and host but keeps content-length and the caller identity', () => {
     const headers = buildUpstreamHeaders({
       host: 'localhost:4200',
       connection: 'keep-alive',
@@ -61,7 +61,13 @@ describe('buildUpstreamHeaders', () => {
       origin: 'http://localhost:4200',
       'x-forwarded': ['a', 'b'],
     });
-    expect([...headers.keys()].sort()).toEqual(['authorization', 'content-type', 'origin', 'x-forwarded']);
+    expect([...headers.keys()].sort()).toEqual([
+      'authorization',
+      'content-length',
+      'content-type',
+      'origin',
+      'x-forwarded',
+    ]);
     expect(headers.get('x-forwarded')).toBe('a, b');
   });
 });

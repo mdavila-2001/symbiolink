@@ -1,13 +1,13 @@
 ---
 title: "Sprint 03: Cobro de Suscripción y Capacidades PRO"
 type: sprint
-status: active
+status: done
 sprint: 3
 goal: "Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium)."
 start: 2026-11-30
 end: 2026-12-13
 committed_points: 21
-done_points: 0
+done_points: 21
 tags:
   - project/sprint-03
   - service/ms-payment
@@ -20,7 +20,7 @@ aliases:
   - "Sprint 03"
   - "Sprint 03: Cobro y Capacidades PRO"
 date: 2026-11-13
-updated: 2026-11-15
+updated: 2026-11-17
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -41,7 +41,7 @@ related:
 > [!IMPORTANT]
 > **Sprint Goal Oficial:** Un creador gestiona sus enlaces reales desde el panel y los ve en su página pública, pasa a PRO pagando (checkout simulado, el plan cambia por evento) y usa lo que PRO habilita (enlaces programados, ocultar marca y templates premium).
 >
-> **Estado:** `status: active`. El Product Owner aprobó el Sprint Goal, el compromiso de **21 pts**, [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (`accepted`) y las decisiones comerciales del Sprint 03 el **2026-11-15**.
+> **Estado:** `status: done` (21/21 pts, cerrado el 2026-11-17). El Product Owner aprobó el Sprint Goal, el compromiso de **21 pts**, [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]] (`accepted`) y las decisiones comerciales del Sprint 03 el **2026-11-15**. Todo el incremento está fusionado en `dev` (PR #50 a #62) y `US-10`, `US-11` y `US-13` pasan a `done` en el [[Product-Backlog]].
 
 ---
 
@@ -191,10 +191,11 @@ flowchart TD
 - **2026-11-13:** Borrador de planificación del Sprint 03 a partir del estado de `dev`, las decisiones del Sprint 02 y el cierre del Sprint 02 fusionado en el PR #46.
 - **2026-11-14:** Cambio de alcance decidido por el PO: entra US-13 (panel y página pública con enlaces reales, 5 pts) y sale US-12. Se añaden T-03.12 y T-03.13, se retiran T-03.9 y T-03.10 y se ajusta el Sprint Goal propuesto.
 - **2026-11-15:** El PO aprueba Sprint 03 (`21 pts`: US-10, US-11, US-13) y acepta ADR-016 con sus decisiones comerciales (`PAST_DUE` 7 días, `ENTERPRISE` checkout mensual, cancelación a fin de ciclo sin devolución y reembolsos ≤ 2 días 100 % / > 2 días prorrateado diferidos a Sprint 04). Inicia la implementación ordenada por ramas hacia `dev`.
+- **2026-11-17 (cierre formal):** reconciliación del vault tras fusionar los PR #50 a #62 en `dev`: `status: done`, `done_points: 21`, evidencia de verificación en Review y estados del [[Product-Backlog]] actualizados.
 - **2026-11-15 (cierre de implementación en PRs):** Se publican en orden de merge los PRs de las tareas `T-03.1` a `T-03.13` (PR #50 documentación y contratos; PR #51 `ms-payment` + `api-gateway`; PR #52 `ms-plan`; PR #53 `ms-profile`; PR #54 `web-client` enlaces reales y SSR; PR #55 `web-client` checkout mensual y UI PRO; y PR de cierre con runner `infra/scripts/verify-sprint-03-e2e.mjs` y `apps/symbiolink-web-client/e2e/sprint-03-billing-pro.e2e.spec.ts`).
 
 ## 🔍 Review
-- **Incremento (pendiente de merge final a `dev` en PRs #50-#56):**
+- **Incremento (fusionado en `dev` el 2026-11-16, PR #50 a #56):**
   - `T-03.1`, `T-03.3` (**PR #51**): `POST /api/v1/payments/{id}/mock-outcome`, firma webhook exacta, compose + `symbiolink_payments_db`, ruta gateway `/api/v1/payments/**` con webhook excluido (`404`).
   - `T-03.2`, `T-03.5` (**PR #52**): consumidor `plan.payment-result.queue` con inbox idempotente, estado `PAST_DUE`, cierre de `POST /api/v1/plans/upgrade` (`403 ERR_DIRECT_UPGRADE_DISABLED_403`).
   - `T-03.6`, `T-03.7` (**PR #53**): `PATCH /links/:linkId/schedule` con filtro por ventana horaria pública, `PATCH /branding` y `PATCH /template` con verificación de derechos `403`.
@@ -202,14 +203,28 @@ flowchart TD
   - `T-03.4`, `T-03.8` (**PR #55**): checkout mensual (`PRO` / `ENTERPRISE`), pantalla `/dashboard/payments/mock-checkout`, conciliación de retorno con polling sobre `GET /api/v1/plans/me` tras `SUCCEEDED`, programación inline, interruptor de marca y modal `403` contextual.
   - `T-03.11` (**PR #56**): `infra/scripts/verify-sprint-03-e2e.mjs`, tests unitarios `sprint-03-e2e-flow.test.mjs`, spec Playwright `sprint-03-billing-pro.e2e.spec.ts` y cierre documental.
 - **Verificación ejecutada:** Todas las suites unitarias/integración sin Docker de Java, Python, NestJS, Angular (`Vitest` + build SSR/browser + `tsc`), `node --test infra/scripts/*.test.mjs` (`63/63`) y `check-infra-guardrails.mjs` (`11/11`) pasaron en verde. Además, sobre un stack en vivo en contenedores `wslc` (`postgres:16`, `redis:7.4`, `rabbitmq:3.13`, `ms-identity`, `ms-profile`, `ms-payment`, `ms-plan` + consumers/relay, `api-gateway` y `web-client` SSR) pasaron en verde `verify-sprint-03-e2e.mjs --skip-docker-evidence` (`7/7` pasos API, `0` fallos), inspección directa `rabbitmqctl list_queues -p /symbiolink` (`plan.payment-result.queue` y `profile.entitlements-changed.queue` en `0` mensajes con `1` consumidor y `symbiolink.dead-letter.queue` en `0`) y `playwright test e2e/sprint-03-billing-pro.e2e.spec.ts` (`4/4` en Chrome). El E2E vivo detectó y permitió corregir en PR #55 la ventana de consistencia eventual entre `GET /api/v1/payments/:id` (`SUCCEEDED`) y `GET /api/v1/plans/me`.
-- **Cambios propuestos al backlog:** `US-12` (expiración automática `PAST_DUE` a los 7 días, aviso en dashboard, cancelación a fin de ciclo y cascada) y `US-17` (reembolsos ≤ 2 días / prorrateo) quedan listos en `refined` para el Sprint 04.
+- **Correcciones posteriores al merge (2026-11-16):** PR #57 a #59 (cliente de pagos y controles PRO, suite E2E del Sprint 03 y runner del Sprint 01 que esperaba el upgrade directo ya retirado), PR #60 (la prueba de navegador de onboarding del Sprint 01 sigue ahora el checkout simulado) y PR #62 (retiro de la llamada al upgrade directo en el web-client).
+- **Verificación de cierre (2026-11-17, `dev` en `a3e1281`, stack Compose local):**
+
+| Verificación | Resultado |
+| :--- | :--- |
+| `node infra/scripts/check-infra-guardrails.mjs` | `11` verificaciones, `0` problemas |
+| `node --test infra/scripts/*.test.mjs` | `63/63` |
+| `verify-sprint-03-e2e.mjs` | `8/8` pasos (checkout `SUCCEEDED`, `PAST_DUE` conserva PRO, capacidades `403` en `BASICO`, cola de pagos drenada y DLQ en `0`) |
+| `verify-sprint-01-e2e.mjs` / `verify-sprint-02-e2e.mjs` | `10/10` y `19/19` (sin regresión) |
+| `ms-plan` / `ms-identity` / `ms-profile` / `ms-payment` | `193`, `135`, `125` y `53` pruebas en verde; `mypy --strict` limpio en `ms-plan` |
+| `api-gateway` / `ms-template` / `ms-analytics` / `web-client` | `111`, `50`, `31` y `677` pruebas en verde |
+| Playwright (Chrome) | `8/9`: la única falla era la prueba de onboarding del Sprint 01, corregida en el PR #60 |
+
+  La medición de SonarQube de este sprint quedó registrada junto con la del Sprint 04: `9/9` servicios en `QG=OK` y Rating `A/A/A` (ver [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]).
+- **Cambios propuestos al backlog:** `US-12` (expiración automática `PAST_DUE` a los 7 días, aviso en dashboard, cancelación a fin de ciclo y cascada) y `US-17` (reembolsos ≤ 2 días / prorrateo) se entregaron en el [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion|Sprint 04]].
 
 ## 🔁 Retrospectiva
 - **Funcionó:** Dividir el sprint en PRs por microservicio y capa (documentación/contratos -> backend -> frontend real -> checkout UI -> E2E) redujo el riesgo de conflictos, y la corrida E2E real sobre `wslc` detectó antes del merge un bug real de sincronía eventual en el retorno del checkout.
 - **Dolió:** Los dos saltos asíncronos AMQP (`ms-payment -> ms-plan -> ms-profile`) requieren reintento explícito tanto en frontend tras `SUCCEEDED` como en las aserciones E2E de capacidades PRO en `ms-profile`.
 - **Acciones (máx. 3, con responsable):**
-  1. **Todo el equipo:** Fusionar PRs `#50 -> #56` en el orden recomendado hacia `dev` y actualizar `status` e historias de `in-review` a `done`.
-  2. **Marcelo / Mario:** Priorizar `US-12` y `US-17` en el arranque del Sprint 04 sobre la base ya contratada en `ADR-016` y [[Product-Backlog]].
+  1. ~~**Todo el equipo:** Fusionar PRs `#50 -> #56` en el orden recomendado hacia `dev` y actualizar `status` e historias de `in-review` a `done`.~~ Cumplida: los PR #50 a #56 se fusionaron el 2026-11-16 y el estado de las historias se reconcilió el 2026-11-17.
+  2. ~~**Marcelo / Mario:** Priorizar `US-12` y `US-17` en el arranque del Sprint 04 sobre la base ya contratada en `ADR-016` y [[Product-Backlog]].~~ Cumplida: ambas historias se entregaron en el Sprint 04.
 
 ---
 
