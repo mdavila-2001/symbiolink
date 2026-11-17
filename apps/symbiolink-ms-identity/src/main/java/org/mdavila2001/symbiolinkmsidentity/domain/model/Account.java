@@ -60,7 +60,21 @@ public record Account(
         return withAttempts(LoginAttempts.none());
     }
 
+    /** @throws org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountTransitionException when not allowed */
+    public Account suspend() {
+        return withStatus(status.toState().statusAfterSuspension());
+    }
+
+    /** @throws org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountTransitionException when not allowed */
+    public Account reactivate() {
+        return withStatus(status.toState().statusAfterReactivation());
+    }
+
     private Account withAttempts(LoginAttempts next) {
         return new Account(id, email, passwordHash, role, status, next, createdAt);
+    }
+
+    private Account withStatus(AccountStatus next) {
+        return new Account(id, email, passwordHash, role, next, attempts, createdAt);
     }
 }

@@ -9,6 +9,8 @@ public record Email(String value) {
 
     private static final int MAX_LENGTH = 255;
     private static final char AT = '@';
+    private static final String MASK = "***";
+    private static final int MIN_LOCAL_FOR_LAST_CHAR = 3;
 
     public Email {
         Objects.requireNonNull(value, "value");
@@ -20,6 +22,16 @@ public record Email(String value) {
             throw new InvalidEmailException();
         }
         return new Email(normalised);
+    }
+
+    public String masked() {
+        int at = value.indexOf(AT);
+        String local = value.substring(0, at);
+        String domain = value.substring(at);
+        if (local.length() < MIN_LOCAL_FOR_LAST_CHAR) {
+            return local.charAt(0) + MASK + domain;
+        }
+        return local.charAt(0) + MASK + local.charAt(local.length() - 1) + domain;
     }
 
     private static boolean isWellFormed(String candidate) {

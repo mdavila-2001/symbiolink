@@ -6,13 +6,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountLockedException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountNotFoundException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountPendingVerificationException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountSuspendedException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.CannotSuspendSelfException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.EmailAlreadyExistsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.IdentityDomainException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccessTokenException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountTransitionException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidCredentialsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidEmailException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidPaginationException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidRefreshTokenException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.TokenBlacklistUnavailableException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.WeakPasswordException;
@@ -27,6 +31,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -75,6 +80,12 @@ public class GlobalExceptionHandler {
         return respond(ProblemCode.NOT_FOUND, NOT_FOUND_DETAIL, request);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> onMalformedPathValue(
+            MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return respond(ProblemCode.VALIDATION_ERROR, "Invalid value for '" + ex.getName() + "'.", request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> onUnexpected(Exception ex, HttpServletRequest request) {
         LOGGER.error("Unhandled exception on {}", request.getRequestURI(), ex);
@@ -103,8 +114,12 @@ public class GlobalExceptionHandler {
             case InvalidRefreshTokenException _ -> ProblemCode.INVALID_REFRESH_TOKEN;
             case InvalidAccessTokenException _ -> ProblemCode.UNAUTHENTICATED;
             case InvalidEmailException _ -> ProblemCode.VALIDATION_ERROR;
+            case InvalidPaginationException _ -> ProblemCode.VALIDATION_ERROR;
             case WeakPasswordException _ -> ProblemCode.WEAK_PASSWORD;
             case TokenBlacklistUnavailableException _ -> ProblemCode.SESSION_STORE_UNAVAILABLE;
+            case AccountNotFoundException _ -> ProblemCode.ACCOUNT_NOT_FOUND;
+            case CannotSuspendSelfException _ -> ProblemCode.CANNOT_SUSPEND_SELF;
+            case InvalidAccountTransitionException _ -> ProblemCode.INVALID_ACCOUNT_TRANSITION;
             default -> ProblemCode.INTERNAL_ERROR;
         };
     }

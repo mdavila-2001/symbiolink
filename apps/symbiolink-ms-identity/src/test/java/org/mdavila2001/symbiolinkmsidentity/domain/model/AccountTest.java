@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountLockedException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountPendingVerificationException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.AccountSuspendedException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountTransitionException;
 
 class AccountTest {
 
@@ -105,5 +106,49 @@ class AccountTest {
     @Test
     void hashesNeverAppearInToString() {
         assertThat(activeAccount().toString()).doesNotContain("argon2id");
+    }
+
+    @Test
+    void suspendsAnActiveAccount() {
+        Account suspended = activeAccount().suspend();
+
+        assertThat(suspended.status()).isEqualTo(AccountStatus.SUSPENDED);
+    }
+
+    @Test
+    void suspendingASuspendedAccountRemainsSuspended() {
+        Account suspended = withStatus(AccountStatus.SUSPENDED).suspend();
+
+        assertThat(suspended.status()).isEqualTo(AccountStatus.SUSPENDED);
+    }
+
+    @Test
+    void reactivatesASuspendedAccount() {
+        Account reactivated = withStatus(AccountStatus.SUSPENDED).reactivate();
+
+        assertThat(reactivated.status()).isEqualTo(AccountStatus.ACTIVE);
+    }
+
+    @Test
+    void reactivatingAnActiveAccountRemainsActive() {
+        Account reactivated = activeAccount().reactivate();
+
+        assertThat(reactivated.status()).isEqualTo(AccountStatus.ACTIVE);
+    }
+
+    @Test
+    void pendingVerificationAccountRejectsSuspension() {
+        Account pending = withStatus(AccountStatus.PENDING_VERIFICATION);
+
+        assertThatThrownBy(pending::suspend)
+                .isInstanceOf(InvalidAccountTransitionException.class);
+    }
+
+    @Test
+    void pendingVerificationAccountRejectsReactivation() {
+        Account pending = withStatus(AccountStatus.PENDING_VERIFICATION);
+
+        assertThatThrownBy(pending::reactivate)
+                .isInstanceOf(InvalidAccountTransitionException.class);
     }
 }
