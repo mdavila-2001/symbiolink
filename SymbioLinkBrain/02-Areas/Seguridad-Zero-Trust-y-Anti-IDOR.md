@@ -10,7 +10,7 @@ aliases:
   - "Zero Trust Security"
   - "Anti-IDOR Policy"
 date: 2026-10-16
-updated: 2026-10-16
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[00-constitucion-arquitecto]]"
@@ -30,6 +30,8 @@ La seguridad en **SymbioLink** asume que la red interna es hostil (Zero-Trust) y
   - Los 6 microservicios internos (`ms-identity`, `ms-profile`, `ms-plan`, `ms-template`, `ms-analytics`, `ms-media`), así como `redis`, `rabbitmq` y `minio`, residen en una red bridge privada y solo utilizan `expose:`.
 - **CORS por Lista Blanca:**
   - El Gateway valida el origen HTTP contra `CORS_ALLOWED_ORIGINS` explícitamente configurado. Prohibido usar comodines `*` en producción.
+- **Rutas públicas acotadas y anti-traversal (`T-05.4`):**
+  - El catálogo de templates (`GET /api/v1/templates` y `GET /api/v1/templates/:code`) es de lectura pública estricta solo para método `GET` sin segmentos `..` ni rutas hijas (`hasDotSegments` denegado). Toda mutación bajo `/api/v1/admin/templates/**` sigue protegida por JWT, lista negra Redis (`jti` + cuenta `ADR-017`) y `ROLE_ADMIN`.
 
 ---
 

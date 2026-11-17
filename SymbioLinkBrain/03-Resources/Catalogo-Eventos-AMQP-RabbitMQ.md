@@ -41,7 +41,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
 | `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
-| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (registrado en inbox por `AcknowledgeTemplatePolicyChangeUseCase` en Sprint 04; proyección completa de `isPremium` diferida a T-05.2)<br>`TemplateDeactivatedIntegrationEvent` (resetea a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
+| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (T-05.2: proyecta `{ isPremium, active, version }` en `profile_core.template_policies` ignorando versiones obsoletas vía `SyncTemplatePolicyUseCase`)<br>`TemplateDeactivatedIntegrationEvent` (marca `active = false` en `template_policies` y resetea perfiles a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
 | `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
 | `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
@@ -161,6 +161,25 @@ Publicados por `ms-identity` desde `identity_infra.outbox_messages` hacia `profi
 }
 ```
 *(Para `identity.user.reactivated`, la estructura del sobre es idéntica con `"eventType": "identity.user.reactivated"`).*
+
+---
+
+### 6. `TemplatePolicyChangedIntegrationEvent` (`US-15b`, `T-05.2`)
+Publicado por `ms-template` desde `template_outbox` al publicar/cambiar un template y consumido en `profile.template-policy.queue` por `ms-profile` con orden causal por `version` e inbox idempotente (`profile_infra.inbox_events`).
+```json
+{
+  "eventId": "e4f5a6b7-c8d9-40e1-9f2a-345678901234",
+  "eventType": "template.policy.changed",
+  "aggregateId": "creator",
+  "occurredAt": "2026-11-17T14:00:00Z",
+  "payload": {
+    "templateId": "creator",
+    "isPremium": true,
+    "active": true,
+    "version": 2
+  }
+}
+```
 
 ---
 
