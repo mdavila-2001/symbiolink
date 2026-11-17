@@ -15,6 +15,20 @@ function fullCleanQueues() {
   ]);
 }
 
+test("resolveRabbitPublishConfig reads env overrides and e2e.env credentials without defaults", () => {
+  const envContent = "RABBITMQ_USER=svc_user\nRABBITMQ_PASSWORD=svc_secret\nRABBITMQ_VHOST=/symbio\n";
+  assert.deepEqual(flow.resolveRabbitPublishConfig(envContent, {}), {
+    user: "svc_user",
+    password: "svc_secret",
+    vhost: "/symbio",
+  });
+  assert.deepEqual(
+    flow.resolveRabbitPublishConfig(envContent, { E2E_RABBIT_USER: "override_u", E2E_RABBIT_PASSWORD: "override_p" }),
+    { user: "override_u", password: "override_p", vhost: "/symbio" },
+  );
+  assert.throws(() => flow.resolveRabbitPublishConfig("RABBITMQ_USER=only_user\n", {}), /Faltan credenciales/);
+});
+
 test("buildAdminIdentity formats deterministic admin credentials with ROLE_ADMIN", () => {
   const admin = flow.buildAdminIdentity(SAMPLE_UUID);
   assert.equal(admin.email.startsWith("e2e-admin-11111111"), true);

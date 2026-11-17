@@ -90,6 +90,28 @@ function isPrivateOrLocalAddress(host) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
 }
 
+export function parseEnvValue(envContent, key) {
+  const prefix = `${key}=`;
+  for (const rawLine of String(envContent ?? "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) continue;
+    if (line.startsWith(prefix)) {
+      return line.slice(prefix.length).trim().replace(/^['"]|['"]$/g, "");
+    }
+  }
+  return "";
+}
+
+export function resolveRabbitPublishConfig(envFileContent, env = process.env) {
+  const user = env.E2E_RABBIT_USER || parseEnvValue(envFileContent, "RABBITMQ_USER");
+  const password = env.E2E_RABBIT_PASSWORD || parseEnvValue(envFileContent, "RABBITMQ_PASSWORD");
+  const vhost = env.E2E_RABBIT_VHOST || parseEnvValue(envFileContent, "RABBITMQ_VHOST") || "/symbiolink";
+  if (!user || !password) {
+    throw new Error("Faltan credenciales RabbitMQ (E2E_RABBIT_USER/E2E_RABBIT_PASSWORD o RABBITMQ_* en e2e.env)");
+  }
+  return { user, password, vhost };
+}
+
 export function buildAdminIdentity(uuid) {
   assertUuid(uuid, "adminUuid");
   const tag = uuid.replaceAll("-", "").slice(0, HEX_LENGTH).toLowerCase();

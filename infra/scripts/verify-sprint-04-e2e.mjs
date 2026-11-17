@@ -387,6 +387,12 @@ async function flowBRefundAndDowngradeStep(ctx) {
     "tier PRO activo para cuenta B",
   );
 
+  const latestRes = await call(ctx.api, "/payments/latest?status=SUCCEEDED", {
+    token: ctx.flowB.accessToken,
+  });
+  flow.expectStatus(latestRes, 200, "recuperar ultimo pago SUCCEEDED via /payments/latest");
+  flow.expectEqual(latestRes.body?.paymentId, ctx.flowB.paymentId, "paymentId recuperado por /payments/latest");
+
   const refundRes = await call(ctx.api, `/payments/${ctx.flowB.paymentId}/refund`, {
     method: "POST",
     token: ctx.flowB.accessToken,
@@ -570,7 +576,7 @@ async function flowDTemplateDeactivationStep(ctx) {
       id: templateId,
       name: `E2E Disposable ${templateId}`,
       prototypeId: flow.DEFAULT_FALLBACK_THEME_ID,
-      isPremium: true,
+      isPremium: false,
     },
   });
   flow.expectStatus(createdTpl, 201, "crear plantilla desechable en ms-template");
@@ -578,10 +584,19 @@ async function flowDTemplateDeactivationStep(ctx) {
     await call(ctx.api, `/admin/templates/${templateId}/publish`, {
       method: "PATCH",
       token: ctx.flowC.adminToken,
+      body: { isPremium: false },
+    }),
+    200,
+    "publicar plantilla desechable gratuita",
+  );
+  flow.expectStatus(
+    await call(ctx.api, `/admin/templates/${templateId}/publish`, {
+      method: "PATCH",
+      token: ctx.flowC.adminToken,
       body: { isPremium: true },
     }),
     200,
-    "publicar plantilla desechable en ms-template",
+    "cambiar politica isPremium para emitir template.policy.changed",
   );
 
   const targetTemplateId = templateId;
@@ -629,14 +644,15 @@ async function flowDTemplateDeactivationStep(ctx) {
     templateId: flow.TEST_DISP_TEMPLATE_ID,
     fallbackThemeId: flow.DEFAULT_FALLBACK_THEME_ID,
   });
+  const rabbitAuth = flow.resolveRabbitPublishConfig(readFileSync(join(ROOT_DIR, ctx.options.envFile), "utf8"));
   composeExec(ctx.options, "rabbitmq", [
     "rabbitmqadmin",
     "-u",
-    "symbiolink_admin",
+    rabbitAuth.user,
     "-p",
-    "symbiolink-dev",
+    rabbitAuth.password,
     "-V",
-    "/symbiolink",
+    rabbitAuth.vhost,
     "publish",
     "exchange=symbiolink.events.topic",
     "routing_key=template.deactivated",
