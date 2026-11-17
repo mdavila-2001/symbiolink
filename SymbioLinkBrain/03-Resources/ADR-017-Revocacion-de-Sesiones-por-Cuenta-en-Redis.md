@@ -1,7 +1,7 @@
 ---
 title: "ADR-017: Revocación de sesiones por cuenta en Redis y defensa en profundidad para rutas admin"
 type: adr
-status: proposed
+status: accepted
 tags:
   - architecture/identity
   - architecture/gateway
@@ -11,7 +11,7 @@ tags:
 aliases:
   - "ADR-017"
 date: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]"
@@ -26,7 +26,7 @@ related:
 # ADR-017: Revocación de sesiones por cuenta en Redis y defensa en profundidad para rutas `admin`
 
 > [!IMPORTANT]
-> Estado: **`proposed`** (pendiente de confirmación final del Product Owner en el Sprint 04).
+> Estado: **`accepted`** (verificado y aceptado en el cierre técnico del Sprint 04 el 2026-11-17; ver [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]]).
 > El API Gateway no se conecta a RabbitMQ (Regla 04). Para que la suspensión administrativa de una cuenta (`US-16`) invalide de inmediato los access tokens vigentes sin esperar a sus 900 s de expiración natural, `ms-identity` escribe en Redis una marca de bloqueo por cuenta con TTL igual a la vida máxima del access token, y el `JwtAuthGuard` del Gateway la verifica junto con el `jti`.
 
 ---
@@ -87,10 +87,10 @@ related:
 
 ---
 
-## Puntos sujetos a confirmación del Product Owner (T-04.1)
+## Puntos resueltos en el Sprint 04 (T-04.1)
 
-1. **Privacidad en el listado de cuentas (`GET /api/v1/admin/users`):** para cumplir el DoD de T-04.8 (*"Ningún dato sensible —hash, correo completo— en logs ni en la respuesta del listado"*), el endpoint devuelve el correo enmascarado (` maskedEmail`, p. ej. `v***a@symbiolink.io`) junto con `accountId`, `role`, `status` y `createdAt`.
-2. **Alcance de T-04.11 (`PATCH /api/v1/admin/plans/:tier/limits`):** el contrato queda especificado en el catálogo REST; según la cláusula de capacidad del Sprint 04, su implementación puede diferirse al Sprint 05 sin bloquear el cierre de `US-16`.
+1. **Privacidad en el listado de cuentas (`GET /api/v1/admin/users`):** para cumplir el DoD de T-04.8 (*"Ningún dato sensible —hash, correo completo— en logs ni en la respuesta del listado"*), el endpoint devuelve el correo enmascarado (`maskedEmail`, p. ej. `v***a@symbiolink.io`) junto con `accountId`, `role`, `status` y `createdAt`.
+2. **Alcance de T-04.11 (`PATCH /api/v1/admin/plans/:tier/limits`):** el contrato queda especificado en el catálogo REST; conforme a la cláusula de capacidad del Sprint 04, su implementación en `ms-plan` y edición en `web-client` (`AdminPlansTabComponent` hoy solo lectura) se trasladan formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]] sin bloquear el avance de `US-16`.
 
 ---
 

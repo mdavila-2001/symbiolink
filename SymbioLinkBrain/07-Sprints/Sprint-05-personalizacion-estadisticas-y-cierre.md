@@ -21,7 +21,7 @@ aliases:
   - "Sprint 05"
   - "Sprint 05: Personalización y Cierre"
 date: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -71,9 +71,10 @@ related:
 | **US-15a** | Editar nombre, descripción y foto de perfil desde el panel | 3 | `web-client` (usa `ms-profile` y `ms-media`) | `idea` |
 | **US-15b** | Catálogo de templates de `ms-template` con vista previa, y premium validado por política | 5 | `ms-profile`, `api-gateway`, `web-client` | `idea` |
 | **US-15c** | Redes sociales del perfil, visibles en la página pública | 5 | `ms-profile`, `web-client` | `idea` |
+| **T-04.11** *(heredada Sprint 04)* | `PATCH /api/v1/admin/plans/:tier/limits` en `ms-plan` + edición en pestaña Niveles de `/admin` (`web-client`) para cerrar `US-16` | 2 | `ms-plan`, `web-client` | `ready` |
 | **Cierre** | Capas de `ms-analytics`, deuda menor, matriz de cumplimiento y preparación de la defensa | 4 | transversal | `idea` |
 
-Total candidato: **22 pts**. Forecast provisional: **22 pts** (promedio de 18, 26 y 21), válido solo cuando los Sprints 03 y 04 estén cerrados formalmente.
+Total candidato: **24 pts** (22 pts originales + 2 pts de `T-04.11` trasladada desde el Sprint 04). Forecast provisional: **22 pts** (promedio de 18, 26 y 21), a confirmar tras la fusión y cierre de los PRs de Sprint 03 y Sprint 04.
 
 > [!NOTE] US-15 dividida
 > El backlog trae US-15 como una historia (≈ 8 pts). Al descomponerla, **redes sociales** necesita un contrato que el catálogo documenta (`PUT …/social-links`) pero que no está implementado, y el catálogo de templates exige tocar el gateway. Por eso se propone partirla en tres, como se hizo con US-07 y US-09. Cada porción cierra una parte distinta de la fila 3 y la fila 11 del enunciado.

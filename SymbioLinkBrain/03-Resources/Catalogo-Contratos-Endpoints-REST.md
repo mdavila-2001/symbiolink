@@ -10,7 +10,7 @@ aliases:
   - "Endpoints Catalog"
   - "REST API Specification"
 date: 2026-10-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[04-node-nestjs-gateway-eda]]"
@@ -115,6 +115,7 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/payments/checkout-sessions` | `ms-payment` | `CreateCheckoutSession` (`PRO` / `ENTERPRISE`, `MONTHLY`) | `201 Created` / `401` / `409 DuplicatePendingPayment` / `422` |
+| `GET`  | `/api/v1/payments/latest` | `ms-payment` | `GetPayment.executeLatest` (recuperación tras recarga; `?status=SUCCEEDED` opcional; anti-IDOR `accountId`) | `200 OK` / `401` / `404 ERR_PAYMENT_NOT_FOUND_404` |
 | `GET`  | `/api/v1/payments/:paymentId` | `ms-payment` | `GetPayment` (anti-IDOR `(id, accountId)`) | `200 OK` / `401` / `404 PaymentNotFound` |
 | `POST` | `/api/v1/payments/:paymentId/mock-outcome` | `ms-payment` | `SimulateMockOutcome` (solo `provider=mock`, anti-IDOR) | `200 OK` / `401` / `403` / `404` / `409 InvalidPaymentState` |
 | `POST` | `/api/v1/payments/:paymentId/refund` | `ms-payment` | `RequestRefund` (US-17: 100 % en `<= 48h` desde `paidAt`, prorrateo a 30d después; anti-IDOR `(id, accountId)`) | `200 OK` / `401 Unauthenticated` / `404 ERR_PAYMENT_NOT_FOUND_404` / `409 ERR_INVALID_PAYMENT_STATE_409` |

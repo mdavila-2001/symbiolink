@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -41,13 +41,13 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | `profile.user-registered.queue` | `ms-profile` | `identity.user.registered` | `UserRegisteredIntegrationEvent` (Inicializa cuotas) |
 | `profile.user-moderation.queue` | `ms-profile` | `identity.user.suspended`<br>`identity.user.reactivated` | `UserSuspendedIntegrationEvent`<br>`UserReactivatedIntegrationEvent` |
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
-| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent`<br>`TemplateDeactivatedIntegrationEvent` |
+| `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (registrado en inbox por `AcknowledgeTemplatePolicyChangeUseCase` en Sprint 04; proyección completa de `isPremium` diferida a T-05.2)<br>`TemplateDeactivatedIntegrationEvent` (resetea a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
 | `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
 | `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
 
-> [!SUCCESS] Verificado en vivo (2026-11-07)
-> `identity.user.registered` llega a `plan.user-registered.queue` y `profile.user-registered.queue` con un consumidor cada una y sin mensajes pendientes; `symbiolink.dead-letter.queue` queda vacía. `profile.entitlements-changed.queue` está ligada, pero `ms-profile` todavía no la consume. Ver [[Guia-E2E-Local-Compose-Sprint-01]].
+> [!SUCCESS] Verificado en vivo (2026-11-17)
+> Todas las colas del walking skeleton y Sprint 04 (`plan.user-registered.queue`, `plan.payment-result.queue`, `profile.user-registered.queue`, `profile.user-moderation.queue`, `profile.entitlements-changed.queue`, `profile.template-policy.queue`) cuentan con consumidores activos, quedan en `0` mensajes listos/sin confirmar tras la corrida E2E completa y `symbiolink.dead-letter.queue` permanece en `0`. Ver [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]].
 
 ---
 

@@ -11,7 +11,7 @@ aliases:
   - "Fase 4"
   - "Planes y Downgrade"
 date: 2026-10-16
-updated: 2026-11-06
+updated: 2026-11-17
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Catalogo-Contratos-Endpoints-REST]]"
@@ -37,11 +37,14 @@ La **Fase 4** gobierna el licenciamiento por cuenta, la ampliación de cuotas (U
 
 ## 📉 Cascada Reactiva de Downgrade (`AdjustProfilesToBasicPlan`)
 
-Cuando un usuario desciende de PRO a Básico (`POST /api/v1/plans/downgrade`), `ms-plan` emite `EntitlementsChangedIntegrationEvent`. Al recibirlo, `ms-profile` ejecuta la política reactiva:
+Cuando un usuario desciende de PRO a Básico por downgrade inmediato (`POST /api/v1/plans/downgrade`), reembolso (`POST /api/v1/payments/:paymentId/refund` en `ms-payment` → evento `payment.refunded`) o vencimiento de ciclo (`run_subscription_expiry` tras `cancel_at_period_end` o tras 7 días en `PAST_DUE`), `ms-plan` emite `EntitlementsChangedIntegrationEvent`. Al recibirlo, `ms-profile` ejecuta en una sola transacción la política reactiva (`AdjustProfilesToBasicPlanUseCase`):
 1. **Ocultación de Marca:** Restaura `hide_branding = false`.
 2. **Templates Premium:** Si el perfil utilizaba un tema premium, lo resetea al tema por defecto `"minimal"`.
 3. **Enlaces Programados:** Limpia todas las fechas de programación (`clearSchedule()`).
 4. **Recorte de Enlaces Activos:** Ordena los enlaces por `sortOrder ASC`. Mantiene activos los primeros 5 enlaces y desactiva (`deactivate()`) cualquier excedente sin borrarlos de la base de datos.
+
+> [!NOTE] Gestión administrativa de límites (`T-04.11`)
+> El contrato `PATCH /api/v1/admin/plans/:tier/limits` permanece especificado en [[Catalogo-Contratos-Endpoints-REST]], mientras que su implementación y edición interactiva desde `web-client` se planificaron para el [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]].
 
 ---
 
