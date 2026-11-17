@@ -252,6 +252,32 @@ class PaymentApiIntegrationTest {
         assertSingleCommittedRefundState(paymentId, readVersions.getFirst() + 1L);
     }
 
+    @Test
+    @DisplayName("Should recover the latest SUCCEEDED payment via /payments/latest even after a newer FAILED attempt and isolate accounts")
+    void shouldReturnLatestSucceededPaymentViaEndpoint() throws Exception {
+        UUID account = UUID.randomUUID();
+        String succeededId = createSucceededMonthlyProPayment(account, "latest-ok");
+
+        String failedBody = checkout(account, "ENTERPRISE", "MONTHLY", "latest-fail")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String failedId = JsonPath.read(failedBody, "$.paymentId");
+        mvc.perform(asAccount(post("/api/v1/payments/" + failedId + "/mock-outcome"), account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"outcome\":\"FAILED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"));
+
+        mvc.perform(asAccount(get("/api/v1/payments/latest").param("status", "SUCCEEDED"), account))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentId").value(succeededId))
+                .andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+        mvc.perform(asAccount(get("/api/v1/payments/latest").param("status", "SUCCEEDED"), UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ERR_PAYMENT_NOT_FOUND_404"));
+    }
+
     private void assertSingleCommittedRefundState(String paymentId, long expectedVersion) {
         Integer refundEvents = jdbc.queryForObject(
                 "SELECT count(*) FROM payments_infra.outbox_messages WHERE aggregate_id = ? AND event_type = 'payment.refunded'",
@@ -337,6 +363,16 @@ class PaymentApiIntegrationTest {
                 hook.accept(loaded.get());
             }
             return loaded;
+        }
+
+        @Override
+        public Optional<Payment> findLatestByAccountId(UUID accountId) {
+            return delegate.findLatestByAccountId(accountId);
+        }
+
+        @Override
+        public Optional<Payment> findLatestByAccountIdAndStatus(UUID accountId, PaymentStatus status) {
+            return delegate.findLatestByAccountIdAndStatus(accountId, status);
         }
 
         @Override

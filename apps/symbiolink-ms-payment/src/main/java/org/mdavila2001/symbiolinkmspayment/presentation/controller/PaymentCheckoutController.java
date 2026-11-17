@@ -5,9 +5,12 @@ import org.mdavila2001.symbiolinkmspayment.application.dto.RequestRefundCommand;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.RequestRefundUseCase;
 import org.mdavila2001.symbiolinkmspayment.presentation.dto.PaymentStatusResponse;
+import java.util.Optional;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmspayment.domain.model.PaymentStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.validation.Valid;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionCommand;
 import org.mdavila2001.symbiolinkmspayment.application.dto.CreateCheckoutSessionResult;
@@ -38,6 +41,15 @@ public class PaymentCheckoutController {
         this.createCheckoutSessionUseCase = createCheckoutSessionUseCase;
         this.getPaymentUseCase = getPaymentUseCase;
         this.requestRefundUseCase = requestRefundUseCase;
+    }
+
+    /** Allows the web client to recover the latest payment (e.g. latest SUCCEEDED for refunds) across reloads. */
+    @GetMapping("/latest")
+    public PaymentStatusResponse getLatestPayment(
+            @AuthenticationPrincipal AuthenticatedAccount account,
+            @RequestParam Optional<PaymentStatus> status) {
+        PaymentStatusResult result = getPaymentUseCase.executeLatest(account.accountId(), status);
+        return PaymentStatusResponse.from(result);
     }
 
     /** The web client polls this after coming back from the checkout page, until the status leaves PENDING. */

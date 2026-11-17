@@ -154,6 +154,18 @@ class HandleGatewayWebhookUseCaseTest {
             return findById(id).filter(p -> p.isOwnedBy(accountId));
         }
         @Override
+        public Optional<Payment> findLatestByAccountId(UUID accountId) {
+            return storage.values().stream()
+                    .filter(p -> p.isOwnedBy(accountId))
+                    .max(java.util.Comparator.comparing(Payment::createdAt).thenComparing(Payment::id));
+        }
+        @Override
+        public Optional<Payment> findLatestByAccountIdAndStatus(UUID accountId, PaymentStatus status) {
+            return storage.values().stream()
+                    .filter(p -> p.isOwnedBy(accountId) && p.status() == status)
+                    .max(java.util.Comparator.comparing(Payment::createdAt).thenComparing(Payment::id));
+        }
+        @Override
         public Optional<Payment> findByAccountIdAndIdempotencyKey(UUID accountId, String key) {
             return storage.values().stream().filter(p -> p.isOwnedBy(accountId) && p.idempotencyKey().equals(key)).findFirst();
         }

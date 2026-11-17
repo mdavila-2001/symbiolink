@@ -1,6 +1,7 @@
 package org.mdavila2001.symbiolinkmspayment.support;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,20 @@ public class InMemoryPaymentRepository implements PaymentRepository {
     @Override
     public Optional<Payment> findByIdAndAccountId(UUID id, UUID accountId) {
         return findById(id).filter(p -> p.isOwnedBy(accountId));
+    }
+
+    @Override
+    public Optional<Payment> findLatestByAccountId(UUID accountId) {
+        return storage.values().stream()
+                .filter(p -> p.isOwnedBy(accountId))
+                .max(Comparator.comparing(Payment::createdAt).thenComparing(Payment::id));
+    }
+
+    @Override
+    public Optional<Payment> findLatestByAccountIdAndStatus(UUID accountId, PaymentStatus status) {
+        return storage.values().stream()
+                .filter(p -> p.isOwnedBy(accountId) && p.status() == status)
+                .max(Comparator.comparing(Payment::createdAt).thenComparing(Payment::id));
     }
 
     @Override
