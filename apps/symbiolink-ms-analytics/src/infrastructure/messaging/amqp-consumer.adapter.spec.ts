@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as amqp from 'amqplib';
 import type { RecordClickUseCase } from '../../application/use-cases/record-click.use-case.js';
 import type { SaveProfileMappingUseCase } from '../../application/use-cases/save-profile-mapping.use-case.js';
-import type { TransactionSession } from '../../domain/ports/analytics-repository.port.js';
+import type {
+  InboxTransactionExecutor,
+  TransactionSession,
+} from '../../domain/ports/analytics-repository.port.js';
 import { AmqpConsumerAdapter } from './amqp-consumer.adapter.js';
 
 vi.mock('amqplib', () => ({
@@ -12,7 +15,7 @@ vi.mock('amqplib', () => ({
 describe('AmqpConsumerAdapter', () => {
   let adapter: AmqpConsumerAdapter;
   let fakeSession: TransactionSession;
-  let inboxExecutor: { runIdempotently: ReturnType<typeof vi.fn> };
+  let inboxExecutor: { runIdempotently: ReturnType<typeof vi.fn<InboxTransactionExecutor['runIdempotently']>> };
   let saveMapping: { execute: ReturnType<typeof vi.fn> };
   let recordClick: { execute: ReturnType<typeof vi.fn> };
   let mockChannel: { ack: ReturnType<typeof vi.fn>; nack: ReturnType<typeof vi.fn> };
