@@ -2,7 +2,7 @@ export type PaidPlanCode = 'PRO' | 'ENTERPRISE';
 
 export type BillingPeriod = 'MONTHLY';
 
-export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED';
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED' | 'REFUNDED';
 
 export type MockOutcomeType = 'SUCCEEDED' | 'FAILED' | 'CANCELED';
 
@@ -28,6 +28,7 @@ export interface PaymentStatusResponse {
   readonly planCode: PaidPlanCode;
   readonly billingPeriod: BillingPeriod;
   readonly amountMinor: number;
+  readonly refundedAmountMinor?: number | null;
   readonly currency: string;
   readonly status: PaymentStatus;
   readonly paidAt: string | null;

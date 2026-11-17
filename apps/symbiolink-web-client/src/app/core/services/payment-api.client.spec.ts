@@ -104,4 +104,47 @@ describe('PaymentApiClient', () => {
     const res = await promise;
     expect(res.status).toBe('SUCCEEDED');
   });
+
+  it('Given getLatestSucceededPayment, When invoked, Then it gets /payments/latest?status=SUCCEEDED', async () => {
+    const promise = firstValueFrom(client.getLatestSucceededPayment());
+
+    const req = httpMock.expectOne(`${BASE_URL}/payments/latest?status=SUCCEEDED`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      paymentId: PAYMENT_ID,
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: '2026-11-15T20:00:00Z',
+      createdAt: '2026-11-15T19:59:00Z',
+    });
+
+    const res = await promise;
+    expect(res.paymentId).toBe(PAYMENT_ID);
+  });
+
+  it('Given refund, When invoked, Then it posts null body to /payments/:paymentId/refund', async () => {
+    const promise = firstValueFrom(client.refund(PAYMENT_ID));
+
+    const req = httpMock.expectOne(`${BASE_URL}/payments/${PAYMENT_ID}/refund`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    req.flush({
+      paymentId: PAYMENT_ID,
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      refundedAmountMinor: 999,
+      currency: 'USD',
+      status: 'REFUNDED',
+      paidAt: '2026-11-15T20:00:00Z',
+      createdAt: '2026-11-15T19:59:00Z',
+    });
+
+    const res = await promise;
+    expect(res.status).toBe('REFUNDED');
+    expect(res.refundedAmountMinor).toBe(999);
+  });
 });

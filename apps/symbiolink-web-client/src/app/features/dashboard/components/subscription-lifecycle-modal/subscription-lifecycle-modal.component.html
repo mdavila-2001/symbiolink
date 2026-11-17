@@ -14,7 +14,7 @@
             Ciclo de vida de la suscripción y reembolsos
           </h2>
           <p class="lifecycle-dialog__subtitle">
-            Consulta el estado de renovación a fin de ciclo y la estimación de devolución según la política vigente.
+            Gestiona la cancelación a fin de ciclo o solicita una devolución según la política vigente.
           </p>
         </div>
         <app-badge tone="accent" [label]="planBadgeLabel()" />
@@ -26,25 +26,55 @@
           title="1. Cancelación programada a fin de ciclo (US-12)"
           description="La cancelación voluntaria conserva tus beneficios vigentes hasta el cierre del periodo de facturación sin realizar un downgrade inmediato."
         >
-          <app-badge slot="actions" tone="warning" label="Pendiente T-04.2 / T-04.3 (ms-plan)" />
+          <app-badge slot="actions" [tone]="cancelSectionBadgeTone()" [label]="cancelSectionBadge()" />
           <p class="lifecycle-dialog__note">{{ periodEndSummary() }}</p>
           <p class="lifecycle-dialog__note">
-            Al vencer el ciclo, la cascada reactiva ajustará el perfil al Plan Básico: marca visible, tema minimal, limpieza de programaciones y hasta 5 enlaces activos por orden.
+            Al vencer el ciclo, la cascada ajustará el perfil al Plan Básico: marca visible, tema minimal, limpieza de programaciones y hasta 5 enlaces activos por orden sin eliminar ninguno.
           </p>
-          <app-button slot="footer" variant="secondary" state="disabled">
-            Cancelar suscripción a fin de ciclo (Pendiente de ms-plan)
-          </app-button>
+
+          @if (pendingAction() === 'CANCEL') {
+            <div slot="footer" class="lifecycle-confirm" role="alertdialog" aria-label="Confirmar cancelación a fin de ciclo">
+              <p class="lifecycle-confirm__text">
+                ¿Confirmas programar la cancelación al cierre del ciclo sin nuevos cobros?
+              </p>
+              <div class="lifecycle-confirm__actions">
+                <app-button variant="secondary" size="sm" (pressed)="dismissConfirmation()">
+                  Volver
+                </app-button>
+                <app-button
+                  variant="danger"
+                  size="sm"
+                  [state]="actionButtonState()"
+                  loadingLabel="Cancelando..."
+                  (pressed)="confirmAction()"
+                >
+                  Confirmar cancelación
+                </app-button>
+              </div>
+            </div>
+          } @else if (canCancelAtPeriodEnd()) {
+            <app-button
+              slot="footer"
+              variant="secondary"
+              [state]="actionButtonState()"
+              loadingLabel="Procesando..."
+              (pressed)="requestCancelConfirmation()"
+            >
+              Cancelar suscripción a fin de ciclo
+            </app-button>
+          }
         </app-panel>
 
         <app-panel
           tone="subtle"
-          title="2. Estimación informativa de reembolso (US-17)"
+          title="2. Reembolso de suscripción (US-17)"
           description="Política PO: 100 % de devolución hasta 48 horas desde paidAt; prorrateo monto × (30 − días usados) / 30 truncado a centavos enteros después."
         >
-          <app-badge slot="actions" tone="warning" label="Pendiente T-04.5 / T-04.6 (ms-payment)" />
           <app-badge slot="actions" [label]="policyBadgeLabel()" />
 
-          @if (hasRefundEstimate()) {
+          @if (isLoadingPayment()) {
+            <p class="lifecycle-dialog__note">Consultando el último pago confirmado de tu cuenta...</p>
+          } @else if (hasRefundEstimate()) {
             <dl class="lifecycle-estimate sl-tabular">
               <div class="lifecycle-estimate__row">
                 <dt>Importe cobrado confirmado:</dt>
@@ -55,24 +85,52 @@
                 <dd>{{ usedDaysLabel() }}</dd>
               </div>
               <div class="lifecycle-estimate__row">
-                <dt>Devolución estimada (no ejecutada):</dt>
+                <dt>Devolución estimada:</dt>
                 <dd class="lifecycle-estimate__amount">{{ estimatedRefundAmountLabel() }}</dd>
               </div>
             </dl>
           } @else {
             <p class="lifecycle-dialog__note">
-              El cálculo exacto requiere la marca temporal real del cobro (paidAt) en ms-payment. Esta vista no asume currentPeriodStart como fecha de pago.
+              No se encontró un cobro pagado reciente elegible para reembolso en esta cuenta.
             </p>
           }
 
-          <app-button slot="footer" variant="secondary" state="disabled">
-            Solicitar devolución (Pendiente de ms-payment)
-          </app-button>
+          @if (pendingAction() === 'REFUND') {
+            <div slot="footer" class="lifecycle-confirm" role="alertdialog" aria-label="Confirmar solicitud de devolución">
+              <p class="lifecycle-confirm__text">
+                Se reembolsarán {{ estimatedRefundAmountLabel() }} y tu cuenta volverá de inmediato al Plan Básico (marca visible, tema minimal y máx. 5 enlaces activos).
+              </p>
+              <div class="lifecycle-confirm__actions">
+                <app-button variant="secondary" size="sm" (pressed)="dismissConfirmation()">
+                  Volver
+                </app-button>
+                <app-button
+                  variant="danger"
+                  size="sm"
+                  [state]="actionButtonState()"
+                  loadingLabel="Reembolsando..."
+                  (pressed)="confirmAction()"
+                >
+                  Confirmar devolución
+                </app-button>
+              </div>
+            </div>
+          } @else if (canRequestRefund()) {
+            <app-button
+              slot="footer"
+              variant="danger"
+              [state]="actionButtonState()"
+              loadingLabel="Procesando..."
+              (pressed)="requestRefundConfirmation()"
+            >
+              Solicitar devolución
+            </app-button>
+          }
         </app-panel>
       </div>
 
       <footer class="lifecycle-dialog__footer">
-        <app-button variant="secondary" (pressed)="handleClose()">
+        <app-button variant="secondary" [state]="actionButtonState()" (pressed)="handleClose()">
           Cerrar ventana
         </app-button>
       </footer>

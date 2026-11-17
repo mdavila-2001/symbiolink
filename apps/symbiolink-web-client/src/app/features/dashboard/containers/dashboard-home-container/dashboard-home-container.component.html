@@ -36,6 +36,21 @@
       (manageSubscriptionRequested)="openLifecycleModal()"
     />
 
+    @if (facade.downgradeCascadeNotice(); as notice) {
+      <section class="studio__notice" role="status" aria-live="polite">
+        <app-panel tone="subtle" title="Cambio al Plan Básico aplicado" [description]="notice">
+          <app-button
+            slot="footer"
+            variant="secondary"
+            size="sm"
+            (pressed)="facade.dismissDowngradeCascadeNotice()"
+          >
+            Entendido
+          </app-button>
+        </app-panel>
+      </section>
+    }
+
     @switch (state()) {
       @case ('LOADING') {
         <app-skeleton-loader [rows]="4" title="Sincronizando nodos y catálogo de temas" />
@@ -139,6 +154,10 @@
       [currentPeriodEnd]="facade.currentPeriodEnd()"
       [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
       [refundEstimate]="facade.refundEstimate()"
+      [isSubmitting]="facade.lifecycleActionPending()"
+      [isLoadingPayment]="facade.loadingLatestPayment()"
+      (cancelSubscriptionRequested)="handleCancelSubscription()"
+      (refundRequested)="handleRequestRefund()"
       (closed)="closeLifecycleModal()"
     />
   </main>

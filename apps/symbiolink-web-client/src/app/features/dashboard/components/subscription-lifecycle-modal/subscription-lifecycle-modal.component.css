@@ -89,3 +89,26 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.lifecycle-confirm {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-3);
+  padding: var(--sl-space-3);
+  border-radius: var(--sl-radius-sm);
+  background-color: var(--sl-color-warning-surface);
+  border: var(--sl-border-width) solid var(--sl-color-warning-border);
+}
+
+.lifecycle-confirm__text {
+  margin: 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-ink);
+}
+
+.lifecycle-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sl-space-2);
+}

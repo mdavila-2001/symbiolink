@@ -28,6 +28,19 @@ export class PaymentApiClient {
     );
   }
 
+  getLatestSucceededPayment(): Observable<PaymentStatusResponse> {
+    return this.http.get<PaymentStatusResponse>(`${this.baseUrl}/payments/latest`, {
+      params: { status: 'SUCCEEDED' },
+    });
+  }
+
+  refund(paymentId: string): Observable<PaymentStatusResponse> {
+    return this.http.post<PaymentStatusResponse>(
+      `${this.baseUrl}/payments/${encodeURIComponent(paymentId)}/refund`,
+      null,
+    );
+  }
+
   simulateMockOutcome(
     paymentId: string,
     request: MockPaymentOutcomeRequest,

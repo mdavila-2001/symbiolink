@@ -485,4 +485,179 @@ describe('WorkspaceFacadeService · account flows', () => {
     await vi.waitFor(() => expect(facade.viewState()).toBe('QUOTA_LOCKED_403'));
     expect(facade.quotaLockContext().reason).toBe('LINK_LIMIT_REACHED');
   });
+
+  it('Given a reloaded PRO session without cached payment, When ensureLatestPaidPaymentLoaded runs, Then GET /payments/latest populates refundEstimate', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+    facade.quota.set({ ...facade.quota(), planCode: 'PRO' });
+
+    const done = facade.ensureLatestPaidPaymentLoaded();
+    const req = await next(controller, '/api/v1/payments/latest?status=SUCCEEDED');
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      paymentId: 'pay-recovered-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+    await done;
+
+    expect(facade.refundEstimate()).toMatchObject({
+      eligible: true,
+      policy: 'FULL_100_PERCENT',
+      amountMinor: 999,
+      refundMinor: 999,
+    });
+  });
+
+  it('Given an authenticated PRO user with no payment record (404), When ensureLatestPaidPaymentLoaded runs, Then it clears loading without erroring', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+    facade.quota.set({ ...facade.quota(), planCode: 'PRO' });
+
+    const done = facade.ensureLatestPaidPaymentLoaded();
+    (await next(controller, '/api/v1/payments/latest?status=SUCCEEDED')).flush(
+      problem(404, 'ERR_PAYMENT_NOT_FOUND_404', 'Not found'),
+      statusOf(404),
+    );
+    await done;
+
+    expect(facade.loadingLatestPayment()).toBe(false);
+    expect(facade.refundEstimate()).toBeUndefined();
+    expect(facade.viewState()).not.toBe('ERROR');
+  });
+
+  it('Given an active PRO plan, When cancelSubscriptionAtPeriodEnd runs, Then POST /plans/cancel updates cancelAtPeriodEnd and end date', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+
+    const done = facade.cancelSubscriptionAtPeriodEnd();
+    const cancelReq = await next(controller, '/api/v1/plans/cancel');
+    expect(cancelReq.request.method).toBe('POST');
+    expect(cancelReq.request.body).toBeNull();
+    cancelReq.flush({
+      ...PRO_PLAN,
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: '2026-12-07T12:00:00Z',
+    });
+    await done;
+
+    expect(facade.isCancelAtPeriodEnd()).toBe(true);
+    expect(facade.currentPeriodEnd()).toBe('2026-12-07T12:00:00Z');
+  });
+
+  it('Given an eligible PRO payment, When requestPaymentRefund runs, Then POST /refund executes, plan returns to BASICO and cascade notice appears', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+    facade.quota.set({ ...facade.quota(), planCode: 'PRO' });
+    facade.lastPayment.set({
+      paymentId: 'pay-refund-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+
+    const done = facade.requestPaymentRefund();
+    const refundReq = await next(controller, '/api/v1/payments/pay-refund-1/refund');
+    expect(refundReq.request.method).toBe('POST');
+    expect(refundReq.request.body).toBeNull();
+    refundReq.flush({
+      paymentId: 'pay-refund-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      refundedAmountMinor: 999,
+      currency: 'USD',
+      status: 'REFUNDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: false, activeTemplateId: 'minimal' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await done;
+
+    expect(facade.quota().planCode).toBe('BASICO');
+    expect(facade.downgradeCascadeNotice()).toContain('$9.99 USD');
+
+    facade.dismissDowngradeCascadeNotice();
+    expect(facade.downgradeCascadeNotice()).toBeUndefined();
+    controller.verify();
+  });
+
+  it('Given a previously PRO session, When loadAccountPlan returns BASICO after cycle end, Then downgradeCascadeNotice is set', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+
+    const done = facade.loadAccountPlan();
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    await done;
+
+    expect(facade.downgradeCascadeNotice()).toContain('Plan Básico');
+  });
+
+  it('Given eventual cascade delay in ms-profile after refund, When activeProfile still has hideBranding true, Then requestPaymentRefund polls until hideBranding resets', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set(PRO_PLAN);
+    facade.quota.set({ ...facade.quota(), planCode: 'PRO' });
+    facade.lastPayment.set({
+      paymentId: 'pay-lag-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      currency: 'USD',
+      status: 'SUCCEEDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+
+    const done = facade.requestPaymentRefund();
+    (await next(controller, '/api/v1/payments/pay-lag-1/refund')).flush({
+      paymentId: 'pay-lag-1',
+      planCode: 'PRO',
+      billingPeriod: 'MONTHLY',
+      amountMinor: 999,
+      refundedAmountMinor: 999,
+      currency: 'USD',
+      status: 'REFUNDED',
+      paidAt: new Date(NOW - 3_600_000).toISOString(),
+      createdAt: new Date(NOW - 3_660_000).toISOString(),
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: true, activeTemplateId: 'creator' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: false, activeTemplateId: 'minimal' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await done;
+
+    expect(facade.activeProfile().hideBranding).toBe(false);
+    expect(facade.activeProfile().activeTemplateId).toBe('minimal');
+    controller.verify();
+  });
 });

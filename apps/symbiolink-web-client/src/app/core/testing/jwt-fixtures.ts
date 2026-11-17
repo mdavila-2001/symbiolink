@@ -3,7 +3,11 @@ const SECONDS_PER_MILLI = 1 / 1000;
 
 function base64Url(value: object): string {
   const utf8 = String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value)));
-  return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let encoded = btoa(utf8).replaceAll('+', '-').replaceAll('/', '_');
+  while (encoded.endsWith('=')) {
+    encoded = encoded.slice(0, -1);
+  }
+  return encoded;
 }
 
 export const TEST_ACCOUNT_ID = '7f1c0c2e-0000-4000-8000-000000000001';

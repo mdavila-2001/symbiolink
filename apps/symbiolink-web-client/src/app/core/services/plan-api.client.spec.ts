@@ -72,6 +72,18 @@ describe('PlanApiClient', () => {
     expect(res.tier).toBe('BASICO');
   });
 
+  it('Given cancel, When invoked, Then it performs POST /plans/cancel with null body', async () => {
+    const promise = firstValueFrom(client.cancel());
+
+    const req = httpMock.expectOne(`${BASE_URL}/plans/cancel`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    req.flush({ ...MOCK_PLAN, tier: 'PRO', cancelAtPeriodEnd: true, currentPeriodEnd: '2026-12-15T00:00:00Z' });
+
+    const res = await promise;
+    expect(res.cancelAtPeriodEnd).toBe(true);
+  });
+
   it('Given ADR-016 §8 retirement of direct upgrade, When PlanApiClient is inspected, Then upgrade method does not exist', () => {
     expect('upgrade' in client).toBe(false);
   });

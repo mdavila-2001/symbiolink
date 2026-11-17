@@ -7,9 +7,15 @@ export const UPSTREAM_TIMEOUT_MS = 30_000;
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
-const TRAILING_SLASHES = /\/+$/;
+function trimTrailingSlashes(value: string): string {
+  let trimmed = value;
+  while (trimmed.endsWith('/')) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  return trimmed;
+}
 
 export function readGatewayUrl(env: EnvironmentVariables): string {
-  const raw = (env[API_GATEWAY_URL_ENV] ?? '').trim().replace(TRAILING_SLASHES, '');
+  const raw = trimTrailingSlashes((env[API_GATEWAY_URL_ENV] ?? '').trim());
   return raw.length > 0 ? raw : DEFAULT_API_GATEWAY_URL;
 }

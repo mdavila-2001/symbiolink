@@ -62,4 +62,16 @@ describe('SubscriptionAlertBannerComponent', () => {
     button.click();
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it('Given both PAST_DUE and cancelAtPeriodEnd with ISO datetime, When rendered, Then both alerts appear and date is formatted to YYYY-MM-DD', () => {
+    fixture.componentRef.setInput('isPastDue', true);
+    fixture.componentRef.setInput('pastDueDaysRemaining', 3);
+    fixture.componentRef.setInput('isCancelAtPeriodEnd', true);
+    fixture.componentRef.setInput('currentPeriodEnd', '2026-12-15T23:59:59Z');
+    fixture.detectChanges();
+
+    const alertSection = fixture.nativeElement.querySelector('[role="status"]');
+    expect(alertSection.textContent).toContain('Te quedan 3 días de gracia');
+    expect(alertSection.textContent).toContain('Tu plan termina el 2026-12-15');
+  });
 });

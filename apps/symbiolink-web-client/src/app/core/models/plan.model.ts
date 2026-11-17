@@ -83,6 +83,22 @@ export function quotaLimitLabel(limit: number): string {
   return Number.isFinite(limit) ? String(limit) : '∞';
 }
 
+const ISO_DATE_PREFIX_LENGTH = 10;
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T/;
+
+export function formatIsoDateOnly(isoDate?: string | null): string | undefined {
+  if (!isoDate) {
+    return undefined;
+  }
+  const trimmed = isoDate.trim();
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+  return ISO_TIMESTAMP_PATTERN.test(trimmed)
+    ? trimmed.slice(0, ISO_DATE_PREFIX_LENGTH)
+    : trimmed;
+}
+
 function parseValidTimestamp(isoDate?: string | null): number | undefined {
   if (!isoDate) {
     return undefined;

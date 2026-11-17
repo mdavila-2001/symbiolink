@@ -1,7 +1,7 @@
 .admin-shell {
   min-height: 100vh;
-  background: var(--color-bg, #09090b);
-  color: var(--color-ink, #f4f4f5);
+  background: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
   display: flex;
   flex-direction: column;
 }
@@ -10,108 +10,110 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-4, 1rem) var(--space-6, 1.5rem);
-  background: var(--color-surface, #18181b);
-  border-bottom: 1px solid var(--color-border, #27272a);
+  padding: var(--sl-space-4) var(--sl-space-6);
+  background: var(--sl-color-surface);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border);
   flex-wrap: wrap;
-  gap: var(--space-4, 1rem);
+  gap: var(--sl-space-4);
 }
 
 .nav-brand-group {
   display: flex;
   align-items: center;
-  gap: var(--space-3, 0.75rem);
+  gap: var(--sl-space-3);
 }
 
 .nav-divider {
-  color: var(--color-ink-muted, #71717a);
-  font-weight: 300;
+  color: var(--sl-color-ink-tertiary);
+  font-weight: var(--sl-weight-medium);
 }
 
 .nav-title {
   margin: 0;
-  font-size: var(--text-lg, 1.125rem);
-  font-weight: 700;
-  color: var(--color-ink, #f4f4f5);
+  font-size: var(--sl-text-xl);
+  font-weight: var(--sl-weight-bold);
+  color: var(--sl-color-ink);
 }
 
 .nav-user-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-4, 1rem);
+  gap: var(--sl-space-4);
 }
 
 .user-email {
-  font-size: var(--text-sm, 0.875rem);
-  color: var(--color-ink-muted, #a1a1aa);
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
 }
 
 .admin-tabs-nav {
   display: flex;
-  gap: var(--space-2, 0.5rem);
-  padding: var(--space-3, 0.75rem) var(--space-6, 1.5rem);
-  background: rgba(24, 24, 27, 0.5);
-  border-bottom: 1px solid var(--color-border-subtle, #27272a);
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-3) var(--sl-space-6);
+  background: var(--sl-color-surface-subtle);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border-subtle);
   overflow-x: auto;
 }
 
 .tab-btn {
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
-  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
-  color: var(--color-ink-muted, #a1a1aa);
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: 500;
+  border-bottom: var(--sl-border-width-strong) solid transparent;
+  padding: var(--sl-space-2) var(--sl-space-3);
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-medium);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color var(--sl-duration-base) var(--sl-ease-standard),
+    border-color var(--sl-duration-base) var(--sl-ease-standard);
   white-space: nowrap;
 }
 
 .tab-btn:hover {
-  color: var(--color-ink, #f4f4f5);
+  color: var(--sl-color-ink);
 }
 
 .tab-btn.is-active {
-  color: var(--color-primary, #38bdf8);
-  border-bottom-color: var(--color-primary, #38bdf8);
-  font-weight: 600;
+  color: var(--sl-color-primary);
+  border-bottom-color: var(--sl-color-primary);
+  font-weight: var(--sl-weight-semibold);
 }
 
 .admin-content {
   flex: 1;
-  max-width: 1200px;
+  max-width: var(--sl-content-max-width);
   width: 100%;
   margin: 0 auto;
-  padding: var(--space-6, 1.5rem);
+  padding: var(--sl-space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6, 1.5rem);
+  gap: var(--sl-space-6);
 }
 
 .success-banner {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: var(--radius-md, 0.5rem);
-  color: #86efac;
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: 500;
+  padding: var(--sl-space-3) var(--sl-space-4);
+  background: var(--sl-color-success-surface);
+  border: var(--sl-border-width) solid var(--sl-color-success-border);
+  border-radius: var(--sl-radius-md);
+  color: var(--sl-color-success);
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-medium);
 }
 
 .dismiss-btn {
   background: transparent;
   border: none;
-  color: #86efac;
+  color: var(--sl-color-success);
   cursor: pointer;
-  padding: var(--space-1, 0.25rem);
-  font-size: 0.875rem;
+  padding: var(--sl-space-1);
+  font-size: var(--sl-text-md);
   line-height: 1;
 }
 
 .problem-container {
-  margin-bottom: var(--space-2, 0.5rem);
+  margin-bottom: var(--sl-space-2);
 }

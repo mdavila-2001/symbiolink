@@ -18,6 +18,7 @@ import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
@@ -45,6 +46,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     PageHeaderComponent,
     PanelComponent,
     BadgeComponent,
+    ButtonComponent,
     SwitchComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
@@ -142,10 +144,34 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   protected openLifecycleModal(): void {
     this.isLifecycleModalOpen.set(true);
+    void this.guarded(() => this.facade.ensureLatestPaidPaymentLoaded());
   }
 
   protected closeLifecycleModal(): void {
     this.isLifecycleModalOpen.set(false);
+  }
+
+  protected handleCancelSubscription(): void {
+    void this.guardedLifecycleAction(() => this.facade.cancelSubscriptionAtPeriodEnd(), false);
+  }
+
+  protected handleRequestRefund(): void {
+    void this.guardedLifecycleAction(() => this.facade.requestPaymentRefund(), true);
+  }
+
+  private async guardedLifecycleAction(
+    action: () => Promise<void>,
+    closeOnSuccess: boolean,
+  ): Promise<void> {
+    try {
+      await action();
+      if (closeOnSuccess) {
+        this.isLifecycleModalOpen.set(false);
+      }
+    } catch (error) {
+      this.isLifecycleModalOpen.set(false);
+      this.facade.recordProblem(error);
+    }
   }
 
   /** Los fallos HTTP llegan como Rfc9457ProblemError y se reflejan en los estados ERROR / QUOTA_LOCKED_403. */

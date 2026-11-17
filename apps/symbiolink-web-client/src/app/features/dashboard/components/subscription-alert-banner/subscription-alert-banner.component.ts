@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { formatIsoDateOnly } from '../../../../core/models/plan.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { PanelComponent, type PanelTone } from '../../../../shared/components/molecules/panel/panel.component';
@@ -47,10 +48,14 @@ export class SubscriptionAlertBannerComponent {
   );
 
   protected readonly alertDescription = computed<string>(() => {
-    if (this.isPastDue()) {
-      return this.buildPastDueMessage(this.pastDueDaysRemaining());
+    const cancelNotice = this.isCancelAtPeriodEnd()
+      ? this.buildCancelAtPeriodEndMessage(this.currentPeriodEnd())
+      : undefined;
+    if (!this.isPastDue()) {
+      return cancelNotice ?? this.buildCancelAtPeriodEndMessage(undefined);
     }
-    return this.buildCancelAtPeriodEndMessage(this.currentPeriodEnd());
+    const pastDueNotice = this.buildPastDueMessage(this.pastDueDaysRemaining());
+    return cancelNotice ? `${pastDueNotice} Además, ${cancelNotice}` : pastDueNotice;
   });
 
   private buildPastDueMessage(daysRemaining: number | undefined): string {
@@ -61,8 +66,9 @@ export class SubscriptionAlertBannerComponent {
   }
 
   private buildCancelAtPeriodEndMessage(periodEnd: string | undefined): string {
-    if (periodEnd !== undefined) {
-      return `Tu plan termina el ${periodEnd}. Conservarás tus beneficios hasta esa fecha y no se realizará un nuevo cobro.`;
+    const formatted = formatIsoDateOnly(periodEnd);
+    if (formatted !== undefined) {
+      return `Tu plan termina el ${formatted}. Conservarás tus beneficios hasta esa fecha y no se realizará un nuevo cobro.`;
     }
     return 'Tu suscripción está marcada para finalizar al cierre del ciclo de facturación actual.';
   }
