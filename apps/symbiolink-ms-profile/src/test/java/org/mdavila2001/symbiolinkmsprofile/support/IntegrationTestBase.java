@@ -38,6 +38,11 @@ public abstract class IntegrationTestBase {
     public static final String USER_REGISTERED_ROUTING_KEY = "identity.user.registered";
     public static final String ENTITLEMENTS_CHANGED_QUEUE = "profile.entitlements-changed.queue";
     public static final String ENTITLEMENTS_CHANGED_ROUTING_KEY = "plan.entitlements.changed";
+    public static final String USER_MODERATION_QUEUE = "profile.user-moderation.queue";
+    public static final String USER_SUSPENDED_ROUTING_KEY = "identity.user.suspended";
+    public static final String USER_REACTIVATED_ROUTING_KEY = "identity.user.reactivated";
+    public static final String TEMPLATE_POLICY_QUEUE = "profile.template-policy.queue";
+    public static final String TEMPLATE_DEACTIVATED_ROUTING_KEY = "template.deactivated";
 
     private static final String POSTGRES_IMAGE = "postgres:16-alpine";
     private static final String RABBIT_IMAGE = "rabbitmq:4-management-alpine";
@@ -209,6 +214,41 @@ public abstract class IntegrationTestBase {
         @Bean
         Binding deadLetterBinding(Queue deadLetterQueue, FanoutExchange symbiolinkDlxExchange) {
             return BindingBuilder.bind(deadLetterQueue).to(symbiolinkDlxExchange);
+        }
+
+        @Bean
+        Queue userModerationQueue() {
+            return QueueBuilder.durable(USER_MODERATION_QUEUE)
+                    .deadLetterExchange(DLX_EXCHANGE)
+                    .build();
+        }
+
+        @Bean
+        Binding userSuspendedBinding(Queue userModerationQueue, TopicExchange symbiolinkTopicExchange) {
+            return BindingBuilder.bind(userModerationQueue)
+                    .to(symbiolinkTopicExchange)
+                    .with(USER_SUSPENDED_ROUTING_KEY);
+        }
+
+        @Bean
+        Binding userReactivatedBinding(Queue userModerationQueue, TopicExchange symbiolinkTopicExchange) {
+            return BindingBuilder.bind(userModerationQueue)
+                    .to(symbiolinkTopicExchange)
+                    .with(USER_REACTIVATED_ROUTING_KEY);
+        }
+
+        @Bean
+        Queue templatePolicyQueue() {
+            return QueueBuilder.durable(TEMPLATE_POLICY_QUEUE)
+                    .deadLetterExchange(DLX_EXCHANGE)
+                    .build();
+        }
+
+        @Bean
+        Binding templateDeactivatedBinding(Queue templatePolicyQueue, TopicExchange symbiolinkTopicExchange) {
+            return BindingBuilder.bind(templatePolicyQueue)
+                    .to(symbiolinkTopicExchange)
+                    .with(TEMPLATE_DEACTIVATED_ROUTING_KEY);
         }
     }
 }

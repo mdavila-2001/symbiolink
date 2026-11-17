@@ -43,7 +43,7 @@ public class SyncEntitlementsUseCase {
 
         entitlementsRepository.findForUpdate(entitlements.accountId());
         entitlementsRepository.save(entitlements);
-        quotaEnforcer.enforce(entitlements.accountId(), entitlements.maxActiveLinks());
+        quotaEnforcer.enforce(entitlements);
 
         if (eventId != null) {
             processedEventRepository.markProcessed(eventId, "plan.entitlements.changed");

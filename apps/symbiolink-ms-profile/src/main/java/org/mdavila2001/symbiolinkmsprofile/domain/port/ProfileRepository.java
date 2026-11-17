@@ -21,4 +21,8 @@ public interface ProfileRepository {
     long countByAccountId(AccountId accountId);
 
     boolean existsByUsername(Username username);
+
+    int reassignActiveTheme(String deactivatedTemplateId, String fallbackThemeId);
+
+    int reassignInactiveTheme(String deactivatedTemplateId, String fallbackThemeId);
 }

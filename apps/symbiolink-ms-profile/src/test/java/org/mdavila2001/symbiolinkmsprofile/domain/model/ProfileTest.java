@@ -60,4 +60,58 @@ class ProfileTest {
         assertThatThrownBy(() -> profile.claimUsername(Username.of("nuevo")))
                 .isInstanceOf(InvalidStateTransitionException.class);
     }
+
+    @Test
+    void enforceEntitlementsResetsBrandingAndPremiumThemeOnlyWhenCapabilitiesLost() {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile profile = Profile.createPending(accountId, DisplayName.defaultName());
+        profile.selectTemplate("creator");
+        profile.updateHideBranding(true);
+
+        Entitlements proEntitlements = new Entitlements(
+                accountId, "PRO", 10, -1, true, true, true, true);
+        profile.enforceEntitlements(proEntitlements);
+        assertThat(profile.themeId()).isEqualTo("creator");
+        assertThat(profile.isHideBranding()).isTrue();
+
+        Entitlements basicEntitlements = Entitlements.basicFor(accountId);
+        profile.enforceEntitlements(basicEntitlements);
+        assertThat(profile.themeId()).isEqualTo("minimal");
+        assertThat(profile.isHideBranding()).isFalse();
+
+        profile.selectTemplate("dark");
+        profile.enforceEntitlements(basicEntitlements);
+        assertThat(profile.themeId()).isEqualTo("dark");
+    }
+
+    @Test
+    void suspendsActiveAndPendingProfilesAndIsIdempotentOnSuspended() {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile active = Profile.createPending(accountId, DisplayName.defaultName());
+        active.claimUsername(Username.of("activeuser"));
+        Profile pending = Profile.createPending(accountId, DisplayName.defaultName());
+
+        active.suspend();
+        pending.suspend();
+        active.suspend();
+
+        assertThat(active.status()).isEqualTo(ProfileStatus.SUSPENDED);
+        assertThat(pending.status()).isEqualTo(ProfileStatus.SUSPENDED);
+    }
+
+    @Test
+    void reactivatesSuspendedProfileToActiveAndRejectsInvalidReactivationTransitions() {
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        Profile suspended = Profile.restore(ProfileId.newId(), accountId, DisplayName.defaultName())
+                .restoreLifecycle(Optional.of(Username.of("suspended")), ProfileStatus.SUSPENDED, 1L);
+        Profile pending = Profile.createPending(accountId, DisplayName.defaultName());
+        Profile active = Profile.createPending(accountId, DisplayName.defaultName());
+        active.claimUsername(Username.of("active"));
+
+        suspended.reactivate();
+
+        assertThat(suspended.status()).isEqualTo(ProfileStatus.ACTIVE);
+        assertThatThrownBy(pending::reactivate).isInstanceOf(InvalidStateTransitionException.class);
+        assertThatThrownBy(active::reactivate).isInstanceOf(InvalidStateTransitionException.class);
+    }
 }

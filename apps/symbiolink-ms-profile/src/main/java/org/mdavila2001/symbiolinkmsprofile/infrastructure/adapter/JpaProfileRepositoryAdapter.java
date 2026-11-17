@@ -80,6 +80,18 @@ public class JpaProfileRepositoryAdapter implements ProfileRepository {
         return jpaRepository.existsByUsername(username.value());
     }
 
+    @Override
+    @Transactional
+    public int reassignActiveTheme(String deactivatedTemplateId, String fallbackThemeId) {
+        return jpaRepository.reassignActiveTheme(deactivatedTemplateId, fallbackThemeId);
+    }
+
+    @Override
+    @Transactional
+    public int reassignInactiveTheme(String deactivatedTemplateId, String fallbackThemeId) {
+        return jpaRepository.reassignInactiveTheme(deactivatedTemplateId, fallbackThemeId);
+    }
+
     private ProfileJpaEntity resolveEntityToSave(Profile profile) {
         Optional<ProfileJpaEntity> existing = jpaRepository.findByIdAndAccountId(
                 profile.id().value(), profile.accountId().value());

@@ -104,4 +104,26 @@ class ProfileLinkTest {
                 LinkUrl.of("https://example.com/long"),
                 2)).isInstanceOf(InvalidLinkException.class);
     }
+
+    @Test
+    @DisplayName("hasSchedule detecta ventana activa y clearSchedule limpia inicio y fin")
+    void detectsAndClearsSchedule() {
+        ProfileLink link = ProfileLink.create(
+                ProfileId.newId(),
+                LinkTitle.of("Promo"),
+                Optional.empty(),
+                LinkUrl.of("https://example.com/promo"),
+                0);
+        assertThat(link.hasSchedule()).isFalse();
+
+        java.time.Instant start = java.time.Instant.parse("2026-11-16T00:00:00Z");
+        java.time.Instant end = java.time.Instant.parse("2026-11-20T00:00:00Z");
+        link.schedule(Optional.of(start), Optional.of(end));
+        assertThat(link.hasSchedule()).isTrue();
+
+        link.clearSchedule();
+        assertThat(link.hasSchedule()).isFalse();
+        assertThat(link.scheduleStart()).isEmpty();
+        assertThat(link.scheduleEnd()).isEmpty();
+    }
 }

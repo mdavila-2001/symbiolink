@@ -51,6 +51,9 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
     private LinkRepository linkRepository;
 
     @Autowired
+    private org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase syncEntitlementsUseCase;
+
+    @Autowired
     private TransactionTemplate transactionTemplate;
 
     @Test
@@ -151,6 +154,90 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
         ProfileLink loaded = linkRepository.findById(link.id()).orElseThrow();
 
         assertThat(loaded.subtitle()).contains("Recurso oficial 1");
+    }
+
+    @Test
+    void downgradeCascadePersistsAtomicallyForTargetAccountAndLeavesOtherAccountsUntouched() {
+        AccountId targetAccount = new AccountId(UUID.randomUUID());
+        AccountId otherAccount = new AccountId(UUID.randomUUID());
+        entitlementsRepository.save(new Entitlements(targetAccount, "PRO", 10, -1, true, true, true, true));
+        entitlementsRepository.save(new Entitlements(otherAccount, "PRO", 10, -1, true, true, true, true));
+
+        Profile targetProfile = Profile.createPending(targetAccount, new DisplayName("Target"));
+        targetProfile.selectTemplate("creator");
+        targetProfile.updateHideBranding(true);
+        targetProfile = profileRepository.save(targetProfile);
+
+        Profile otherProfile = Profile.createPending(otherAccount, new DisplayName("Other"));
+        otherProfile.selectTemplate("creator");
+        otherProfile.updateHideBranding(true);
+        otherProfile = profileRepository.save(otherProfile);
+
+        Instant start = Instant.parse("2026-11-16T00:00:00Z");
+        Instant end = Instant.parse("2026-11-20T00:00:00Z");
+        for (int i = 0; i < 8; i++) {
+            ProfileLink link = ProfileLink.create(
+                    targetProfile.id(),
+                    LinkTitle.of("L" + i),
+                    Optional.empty(),
+                    LinkUrl.of("https://example.com/" + i),
+                    i);
+            if (i < 2) {
+                link.schedule(Optional.of(start), Optional.of(end));
+            }
+            linkRepository.save(link);
+        }
+
+        UUID eventId = UUID.randomUUID();
+        syncEntitlementsUseCase.execute(eventId, Entitlements.basicFor(targetAccount));
+        // Second delivery of the same event is a no-op
+        syncEntitlementsUseCase.execute(eventId, Entitlements.basicFor(targetAccount));
+
+        Profile reloadedTarget = profileRepository.findById(targetProfile.id()).orElseThrow();
+        assertThat(reloadedTarget.isHideBranding()).isFalse();
+        assertThat(reloadedTarget.themeId()).isEqualTo("minimal");
+
+        List<ProfileLink> reloadedLinks = linkRepository.findByProfileId(targetProfile.id());
+        assertThat(reloadedLinks).hasSize(8);
+        assertThat(reloadedLinks.stream().filter(ProfileLink::isActive)).hasSize(5);
+        assertThat(reloadedLinks.stream().noneMatch(ProfileLink::hasSchedule)).isTrue();
+
+        Profile reloadedOther = profileRepository.findById(otherProfile.id()).orElseThrow();
+        assertThat(reloadedOther.isHideBranding()).isTrue();
+        assertThat(reloadedOther.themeId()).isEqualTo("creator");
+    }
+
+    @Test
+    void rollsBackEntireDowngradeCascadeWhenAnExceptionOccursMidway() {
+        AccountId account = new AccountId(UUID.randomUUID());
+        entitlementsRepository.save(new Entitlements(account, "PRO", 10, -1, true, true, true, true));
+
+        Profile profile = Profile.createPending(account, new DisplayName("Rollback Test"));
+        profile.selectTemplate("creator");
+        profile.updateHideBranding(true);
+        profile = profileRepository.save(profile);
+
+        UUID eventId = UUID.randomUUID();
+        LinkRepository failingLinkRepo = org.mockito.Mockito.mock(LinkRepository.class);
+        org.mockito.Mockito.when(failingLinkRepo.findByProfileId(profile.id()))
+                .thenThrow(new RuntimeException("Simulated mid-cascade failure"));
+
+        var failingEnforcer = new org.mdavila2001.symbiolinkmsprofile.application.usecase.ProfileLinkQuotaEnforcer(
+                profileRepository, failingLinkRepo);
+        var failingSync = new org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase(
+                entitlementsRepository, processedEventRepository, failingEnforcer);
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(
+                status -> failingSync.execute(eventId, Entitlements.basicFor(account))))
+                .isInstanceOf(RuntimeException.class);
+
+        Profile untouched = profileRepository.findById(profile.id()).orElseThrow();
+        assertThat(untouched.themeId()).isEqualTo("creator");
+        assertThat(untouched.isHideBranding()).isTrue();
+        assertThat(processedEventRepository.existsByEventId(eventId)).isFalse();
+        Entitlements remainingEntitlements = transactionTemplate.execute(
+                status -> entitlementsRepository.findForUpdate(account).orElseThrow());
+        assertThat(remainingEntitlements.tier()).isEqualTo("PRO");
     }
 
     private UUID saveOutboxRow(int attempts, Instant publishedAt) {
