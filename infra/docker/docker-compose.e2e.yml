@@ -1,17 +1,15 @@
 # ==============================================================================
-# SymbioLink - Override E2E (Sprint 01 / Hito 3)
+# SymbioLink - Override local / E2E completo (9 microservicios + BD/Storage)
 #
-# Anade un Postgres DESECHABLE con los DDL oficiales y reapunta ms-identity, ms-profile y ms-plan a el, para
-# verificar el flujo completo sin credenciales de Neon (ni `apps/*/.env` reales). Nada de esto es para produccion.
+# Añade Postgres desechable (01..05, 07), MongoDB replica set `rs0` (06) y MinIO
+# para levantar los 9 servicios localmente con 100 % de paridad frente a produccion,
+# sin credenciales reales ni `apps/*/.env`. Nada de esto es para produccion.
 #
-# Desde la raiz del monorepo (requiere keys/public.key y keys/private.key:
-# `node infra/scripts/generate-jwt-keys.mjs`):
-#   docker compose --env-file infra/docker/e2e.env \
-#     -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.e2e.yml \
-#     --profile apps up -d --build --wait
-#   node infra/scripts/verify-sprint-01-e2e.mjs
-#   docker compose --env-file infra/docker/e2e.env -f infra/docker/docker-compose.yml \
-#     -f infra/docker/docker-compose.e2e.yml --profile apps down -v
+# Atajo recomendado (autogenera keys/ si faltan):
+#   node infra/scripts/local-stack.mjs up
+#   node infra/scripts/local-stack.mjs seed
+#   node infra/scripts/local-stack.mjs verify
+#   node infra/scripts/local-stack.mjs down
 #
 # Semantica de fusion de Compose: `environment` y `depends_on` son mapas -> se fusionan por clave y este archivo
 # gana sobre `env_file`; los servicios heredan `profiles: ["apps"]` del base (hay que pasar `--profile apps`).
@@ -193,3 +191,54 @@ services:
     depends_on:
       e2e-pg:
         condition: service_healthy
+
+  # MongoDB 7 desechable en replica set `rs0` para transacciones multi-documento de ms-template.
+  e2e-mongo:
+    profiles: ["apps"]
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    expose:
+      - "27017"
+    tmpfs:
+      - /data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "mongosh --quiet --eval \"try { rs.status().myState } catch (e) { rs.initiate({_id:'rs0', members:[{_id:0, host:'e2e-mongo:27017'}]}); } rs.status().myState\" | grep -q '^1$'"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    networks:
+      - internal-tier
+
+  e2e-mongo-init:
+    profiles: ["apps"]
+    image: mongo:7
+    volumes:
+      - ../database/migrations/06_symbiolink_template_mongo.js:/init/06_symbiolink_template_mongo.js:ro
+    entrypoint:
+      - bash
+      - -c
+      - "mongosh 'mongodb://e2e-mongo:27017/symbiolink_template_db?replicaSet=rs0' --file /init/06_symbiolink_template_mongo.js"
+    restart: "no"
+    depends_on:
+      e2e-mongo:
+        condition: service_healthy
+    networks:
+      - internal-tier
+
+  ms-template:
+    profiles: !override ["apps"]
+    environment:
+      MONGODB_URI: "mongodb://e2e-mongo:27017/symbiolink_template_db?replicaSet=rs0"
+      MONGODB_DB_NAME: "symbiolink_template_db"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      e2e-mongo-init:
+        condition: service_completed_successfully
+
+  web-client:
+    environment:
+      LOCAL_MEDIA_ORIGIN: "http://minio:9000"
