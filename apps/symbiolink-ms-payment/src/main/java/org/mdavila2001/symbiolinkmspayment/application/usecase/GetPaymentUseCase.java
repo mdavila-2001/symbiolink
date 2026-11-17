@@ -20,14 +20,6 @@ public class GetPaymentUseCase {
     public PaymentStatusResult execute(UUID paymentId, UUID accountId) {
         Payment payment = paymentRepository.findByIdAndAccountId(paymentId, accountId)
                 .orElseThrow(() -> new PaymentNotFoundException(paymentId.toString()));
-        return new PaymentStatusResult(
-                payment.id(),
-                payment.planCode(),
-                payment.billingPeriod(),
-                payment.money().amountMinor(),
-                payment.money().currency(),
-                payment.status(),
-                payment.paidAt(),
-                payment.createdAt());
+        return PaymentStatusResult.from(payment);
     }
 }

@@ -127,4 +127,42 @@ class PaymentPersistenceIntegrationTest {
         webhookEvents.markProcessed("mock", eventId);
         assertThat(webhookEvents.isProcessed("mock", eventId)).isTrue();
     }
+
+    @Test
+    @DisplayName("Should persist original amount_minor and prorated refunded_amount_minor on REFUNDED transition")
+    void shouldPersistOriginalAndRefundedAmounts() {
+        UUID account = UUID.randomUUID();
+        Payment inserted = payments.save(newPayment(account, PlanCode.PRO, BillingPeriod.MONTHLY, "k-ref-persist"));
+        inserted.markSucceeded("pi_ref_1");
+        Payment succeeded = payments.save(inserted);
+
+        Instant paidAt = succeeded.paidAt();
+        succeeded.refund(paidAt.plus(Duration.ofDays(10)), Duration.ofHours(48));
+        Payment refunded = payments.save(succeeded);
+
+        Payment loaded = payments.findByIdAndAccountId(refunded.id(), account).orElseThrow();
+        assertThat(loaded.status()).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(loaded.money().amountMinor()).isEqualTo(999L);
+        assertThat(loaded.refundedAmountMinor()).isEqualTo(666L);
+    }
+
+    @Test
+    @DisplayName("Should roll back payment REFUNDED update in PostgreSQL if outbox write fails inside transaction")
+    void shouldRollbackRefundUpdateWhenTransactionFails() {
+        UUID account = UUID.randomUUID();
+        Payment inserted = payments.save(newPayment(account, PlanCode.PRO, BillingPeriod.MONTHLY, "k-ref-rollback"));
+        inserted.markSucceeded("pi_ref_rb");
+        Payment succeeded = payments.save(inserted);
+
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            Payment txPayment = payments.findByIdAndAccountId(succeeded.id(), account).orElseThrow();
+            txPayment.refund(txPayment.paidAt().plus(Duration.ofHours(12)), Duration.ofHours(48));
+            payments.save(txPayment);
+            throw new IllegalStateException("Simulated outbox write failure after payment save");
+        })).isInstanceOf(IllegalStateException.class);
+
+        Payment reloaded = payments.findByIdAndAccountId(succeeded.id(), account).orElseThrow();
+        assertThat(reloaded.status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(reloaded.refundedAmountMinor()).isNull();
+    }
 }

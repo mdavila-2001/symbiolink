@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -47,6 +48,16 @@ public class GlobalExceptionHandler {
             InvalidPaymentStateException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.INVALID_PAYMENT_STATE, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLocking(
+            ObjectOptimisticLockingFailureException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(
+                ProblemCode.INVALID_PAYMENT_STATE,
+                "Concurrent payment state modification detected",
+                request);
     }
 
     @ExceptionHandler(InvalidWebhookSignatureException.class)

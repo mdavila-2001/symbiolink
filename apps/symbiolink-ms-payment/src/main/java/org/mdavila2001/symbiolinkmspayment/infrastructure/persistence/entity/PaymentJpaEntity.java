@@ -25,6 +25,9 @@ public class PaymentJpaEntity {
     @Column(name = "amount_minor", nullable = false)
     private Long amountMinor;
 
+    @Column(name = "refunded_amount_minor")
+    private Long refundedAmountMinor;
+
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
@@ -78,6 +81,9 @@ public class PaymentJpaEntity {
 
     public Long getAmountMinor() { return amountMinor; }
     public void setAmountMinor(Long amountMinor) { this.amountMinor = amountMinor; }
+
+    public Long getRefundedAmountMinor() { return refundedAmountMinor; }
+    public void setRefundedAmountMinor(Long refundedAmountMinor) { this.refundedAmountMinor = refundedAmountMinor; }
 
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }

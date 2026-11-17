@@ -57,6 +57,7 @@ class SimulateMockOutcomeUseCaseTest {
         OutboxMessage event = outboxRepository.saved.getFirst();
         assertEquals("payment.succeeded", event.eventType());
         assertTrue(event.payload().contains("\"paymentId\":\"" + payment.id() + "\""));
+        assertTrue(event.payload().contains("\"occurredAt\":\""));
     }
 
     @Test

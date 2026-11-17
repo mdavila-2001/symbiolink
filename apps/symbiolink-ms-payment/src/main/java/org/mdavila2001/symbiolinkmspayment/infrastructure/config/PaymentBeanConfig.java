@@ -8,6 +8,7 @@ import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaym
 import org.mdavila2001.symbiolinkmspayment.application.usecase.PaymentOutcomeRecorder;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.PublishOutboxMessagesUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.RequestRefundUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.SimulateMockOutcomeUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -45,8 +46,9 @@ public class PaymentBeanConfig {
     @Bean
     public PaymentOutcomeRecorder paymentOutcomeRecorder(
             OutboxRepository outboxRepository,
-            PaymentEventSerializer eventSerializer) {
-        return new PaymentOutcomeRecorder(outboxRepository, eventSerializer);
+            PaymentEventSerializer eventSerializer,
+            Clock clock) {
+        return new PaymentOutcomeRecorder(outboxRepository, eventSerializer, clock);
     }
 
     @Bean
@@ -70,6 +72,16 @@ public class PaymentBeanConfig {
     @Bean
     public GetPaymentUseCase getPaymentUseCase(PaymentRepository paymentRepository) {
         return new GetPaymentUseCase(paymentRepository);
+    }
+
+    @Bean
+    public RequestRefundUseCase requestRefundUseCase(
+            PaymentRepository paymentRepository,
+            PaymentOutcomeRecorder outcomeRecorder,
+            Clock clock,
+            @Value("${payment.refund.full-window-hours:48}") long fullWindowHours) {
+        return new RequestRefundUseCase(
+                paymentRepository, outcomeRecorder, Duration.ofHours(fullWindowHours), clock);
     }
 
     @Bean

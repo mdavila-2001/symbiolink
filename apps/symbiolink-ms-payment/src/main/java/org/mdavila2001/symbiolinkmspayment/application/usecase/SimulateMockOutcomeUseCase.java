@@ -31,7 +31,7 @@ public class SimulateMockOutcomeUseCase {
 
         applyOutcome(payment, command);
         Payment saved = paymentRepository.save(payment);
-        return toStatusResult(saved);
+        return PaymentStatusResult.from(saved);
     }
 
     private void applyOutcome(Payment payment, SimulateMockOutcomeCommand command) {
@@ -40,17 +40,5 @@ public class SimulateMockOutcomeUseCase {
             case FAILED -> outcomeRecorder.recordFailed(payment, command.failureReason());
             case CANCELED -> payment.markCanceled();
         }
-    }
-
-    private static PaymentStatusResult toStatusResult(Payment payment) {
-        return new PaymentStatusResult(
-                payment.id(),
-                payment.planCode(),
-                payment.billingPeriod(),
-                payment.money().amountMinor(),
-                payment.money().currency(),
-                payment.status(),
-                payment.paidAt(),
-                payment.createdAt());
     }
 }
