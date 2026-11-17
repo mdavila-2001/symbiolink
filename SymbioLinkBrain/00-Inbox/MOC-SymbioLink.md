@@ -91,6 +91,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]: `ms-profile` confía en `X-Account-Id` del Gateway y responde `409` si la cuota aún no está proyectada.
 - [[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]: Arquitectura Hexagonal en `ms-template`, `CreateTemplate` como borrador (`active: false`), emisión condicional de `template.policy.changed`, transacciones Mongoose y coordinación de rutas públicas con el Gateway.
 - [[ADR-016-ms-payments-Servicio-Aparte-Checkout-Alojado-y-Webhook]]: **Aceptado (2026-11-15)**: `ms-payment` (Gradle, Java 27) cobra con checkout mensual (`PRO` / `ENTERPRISE`), `mock-outcome` autenticado y webhook interno; `ms-plan` aplica el plan por `payment.succeeded` (`PAST_DUE` con 7 días de gracia); cancelación a fin de ciclo sin reembolso y devoluciones (`≤ 2 días` 100 % / `> 2 días` prorrateado) planificadas para Sprint 04.
+- [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]: **Propuesto (2026-11-16)**: revocación inmediata de sesiones por cuenta en Redis (`jwt:account:blocked:<sub_id>`, TTL 900 s), comprobación `EXISTS` multiclave en 1 round-trip en el Gateway y defensa en profundidad para `/api/v1/admin/**`.
 - [[Catalogo-Templates-MongoDB-JsonSchema]]: Especificación de Design Tokens y validación BSON con `$jsonSchema`.
 - [[Procedimiento-Reset-y-Reaplicacion-DDL]]: Runbook de reset destructivo y reaplicación de DDL en NeonDB y Atlas, con verificación posterior.
 - [[Modulos-UI-Stitch-Angular]]: Arquitectura de los 8 módulos visuales para Google Stitch y Angular 21+.
@@ -108,6 +109,7 @@ Bienvenido al centro neurálgico del conocimiento y memoria técnica de **Symbio
 - [[Flujo-Alta-Perfil-ms-profile-Fase-1.canvas]]: Flujo consumer → CreateProfile → ClaimUsername de `ms-profile` (Fase 1).
 - [[Flujo-Autenticacion-web-client-Tarea-2-2.canvas]]: Contenedores → fachada → `AuthStateService` → interceptores → gateway → `ms-identity`/`ms-plan`/`ms-profile`, con los guards de ruta.
 - [[Flujo-E2E-Sprint-01.canvas]]: Los 10 pasos del E2E (runner y navegador) a través del proxy SSR, el gateway, los tres servicios, RabbitMQ, Redis y el Postgres desechable.
+- [[Flujo-Suspension-y-Revocacion-ADR-017.canvas]]: Flujo de suspensión y reactivación de cuentas con revocación en Redis (ADR-017) y cascada AMQP hacia `ms-profile`.
 
 ### 📊 2.5. Vistas y Bases de Datos Locales (`06-Bases/`)
 - [[Catalogo-Microservicios.base]]: Vista tabular de componentes y áreas de arquitectura.

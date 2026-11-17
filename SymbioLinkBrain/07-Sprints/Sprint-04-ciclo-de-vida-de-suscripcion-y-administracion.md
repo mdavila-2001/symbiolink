@@ -21,7 +21,7 @@ aliases:
   - "Sprint 04"
   - "Sprint 04: Suscripción y Administración"
 date: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-17
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -374,8 +374,11 @@ flowchart TD
 - [ ] La página pública suspendida devuelve `noindex` y no expone datos del perfil.
 - [ ] Tests con Testcontainers (PostgreSQL y RabbitMQ) y mensajes muertos en 0.
 
-#### T-04.11 · `ms-plan`: límites de nivel por el administrador (`US-16`)
+#### T-04.11 · `ms-plan`: límites de nivel por el administrador (`US-16`) — **PENDIENTE / TRASLADADA A SPRINT 05**
 **Responsable sugerido:** Marcelo · **Depende de:** T-04.1
+
+> [!NOTE] Estado: PENDIENTE / TRASLADADA A SPRINT 05
+> Conforme a la cláusula de capacidad de esta subtarea y a [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]], el contrato `PATCH /api/v1/admin/plans/:tier/limits` queda especificado en [[Catalogo-Contratos-Endpoints-REST]], pero **su implementación en `ms-plan` y la edición desde `web-client` se trasladan al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]]** sin bloquear `US-16`. En `ms-plan` (`plans/interfaces/api/urls.py`) no existe la ruta y en `web-client` (`AdminPlansTabComponent`) la pestaña **Niveles** permanece en modo informativo y solo lectura.
 
 **Alcance:** `PATCH /api/v1/admin/plans/:tier/limits` (ya en el catálogo): cambia `max_profiles` y `max_active_links` de un nivel y propaga el cambio a las cuentas de ese nivel mediante `plan.entitlements.changed` (un evento por cuenta afectada, en lotes). *Si el PO decide que "niveles" significa asignar un nivel a un usuario, esta subtarea cambia de forma; ver "Decisiones del Product Owner".*
 
@@ -395,7 +398,7 @@ flowchart TD
 #### T-04.12 · `web-client`: panel de administración (`US-16`)
 **Responsable sugerido:** Laura · **Depende de:** T-04.9, T-04.10, T-04.11
 
-**Alcance:** ruta CSR `/admin` protegida por un guard de rol (`AuthStateService.userRole`), con tres secciones: **Cuentas** (listar, suspender, reactivar con confirmación), **Templates** (listar, publicar, desactivar, usando los endpoints de `ms-template` ya existentes) y **Niveles** (límites de T-04.11). El rol no administrador no ve el enlace ni puede abrir la ruta.
+**Alcance:** ruta CSR `/admin` protegida por un guard de rol (`AuthStateService.userRole`), con tres secciones: **Cuentas** (listar, suspender, reactivar con confirmación), **Templates** (listar, publicar, desactivar, usando los endpoints de `ms-template` ya existentes) y **Niveles** (vista informativa de solo lectura de los límites vigentes; la edición queda diferida al Sprint 05 junto con T-04.11). El rol no administrador no ve el enlace ni puede abrir la ruta.
 
 **Criterios de aceptación**
 - **Dado** un `ROLE_ADMIN`, **cuando** abre `/admin`, **entonces** ve las tres secciones con sus estados `LOADING`, `EMPTY` y `ERROR`.
@@ -424,10 +427,10 @@ flowchart TD
 - **Dado** los runners de los Sprints 01 y 03, **cuando** se ejecutan tras estos cambios, **entonces** siguen en verde.
 
 **Definition of Done**
-- [ ] Runner con salida `PASS/FAIL` por paso y códigos de salida 0/1/2, sin imprimir tokens ni contraseñas.
-- [ ] Tests unitarios de los helpers del runner (`node --test`).
-- [ ] Reintentos explícitos en los saltos asíncronos (evento → consumer), sin `sleep` fijo.
-- [ ] [[Guia-E2E-Local-Compose-Sprint-01]] ampliada con el runner nuevo y la evidencia pegada en esta nota.
+- [x] Runner con salida `PASS/FAIL` por paso y códigos de salida 0/1/2, sin imprimir tokens ni contraseñas.
+- [x] Tests unitarios de los helpers del runner (`node --test`).
+- [x] Reintentos explícitos en los saltos asíncronos (evento → consumer), sin `sleep` fijo.
+- [x] [[Guia-E2E-Local-Compose-Sprint-01]] ampliada con el runner nuevo y la evidencia pegada en esta nota.
 
 #### T-04.14 · Quality Gate del Sprint 04
 **Responsable sugerido:** todo el equipo · **Depende de:** T-04.13
@@ -440,7 +443,7 @@ flowchart TD
 - **Dado** cada historia, **cuando** se revisa, **entonces** todos sus criterios de aceptación tienen evidencia enlazada.
 
 **Definition of Done**
-- [ ] Tabla de evidencia (comando, resultado, fecha) en la sección Review de esta nota.
+- [x] Tabla de evidencia (comando, resultado, fecha) en la sección Review de esta nota.
 - [ ] Una aprobación humana registrada por cada PR antes de fusionar (acción heredada de la retro del Sprint 01).
 - [ ] Historias en `done` solo si **todas** sus subtareas lo están (trabajo parcial cuenta como cero).
 - [ ] Velocidad, [[Product-Backlog]] y [[Sprints.base]] actualizados.
@@ -474,12 +477,36 @@ flowchart TD
 
 ## 📅 Registro diario
 - 2026-11-16: Nota creada como borrador de planificación a partir del estado de `dev` y de las decisiones del PR #50.
+- 2026-11-17: Corrección y verificación de regresión en runner de Sprint 03 (`infra/scripts/verify-sprint-03-e2e.mjs:173-174`): el Paso 07 enviaba `flow.ENTERPRISE_PLAN_CODE` a una cuenta con suscripción `PRO` activa; la regla de dominio de `ms-plan` ignora `payment.failed` cuando el plan no coincide con la suscripción actual. Se corrigió a `flow.PRO_PLAN_CODE` (representando cobro fallido del plan vigente).
+  - Resultados de verificación:
+    - Runner Sprint 03 (`verify-sprint-03-e2e.mjs`): 8/8 PASS (exit code 0).
+    - Runner Sprint 04 (`verify-sprint-04-e2e.mjs`): 8/8 PASS (exit code 0) en 2 corridas consecutivas (aislamiento de datos, Flow D en REST_E2E).
+    - Suites de scripts (`node --test infra/scripts/*.test.mjs`): 80/80 PASS (exit code 0).
+    - Verificación de formato (`git diff --check`): PASS (exit code 0).
+    - RabbitMQ drained: 4 colas funcionales y DLQ en 0 mensajes (`messages_ready=0`, `messages_unacknowledged=0`).
 
 ## 🔍 Review
-- **Incremento:** pendiente.
-- **Evidencia (comando, resultado, fecha):** pendiente.
-- **Feedback:** pendiente.
-- **Cambios propuestos al backlog:** pendiente.
+- **Incremento:** Ciclo de vida completo de suscripciones (cancelación a fin de ciclo, job de vencimiento `run_subscription_expiry`, cascada de downgrade con recorte a 5 enlaces y reset a minimal, reembolso 100 % / prorrateado por `ms-payment`), moderación administrativa (suspensión y reactivación de cuentas con bloqueo en Redis y cascada a perfiles, desactivación de plantillas con fallback a minimal), panel admin en Angular con guard de rol (pestaña **Niveles** en modo informativo de solo lectura), y runner E2E con aserciones estrictas de RabbitMQ. **T-04.11** (`PATCH /api/v1/admin/plans/:tier/limits`) permanece **PENDIENTE / TRASLADADA A SPRINT 05**.
+- **Evidencia (comando, resultado, fecha — Quality Gate T-04.14, 2026-11-17):**
+  - `node infra/scripts/check-infra-guardrails.mjs`: 11/11 PASS (exit 0).
+  - `node --test infra/scripts/*.test.mjs`: 80/80 PASS (exit 0).
+  - `git diff --check`: PASS (exit 0).
+  - `npm --prefix apps/symbiolink-api-gateway run build && test`: build limpio, 14 archivos / 117 tests PASS (exit 0).
+  - `npm --prefix apps/symbiolink-ms-template run build && test`: build limpio, 15 archivos / 50 tests PASS (exit 0).
+  - `npm --prefix apps/symbiolink-web-client run test -- --watch=false && build`: 94 archivos / 738 tests PASS, build Browser + SSR limpio (exit 0).
+  - `ms-identity` (`eclipse-temurin:27-jdk-alpine`, `./mvnw -B test -Dtest="*Test,!*IntegrationTest"`): 167 tests PASS, ArchUnit verde (exit 0).
+  - `ms-profile` (`eclipse-temurin:27-jdk-alpine`, unit + ArchUnit): 120 tests PASS, ArchUnit verde (exit 0).
+  - `ms-payment` (`eclipse-temurin:27-jdk-alpine`, `./gradlew test --no-daemon`): BUILD SUCCESSFUL + JaCoCo (exit 0).
+  - `ms-plan` (`python:3.14-slim`, `mypy --strict plans config && pytest tests/unit`): mypy 0 issues (90 archivos), 209 tests PASS (exit 0).
+  - `ms-media` (`python:3.14-slim`, `mypy --strict media_assets config && pytest tests/unit`): mypy 0 issues (45 archivos), 75 tests PASS (exit 0).
+  - `node infra/scripts/verify-sprint-04-e2e.mjs`: 8/8 PASS en 2 corridas consecutivas, Flujo D `REST_E2E`, RabbitMQ y DLQ en 0 (exit 0).
+  - `node infra/scripts/verify-sprint-03-e2e.mjs`: 8/8 PASS tras fix de Paso 07 (exit 0).
+  - `node infra/scripts/verify-sprint-01-e2e.mjs`: 10/10 PASS (exit 0).
+- **Limitaciones y omisiones documentadas:**
+  - **`ms-analytics`:** no fue modificado en Sprint 04; sus pruebas unitarias locales **no se ejecutaron** por ausencia de `node_modules` en el host y de herramientas de testing (`vitest`) en su imagen Docker de producción (`npm ci --omit=dev`). No se declaran sus tests como aprobados. Su contenedor en Docker Compose (`symbiolink-ms-analytics-1`) se mantiene operacional (`healthy`), lo cual refleja salud de arranque del servicio, no ejecución de su suite automatizada.
+  - **Tests de integración Java con Testcontainers:** las clases `*IntegrationTest` / `IntegrationTestBase` de `ms-identity` y `ms-profile` no se ejecutaron dentro de los contenedores efímeros de compilación por requerir Docker anidado; su cobertura transversal quedó validada por los runners E2E en vivo contra PostgreSQL desechable (`e2e-pg`), Redis y RabbitMQ.
+- **Feedback:** pendiente de revisión final del PR.
+- **Cambios propuestos al backlog:** `T-04.11` (`PATCH /api/v1/admin/plans/:tier/limits`) trasladada formalmente al [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]], junto con personalización, estadísticas y cierre.
 
 ## 🔁 Retrospectiva
 - **Funcionó:** pendiente.

@@ -11,7 +11,7 @@ aliases:
   - "DDL Specification"
   - "Esquemas de Base de Datos"
 date: 2026-10-16
-updated: 2026-11-06
+updated: 2026-11-16
 related:
   - "[[MOC-SymbioLink]]"
   - "[[05-persistencia-seguridad-db]]"
@@ -67,7 +67,8 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 - **Tablas & Seed Inicial:**
   - `plan_core.plan_definitions`: `BASICO` (\$0.00), `PRO` (\$9.99) y `ENTERPRISE` (\$29.99).
   - `plan_core.plan_features`: Control de `MAX_PROFILES` (`1` en Básico, `10` en PRO, `20` en Enterprise), `MAX_ACTIVE_LINKS` (`5` en Básico, ilimitado `NULL` en PRO y Enterprise) y features avanzadas (`PREMIUM_TEMPLATES`, `REMOVE_BRANDING`, `SCHEDULED_LINKS`, `ADVANCED_ANALYTICS` habilitadas en PRO y Enterprise).
-  - `plan_core.subscriptions`: Relación 1:1 entre cuenta y suscripción activa.
+  - `plan_core.subscriptions`: Relación 1:1 entre cuenta y suscripción activa. Incluye `current_period_start`, `current_period_end` (`NULL` para el plan `BASICO` abierto, o `+30 días` para planes pagados), `cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE`, `past_due_since TIMESTAMPTZ NULL`, `last_payment_id UUID NULL`, `last_payment_occurred_at TIMESTAMPTZ NULL` y `last_event_occurred_at TIMESTAMPTZ NULL` (añadidas con `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` idempotente en Sprint 04 para orden causal estricto entre pagos exitosos, fallidos y reembolsados).
+  - `plan_infra.inbox_events`: Idempotencia de eventos consumidos por `event_id`, con `payment_id UUID NULL` e índice parcial `idx_plan_inbox_payment_id` para correlación segura y protección frente a eventos fuera de orden.
 
 ### 4. `04_symbiolink_media_db.sql`
 - **Deduplicación & Integridad:**
@@ -90,7 +91,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 
 ### 7. `07_symbiolink_payments_db.sql`
 Propuesto el 2026-11-10 para `ms-payments` ([[Guia-Crear-ms-payments-Spring-Boot]]); aún no hay servicio que lo use. Probado en Postgres 16 local: aplicado dos veces (idempotente), reglas ejercitadas con el rol `payments_app_user` y `db:verify` 8/8.
-- **`payments_core.payments`:** un intento de pago de una cuenta hacia `PRO` o `ENTERPRISE`. **Dinero en centavos** (`amount_minor BIGINT > 0`, `999` = USD 9.99) y `currency` de tres letras mayúsculas. `status` en `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELED`, `EXPIRED`, `REFUNDED`, con `paid_at` presente exactamente cuando el dinero llegó (`SUCCEEDED` o `REFUNDED`). `version` para el `@Version` de JPA.
+- **`payments_core.payments`:** un intento de pago de una cuenta hacia `PRO` o `ENTERPRISE`. **Dinero en centavos** (`amount_minor BIGINT > 0`, `999` = USD 9.99), `refunded_amount_minor BIGINT NULL` (importe efectivamente devuelto en centavos en `REFUNDED`, añadido de forma idempotente en Sprint 04) y `currency` de tres letras mayúsculas. `status` en `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELED`, `EXPIRED`, `REFUNDED`, con `paid_at` presente exactamente cuando el dinero llegó (`SUCCEEDED` o `REFUNDED`). `version` para el `@Version` de JPA.
 - **Idempotencia y doble cobro:** `UNIQUE (account_id, idempotency_key)` (reintentar "pagar" no crea otro cobro), `UNIQUE (provider, provider_session_id)` y un índice único parcial que impide **dos pagos `PENDING` de la misma cuenta y plan**. Un pago abandonado debe pasar a `EXPIRED` o `CANCELED` para liberar el siguiente intento.
 - **Sin datos de tarjeta:** el cobro ocurre en el checkout alojado de la pasarela; aquí solo quedan sus identificadores. El estado de la suscripción (`ACTIVE`, `PAST_DUE`...) sigue siendo de `ms-plan`.
 - **`payments_infra.webhook_events`:** `UNIQUE (provider, provider_event_id)` para que un webhook reenviado no se procese dos veces (`INSERT ... ON CONFLICT DO NOTHING`), con el cuerpo en `JSONB`.
