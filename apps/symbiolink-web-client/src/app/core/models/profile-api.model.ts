@@ -124,6 +124,23 @@ export const EMPTY_REAL_PROFILE_BASE: UserProfileSummary = {
   totalClicks: 0,
 };
 
+const LOCAL_MINIO_PREFIX = 'http://minio:9000/';
+const LOCAL_MEDIA_PROXY_PREFIX = '/media-local/';
+
+export function resolveDisplayAvatarUrl(rawUrl: string | null | undefined, fallback: string): string {
+  if (rawUrl === undefined || rawUrl === null) {
+    return fallback;
+  }
+  const trimmed = rawUrl.trim();
+  if (trimmed.length === 0) {
+    return fallback;
+  }
+  if (trimmed.startsWith(LOCAL_MINIO_PREFIX)) {
+    return `${LOCAL_MEDIA_PROXY_PREFIX}${trimmed.slice(LOCAL_MINIO_PREFIX.length)}`;
+  }
+  return trimmed;
+}
+
 export function toUserProfileSummary(
   dto: ProfileDto,
   accountId: string,
@@ -136,7 +153,7 @@ export function toUserProfileSummary(
     username: dto.username ?? base.username,
     displayName: dto.displayName,
     bio: dto.bio !== undefined && dto.bio !== null ? dto.bio : base.bio,
-    avatarUrl: dto.avatarUrl || base.avatarUrl,
+    avatarUrl: resolveDisplayAvatarUrl(dto.avatarUrl, base.avatarUrl),
     activeTemplateId: dto.themeId !== undefined ? resolveTemplateId(dto.themeId) : base.activeTemplateId,
     hideBranding: dto.hideBranding ?? base.hideBranding,
     status: dto.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
@@ -160,7 +177,7 @@ export function toPublicProfileReadModel(dto: PublicProfileApiResponse): PublicP
     username: dto.username,
     displayName: dto.displayName,
     bio: dto.bio ?? '',
-    avatarUrl: dto.avatarUrl || EMPTY_REAL_PROFILE_BASE.avatarUrl,
+    avatarUrl: resolveDisplayAvatarUrl(dto.avatarUrl, EMPTY_REAL_PROFILE_BASE.avatarUrl),
     status: 'ACTIVE',
     activeTemplateId: resolveTemplateId(dto.themeId),
     hideBranding: dto.hideBranding,

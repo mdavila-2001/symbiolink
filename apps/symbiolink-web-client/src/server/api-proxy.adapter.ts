@@ -92,7 +92,7 @@ export function badGatewayProblem(instance: string): Record<string, unknown> {
   };
 }
 
-function relay(upstream: Response, res: ExpressResponse): void {
+export function relay(upstream: Response, res: ExpressResponse): void {
   res.statusCode = upstream.status;
   copyResponseHeaders(upstream.headers, res);
   if (upstream.body === null) {
