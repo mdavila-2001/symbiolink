@@ -19,13 +19,13 @@ describe('SuspendedProfileNoticeComponent', () => {
     expect(root.querySelector('.hero__bio')?.textContent).toContain('spam-account');
   });
 
-  it('Given the notice, When rendered, Then two real anchors point to the example profile and to /auth', async () => {
+  it('Given the notice, When rendered, Then its only anchor is a real link to /auth and none points to a demo profile', async () => {
     const root = await render();
     const hrefs = Array.from(root.querySelectorAll('a.row')).map((anchor) =>
       anchor.getAttribute('href'),
     );
 
-    expect(hrefs).toEqual(['/valeria.arch', '/auth']);
+    expect(hrefs).toEqual(['/auth']);
   });
 
   it('Given the notice, When rendered, Then it has one h1 and is not an alert region', async () => {
