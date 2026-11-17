@@ -14,7 +14,8 @@ const HOP_BY_HOP = new Set([
   'transfer-encoding',
   'upgrade',
 ]);
-const DROPPED_FROM_REQUEST = new Set([...HOP_BY_HOP, 'host', 'content-length']);
+// `content-length` se reenvía: sin él el cuerpo viaja chunked y Django no lee el multipart (422 en ms-media).
+const DROPPED_FROM_REQUEST = new Set([...HOP_BY_HOP, 'host']);
 // fetch ya descomprimió el cuerpo: reenviar `content-encoding`/`content-length` lo corrompería.
 const DROPPED_FROM_RESPONSE = new Set([...HOP_BY_HOP, 'content-encoding', 'content-length']);
 const SET_COOKIE = 'set-cookie';

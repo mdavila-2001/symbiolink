@@ -39,6 +39,8 @@ export interface LinkApiResponse {
 
 const DEFAULT_LINK_SUBTITLE = 'Enlace verificado en la red SymbioLink';
 const DEFAULT_ACTION_LABEL = 'Abrir recurso';
+/** Same-origin redirect served by the gateway through the `/api` proxy (the web server has no `/go` route). */
+const REDIRECT_PATH = '/api/v1/go/';
 
 function formatScheduleLabel(start?: string | null, end?: string | null): string | undefined {
   if (!start && !end) {
@@ -54,7 +56,7 @@ export function toBioLinkNode(dto: LinkApiResponse): StandardLinkNode {
     title: dto.title,
     subtitle: dto.subtitle ?? DEFAULT_LINK_SUBTITLE,
     targetUrl: dto.targetUrl ?? dto.url ?? '',
-    redirectSlug: `/go/${dto.id}`,
+    redirectSlug: `${REDIRECT_PATH}${dto.id}`,
     actionLabel: DEFAULT_ACTION_LABEL,
     position: dto.position ?? dto.sortOrder ?? 1,
     isActive: dto.isActive ?? dto.active ?? true,

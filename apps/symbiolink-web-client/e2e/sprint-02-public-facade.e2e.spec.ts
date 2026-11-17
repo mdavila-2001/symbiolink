@@ -129,9 +129,7 @@ test.describe('Sprint 02 · public facade, redirects, analytics and media gate',
     expect(redirect.headers()['location']).toBe(destination);
   });
 
-  // Known gap: the public page links to `/go/:id` on the web-client origin, which only proxies `/api/*`
-  // (404 in the Compose stack). Un-fix this test once the anchors or the SSR proxy cover that path.
-  test.fixme('Given a published link, When following its anchor on the public page, Then the browser lands on the real destination', async ({
+  test('Given a published link, When following its anchor on the public page, Then the browser lands on the real destination', async ({
     page,
     request,
   }) => {
@@ -173,10 +171,7 @@ test.describe('Sprint 02 · public facade, redirects, analytics and media gate',
     await expect(page.getByRole('heading', { level: 1, name: UNAVAILABLE_HEADING })).toBeVisible();
   });
 
-  // Known gap: through the web-client `/api/*` proxy the multipart body reaches ms-media without its
-  // `file` part (422 "Form field 'file' is required."), while the same form sent straight to the
-  // gateway answers 201. The proxy drops `content-length` and streams the body. Un-fix once forwarded.
-  test.fixme('Given an authenticated creator, When uploading through the web origin, Then a real image is converted (201) and a forged one is rejected (415)', async ({
+  test('Given an authenticated creator, When uploading through the web origin, Then a real image is converted (201) and a forged one is rejected (415)', async ({
     page,
   }) => {
     const identity = freshIdentity();
