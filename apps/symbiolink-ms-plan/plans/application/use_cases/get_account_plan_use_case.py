@@ -1,4 +1,8 @@
-from plans.application.dto.account_plan_view import OPEN_ENDED_PERIOD_END, AccountPlanView
+from plans.application.dto.account_plan_view import (
+    NO_PAST_DUE_SINCE,
+    OPEN_ENDED_PERIOD_END,
+    AccountPlanView,
+)
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
 from plans.application.entitlements_mapper import to_entitlements_view
 from plans.application.time_format import to_utc_iso
@@ -39,8 +43,18 @@ class GetAccountPlanUseCase:
             current_period_start=to_utc_iso(subscription.period.start),
             current_period_end=_period_end(subscription.period),
             entitlements=to_entitlements_view(rights),
+            cancel_at_period_end=subscription.cancel_at_period_end,
+            past_due_since=_past_due_since(subscription),
         )
 
 
 def _period_end(period: BillingPeriod) -> str:
     return OPEN_ENDED_PERIOD_END if period.is_open_ended else to_utc_iso(period.end)
+
+
+def _past_due_since(subscription: Subscription) -> str:
+    return (
+        to_utc_iso(subscription.past_due_since)
+        if subscription.has_past_due_since
+        else NO_PAST_DUE_SINCE
+    )

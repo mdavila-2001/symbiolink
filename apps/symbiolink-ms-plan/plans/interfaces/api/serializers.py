@@ -16,6 +16,8 @@ def serialize_account_plan(view: AccountPlanView) -> dict[str, object]:
         "currency": view.currency,
         "currentPeriodStart": view.current_period_start,
         "currentPeriodEnd": _nullable_timestamp(view.current_period_end),
+        "cancelAtPeriodEnd": view.cancel_at_period_end,
+        "pastDueSince": _nullable_timestamp(view.past_due_since),
         "entitlements": _serialize_entitlements(view.entitlements),
     }
 

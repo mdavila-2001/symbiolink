@@ -24,3 +24,11 @@ def test_given_closed_period_when_is_open_ended_then_false() -> None:
     period = BillingPeriod(start=START, end=START + timedelta(days=30))
 
     assert period.is_open_ended is False
+
+
+def test_given_start_when_monthly_from_then_end_is_thirty_days_later() -> None:
+    period = BillingPeriod.monthly_from(START)
+
+    assert period.start == START
+    assert period.end == START + timedelta(days=30)
+    assert period.is_open_ended is False

@@ -5,7 +5,7 @@ from plans.application.use_cases.apply_payment_result_use_case import (
     PaymentResultPorts,
 )
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
-from plans.domain.models.identifiers import AccountId
+from plans.domain.models.identifiers import AccountId, PaymentId
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import Subscription
 from plans.domain.models.subscription_status import SubscriptionStatus
@@ -74,6 +74,43 @@ def test_given_failed_event_when_handle_then_past_due_and_acked() -> None:
 
     stored = harness.subscriptions.find_by_account(account)
     assert isinstance(stored, Subscription) and stored.status is SubscriptionStatus.PAST_DUE
+    assert harness.channel.acked == [TAG]
+
+
+def test_given_refunded_event_when_handle_then_downgraded_to_basico_and_acked() -> None:
+    harness = Harness()
+    account = AccountId(uuid4())
+    payment_id = PaymentId(uuid4())
+    harness.subscriptions.add_if_absent(
+        Subscription.provision(account, PRO_PLAN, STARTED_AT).settle_payment(STARTED_AT, payment_id)
+    )
+
+    harness.deliver(
+        body(
+            accountId=str(account),
+            paymentId=str(payment_id),
+            eventType="payment.refunded",
+            planCode="PRO",
+            amountMinor=999,
+            refundedAmountMinor=666,
+            status="REFUNDED",
+        )
+    )
+
+    stored = harness.subscriptions.find_by_account(account)
+    assert isinstance(stored, Subscription) and stored.plan.tier is PlanTier.BASICO
+    assert harness.channel.acked == [TAG]
+
+
+def test_given_legacy_event_without_occurred_at_when_handle_then_acked_without_plan_change() -> None:
+    harness = Harness()
+    account = AccountId(uuid4())
+    harness.subscriptions.add_if_absent(Subscription.provision(account, BASICO_PLAN, STARTED_AT))
+
+    harness.deliver(body(accountId=str(account), planCode="PRO", occurredAt=None))
+
+    stored = harness.subscriptions.find_by_account(account)
+    assert isinstance(stored, Subscription) and stored.plan.tier is PlanTier.BASICO
     assert harness.channel.acked == [TAG]
 
 

@@ -51,6 +51,8 @@ def test_given_basic_subscription_when_get_then_200_with_the_contract_shape() ->
         "currency": "USD",
         "currentPeriodStart": "2026-11-01T12:00:00Z",
         "currentPeriodEnd": None,
+        "cancelAtPeriodEnd": False,
+        "pastDueSince": None,
         "entitlements": {
             "maxProfiles": 1,
             "maxActiveLinks": 5,

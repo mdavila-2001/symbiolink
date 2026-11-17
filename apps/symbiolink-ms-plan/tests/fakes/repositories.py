@@ -6,11 +6,19 @@ from decimal import Decimal
 from uuid import UUID
 
 from plans.domain.exceptions import PlanDefinitionNotFoundException
-from plans.domain.models.identifiers import AccountId, EventId, PlanDefinitionId
+from plans.domain.models.identifiers import (
+    NO_PAYMENT_ID,
+    AccountId,
+    EventId,
+    PaymentId,
+    PlanDefinitionId,
+)
 from plans.domain.models.inbox_event import InboxEvent, InboxRegistration
 from plans.domain.models.plan_definition import PlanDefinition
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import (
+    DEFAULT_GRACE_PERIOD_DAYS,
+    NOT_PAST_DUE,
     MissingSubscription,
     Subscription,
     SubscriptionLookup,
@@ -47,12 +55,20 @@ ENTERPRISE_PLAN = PlanDefinition(
 class InMemoryProcessedEventRepository(ProcessedEventRepository):
     def __init__(self) -> None:
         self.event_ids: set[EventId] = set()
+        self.payment_events: set[tuple[PaymentId, str]] = set()
 
     def register_if_new(self, event: InboxEvent) -> InboxRegistration:
         if event.event_id in self.event_ids:
             return InboxRegistration.DUPLICATE
         self.event_ids.add(event.event_id)
+        if event.payment_id != NO_PAYMENT_ID:
+            self.payment_events.add((event.payment_id, event.event_type))
         return InboxRegistration.REGISTERED
+
+    def has_payment_event(self, payment_id: PaymentId, event_types: frozenset[str]) -> bool:
+        if payment_id == NO_PAYMENT_ID:
+            return False
+        return any((payment_id, event_type) in self.payment_events for event_type in event_types)
 
 
 class InMemorySubscriptionRepository(SubscriptionRepository):
@@ -73,9 +89,30 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
         self.by_account[subscription.account_id] = subscription
 
     def replace_status(self, subscription: Subscription) -> None:
-        # Like the SQL adapter: only the status column changes, never the plan.
+        # Like the SQL adapter: lifecycle and period columns change, never the plan.
         stored = self.by_account[subscription.account_id]
-        self.by_account[subscription.account_id] = replace(stored, status=subscription.status)
+        self.by_account[subscription.account_id] = replace(
+            stored,
+            status=subscription.status,
+            period=subscription.period,
+            cancel_at_period_end=subscription.cancel_at_period_end,
+            past_due_since=subscription.past_due_since,
+            last_payment_id=subscription.last_payment_id,
+            last_payment_occurred_at=subscription.last_payment_occurred_at,
+            last_event_occurred_at=subscription.last_event_occurred_at,
+        )
+
+    def list_expiry_candidates(
+        self,
+        now: datetime = NOT_PAST_DUE,
+        grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS,
+    ) -> list[AccountId]:
+        return [
+            sub.account_id
+            for sub in self.by_account.values()
+            if sub.plan.tier is not PlanTier.BASICO
+            and sub.is_expired_at(now, grace_period_days)
+        ]
 
 
 class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
