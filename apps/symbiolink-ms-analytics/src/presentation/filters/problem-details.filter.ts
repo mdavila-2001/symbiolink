@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { AnalyticsDomainException } from '../../domain/exceptions/analytics-domain.exception.js';
 import {
   ERROR_URI_BASE,
   INTERNAL_ERROR_DETAIL,
@@ -115,6 +116,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private resolveSpec(exception: unknown): ProblemSpec {
+    if (exception instanceof AnalyticsDomainException) {
+      return {
+        status: exception.statusCode,
+        type: `${ERROR_URI_BASE}/${exception.typeSlug}`,
+        title: exception.title,
+        detail: exception.message,
+        code: exception.code,
+      };
+    }
     if (exception instanceof HttpException) {
       return this.fromHttpException(exception);
     }
@@ -133,7 +143,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     return {
       status,
-      type: this.pickString(structured?.type) ?? `${ERROR_URI_BASE}/${fallbackMeta.typeSlug}`,
+      type:
+        this.pickString(structured?.type) ??
+        `${ERROR_URI_BASE}/${fallbackMeta.typeSlug}`,
       title: this.pickString(structured?.title) ?? fallbackMeta.title,
       detail,
       code: this.pickString(structured?.code) ?? fallbackMeta.code,
