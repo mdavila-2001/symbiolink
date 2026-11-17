@@ -146,7 +146,7 @@ describe('LinksApiClient', () => {
     const node = toBioLinkNode({ ...SAMPLE_DTO, subtitle: null, clicksCount: undefined });
     expect(node.id).toBe(LINK_ID);
     expect(node.kind).toBe('LINK');
-    expect(node.redirectSlug).toBe(`/api/v1/go/${LINK_ID}`);
+    expect(node.redirectSlug).toBe(`/go/${LINK_ID}`);
     expect(node.clicksCount).toBe(0);
     expect(node.subtitle.length).toBeGreaterThan(0);
   });

@@ -3,6 +3,8 @@ export const API_GATEWAY_URL_ENV = 'API_GATEWAY_URL';
 export const DEFAULT_API_GATEWAY_URL = 'http://localhost:3000';
 /** El navegador llama a `/api/v1/...` en su propio origen; el servidor SSR lo reenvía al gateway. */
 export const API_PROXY_MOUNT_PATH = '/api';
+/** Enlaces cortos `/go/:linkId` de la página pública: el gateway responde el 302 al destino. */
+export const REDIRECT_PROXY_ROUTE = '/go/:linkId';
 export const UPSTREAM_TIMEOUT_MS = 30_000;
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;

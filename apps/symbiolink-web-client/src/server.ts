@@ -7,7 +7,12 @@ import {
 import express from 'express';
 import { join } from 'node:path';
 import { createApiProxy } from './server/api-proxy.adapter';
-import { API_PROXY_MOUNT_PATH, readGatewayUrl, UPSTREAM_TIMEOUT_MS } from './server/api-proxy.config';
+import {
+  API_PROXY_MOUNT_PATH,
+  readGatewayUrl,
+  REDIRECT_PROXY_ROUTE,
+  UPSTREAM_TIMEOUT_MS,
+} from './server/api-proxy.config';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -18,10 +23,13 @@ const angularApp = new AngularNodeAppEngine();
  * Same-origin API: el navegador llama a `/api/v1/...` en este servidor y se reenvía al gateway
  * (`API_GATEWAY_URL`). Va antes de `express.static` y del renderizado de Angular.
  */
-app.use(
-  API_PROXY_MOUNT_PATH,
-  createApiProxy({ gatewayUrl: readGatewayUrl(process.env), timeoutMs: UPSTREAM_TIMEOUT_MS }),
-);
+const gatewayProxy = createApiProxy({
+  gatewayUrl: readGatewayUrl(process.env),
+  timeoutMs: UPSTREAM_TIMEOUT_MS,
+});
+app.use(API_PROXY_MOUNT_PATH, gatewayProxy);
+/** Solo con segmento: `/go` a secas sigue siendo la página de un usuario llamado `go`. */
+app.get(REDIRECT_PROXY_ROUTE, gatewayProxy);
 
 /**
  * Example Express Rest API endpoints can be defined here.
