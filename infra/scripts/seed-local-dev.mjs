@@ -47,7 +47,7 @@ const DEMO_SPECS = Object.freeze({
       { title: "Documentacion del repositorio", targetUrl: "https://github.com/mdavila-2001/symbiolink", subtitle: "Monorepo" },
       { title: "Guia de arquitectura DDD", targetUrl: "https://symbiolink.local/docs/ddd", subtitle: "Cuatro capas" },
     ],
-    visitCount: 3,
+    visitCount: 2,
   },
   pro: {
     email: "pro@symbiolink.local",
@@ -66,7 +66,7 @@ const DEMO_SPECS = Object.freeze({
       { platform: "github", url: "https://github.com/mdavila-2001" },
       { platform: "linkedin", url: "https://www.linkedin.com/in/symbiolink-demo" },
     ],
-    visitCount: 5,
+    visitCount: 3,
   },
 });
 
@@ -200,7 +200,8 @@ async function seedLinksAndTraffic(api, token, profileId, spec) {
   const existing = await apiCall(api, `/profiles/${profileId}/links`, { token });
   expectStatus(existing, HTTP_OK, "listar enlaces");
   const links = Array.isArray(existing.body) && existing.body.length > 0 ? existing.body : await createLinks(api, token, profileId, spec.links);
-  await pollUntil(() => apiCall(api, `/analytics/profiles/${profileId}/dashboard`, { token }), (r) => r.status === HTTP_OK, "mapping analytics");
+  const dashboard = await pollUntil(() => apiCall(api, `/analytics/profiles/${profileId}/dashboard`, { token }), (r) => r.status === HTTP_OK, "mapping analytics");
+  if ((dashboard.body?.totalVisits ?? 0) > 0) return;
   for (let i = 0; i < spec.visitCount; i += 1) {
     const visit = await apiCall(api, "/analytics/visits", { method: "POST", body: { profileId, username: spec.username } });
     if (visit.status !== HTTP_ACCEPTED) expectStatus(visit, HTTP_ACCEPTED, "visita demo");
