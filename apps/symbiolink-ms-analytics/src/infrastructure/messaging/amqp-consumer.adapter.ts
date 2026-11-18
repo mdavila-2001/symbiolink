@@ -6,9 +6,13 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import * as amqp from 'amqplib';
-import type pg from 'pg';
-import { DB_POOL, withTransaction } from './database.provider.js';
-import { AnalyticsService } from './analytics.service.js';
+import { RecordClickUseCase } from '../../application/use-cases/record-click.use-case.js';
+import { SaveProfileMappingUseCase } from '../../application/use-cases/save-profile-mapping.use-case.js';
+import {
+  INBOX_TRANSACTION_EXECUTOR,
+  type InboxTransactionExecutor,
+  type TransactionSession,
+} from '../../domain/ports/analytics-repository.port.js';
 
 export type ConsumerHealthStatus = 'connected' | 'disconnected' | 'disabled';
 
@@ -17,12 +21,12 @@ const MAX_RECONNECT_DELAY_MS = 30_000;
 const MAX_BACKOFF_EXPONENT = 5;
 const PROFILE_MAPPING_QUEUE_DEFAULT = 'analytics.profile-mapping.queue';
 const CLICKS_QUEUE_DEFAULT = 'analytics.clicks.queue';
+const PROFILE_CREATED_EVENT = 'profile.created';
+const LINK_CLICKED_EVENT = 'analytics.link.clicked';
 
 interface MessageEnvelope<T = Record<string, unknown>> {
   eventId?: string;
   eventType?: string;
-  aggregateId?: string;
-  occurredAt?: string;
   payload?: T;
 }
 
@@ -38,9 +42,14 @@ interface LinkClickData {
   referrer?: string;
 }
 
+interface ConsumerMessageHandler<T> {
+  readonly eventType: string;
+  readonly applyWrite: (data: T, session: TransactionSession) => Promise<void>;
+}
+
 @Injectable()
-export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(AmqpConsumerService.name);
+export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AmqpConsumerAdapter.name);
   private status: ConsumerHealthStatus = 'disabled';
   private reconnectAttempt = 0;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
@@ -48,16 +57,18 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   private connection?: amqp.ChannelModel;
   private channel?: amqp.Channel;
 
-  constructor(
-    @Inject(DB_POOL) private readonly pool: pg.Pool,
-    private readonly analyticsService: AnalyticsService,
+  public constructor(
+    @Inject(INBOX_TRANSACTION_EXECUTOR)
+    private readonly inboxExecutor: InboxTransactionExecutor,
+    private readonly saveProfileMapping: SaveProfileMappingUseCase,
+    private readonly recordClick: RecordClickUseCase,
   ) {}
 
-  getHealthStatus(): ConsumerHealthStatus {
+  public getHealthStatus(): ConsumerHealthStatus {
     return this.status;
   }
 
-  async onModuleInit(): Promise<void> {
+  public async onModuleInit(): Promise<void> {
     const url = process.env['RABBITMQ_URL'];
     if (!url) {
       this.status = 'disabled';
@@ -67,7 +78,7 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
     await this.connectWithRetry(url);
   }
 
-  async onModuleDestroy(): Promise<void> {
+  public async onModuleDestroy(): Promise<void> {
     this.destroyed = true;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -92,7 +103,10 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   private scheduleReconnect(url: string): void {
     if (this.destroyed || this.reconnectTimer) return;
     const exponent = Math.min(this.reconnectAttempt, MAX_BACKOFF_EXPONENT);
-    const delayMs = Math.min(BASE_RECONNECT_DELAY_MS * 2 ** exponent, MAX_RECONNECT_DELAY_MS);
+    const delayMs = Math.min(
+      BASE_RECONNECT_DELAY_MS * 2 ** exponent,
+      MAX_RECONNECT_DELAY_MS,
+    );
     this.reconnectAttempt += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
@@ -110,8 +124,12 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async closeHandles(): Promise<void> {
-    await this.channel?.close().catch((err) => this.logger.warn('Channel close error', err));
-    await this.connection?.close().catch((err) => this.logger.warn('Connection close error', err));
+    await this.channel
+      ?.close()
+      .catch((err) => this.logger.warn('Channel close error', err));
+    await this.connection
+      ?.close()
+      .catch((err) => this.logger.warn('Connection close error', err));
     this.channel = undefined;
     this.connection = undefined;
   }
@@ -156,12 +174,16 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
     msg: amqp.ConsumeMessage | null,
   ): Promise<void> {
     await this.consumeIdempotently<ProfileMappingData>(ch, msg, {
-      eventType: 'profile.created',
-      applyWrite: async (data, client) => {
+      eventType: PROFILE_CREATED_EVENT,
+      applyWrite: async (data, session) => {
         if (data.profileId && data.accountId && data.username) {
-          await this.analyticsService.saveMapping(
-            { profileId: data.profileId, accountId: data.accountId, username: data.username },
-            client,
+          await this.saveProfileMapping.execute(
+            {
+              profileId: data.profileId,
+              accountId: data.accountId,
+              username: data.username,
+            },
+            session,
           );
         }
       },
@@ -173,12 +195,16 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
     msg: amqp.ConsumeMessage | null,
   ): Promise<void> {
     await this.consumeIdempotently<LinkClickData>(ch, msg, {
-      eventType: 'analytics.link.clicked',
-      applyWrite: async (data, client) => {
+      eventType: LINK_CLICKED_EVENT,
+      applyWrite: async (data, session) => {
         if (data.linkId && data.profileId) {
-          await this.analyticsService.recordClick(
-            { linkId: data.linkId, profileId: data.profileId, referrer: data.referrer },
-            client,
+          await this.recordClick.execute(
+            {
+              linkId: data.linkId,
+              profileId: data.profileId,
+              referrer: data.referrer,
+            },
+            session,
           );
         }
       },
@@ -188,48 +214,26 @@ export class AmqpConsumerService implements OnModuleInit, OnModuleDestroy {
   private async consumeIdempotently<T>(
     ch: amqp.Channel,
     msg: amqp.ConsumeMessage | null,
-    handler: { eventType: string; applyWrite: (data: T, client: pg.PoolClient) => Promise<void> },
+    handler: ConsumerMessageHandler<T>,
   ): Promise<void> {
     if (!msg) return;
     try {
       const parsed = JSON.parse(msg.content.toString()) as MessageEnvelope<T> & T;
       const data = parsed.payload ?? parsed;
-      const processed = await this.executeInInboxTransaction(parsed.eventId, handler, data);
+      const processed = await this.inboxExecutor.runIdempotently(
+        parsed.eventId,
+        handler.eventType,
+        (session) => handler.applyWrite(data, session),
+      );
       if (!processed) {
-        this.logger.log(`Duplicate ${handler.eventType} event ignored: ${parsed.eventId}`);
+        this.logger.log(
+          `Duplicate ${handler.eventType} event ignored: ${parsed.eventId}`,
+        );
       }
       ch.ack(msg);
     } catch (error) {
       this.logger.error(`Failed to process ${handler.eventType} message`, error);
       ch.nack(msg, false, false);
     }
-  }
-
-  private executeInInboxTransaction<T>(
-    eventId: string | undefined,
-    handler: { eventType: string; applyWrite: (data: T, client: pg.PoolClient) => Promise<void> },
-    data: T,
-  ): Promise<boolean> {
-    return withTransaction(this.pool, async (client) => {
-      if (eventId && !(await this.recordInboxEvent(client, eventId, handler.eventType))) {
-        return false;
-      }
-      await handler.applyWrite(data, client);
-      return true;
-    });
-  }
-
-  private async recordInboxEvent(
-    client: pg.PoolClient,
-    eventId: string,
-    eventType: string,
-  ): Promise<boolean> {
-    const res = await client.query(
-      `INSERT INTO analytics_infra.inbox_events (event_id, event_type)
-       VALUES ($1, $2)
-       ON CONFLICT (event_id) DO NOTHING`,
-      [eventId, eventType],
-    );
-    return (res.rowCount ?? 0) > 0;
   }
 }

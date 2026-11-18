@@ -1,0 +1,56 @@
+import {
+  AnalyticsUnauthenticatedException,
+  ProfileAccessDeniedException,
+} from '../../domain/exceptions/analytics-domain.exception.js';
+import {
+  UtcDateRange,
+  assertValidUuid,
+  buildPeriodMetrics,
+} from '../../domain/models/analytics.model.js';
+import type { AnalyticsRepository } from '../../domain/ports/analytics-repository.port.js';
+import type { DashboardQuery, DashboardResponse } from '../dto/analytics.dto.js';
+
+export class GetDashboardUseCase {
+  public constructor(private readonly repository: AnalyticsRepository) {}
+
+  public async execute(query: DashboardQuery, now: Date = new Date()): Promise<DashboardResponse> {
+    const profileId = assertValidUuid(query.profileId, 'profileId');
+    const range = UtcDateRange.resolve(query.from, query.to, now);
+    const accountId = requireAccountId(query.accountId);
+    await this.assertOwnership(profileId, accountId);
+
+    const [profileTotals, linkSummary, dailyVisits, dailyClicks] = await Promise.all([
+      this.repository.fetchProfileTotals(profileId),
+      this.repository.fetchLinkMetricsSummary(profileId),
+      this.repository.fetchDailyProfileVisits(profileId, range),
+      this.repository.fetchDailyLinkClicks(profileId, range),
+    ]);
+    const periodMetrics = buildPeriodMetrics(range, dailyVisits, dailyClicks);
+
+    return {
+      profileId,
+      todayVisits: profileTotals.todayVisits,
+      totalVisits: profileTotals.totalVisits,
+      todayClicks: linkSummary.todayClicks,
+      totalClicks: linkSummary.totalClicks,
+      links: linkSummary.links,
+      period: periodMetrics.period,
+      dailySeries: periodMetrics.dailySeries,
+      topLinks: periodMetrics.topLinks,
+    };
+  }
+
+  private async assertOwnership(profileId: string, accountId: string): Promise<void> {
+    const ownerAccountId = await this.repository.findAccountIdForProfile(profileId);
+    if (!ownerAccountId || ownerAccountId !== accountId) {
+      throw new ProfileAccessDeniedException();
+    }
+  }
+}
+
+function requireAccountId(accountId?: string): string {
+  if (!accountId || accountId.trim().length === 0) {
+    throw new AnalyticsUnauthenticatedException();
+  }
+  return accountId.trim();
+}

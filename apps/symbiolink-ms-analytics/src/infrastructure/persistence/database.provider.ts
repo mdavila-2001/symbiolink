@@ -19,7 +19,9 @@ export function createDbPool(): pg.Pool {
   const databaseUrl = process.env['DATABASE_URL'];
   const dbPassword = process.env['DB_PASSWORD'];
   if (!databaseUrl && !dbPassword) {
-    throw new Error('Database password must be configured via DATABASE_URL or DB_PASSWORD environment variable.');
+    throw new Error(
+      'Database password must be configured via DATABASE_URL or DB_PASSWORD environment variable.',
+    );
   }
 
   const connectionString =
