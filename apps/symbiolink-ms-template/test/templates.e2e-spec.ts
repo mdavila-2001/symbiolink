@@ -209,7 +209,10 @@ describe('Templates REST & RFC 9457 (e2e)', () => {
       .expect(200);
     expect(publishRes.body.active).toBe(true);
     expect(publishRes.body.version).toBe(2);
-    expect(store.outbox).toHaveLength(0);
+    // Activating a draft changes the policy ms-profile projects, even for a free template.
+    expect(store.outbox).toHaveLength(1);
+    expect(store.outbox[0].eventType).toBe('template.policy.changed');
+    expect(store.outbox[0].payload).toMatchObject({ isPremium: false, active: true, version: 2 });
 
     const promoteRes = await request(app.getHttpServer())
       .patch('/api/v1/admin/templates/creator_neon/publish')
@@ -219,8 +222,9 @@ describe('Templates REST & RFC 9457 (e2e)', () => {
       .expect(200);
     expect(promoteRes.body.isPremium).toBe(true);
     expect(promoteRes.body.version).toBe(3);
-    expect(store.outbox).toHaveLength(1);
-    expect(store.outbox[0].eventType).toBe('template.policy.changed');
+    expect(store.outbox).toHaveLength(2);
+    expect(store.outbox[1].eventType).toBe('template.policy.changed');
+    expect(store.outbox[1].payload).toMatchObject({ isPremium: true, active: true, version: 3 });
 
     const deactivateMinimal = await request(app.getHttpServer())
       .patch('/api/v1/admin/templates/minimal/deactivate')
@@ -237,7 +241,8 @@ describe('Templates REST & RFC 9457 (e2e)', () => {
       .set('X-User-Role', ADMIN_ROLE)
       .expect(200);
     expect(deactivateRes.body.active).toBe(false);
-    expect(store.outbox).toHaveLength(2);
-    expect(store.outbox[1].eventType).toBe('template.deactivated');
+    expect(store.outbox).toHaveLength(3);
+    expect(store.outbox[2].eventType).toBe('template.deactivated');
+    expect(store.outbox[2].payload).toMatchObject({ templateId: 'creator_neon', version: 4 });
   });
 });
