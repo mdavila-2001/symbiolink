@@ -41,10 +41,18 @@ public record SocialLink(SocialPlatform platform, String url) {
         if (!REQUIRED_SCHEME.equalsIgnoreCase(parsed.getScheme())) {
             throw new InvalidSocialLinkException("Social link URL must use https scheme.");
         }
+        requireHostWithoutCredentials(parsed);
+        return trimmed;
+    }
+
+    /** `https://github.com@evil.com` muestra un dominio y navega a otro: se rechaza todo userinfo. */
+    private static void requireHostWithoutCredentials(URI parsed) {
         if (parsed.getHost() == null || parsed.getHost().isBlank()) {
             throw new InvalidSocialLinkException("Social link URL must include a valid host.");
         }
-        return trimmed;
+        if (parsed.getRawUserInfo() != null) {
+            throw new InvalidSocialLinkException("Social link URL must not embed credentials.");
+        }
     }
 
     private static boolean containsWhitespace(String value) {
