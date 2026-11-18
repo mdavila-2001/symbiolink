@@ -62,10 +62,12 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `POST` | `/api/v1/media/upload` | `ms-media` | `UploadImage` | `201 Created` / `200 OK` (ya existía) / `401 Unauthenticated` / `413 PayloadTooLarge` / `415 ImageRejected` / `422 ValidationError` |
 | `PATCH`| `/api/v1/profiles/:id/details` | `ms-profile` | `UpdateProfileDetails` | `200 OK` / `403 Forbidden` (Anti-IDOR) |
 | `PATCH`| `/api/v1/profiles/:id/avatar` | `ms-profile` | `ChangeAvatar` | `200 OK` / `422 InvalidAvatarUrl` |
-| `PUT`  | `/api/v1/profiles/:id/social-links` | `ms-profile` | `UpdateSocialLinks` | `200 OK` |
+| `PUT`  | `/api/v1/profiles/:id/social-links` | `ms-profile` | `UpdateSocialLinks` (`{ socialLinks: [{ platform, url }] }`, máx. `8`, plataformas `instagram`/`youtube`/`tiktok`/`x`/`github`/`linkedin`/`facebook`/`twitch`, esquema `https://` y host válido; persistido en bloque `SOCIALS_GROUP` idempotente) | `200 OK` / `401` / `403 ERR_PROFILE_ACCESS_DENIED_403` / `422 ERR_VALIDATION_422` |
 | `POST` | `/api/v1/profiles/:id/blocks` | `ms-profile` | `AddContentBlock` | `201 Created` |
-| `PATCH`| `/api/v1/profiles/:id/template` | `ms-profile` | `SelectTemplate` | `200 OK` / `403 TemplateSelectionRejected` |
+| `PATCH`| `/api/v1/profiles/:id/template` | `ms-profile` | `SelectTemplate` (consulta `profile_core.template_policies`; `"minimal"` respaldo permanente) | `200 OK` / `403 ERR_TEMPLATE_SELECTION_REJECTED_403` / `422 ERR_VALIDATION_422` |
 | `PATCH`| `/api/v1/profiles/:id/username` | `ms-profile` | `ChangeUsername` | `200 OK` / `409 UsernameAlreadyTaken` |
+| `GET`  | `/api/v1/templates` *(pública en Gateway · T-05.4)* | `ms-template` | `ListTemplates` (`?category=&isPremium=`; solo activos para público) | `200 OK` / `422 ERR_VALIDATION_422` |
+| `GET`  | `/api/v1/templates/:code` *(pública en Gateway · T-05.4)* | `ms-template` | `GetTemplateByCode` (tokens BSON validados para selector y SSR) | `200 OK` / `404 ERR_TEMPLATE_NOT_FOUND_404` |
 
 
 #### Contrato de `POST /api/v1/media/upload` (`ms-media`, US-06)
@@ -133,10 +135,10 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET`  | `/api/v1/public/profiles/:username` | `ms-profile` | `Consulta Pública SSR` | `200 OK` / `404 NotFoundOrSuspended` |
+| `GET`  | `/api/v1/public/profiles/:username` | `ms-profile` | `Consulta Pública SSR` (expone perfil, `links` visibles y `socialLinks` ordenados; `noindex` si suspendido) | `200 OK` / `404 NotFoundOrSuspended` |
 | `POST` | `/api/v1/analytics/visits` | `ms-analytics` | `RegisterVisit` (Beacon) | `202 Accepted` |
 | `GET`  | `/go/:linkId` | `ms-profile` / `ms-analytics`| `OpenLink` | `302 Found` (Redirect) + Evento `LinkClicked` |
-| `GET`  | `/api/v1/analytics/profiles/:id/dashboard` | `ms-analytics` | `GetProfileRollups` | `200 OK` (Lectura O(1) de rollups) |
+| `GET`  | `/api/v1/analytics/profiles/:id/dashboard` | `ms-analytics` | `GetProfileRollups` (`?from=YYYY-MM-DD&to=YYYY-MM-DD` opcional UTC; defecto últimos `7` días `[hoy-6, hoy]`, máx. `90` días; mantiene `todayVisits`/`totalVisits`/`todayClicks`/`totalClicks`/`links` y añade `period`, `dailySeries` y `topLinks` ordenados desc) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_PROFILE_ACCESS_DENIED_403` / `422 ERR_VALIDATION_422` |
 
 ---
 
@@ -147,7 +149,7 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 | `POST` | `/api/v1/admin/templates` | `ms-template` | `CreateTemplate` | `201 Created` / `401` / `403` / `409` / `422` |
 | `PATCH`| `/api/v1/admin/templates/:id/publish` | `ms-template` | `PublishTemplate` | `200 OK` / `401` / `403` / `404` |
 | `PATCH`| `/api/v1/admin/templates/:id/deactivate` | `ms-template` | `DeactivateTemplate` | `200 OK` / `401` / `403` / `404` / `409` |
-| `PATCH`| `/api/v1/admin/plans/:tier/limits` *(contrato especificado; implementación diferida al Sprint 05, T-04.11)* | `ms-plan` | `ChangePlanLimits` (actualiza `maxProfiles` y `maxActiveLinks` del tier y emite `plan.entitlements.changed` por lotes) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_NOT_FOUND_404` / `422 ERR_VALIDATION_422` |
+| `PATCH`| `/api/v1/admin/plans/:tier/limits` *(T-04.11)* | `ms-plan` | `ChangePlanLimits` (cuerpo `{ maxProfiles: number (>=1), maxActiveLinks: number (>=1 o -1) }`; actualiza `plan_core.plan_features`, emite `plan.entitlements.changed` en lotes acotados por cuenta del tier y registra auditoría sin PII; devuelve `{ tier, name, maxProfiles, maxActiveLinks, updatedAccounts, outboxEventsQueued }`) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_NOT_FOUND_404` / `422 ERR_VALIDATION_422` |
 | `GET`  | `/api/v1/admin/users` | `ms-identity` | `ListAccountsForAdmin` (devuelve `accountId`, `maskedEmail`, `role`, `status`, `createdAt`; sin hash ni correo completo) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` |
 | `PATCH`| `/api/v1/admin/users/:id/suspend` | `ms-identity` | `SuspendAccount` (idempotente; revoca `refresh_sessions`, escribe `jwt:account:blocked:<id>` en Redis y publica `identity.user.suspended` en Outbox; ver [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `409 ERR_CANNOT_SUSPEND_SELF_409` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |
 | `PATCH`| `/api/v1/admin/users/:id/reactivate` | `ms-identity` | `ReactivateAccount` (idempotente; borra `jwt:account:blocked:<id>` en Redis y publica `identity.user.reactivated` en Outbox) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |
