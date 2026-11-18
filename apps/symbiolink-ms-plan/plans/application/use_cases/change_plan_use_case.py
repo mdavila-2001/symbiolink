@@ -14,6 +14,7 @@ from plans.domain.ports.outbox_repository import OutboxRepository
 from plans.domain.ports.plan_definition_repository import PlanDefinitionRepository
 from plans.domain.ports.subscription_repository import SubscriptionRepository
 from plans.domain.ports.unit_of_work import UnitOfWork
+from plans.domain.strategies.entitlements_resolver import resolve_effective_entitlements
 from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 
 LOGGER = logging.getLogger(__name__)
@@ -66,7 +67,9 @@ class ChangePlanUseCase:
         change = EntitlementsChange(
             account_id=subscription.account_id,
             plan=plan,
-            rights=self._strategies.resolve(plan.tier).entitlements(),
+            rights=resolve_effective_entitlements(
+                plan.tier, self._strategies, self._ports.plan_definitions
+            ),
             version=recorded + FIRST_EVENT_VERSION,
             occurred_at=command.occurred_at,
         )

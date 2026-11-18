@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -6,15 +7,24 @@ from django.views import View
 from plans.application.dto.cancel_subscription_command import CancelSubscriptionCommand
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
+from plans.application.dto.update_plan_limits_command import UpdatePlanLimitsCommand
 from plans.application.use_cases.cancel_subscription_use_case import CancelSubscriptionUseCase
 from plans.application.use_cases.change_plan_use_case import ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
+from plans.application.use_cases.update_plan_limits_use_case import UpdatePlanLimitsUseCase
 from plans.container import (
     build_cancel_subscription_use_case,
     build_change_plan_use_case,
     build_get_account_plan_use_case,
+    build_update_plan_limits_use_case,
 )
-from plans.domain.exceptions import InvalidPlanTransitionException, SubscriptionNotReadyException
+from plans.domain.exceptions import (
+    InvalidPlanTransitionException,
+    InvalidQuotaLimitException,
+    PlanDefinitionNotFoundException,
+    SubscriptionNotReadyException,
+    UnknownPlanTierException,
+)
 from plans.domain.models.plan_transition import (
     DOWNGRADE_TO_BASICO,
     PlanTransition,
@@ -27,10 +37,15 @@ from plans.interfaces.api.problem_details import (
 )
 from plans.interfaces.api.security import (
     AuthenticatedAccount,
+    ForbiddenRoleException,
     UnauthenticatedAccountException,
     authenticate,
+    authenticate_admin,
 )
-from plans.interfaces.api.serializers import serialize_account_plan
+from plans.interfaces.api.serializers import (
+    serialize_account_plan,
+    serialize_updated_plan_limits,
+)
 
 
 class PlanMeView(View):
@@ -122,6 +137,65 @@ class CancelPlanView(View):
             return to_problem_response(ProblemCode.INVALID_PLAN_TRANSITION, str(exc), request.path)
         view = self.plan_use_case.execute(GetAccountPlanQuery(account.account_id))
         return JsonResponse(serialize_account_plan(view))
+
+
+class AdminPlanLimitsView(View):
+    """PATCH /api/v1/admin/plans/:tier/limits: ROLE_ADMIN updates tier quotas."""
+
+    use_case: UpdatePlanLimitsUseCase = build_update_plan_limits_use_case()
+
+    def patch(self, request: HttpRequest, tier: str) -> HttpResponse:
+        try:
+            account = authenticate_admin(request)
+            max_profiles, max_active_links = _parse_limits_body(request.body)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        except ForbiddenRoleException as exc:
+            return to_problem_response(ProblemCode.FORBIDDEN, str(exc), request.path)
+        except _InvalidLimitsPayloadError as exc:
+            return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
+        return self._apply(request, account, (tier, max_profiles, max_active_links))
+
+    def _apply(
+        self,
+        request: HttpRequest,
+        account: AuthenticatedAccount,
+        params: tuple[str, int, int],
+    ) -> HttpResponse:
+        tier, max_profiles, max_active_links = params
+        command = UpdatePlanLimitsCommand(
+            account.account_id, tier, max_profiles, max_active_links, datetime.now(UTC)
+        )
+        try:
+            view = self.use_case.execute(command)
+        except (UnknownPlanTierException, PlanDefinitionNotFoundException) as exc:
+            return to_problem_response(ProblemCode.NOT_FOUND, str(exc), request.path)
+        except InvalidQuotaLimitException as exc:
+            return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
+        return JsonResponse(serialize_updated_plan_limits(view))
+
+
+class _InvalidLimitsPayloadError(ValueError):
+    """Raised when the JSON body of AdminPlanLimitsView fails structural checks."""
+
+
+def _parse_limits_body(raw_body: bytes) -> tuple[int, int]:
+    try:
+        data = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise _InvalidLimitsPayloadError("Request body must be valid JSON.") from exc
+    if not isinstance(data, dict):
+        raise _InvalidLimitsPayloadError("Request body must be a JSON object.")
+    return _require_strict_int(data, "maxProfiles"), _require_strict_int(
+        data, "maxActiveLinks"
+    )
+
+
+def _require_strict_int(data: dict[str, object], field: str) -> int:
+    value = data.get(field)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _InvalidLimitsPayloadError(f"Field '{field}' must be an integer.")
+    return value
 
 
 class HealthView(View):

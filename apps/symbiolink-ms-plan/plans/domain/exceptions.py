@@ -18,6 +18,12 @@ class PlanDefinitionNotFoundException(PlanDomainException):
         self.tier = tier
 
 
+class UnknownPlanTierException(PlanDomainException):
+    def __init__(self, raw_tier: str) -> None:
+        super().__init__(f"Unknown plan tier '{raw_tier}'.")
+        self.raw_tier = raw_tier
+
+
 class UnsupportedPlanTierException(PlanDomainException):
     def __init__(self, tier: PlanTier) -> None:
         super().__init__(f"No entitlement strategy registered for tier '{tier}'.")
