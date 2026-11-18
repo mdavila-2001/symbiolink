@@ -471,7 +471,10 @@ flowchart TD
 
 ## 🔍 Review
 - **Incremento:** completado al 100 % en ramas estratégicas listas para merge en orden (`infra` -> `tooling` -> `contracts/gateway` -> `ms-plan` -> `ms-analytics` -> `ms-profile` -> `web-client` -> `e2e/closure`).
-- **Evidencia (comando, resultado, fecha):** pendiente de consolidar tras el barrido final en `local/verify-merged-all`.
+- **Evidencia (comando, resultado, fecha — 2026-11-17 sobre `local/verify-merged-all`):**
+  - **Suites unitarias / integración / arquitectura:** `ms-identity` `174/174` (`mvnw test`), `ms-profile` `174/174` (`mvnw test`), `ms-payment` `70/70` (`gradlew test`), `ms-plan` `294/294` (`237` unit + `57` integration, `pytest`), `ms-media` `88/88` (`77` unit + `11` integration, `pytest`), `api-gateway` `129/129` unit + `27/27` e2e (`vitest`), `ms-template` `50/50` unit + `5/5` e2e (`vitest`), `ms-analytics` `29/29` unit (`vitest`), `web-client` `789/789` unit (`105` archivos en `happy-dom`, `10.98s`) + `yarn typecheck` (`tsgo`) + `yarn build` SSR/CSR, `infra/scripts` (`local-stack`/`seed-local-dev`/`verify-fast`: `21/21`, `sprint-05-e2e-flow`: `5/5`).
+  - **Calidad estática (SonarQube Community):** `9/9` microservicios con Quality Gate `OK` y calificación `A`/`A`/`A` (`0` bugs, `0` vulnerabilidades, `0` code smells, `0` security hotspots).
+  - **Stack Compose completo (`local-stack.mjs`):** `up` (`9/9` servicios + workers saludables, solo puertos `3000` y `4200` expuestos), `seed` x2 idempotente (`ADMIN`, `demo-basico`, `demo-pro`), `/demo-pro` SSR `200` + `/media-local/*.webp` `200 image/webp`, `local-stack.mjs verify` (`11/11` guardrails + Sprint 01 `10/10`, 02 `19/19`, 03 `8/8`, 04 `8/8`, 05 `6/6` = `51/51` PASS, `DLQ = 0`) y Playwright Google Chrome (`22/22` passed, `0` failed, `0` skipped).
 - **Feedback:** Cumplimiento total de los 13 requisitos, 6 criterios técnicos y 9 servicios del enunciado, con paridad Docker local para todo el equipo.
 - **Cambios propuestos al backlog:** `US-14`, `US-15a`, `US-15b`, `US-15c`, `T-04.11` y `Cierre` pasan a `done`; **DT-01** (`T-05.S1`) y `T-05.S2` quedan explícitamente como deuda/mejora opcional fuera de proyecto.
 
