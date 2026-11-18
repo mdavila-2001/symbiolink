@@ -40,6 +40,8 @@ public final class TestInfrastructure {
     private static final String BROKER_CONF = "infra/rabbitmq/rabbitmq.conf";
     private static final int REDIS_PORT = 6379;
     private static final int RSA_KEY_BITS = 2048;
+    private static final boolean REUSE_CONTAINERS =
+            Boolean.parseBoolean(System.getenv().getOrDefault("TESTCONTAINERS_REUSE_ENABLE", "false"));
 
     private static PostgreSQLContainer postgres;
     private static RabbitMQContainer rabbitmq;
@@ -54,7 +56,8 @@ public final class TestInfrastructure {
             PostgreSQLContainer container = new PostgreSQLContainer("postgres:16-alpine")
                     .withDatabaseName(DATABASE)
                     .withUsername(SUPERUSER)
-                    .withPassword(SUPERUSER);
+                    .withPassword(SUPERUSER)
+                    .withReuse(REUSE_CONTAINERS);
             container.start();
             applyOfficialDdl(container);
             postgres = container;
@@ -67,7 +70,8 @@ public final class TestInfrastructure {
             RabbitMQContainer container = new RabbitMQContainer("rabbitmq:3.13-management-alpine")
                     .withCopyFileToContainer(MountableFile.forHostPath(repoFile(BROKER_CONF)), "/etc/rabbitmq/rabbitmq.conf")
                     .withCopyFileToContainer(
-                            MountableFile.forHostPath(repoFile(DEFINITIONS)), "/etc/rabbitmq/definitions.json");
+                            MountableFile.forHostPath(repoFile(DEFINITIONS)), "/etc/rabbitmq/definitions.json")
+                    .withReuse(REUSE_CONTAINERS);
             container.start();
             rabbitmq = container;
         }
@@ -79,7 +83,8 @@ public final class TestInfrastructure {
             GenericContainer<?> container = new GenericContainer<>("redis:7.4-alpine")
                     .withExposedPorts(REDIS_PORT)
                     .waitingFor(Wait.forLogMessage(".*Ready to accept connections.*", 1))
-                    .withStartupTimeout(Duration.ofSeconds(60));
+                    .withStartupTimeout(Duration.ofSeconds(60))
+                    .withReuse(REUSE_CONTAINERS);
             container.start();
             redis = container;
         }

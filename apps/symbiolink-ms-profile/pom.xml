@@ -183,4 +183,32 @@
         </plugins>
     </build>
 
+    <profiles>
+        <profile>
+            <id>unit</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/SymbiolinkMsProfileApplicationTests.java</exclude>
+                                <exclude>**/JpaRepositoryAdaptersTest.java</exclude>
+                                <exclude>**/GatewayIdentityFilterTest.java</exclude>
+                                <exclude>**/CreateProfileConcurrencyTest.java</exclude>
+                                <exclude>**/ProfileControllerTest.java</exclude>
+                                <exclude>**/PublicProfileControllerTest.java</exclude>
+                                <exclude>**/SocialLinksControllerTest.java</exclude>
+                                <exclude>**/TemplatePolicyListenerTest.java</exclude>
+                                <exclude>**/UserModerationListenerTest.java</exclude>
+                                <exclude>**/UserRegisteredListenerTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>
