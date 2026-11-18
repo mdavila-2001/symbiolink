@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   buildComposeArgs,
+  buildRunnerInvocation,
   findAvailableRunners,
   parseAction,
   parseEnvText,
   resolveDockerInvocation,
+  toWslPath,
 } from "./local-stack.mjs";
 
 describe("parseAction", () => {
@@ -67,5 +69,31 @@ describe("parseEnvText", () => {
   it("ignores comments and parses KEY=VALUE lines", () => {
     const parsed = parseEnvText("# comment\nE2E_ADMIN_EMAIL=admin@symbiolink.local\n\nPORT=3000");
     assert.deepEqual(parsed, { E2E_ADMIN_EMAIL: "admin@symbiolink.local", PORT: "3000" });
+  });
+});
+
+describe("toWslPath & buildRunnerInvocation", () => {
+  it("converts Windows drive paths into WSL mount paths", () => {
+    assert.equal(toWslPath("D:\\symbiolink\\infra\\scripts\\verify.mjs"), "/mnt/d/symbiolink/infra/scripts/verify.mjs");
+    assert.equal(toWslPath("/mnt/d/symbiolink"), "/mnt/d/symbiolink");
+  });
+
+  it("uses native node when docker runs natively and delegates to WSL node when docker runs in WSL2", () => {
+    const nativeInv = buildRunnerInvocation({ command: "docker", prefixArgs: [] }, "/repo/runner.mjs", "/repo");
+    assert.equal(nativeInv.command, process.execPath);
+    assert.deepEqual(nativeInv.args, ["/repo/runner.mjs"]);
+
+    const wslInv = buildRunnerInvocation(
+      { command: "wsl", prefixArgs: ["docker"] },
+      "D:\\repo\\infra\\scripts\\verify.mjs",
+      "D:\\repo",
+    );
+    assert.equal(wslInv.command, "wsl");
+    assert.equal(wslInv.args[0], "-e");
+    assert.equal(wslInv.args[1], "bash");
+    assert.equal(wslInv.args[2], "-lc");
+    assert.equal(wslInv.args[4], "--");
+    assert.equal(wslInv.args[5], "/mnt/d/repo");
+    assert.equal(wslInv.args[6], "/mnt/d/repo/infra/scripts/verify.mjs");
   });
 });

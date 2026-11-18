@@ -28,6 +28,9 @@ const PRIVATE_KEY_PATH = join(KEYS_DIR, "private.key");
 const PUBLIC_KEY_PATH = join(KEYS_DIR, "public.key");
 const VALID_ACTIONS = new Set(["up", "seed", "verify", "down", "status"]);
 const ENV_LINE_PATTERN = /^([A-Z][A-Z0-9_]*)=(.*)$/;
+const WIN_DRIVE_PATTERN = /^([A-Za-z]):[\\/](.*)$/;
+const WSL_NODE_BOOTSTRAP =
+  'export PATH="$HOME/.local/share/mise/shims:$HOME/.local/share/mise/installs/node/latest/bin:$PATH"; command -v node >/dev/null 2>&1 || PATH="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | tail -n1):$PATH"; cd "$1" && exec node "$2"';
 
 export function parseAction(argv) {
   const action = argv[0] ?? "status";
@@ -109,11 +112,32 @@ function ensureJwtKeys() {
   runCommand(NODE_BIN, [join(SCRIPTS_DIR, "generate-jwt-keys.mjs")]);
 }
 
+export function toWslPath(winOrPosixPath) {
+  const normalized = String(winOrPosixPath);
+  const match = WIN_DRIVE_PATTERN.exec(normalized);
+  if (!match) {
+    return normalized.replaceAll("\\", "/");
+  }
+  return `/mnt/${match[1].toLowerCase()}/${match[2].replaceAll("\\", "/")}`;
+}
+
+export function buildRunnerInvocation(dockerInvocation, runnerPath, rootDir = ROOT_DIR) {
+  if (dockerInvocation.command !== WSL_BIN) {
+    return { command: NODE_BIN, args: [runnerPath] };
+  }
+  return {
+    command: WSL_BIN,
+    args: ["-e", "bash", "-lc", WSL_NODE_BOOTSTRAP, "--", toWslPath(rootDir), toWslPath(runnerPath)],
+  };
+}
+
 function runVerifySuite() {
   runCommand(NODE_BIN, [join(SCRIPTS_DIR, "check-infra-guardrails.mjs")]);
+  const dockerInvocation = resolveDockerInvocation();
   for (const runner of findAvailableRunners()) {
     console.log(`\n=== Ejecutando ${runner} ===`);
-    runCommand(NODE_BIN, [join(SCRIPTS_DIR, runner)]);
+    const invocation = buildRunnerInvocation(dockerInvocation, join(SCRIPTS_DIR, runner));
+    runCommand(invocation.command, invocation.args);
   }
 }
 
