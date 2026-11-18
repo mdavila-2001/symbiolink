@@ -50,13 +50,17 @@ Inventario del design system de `apps/symbiolink-web-client` por nivel atómico.
 | `app-subscription-lifecycle-modal` | dashboard | panel, badge, button (confirmación en 2 pasos para cancelación `POST /plans/cancel` y reembolso `POST /payments/:id/refund`) |
 | `app-admin-accounts-tab` | admin | badge, button, skeleton-loader, empty-state-card (tabla paginada de cuentas enmascaradas, suspensión/reactivación con confirmación) |
 | `app-admin-templates-tab` | admin | badge, button, skeleton-loader, empty-state-card (catálogo, publicación PRO/Gratis y desactivación con confirmación) |
-| `app-admin-plans-tab` | admin | badge (catálogo de cuotas vigente en modo solo lectura; edición diferida a `T-04.11` / Sprint 05) |
+| `app-admin-plans-tab` | admin | badge, button (cuotas editables por tier `maxProfiles`/`maxActiveLinks` vía `PATCH /admin/plans/:tier/limits`, validación inline `T-04.11`) |
+| `app-profile-details-form` | profiles | panel, avatar, file-input, text-input, button (detalles públicos + subida multipart WebP a MinIO y restauración `T-05.6`) |
+| `app-social-links-editor` | profiles | panel, badge, select, text-input, button (máx. 8 redes `https://` ordenables con `Subir`/`Bajar`/`Eliminar` `T-05.8`) |
+| `app-analytics-daily-chart` | analytics | — (gráfico comparativo CSS `--sl-*` + tabla accesible de serie diaria UTC `T-05.5`) |
+| `app-analytics-top-links` | analytics | — (ranking descendente de enlaces por clics y participación porcentual `T-05.5`) |
 | `app-template-selector` | themes | panel, tab-list, template-card |
-| `app-live-device-preview` | live-preview | panel, link-button, avatar, public-link-row (modelo `toPreviewRows`) |
-| `app-composite-block-renderer` | public-profile | public-link-row (`@switch` por tipo de nodo) |
+| `app-live-device-preview` | live-preview | panel, link-button, avatar, public-link-row (modelo `toPreviewRows`, incl. espejo de redes sociales) |
+| `app-composite-block-renderer` | public-profile | public-link-row (`@switch` por tipo de nodo incl. `SOCIAL_GROUP` con `target="_blank" rel="noopener noreferrer"`) |
 | `app-public-profile-header`, `app-suspended-profile-notice` | public-profile | avatar, public-link-row |
 
 View-states (`shared/components/view-states/`): `app-skeleton-loader`, `app-empty-state-card`, `app-problem-details-banner`, `app-quota-upgrade-modal`, todos sobre `panel`, `badge` y `button`.
 
 ## Contenedores Smart (`features/<feature>/containers/`)
-`app-auth-page-container` (`/auth`, CSR), `app-dashboard-home-container` (`/dashboard`, CSR), `app-mock-checkout-page-container` (`/dashboard/payments/mock-checkout`, CSR), `app-admin-dashboard-container` (`/admin`, CSR protegido por `adminRoleGuard` con 3 pestañas y meta `noindex`) y `app-public-profile-page-container` (`/:username`, SSR con JSON-LD generado por `buildProfileJsonLd`). Cada uno mantiene su propio `@switch` de los 5 estados de vista.
+`app-auth-page-container` (`/auth`, CSR), `app-dashboard-home-container` (`/dashboard`, CSR), `app-analytics-stats-container` (`/dashboard/stats`, CSR `RenderMode.Client` con presetes 7D/30D/Personalizado ≤90d y bloqueo `BASICO` por `advancedAnalytics`), `app-mock-checkout-page-container` (`/dashboard/payments/mock-checkout`, CSR), `app-admin-dashboard-container` (`/admin`, CSR protegido por `adminRoleGuard` con 3 pestañas y meta `noindex`) y `app-public-profile-page-container` (`/:username`, SSR con JSON-LD `mainEntity.sameAs` generado por `buildProfileJsonLd`). Cada uno mantiene su propio `@switch` de los 5 estados de vista.
