@@ -30,6 +30,11 @@ public class SecurityConfig {
             "instance":"%s",\
             "code":"ERR_UNAUTHENTICATED_401"}""";
 
+    // S4502 (CSRF disabled) is a justified exception to rule 06 s2.1: this is a stateless resource server
+    // (SessionCreationPolicy.STATELESS, form login and HTTP Basic disabled, no authentication cookies), so there is
+    // no ambient browser credential for a cross-site request to ride on. Authentication is the bearer JWT / the
+    // identity the API gateway injects. Sonar triage is not versioned, hence the in-code, rule-cited suppression.
+    @SuppressWarnings("java:S4502")
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
