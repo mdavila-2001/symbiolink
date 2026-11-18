@@ -15,6 +15,7 @@ describe('isPublicRoute', () => {
     ['GET', '/api/v1/templates?category=MINIMAL&isPremium=false'],
     ['GET', '/api/v1/templates/minimal'],
     ['GET', '/api/v1/templates/creator?preview=1'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'],
   ])('%s %s needs no token', (method, path) => {
     expect(isPublicRoute(method, path)).toBe(true);
   });
@@ -31,6 +32,15 @@ describe('isPublicRoute', () => {
     ['GET', '/api/v1/templatesx'],
     ['POST', '/api/v1/admin/templates'],
     ['GET', '/api/v1/templates/%2e%2e/admin/templates'],
+    ['POST', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'],
+    ['DELETE', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'],
+    ['GET', '/api/v1/media/upload'],
+    ['GET', '/api/v1/media/files/'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.webp'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp/extra'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/..%2f7a1c9e22-0000-4000-8000-000000000002/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'],
+    ['GET', '/api/v1/media/files/3f0b5d6e-0000-4000-8000-000000000001/%2e%2e/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'],
     ['GET', '/api/v1/templates/..%2fadmin%2ftemplates'],
     ['POST', '/api/v1/payments/checkout-sessions'],
     ['POST', '/api/v1/payments/webhooks/mock'],

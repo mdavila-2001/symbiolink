@@ -6,9 +6,18 @@ from django.views import View
 
 from media_assets.application.dto.upload_image_command import UploadImageCommand
 from media_assets.application.payload_reader import read_payload
+from media_assets.application.use_cases.read_public_image_use_case import ReadPublicImageUseCase
 from media_assets.application.use_cases.upload_image_use_case import UploadImageUseCase
-from media_assets.container import build_object_storage, build_upload_image_use_case
-from media_assets.domain.exceptions import InvalidMediaPayloadException, PayloadTooLargeException
+from media_assets.container import (
+    build_object_storage,
+    build_read_public_image_use_case,
+    build_upload_image_use_case,
+)
+from media_assets.domain.exceptions import (
+    InvalidMediaPayloadException,
+    PayloadTooLargeException,
+    StoredImageNotFoundException,
+)
 from media_assets.domain.models.media_asset import AssetOwner
 from media_assets.domain.ports.object_storage import ObjectStorage
 from media_assets.interfaces.api.problem_details import ProblemCode, to_problem_response
@@ -22,6 +31,7 @@ from media_assets.interfaces.api.upload_form import InvalidUploadFormException, 
 
 # Multipart framing (boundaries, the other fields) on top of the file itself.
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
+IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 class UploadImageView(View):
@@ -56,6 +66,23 @@ class UploadImageView(View):
         status = HTTPStatus.OK if result.deduplicated else HTTPStatus.CREATED
         url = self.storage.presigned_url(result.asset.object_key)
         return JsonResponse(serialize_upload(result, url), status=status)
+
+
+class PublicImageView(View):
+    """Anonymous, stable read of a processed image. The key is the SHA-256 of its content, so a
+    given URL always returns the same bytes: browsers and CDNs may cache it forever."""
+
+    use_case: ReadPublicImageUseCase = build_read_public_image_use_case()
+
+    def get(self, request: HttpRequest, key: str) -> HttpResponse:
+        try:
+            image = self.use_case.execute(key)
+        except StoredImageNotFoundException:
+            return to_problem_response(ProblemCode.NOT_FOUND, "Image not found.", request.path)
+        response = HttpResponse(image.data, content_type=image.content_type)
+        response["Cache-Control"] = IMMUTABLE_CACHE_CONTROL
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class HealthView(View):

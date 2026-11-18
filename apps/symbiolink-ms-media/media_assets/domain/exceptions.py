@@ -12,5 +12,9 @@ class PayloadTooLargeException(MediaDomainException):
         self.limit_bytes = limit_bytes
 
 
+class StoredImageNotFoundException(MediaDomainException):
+    """No stored image answers to that key (also raised for malformed keys: 404 NotFound)."""
+
+
 class DuplicateMediaAssetException(MediaDomainException):
     """Another upload registered the same content for the profile first (lost race)."""

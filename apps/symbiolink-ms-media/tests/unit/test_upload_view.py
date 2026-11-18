@@ -65,6 +65,8 @@ def test_given_new_png_when_uploaded_then_201_with_path_and_15_minute_url() -> N
     assert body["mimeType"] == "image/webp" and body["urlExpiresInSeconds"] == 900
     assert str(body["path"]).startswith(f"/{ACCOUNT}/{PROFILE}/") and str(body["path"]).endswith(".webp")
     assert str(body["url"]).startswith("https://storage.test/") and len(storage.objects) == 1
+    # The stable address is the path under the public files route: it never expires.
+    assert body["publicUrl"] == f"/api/v1/media/files{body['path']}"
 
 
 def test_given_same_image_twice_when_uploaded_then_second_is_200_deduplicated_with_same_asset() -> None:

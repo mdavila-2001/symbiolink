@@ -14,6 +14,9 @@ const API_GO_LINK_PREFIX = '/api/v1/go/';
 const TEMPLATES_EXACT = '/api/v1/templates';
 const TEMPLATES_CODE_PREFIX = '/api/v1/templates/';
 const ENCODED_SLASH = '%2f';
+// Imágenes ya procesadas por ms-media: /<cuenta>/<perfil>/<sha256>.webp (sin `%`, `..` ni mayúsculas).
+const MEDIA_FILE_PATH =
+  /^\/api\/v1\/media\/files\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{64}\.webp$/;
 
 function isPublicTemplatePath(pathname: string): boolean {
   if (pathname === TEMPLATES_EXACT) return true;
@@ -42,6 +45,7 @@ export function isPublicRoute(method: string, url: string): boolean {
     pathname.startsWith(PUBLIC_PROFILE_PREFIX) ||
     pathname.startsWith(GO_LINK_PREFIX) ||
     pathname.startsWith(API_GO_LINK_PREFIX) ||
-    isPublicTemplatePath(pathname)
+    isPublicTemplatePath(pathname) ||
+    MEDIA_FILE_PATH.test(pathname)
   );
 }
