@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ContentBlockJpaRepository extends JpaRepository<ContentBlockJpaEntity, UUID> {
 
     List<ContentBlockJpaEntity> findByProfileIdOrderBySortOrderAsc(UUID profileId);
+
+    List<ContentBlockJpaEntity> findByProfileIdAndTypeOrderBySortOrderAsc(UUID profileId, String type);
 }

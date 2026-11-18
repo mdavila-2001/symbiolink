@@ -1,0 +1,66 @@
+package org.mdavila2001.symbiolinkmsprofile.domain.model;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Objects;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
+
+public record SocialLink(SocialPlatform platform, String url) {
+
+    public static final int MAX_SOCIAL_LINKS = 8;
+    private static final int MAX_URL_LENGTH = 512;
+    private static final String REQUIRED_SCHEME = "https";
+
+    public SocialLink {
+        Objects.requireNonNull(platform, "Social platform must not be null");
+        url = validateHttpsUrl(url);
+    }
+
+    public static SocialLink of(String rawPlatform, String rawUrl) {
+        return new SocialLink(SocialPlatform.fromRaw(rawPlatform), rawUrl);
+    }
+
+    public static List<SocialLink> validateCollection(List<SocialLink> links) {
+        Objects.requireNonNull(links, "socialLinks must not be null");
+        if (links.size() > MAX_SOCIAL_LINKS) {
+            throw new InvalidSocialLinkException(
+                    "Maximum of " + MAX_SOCIAL_LINKS + " social links exceeded.");
+        }
+        return List.copyOf(links);
+    }
+
+    private static String validateHttpsUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            throw new InvalidSocialLinkException("Social link URL is required.");
+        }
+        String trimmed = rawUrl.trim();
+        if (trimmed.length() > MAX_URL_LENGTH || containsWhitespace(trimmed)) {
+            throw new InvalidSocialLinkException("Invalid social link URL length or characters.");
+        }
+        URI parsed = parseUri(trimmed);
+        if (!REQUIRED_SCHEME.equalsIgnoreCase(parsed.getScheme())) {
+            throw new InvalidSocialLinkException("Social link URL must use https scheme.");
+        }
+        if (parsed.getHost() == null || parsed.getHost().isBlank()) {
+            throw new InvalidSocialLinkException("Social link URL must include a valid host.");
+        }
+        return trimmed;
+    }
+
+    private static boolean containsWhitespace(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static URI parseUri(String value) {
+        try {
+            return URI.create(value);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidSocialLinkException("Malformed social link URL.");
+        }
+    }
+}

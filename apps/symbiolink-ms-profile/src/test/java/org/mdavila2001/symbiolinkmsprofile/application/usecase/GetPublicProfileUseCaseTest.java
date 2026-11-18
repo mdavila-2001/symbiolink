@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
@@ -35,7 +36,9 @@ class GetPublicProfileUseCaseTest {
     void returnsOnlyLinksInsideActiveScheduleWindowAndReflectsBranding() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
         LinkRepository linkRepository = mock(LinkRepository.class);
-        GetPublicProfileUseCase useCase = new GetPublicProfileUseCase(profileRepository, linkRepository);
+        GetSocialLinksUseCase socialLinksUseCase = mock(GetSocialLinksUseCase.class);
+        GetPublicProfileUseCase useCase =
+                new GetPublicProfileUseCase(profileRepository, linkRepository, socialLinksUseCase);
 
         ProfileId profileId = new ProfileId(UUID.randomUUID());
         Profile profile = Profile.restore(profileId, new AccountId(UUID.randomUUID()), new DisplayName("Alice"))
@@ -58,19 +61,25 @@ class GetPublicProfileUseCaseTest {
 
         when(profileRepository.findByUsername(Username.of("alice"))).thenReturn(Optional.of(profile));
         when(linkRepository.findActiveByProfileId(profileId)).thenReturn(List.of(visibleNow, futureLink, expiredLink));
+        when(socialLinksUseCase.readForProfile(profileId))
+                .thenReturn(List.of(new SocialLinkView("github", "https://github.com/alice")));
 
         PublicProfileView result = useCase.execute("alice");
 
         assertThat(result.hideBranding()).isTrue();
         assertThat(result.themeId()).isEqualTo("creator");
         assertThat(result.links()).extracting("title").containsExactly("In Window");
+        assertThat(result.socialLinks())
+                .containsExactly(new SocialLinkView("github", "https://github.com/alice"));
     }
 
     @Test
     void throwsProfileSuspendedExceptionWithoutLoadingLinksWhenSuspended() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
         LinkRepository linkRepository = mock(LinkRepository.class);
-        GetPublicProfileUseCase useCase = new GetPublicProfileUseCase(profileRepository, linkRepository);
+        GetSocialLinksUseCase socialLinksUseCase = mock(GetSocialLinksUseCase.class);
+        GetPublicProfileUseCase useCase =
+                new GetPublicProfileUseCase(profileRepository, linkRepository, socialLinksUseCase);
 
         ProfileId profileId = new ProfileId(UUID.randomUUID());
         Profile suspended = Profile.restore(profileId, new AccountId(UUID.randomUUID()), new DisplayName("Secret Name"))
@@ -83,13 +92,16 @@ class GetPublicProfileUseCaseTest {
                 .isInstanceOf(ProfileSuspendedException.class)
                 .hasMessage("Perfil @bob no encontrado o no activo");
         verify(linkRepository, never()).findActiveByProfileId(profileId);
+        verify(socialLinksUseCase, never()).readForProfile(profileId);
     }
 
     @Test
     void throwsProfileNotFoundWhenProfileIsPendingOrMissing() {
         ProfileRepository profileRepository = mock(ProfileRepository.class);
         LinkRepository linkRepository = mock(LinkRepository.class);
-        GetPublicProfileUseCase useCase = new GetPublicProfileUseCase(profileRepository, linkRepository);
+        GetSocialLinksUseCase socialLinksUseCase = mock(GetSocialLinksUseCase.class);
+        GetPublicProfileUseCase useCase =
+                new GetPublicProfileUseCase(profileRepository, linkRepository, socialLinksUseCase);
 
         Profile pending = Profile.restore(new ProfileId(UUID.randomUUID()), new AccountId(UUID.randomUUID()), new DisplayName("Pend"))
                 .restoreLifecycle(Optional.of(Username.of("pend")), ProfileStatus.PENDING, 0L);

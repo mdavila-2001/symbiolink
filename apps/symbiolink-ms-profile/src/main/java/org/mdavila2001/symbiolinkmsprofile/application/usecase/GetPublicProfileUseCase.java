@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
@@ -18,10 +19,15 @@ public class GetPublicProfileUseCase {
 
     private final ProfileRepository profileRepository;
     private final LinkRepository linkRepository;
+    private final GetSocialLinksUseCase getSocialLinksUseCase;
 
-    public GetPublicProfileUseCase(ProfileRepository profileRepository, LinkRepository linkRepository) {
+    public GetPublicProfileUseCase(
+            ProfileRepository profileRepository,
+            LinkRepository linkRepository,
+            GetSocialLinksUseCase getSocialLinksUseCase) {
         this.profileRepository = profileRepository;
         this.linkRepository = linkRepository;
+        this.getSocialLinksUseCase = getSocialLinksUseCase;
     }
 
     @Transactional(readOnly = true)
@@ -43,6 +49,7 @@ public class GetPublicProfileUseCase {
                 .filter(link -> link.isVisibleAt(now))
                 .map(LinkView::fromDomain)
                 .toList();
+        List<SocialLinkView> socialLinks = getSocialLinksUseCase.readForProfile(profile.id());
 
         return new PublicProfileView(
                 profile.id().value(),
@@ -52,7 +59,8 @@ public class GetPublicProfileUseCase {
                 profile.avatarUrl().orElse(""),
                 profile.themeId(),
                 profile.isHideBranding(),
-                links);
+                links,
+                socialLinks);
     }
 
     public static class ProfileNotFoundException extends ProfileDomainException {

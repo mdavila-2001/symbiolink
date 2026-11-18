@@ -1,0 +1,101 @@
+package org.mdavila2001.symbiolinkmsprofile.application.usecase;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateSocialLinksCommand;
+import org.mdavila2001.symbiolinkmsprofile.application.port.SocialLinksCodec;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.ContentBlock;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.LeafContentBlock;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.SocialLink;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class UpdateSocialLinksUseCase {
+
+    private static final int DEFAULT_SORT_ORDER = 0;
+
+    private final ProfileRepository profileRepository;
+    private final ContentBlockRepository contentBlockRepository;
+    private final SocialLinksCodec socialLinksCodec;
+
+    public UpdateSocialLinksUseCase(
+            ProfileRepository profileRepository,
+            ContentBlockRepository contentBlockRepository,
+            SocialLinksCodec socialLinksCodec) {
+        this.profileRepository = Objects.requireNonNull(profileRepository, "profileRepository must not be null");
+        this.contentBlockRepository = Objects.requireNonNull(
+                contentBlockRepository, "contentBlockRepository must not be null");
+        this.socialLinksCodec = Objects.requireNonNull(socialLinksCodec, "socialLinksCodec must not be null");
+    }
+
+    @Transactional
+    public List<SocialLinkView> execute(
+            UUID accountIdRaw, UUID profileIdRaw, UpdateSocialLinksCommand command) {
+        Profile profile = profileRepository.findByIdAndAccountIdForUpdate(
+                        new ProfileId(profileIdRaw), new AccountId(accountIdRaw))
+                .orElseThrow(ProfileAccessDeniedException::new);
+        List<SocialLink> validated = parseAndValidate(command);
+        List<ContentBlock> existing = contentBlockRepository.findByProfileIdAndType(
+                profile.id(), BlockType.SOCIALS_GROUP);
+        replaceSocialGroupBlock(profile.id(), existing, validated);
+        return validated.stream().map(SocialLinkView::fromDomain).toList();
+    }
+
+    private static List<SocialLink> parseAndValidate(UpdateSocialLinksCommand command) {
+        if (command == null) {
+            throw new InvalidSocialLinkException("Social links payload is required.");
+        }
+        List<SocialLink> parsed = command.items().stream()
+                .map(UpdateSocialLinksUseCase::toDomainLink)
+                .toList();
+        return SocialLink.validateCollection(parsed);
+    }
+
+    private static SocialLink toDomainLink(UpdateSocialLinksCommand.SocialLinkItem item) {
+        if (item == null) {
+            throw new InvalidSocialLinkException("Social link entry must not be null.");
+        }
+        return SocialLink.of(item.platform(), item.url());
+    }
+
+    private void replaceSocialGroupBlock(
+            ProfileId profileId, List<ContentBlock> existing, List<SocialLink> validated) {
+        if (validated.isEmpty()) {
+            existing.forEach(block -> contentBlockRepository.delete(block.id()));
+            return;
+        }
+        BlockId targetId = existing.isEmpty() ? BlockId.newId() : existing.getFirst().id();
+        deleteExtraBlocks(existing, targetId);
+        String json = socialLinksCodec.serialize(validated);
+        LeafContentBlock updated = new LeafContentBlock(
+                targetId,
+                profileId,
+                Optional.empty(),
+                BlockType.SOCIALS_GROUP,
+                DEFAULT_SORT_ORDER,
+                true,
+                json);
+        contentBlockRepository.save(updated);
+    }
+
+    private void deleteExtraBlocks(List<ContentBlock> existing, BlockId retainedId) {
+        for (ContentBlock block : existing) {
+            if (!block.id().equals(retainedId)) {
+                contentBlockRepository.delete(block.id());
+            }
+        }
+    }
+}

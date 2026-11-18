@@ -14,6 +14,8 @@ public interface ProfileRepository {
 
     Optional<Profile> findByIdAndAccountId(ProfileId id, AccountId accountId);
 
+    Optional<Profile> findByIdAndAccountIdForUpdate(ProfileId id, AccountId accountId);
+
     Optional<Profile> findByUsername(Username username);
 
     java.util.List<Profile> findByAccountId(AccountId accountId);

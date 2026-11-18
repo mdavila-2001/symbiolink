@@ -16,18 +16,22 @@ import org.mdavila2001.symbiolinkmsprofile.application.dto.TemplateDeactivatedEv
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 
 class ResetDeactivatedTemplateUseCaseTest {
 
     private ProfileRepository profileRepository;
     private ProcessedEventRepository processedEventRepository;
+    private TemplatePolicyRepository templatePolicyRepository;
     private ResetDeactivatedTemplateUseCase useCase;
 
     @BeforeEach
     void setUp() {
         profileRepository = mock(ProfileRepository.class);
         processedEventRepository = mock(ProcessedEventRepository.class);
-        useCase = new ResetDeactivatedTemplateUseCase(profileRepository, processedEventRepository);
+        templatePolicyRepository = mock(TemplatePolicyRepository.class);
+        useCase = new ResetDeactivatedTemplateUseCase(
+                profileRepository, processedEventRepository, templatePolicyRepository);
     }
 
     @Test
@@ -40,6 +44,7 @@ class ResetDeactivatedTemplateUseCaseTest {
         int updated = useCase.execute(eventId, "neon-cyberpunk", "dark");
 
         assertThat(updated).isEqualTo(14);
+        verify(templatePolicyRepository).markDeactivated("neon-cyberpunk");
         verify(profileRepository).reassignActiveTheme("neon-cyberpunk", "dark");
         verify(profileRepository).reassignInactiveTheme("neon-cyberpunk", "dark");
         verify(processedEventRepository).markProcessed(eventId, ResetDeactivatedTemplateUseCase.EVENT_TYPE);

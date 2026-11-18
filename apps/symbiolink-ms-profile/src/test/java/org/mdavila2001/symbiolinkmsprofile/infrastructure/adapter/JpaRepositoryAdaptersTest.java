@@ -223,7 +223,10 @@ class JpaRepositoryAdaptersTest extends IntegrationTestBase {
                 .thenThrow(new RuntimeException("Simulated mid-cascade failure"));
 
         var failingEnforcer = new org.mdavila2001.symbiolinkmsprofile.application.usecase.ProfileLinkQuotaEnforcer(
-                profileRepository, failingLinkRepo);
+                profileRepository,
+                failingLinkRepo,
+                org.mockito.Mockito.mock(
+                        org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository.class));
         var failingSync = new org.mdavila2001.symbiolinkmsprofile.application.usecase.SyncEntitlementsUseCase(
                 entitlementsRepository, processedEventRepository, failingEnforcer);
 

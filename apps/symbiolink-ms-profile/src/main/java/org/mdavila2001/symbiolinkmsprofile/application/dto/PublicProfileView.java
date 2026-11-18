@@ -11,5 +11,18 @@ public record PublicProfileView(
         String avatarUrl,
         String themeId,
         boolean hideBranding,
-        List<LinkView> links) {
+        List<LinkView> links,
+        List<SocialLinkView> socialLinks) {
+
+    public PublicProfileView(
+            UUID id,
+            String username,
+            String displayName,
+            String bio,
+            String avatarUrl,
+            String themeId,
+            boolean hideBranding,
+            List<LinkView> links) {
+        this(id, username, displayName, bio, avatarUrl, themeId, hideBranding, links, List.of());
+    }
 }

@@ -126,6 +126,25 @@ ALTER TABLE profile_core.entitlements_projections DROP CONSTRAINT IF EXISTS ck_e
 ALTER TABLE profile_core.entitlements_projections
     ADD CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1);
 
+-- Proyección local de políticas de templates (T-05.2)
+CREATE TABLE IF NOT EXISTS profile_core.template_policies (
+    theme_id VARCHAR(64) PRIMARY KEY,
+    is_premium BOOLEAN NOT NULL DEFAULT FALSE,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 1,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_template_policies_version CHECK (version >= 1)
+);
+
+-- Poblado inicial idempotente alineado con 06_symbiolink_template_mongo.js (sin sobrescribir eventos más recientes)
+INSERT INTO profile_core.template_policies (theme_id, is_premium, active, version) VALUES
+('minimal', FALSE, TRUE, 1),
+('dark', FALSE, TRUE, 1),
+('creator', TRUE, TRUE, 1),
+('professional', TRUE, TRUE, 1)
+ON CONFLICT (theme_id) DO NOTHING;
+
 -- 3. TABLAS DE INFRAESTRUCTURA (profile_infra)
 
 CREATE TABLE IF NOT EXISTS profile_infra.outbox_messages (
