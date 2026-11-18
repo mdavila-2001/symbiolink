@@ -162,6 +162,8 @@ function execAsync({ cmd, args, cwd, env }) {
     let logs = "";
     child.stdout.on("data", (chunk) => (logs += chunk));
     child.stderr.on("data", (chunk) => (logs += chunk));
+    child.on("error", (error) => resolve({ ok: false, code: 1, logs: `${logs}No se pudo ejecutar ${cmd}: ${error.message}
+` }));
     child.on("close", (code) => resolve({ ok: code === 0, code: code ?? 1, logs }));
   });
 }
