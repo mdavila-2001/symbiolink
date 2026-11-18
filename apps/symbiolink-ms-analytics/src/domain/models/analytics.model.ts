@@ -8,6 +8,8 @@ export const MAX_USERNAME_LENGTH = 64;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
+const UTC_MIDNIGHT_SUFFIX = 'T00:00:00.000Z';
+const ISO_DATE_LENGTH = 10;
 
 export interface DailyVisitRow {
   readonly date: string;
@@ -73,7 +75,7 @@ export class UtcDateRange {
     public readonly to: string,
   ) {}
 
-  public static resolve(rawFrom?: string, rawTo?: string, now: Date = new Date()): UtcDateRange {
+  public static resolve(rawFrom?: unknown, rawTo?: unknown, now: Date = new Date()): UtcDateRange {
     const today = formatUtcDate(now);
     const toDate = rawTo !== undefined ? parseUtcDate(rawTo, 'to') : today;
     const defaultFrom = addUtcDays(toDate, -(DEFAULT_RANGE_DAYS - 1));
@@ -126,28 +128,39 @@ export function buildPeriodMetrics(
 }
 
 function formatUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return date.toISOString().slice(0, ISO_DATE_LENGTH);
 }
 
-function parseUtcDate(raw: string, fieldName: string): string {
+function parseUtcDate(raw: unknown, fieldName: string): string {
+  if (typeof raw !== 'string') {
+    throw new AnalyticsValidationException(`Invalid '${fieldName}' date. Expected a single YYYY-MM-DD value.`);
+  }
   const trimmed = raw.trim();
   if (!ISO_DATE_REGEX.test(trimmed)) {
     throw new AnalyticsValidationException(`Invalid '${fieldName}' date. Expected YYYY-MM-DD.`);
   }
-  const parsed = new Date(`${trimmed}T00:00:00.000Z`);
+  const parsed = new Date(utcMidnight(trimmed));
   if (Number.isNaN(parsed.getTime()) || formatUtcDate(parsed) !== trimmed) {
     throw new AnalyticsValidationException(`Invalid calendar '${fieldName}' date: ${trimmed}.`);
   }
   return trimmed;
 }
 
+function utcMidnight(isoDate: string): string {
+  return `${isoDate}${UTC_MIDNIGHT_SUFFIX}`;
+}
+
+function utcMidnightMs(isoDate: string): number {
+  return Date.parse(utcMidnight(isoDate));
+}
+
 function addUtcDays(isoDate: string, deltaDays: number): string {
-  const epochMs = Date.parse(`${isoDate}T00:00:00.000Z`) + deltaDays * MS_PER_DAY;
+  const epochMs = utcMidnightMs(isoDate) + deltaDays * MS_PER_DAY;
   return formatUtcDate(new Date(epochMs));
 }
 
 function diffDaysInclusive(fromDate: string, toDate: string): number {
-  const delta = Date.parse(`${toDate}T00:00:00.000Z`) - Date.parse(`${fromDate}T00:00:00.000Z`);
+  const delta = utcMidnightMs(toDate) - utcMidnightMs(fromDate);
   return Math.floor(delta / MS_PER_DAY) + 1;
 }
 
