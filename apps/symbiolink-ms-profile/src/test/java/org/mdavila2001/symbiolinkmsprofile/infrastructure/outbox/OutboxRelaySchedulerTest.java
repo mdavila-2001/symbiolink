@@ -133,6 +133,8 @@ class OutboxRelaySchedulerTest {
                 messageWithoutId, 312, "NO_ROUTE", "symbiolink.events.topic", "profile.created");
 
         registeredReturnsCallback.returnedMessage(returned);
+
+        verify(repository, never()).save(any());
     }
 
     @Test
