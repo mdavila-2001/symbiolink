@@ -15,6 +15,7 @@ import {
   parseRetryAfterSeconds,
 } from "./sprint-01-e2e-flow.mjs";
 import { buildPng, buildUploadForm } from "./sprint-02-e2e-flow.mjs";
+import { buildCheckoutPayload } from "./sprint-03-e2e-flow.mjs";
 
 const DEFAULT_API = "http://localhost:3000";
 const API_PREFIX = "/api/v1";
@@ -155,6 +156,10 @@ async function ensureAdmin(api, credentials) {
   return { ...credentials, accountId: session.accountId };
 }
 
+export function buildProCheckoutPayload(idempotencyKey) {
+  return buildCheckoutPayload({ planCode: TIER_PRO, idempotencyKey });
+}
+
 async function ensureProTier(api, token) {
   const current = await callUntilReady(() => apiCall(api, "/plans/me", { token }));
   expectStatus(current, HTTP_OK, "consultar plan");
@@ -162,7 +167,7 @@ async function ensureProTier(api, token) {
   const checkout = await apiCall(api, "/payments/checkout-sessions", {
     method: "POST",
     token,
-    body: { planCode: TIER_PRO, idempotencyKey: randomUUID() },
+    body: buildProCheckoutPayload(randomUUID()),
   });
   expectStatus(checkout, HTTP_CREATED, "crear checkout PRO");
   const outcome = await apiCall(api, `/payments/${checkout.body.paymentId}/mock-outcome`, {
@@ -215,14 +220,33 @@ async function createLinks(api, token, profileId, definitions) {
   return created;
 }
 
-async function seedProExtras(api, token, profile, spec) {
-  await apiCall(api, `/profiles/${profile.id}/branding`, { method: "PATCH", token, body: { hideBranding: true } });
-  await apiCall(api, `/profiles/${profile.id}/template`, { method: "PATCH", token, body: { themeId: spec.themeId } });
-  const form = buildUploadForm({ bytes: buildPng(AVATAR_RGB), filename: "demo-pro.png", category: "avatar", profileId: profile.id });
+async function seedProAvatar(api, token, profileId) {
+  const form = buildUploadForm({ bytes: buildPng(AVATAR_RGB), filename: "demo-pro.png", category: "avatar", profileId });
   const upload = await apiCall(api, "/media/upload", { method: "POST", token, body: form });
-  if (upload.status === HTTP_OK || upload.status === HTTP_CREATED) {
-    await apiCall(api, `/profiles/${profile.id}/avatar`, { method: "PATCH", token, body: { avatarUrl: upload.body.url } });
+  if (upload.status !== HTTP_OK && upload.status !== HTTP_CREATED) {
+    expectStatus(upload, HTTP_CREATED, "subir avatar demo-pro");
   }
+  const avatarUpdate = await apiCall(api, `/profiles/${profileId}/avatar`, {
+    method: "PATCH",
+    token,
+    body: { avatarUrl: upload.body.url },
+  });
+  expectStatus(avatarUpdate, HTTP_OK, "asignar avatar demo-pro");
+}
+
+async function seedProExtras(api, token, profile, spec) {
+  await pollUntil(
+    () => apiCall(api, `/profiles/${profile.id}/branding`, { method: "PATCH", token, body: { hideBranding: true } }),
+    (res) => res.status === HTTP_OK,
+    "activar hideBranding PRO en ms-profile",
+  );
+  const themeUpdate = await apiCall(api, `/profiles/${profile.id}/template`, {
+    method: "PATCH",
+    token,
+    body: { themeId: spec.themeId },
+  });
+  expectStatus(themeUpdate, HTTP_OK, "aplicar template demo-pro");
+  await seedProAvatar(api, token, profile.id);
   const socials = await apiCall(api, `/profiles/${profile.id}/social-links`, {
     method: "PUT",
     token,
@@ -230,7 +254,9 @@ async function seedProExtras(api, token, profile, spec) {
   });
   if (socials.status === HTTP_NOT_FOUND || socials.status === HTTP_METHOD_NOT_ALLOWED) {
     console.log("[SKIP] PUT /social-links aun no disponible en esta rama.");
+    return;
   }
+  expectStatus(socials, HTTP_OK, "guardar redes demo-pro");
 }
 
 async function seedCreator(api, spec) {

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   assertValidUuid,
   buildAdminCredentials,
+  buildProCheckoutPayload,
   formatSummaryLines,
   parseSeedArgs,
 } from "./seed-local-dev.mjs";
@@ -46,5 +47,16 @@ describe("formatSummaryLines", () => {
     assert.equal(output.includes("ROLE_ADMIN"), true);
     assert.equal(output.includes("@demo-pro"), true);
     assert.equal(output.includes("Bearer"), false);
+  });
+});
+
+describe("buildProCheckoutPayload", () => {
+  it("builds PRO checkout payload with MONTHLY billingPeriod", () => {
+    const key = "11111111-2222-4333-8444-555555555555";
+    assert.deepEqual(buildProCheckoutPayload(key), {
+      planCode: "PRO",
+      billingPeriod: "MONTHLY",
+      idempotencyKey: key,
+    });
   });
 });
