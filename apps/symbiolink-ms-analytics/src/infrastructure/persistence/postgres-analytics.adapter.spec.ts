@@ -31,6 +31,61 @@ describe('PostgresAnalyticsAdapter', () => {
     expect(rollupCall?.[0]).not.toContain('unique_visitors');
   });
 
+  describe('runIdempotently (transactional inbox)', () => {
+    const EVENT_ID = '77777777-7777-4777-8777-777777777777';
+
+    it('commits the inbox row and the business write together', async () => {
+      const work = vi.fn().mockResolvedValue(undefined);
+
+      const processed = await adapter.runIdempotently(EVENT_ID, 'analytics.link.clicked', work);
+
+      expect(processed).toBe(true);
+      expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
+      expect(mockClient.query).toHaveBeenCalledWith('COMMIT');
+      expect(mockClient.query).not.toHaveBeenCalledWith('ROLLBACK');
+      expect(mockClient.release).toHaveBeenCalledTimes(1);
+      expect(work).toHaveBeenCalledTimes(1);
+    });
+
+    it('rolls back the inbox insert and releases the connection when the business write fails', async () => {
+      const work = vi.fn().mockRejectedValue(new Error('DB write failure'));
+
+      await expect(
+        adapter.runIdempotently(EVENT_ID, 'analytics.link.clicked', work),
+      ).rejects.toThrow('DB write failure');
+
+      expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
+      expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockClient.query).not.toHaveBeenCalledWith('COMMIT');
+      expect(mockClient.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips the business write when the event was already processed', async () => {
+      mockClient.query.mockImplementation((sql: string) =>
+        Promise.resolve(sql.includes('inbox_events') ? { rows: [], rowCount: 0 } : { rows: [], rowCount: 1 }),
+      );
+      const work = vi.fn().mockResolvedValue(undefined);
+
+      const processed = await adapter.runIdempotently(EVENT_ID, 'analytics.link.clicked', work);
+
+      expect(processed).toBe(false);
+      expect(work).not.toHaveBeenCalled();
+      expect(mockClient.query).toHaveBeenCalledWith('COMMIT');
+    });
+
+    it('runs the write without an inbox row when the event carries no eventId', async () => {
+      const work = vi.fn().mockResolvedValue(undefined);
+
+      const processed = await adapter.runIdempotently(undefined, 'analytics.link.clicked', work);
+
+      expect(processed).toBe(true);
+      const touchedInbox = mockClient.query.mock.calls.some(
+        (call) => typeof call[0] === 'string' && call[0].includes('inbox_events'),
+      );
+      expect(touchedInbox).toBe(false);
+    });
+  });
+
   it('reads period metrics strictly from CQRS rollup tables using parameterized UTC dates', async () => {
     mockPool.query
       .mockResolvedValueOnce({ rows: [{ day: '2026-11-11', total_visits: 6 }] })

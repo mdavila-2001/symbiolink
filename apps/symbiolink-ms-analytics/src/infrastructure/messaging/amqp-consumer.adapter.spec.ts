@@ -80,6 +80,42 @@ describe('AmqpConsumerAdapter', () => {
     expect(mockChannel.ack).toHaveBeenCalledWith(msg);
   });
 
+  it('processes analytics.link.clicked event with flat payload inside the inbox transaction', async () => {
+    const flatEvent = {
+      eventId: '44444444-4444-4444-8444-444444444444',
+      linkId: '55555555-5555-4555-8555-555555555555',
+      profileId: '66666666-6666-4666-8666-666666666666',
+      referrer: 'https://twitter.com',
+    };
+    const msg = { content: Buffer.from(JSON.stringify(flatEvent)) } as amqp.ConsumeMessage;
+
+    await (adapter as unknown as { handleClickMessage(c: unknown, m: unknown): Promise<void> })
+      .handleClickMessage(mockChannel, msg);
+
+    expect(inboxExecutor.runIdempotently).toHaveBeenCalledWith(
+      flatEvent.eventId,
+      'analytics.link.clicked',
+      expect.any(Function),
+    );
+    expect(recordClick.execute).toHaveBeenCalledWith(
+      { linkId: flatEvent.linkId, profileId: flatEvent.profileId, referrer: flatEvent.referrer },
+      fakeSession,
+    );
+    expect(mockChannel.ack).toHaveBeenCalledWith(msg);
+    expect(mockChannel.nack).not.toHaveBeenCalled();
+  });
+
+  it('nacks malformed json without touching the inbox', async () => {
+    const badMsg = { content: Buffer.from('invalid-json{{{') } as amqp.ConsumeMessage;
+
+    await (adapter as unknown as { handleClickMessage(c: unknown, m: unknown): Promise<void> })
+      .handleClickMessage(mockChannel, badMsg);
+
+    expect(inboxExecutor.runIdempotently).not.toHaveBeenCalled();
+    expect(mockChannel.nack).toHaveBeenCalledWith(badMsg, false, false);
+    expect(mockChannel.ack).not.toHaveBeenCalled();
+  });
+
   it('nacks to DLQ when business write fails or JSON is malformed', async () => {
     recordClick.execute.mockRejectedValueOnce(new Error('DB failure'));
     const validMsg = {
@@ -103,6 +139,21 @@ describe('AmqpConsumerAdapter', () => {
   });
 
   describe('queue verification and reconnect backoff', () => {
+    const channelWith = (overrides: Record<string, unknown> = {}) => ({
+      assertQueue: vi.fn(),
+      checkQueue: vi.fn().mockResolvedValue({}),
+      consume: vi.fn().mockResolvedValue({}),
+      on: vi.fn(),
+      close: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    });
+    const connectionWith = (channel: unknown, overrides: Record<string, unknown> = {}) => ({
+      createChannel: vi.fn().mockResolvedValue(channel),
+      on: vi.fn(),
+      close: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    });
+
     const originalRabbitUrl = process.env['RABBITMQ_URL'];
 
     beforeEach(() => {
@@ -146,6 +197,70 @@ describe('AmqpConsumerAdapter', () => {
       expect(channel.checkQueue).toHaveBeenCalledWith('analytics.clicks.queue');
       expect(channel.assertQueue).not.toHaveBeenCalled();
       expect(adapter.getHealthStatus()).toBe('connected');
+    });
+    it('closes the leaked connection when createChannel fails before scheduling the reconnect', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const brokenConn = connectionWith(undefined, {
+        createChannel: vi.fn().mockRejectedValue(new Error('channel open failed')),
+      });
+      const healthyConn = connectionWith(channelWith());
+      vi.mocked(amqp.connect)
+        .mockResolvedValueOnce(brokenConn as unknown as amqp.ChannelModel)
+        .mockResolvedValueOnce(healthyConn as unknown as amqp.ChannelModel);
+
+      await adapter.onModuleInit();
+
+      expect(brokenConn.close).toHaveBeenCalledTimes(1);
+      expect(adapter.getHealthStatus()).toBe('disconnected');
+
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(adapter.getHealthStatus()).toBe('connected');
+    });
+
+    it('closes channel and connection when checkQueue fails before the retry', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      const brokenChannel = channelWith({ checkQueue: vi.fn().mockRejectedValue(new Error('NOT_FOUND')) });
+      const brokenConn = connectionWith(brokenChannel);
+      vi.mocked(amqp.connect).mockResolvedValueOnce(brokenConn as unknown as amqp.ChannelModel);
+
+      await adapter.onModuleInit();
+
+      expect(brokenChannel.close).toHaveBeenCalledTimes(1);
+      expect(brokenConn.close).toHaveBeenCalledTimes(1);
+      expect(adapter.getHealthStatus()).toBe('disconnected');
+    });
+
+    it('doubles the reconnect delay on every failed attempt (1s, 2s, 4s)', async () => {
+      process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
+      vi.mocked(amqp.connect).mockRejectedValue(new Error('ECONNREFUSED'));
+
+      await adapter.onModuleInit();
+      expect(amqp.connect).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(amqp.connect).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(amqp.connect).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(amqp.connect).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(amqp.connect).toHaveBeenCalledTimes(3);
+
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(amqp.connect).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(amqp.connect).toHaveBeenCalledTimes(4);
+      expect(adapter.getHealthStatus()).toBe('disconnected');
+    });
+
+    it('stays disabled and never connects without RABBITMQ_URL', async () => {
+      delete process.env['RABBITMQ_URL'];
+
+      await adapter.onModuleInit();
+
+      expect(adapter.getHealthStatus()).toBe('disabled');
+      expect(amqp.connect).not.toHaveBeenCalled();
     });
   });
 });
