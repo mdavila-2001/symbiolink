@@ -10,6 +10,7 @@ import type { AdminAccountsPageDto } from '../../../../core/models/account-admin
 import { localProblem } from '../../../../core/models/problem-details.model';
 import type { TemplateViewDto } from '../../../../core/models/template-api.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
+import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { AdminDashboardContainerComponent } from './admin-dashboard-container.component';
 
@@ -236,5 +237,27 @@ describe('AdminDashboardContainerComponent', () => {
 
     expect(component.problem()?.status).toBe(409);
     expect(component.problem()?.code).toBe('ERR_SELF_MODERATION_409');
+  });
+
+  it('Given handleUpdateTierLimits, When invoked, Then PlanApiClient PATCHes tier limits and updates tierConfigs and notice', async () => {
+    const planApi = TestBed.inject(PlanApiClient);
+    const updateSpy = vi.spyOn(planApi, 'updateTierLimits').mockReturnValue(
+      of({
+        tier: 'BASICO',
+        name: 'Plan Básico',
+        maxProfiles: 2,
+        maxActiveLinks: 10,
+        updatedAccounts: 4,
+        outboxEventsQueued: 4,
+      }),
+    );
+
+    fixture.detectChanges();
+    await component.handleUpdateTierLimits({ tier: 'BASICO', maxProfiles: 2, maxActiveLinks: 10 });
+
+    expect(updateSpy).toHaveBeenCalledWith('BASICO', { maxProfiles: 2, maxActiveLinks: 10 });
+    expect(component.tierConfigs()[0].maxProfiles).toBe(2);
+    expect(component.tierConfigs()[0].maxActiveLinks).toBe(10);
+    expect(component.successNotice()).toContain('4 cuentas');
   });
 });

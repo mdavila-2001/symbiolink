@@ -1,6 +1,14 @@
 import { PlanCode } from './view-state.model';
 
-export type TemplateId = 'minimal' | 'dark' | 'creator' | 'professional';
+export const FOUNDATIONAL_TEMPLATE_IDS = [
+  'minimal',
+  'dark',
+  'creator',
+  'professional',
+] as const;
+
+export type FoundationalTemplateId = (typeof FOUNDATIONAL_TEMPLATE_IDS)[number];
+export type TemplateId = string;
 
 export type TemplateCategory = 'MINIMAL' | 'DARK' | 'CREATOR' | 'PROFESSIONAL';
 
@@ -113,22 +121,35 @@ export function templateAvailabilityFor(
   return theme.isPremium && plan === 'BASICO' ? 'locked' : 'available';
 }
 
+const UNSAFE_CSS_VALUE_PATTERN = /[;{}]|javascript:|expression\(|@import/i;
+
+export function sanitizeCssTokenValue(raw: string | undefined, fallback: string): string {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || UNSAFE_CSS_VALUE_PATTERN.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 /** Proyección pura de los tokens del catálogo a las variables `--theme-*` de la Zona A. */
 export function toThemeCssVariables(tokens: TemplateTokens): Readonly<Record<string, string>> {
   return {
-    '--theme-bg': tokens.global.backgroundColor,
-    '--theme-ink': tokens.global.textColor,
-    '--theme-accent': tokens.global.accentColor,
-    '--theme-font': tokens.global.fontFamily,
-    '--theme-card-bg': tokens.card.backgroundColor,
-    '--theme-card-ink': tokens.card.textColor,
-    '--theme-card-radius': tokens.card.borderRadius,
-    '--theme-btn-bg': tokens.button.backgroundColor,
-    '--theme-btn-ink': tokens.button.textColor,
-    '--theme-btn-hover-bg': tokens.button.hoverBackgroundColor,
-    '--theme-btn-hover-ink': tokens.button.hoverTextColor,
-    '--theme-btn-radius': tokens.button.borderRadius,
-    '--theme-avatar-radius': tokens.avatar.borderRadius,
-    '--theme-avatar-border': tokens.avatar.borderColor,
+    '--theme-bg': sanitizeCssTokenValue(tokens.global.backgroundColor, '#FFFFFF'),
+    '--theme-ink': sanitizeCssTokenValue(tokens.global.textColor, '#111827'),
+    '--theme-accent': sanitizeCssTokenValue(tokens.global.accentColor, '#2563EB'),
+    '--theme-font': sanitizeCssTokenValue(tokens.global.fontFamily, 'Inter, sans-serif'),
+    '--theme-card-bg': sanitizeCssTokenValue(tokens.card.backgroundColor, '#F3F4F6'),
+    '--theme-card-ink': sanitizeCssTokenValue(tokens.card.textColor, '#111827'),
+    '--theme-card-radius': sanitizeCssTokenValue(tokens.card.borderRadius, '12px'),
+    '--theme-btn-bg': sanitizeCssTokenValue(tokens.button.backgroundColor, '#111827'),
+    '--theme-btn-ink': sanitizeCssTokenValue(tokens.button.textColor, '#FFFFFF'),
+    '--theme-btn-hover-bg': sanitizeCssTokenValue(tokens.button.hoverBackgroundColor, '#1F2937'),
+    '--theme-btn-hover-ink': sanitizeCssTokenValue(tokens.button.hoverTextColor, '#FFFFFF'),
+    '--theme-btn-radius': sanitizeCssTokenValue(tokens.button.borderRadius, '8px'),
+    '--theme-avatar-radius': sanitizeCssTokenValue(tokens.avatar.borderRadius, '9999px'),
+    '--theme-avatar-border': sanitizeCssTokenValue(tokens.avatar.borderColor, '#E5E7EB'),
   };
 }

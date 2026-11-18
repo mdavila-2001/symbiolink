@@ -1,0 +1,75 @@
+<app-panel
+  title="Identidad y avatar público"
+  description="Edita tu titular, biografía y fotografía optimizada automáticamente a WebP en MinIO (ms-media)."
+>
+  <div class="avatar-row">
+    <app-avatar
+      size="lg"
+      [src]="profile().avatarUrl"
+      [alt]="'Avatar actual de ' + profile().displayName"
+    />
+    <div class="avatar-row__controls">
+      <app-file-input
+        fieldId="profile-avatar-upload"
+        label="Subir nuevo avatar (PNG, JPEG o WebP, máx. 5 MB)"
+        hint="Validación real por Magic Numbers y deduplicación SHA-256 en servidor."
+        [accept]="avatarAccept"
+        [maxSizeBytes]="maxAvatarBytes"
+        [disabled]="uploadingAvatar()"
+        buttonLabel="Subir avatar"
+        (fileSelected)="onFileSelected($event)"
+      />
+      @if (avatarNotice(); as notice) {
+        <p class="avatar-notice" role="status" aria-live="polite">{{ notice }}</p>
+      }
+      <div class="avatar-row__actions">
+        <app-button
+          variant="secondary"
+          size="sm"
+          [state]="uploadingAvatar() ? 'loading' : 'idle'"
+          loadingLabel="Procesando"
+          (pressed)="avatarRemoved.emit()"
+        >
+          Restaurar avatar por defecto
+        </app-button>
+      </div>
+    </div>
+  </div>
+
+  <form class="details-form" (submit)="submitDetails($event)" novalidate>
+    <app-text-input
+      [(value)]="displayName"
+      fieldId="profile-display-name"
+      label="Nombre público"
+      [maxLength]="maxDisplayNameLength"
+      [required]="true"
+      [error]="validationError()"
+    />
+
+    <div class="bio-field">
+      <div class="bio-field__head">
+        <label class="bio-field__label" for="profile-bio-input">Biografía breve</label>
+        <span class="bio-field__counter sl-tabular">{{ bioCounter() }}</span>
+      </div>
+      <textarea
+        id="profile-bio-input"
+        class="bio-field__textarea"
+        rows="3"
+        [maxLength]="maxBioLength"
+        [value]="bio()"
+        (input)="onBioInput($event)"
+        placeholder="Describe tu trabajo, proyectos o comunidad en pocas líneas."
+      ></textarea>
+    </div>
+
+    <div class="details-form__actions">
+      <app-button
+        type="submit"
+        [state]="savingDetails() ? 'loading' : 'idle'"
+        loadingLabel="Guardando perfil"
+      >
+        Guardar perfil
+      </app-button>
+    </div>
+  </form>
+</app-panel>

@@ -5,16 +5,22 @@ import { firstValueFrom } from 'rxjs';
 import type { AdminAccountItemDto } from '../../../../core/models/account-admin-api.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
 import type { TemplateViewDto } from '../../../../core/models/template-api.model';
-import type { ProblemDetails } from '../../../../core/models/view-state.model';
+import type { ProblemDetails, PlanCode } from '../../../../core/models/view-state.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states/problem-details-banner/problem-details-banner.component';
 import { AdminAccountsTabComponent } from '../../components/admin-accounts-tab/admin-accounts-tab.component';
-import { AdminPlansTabComponent } from '../../components/admin-plans-tab/admin-plans-tab.component';
+import {
+  AdminPlansTabComponent,
+  DEFAULT_TIERS_CONFIG,
+  type PlanTierConfig,
+  type TierLimitsUpdateEvent,
+} from '../../components/admin-plans-tab/admin-plans-tab.component';
 import { AdminTemplatesTabComponent } from '../../components/admin-templates-tab/admin-templates-tab.component';
 
 export type AdminTab = 'TEMPLATES' | 'ACCOUNTS' | 'TIERS';
@@ -44,6 +50,7 @@ export class AdminDashboardContainerComponent implements OnInit {
   private readonly auth = inject(AuthStateService);
   private readonly templateApi = inject(TemplateApiClient);
   private readonly accountAdminApi = inject(AccountAdminApiClient);
+  private readonly planApi = inject(PlanApiClient);
   private readonly router = inject(Router);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
@@ -59,6 +66,9 @@ export class AdminDashboardContainerComponent implements OnInit {
   readonly accountsTotalElements = signal<number>(0);
   readonly accountsTotalPages = signal<number>(0);
   readonly accountActionInProgressId = signal<string | null>(null);
+
+  readonly tierConfigs = signal<readonly PlanTierConfig[]>(DEFAULT_TIERS_CONFIG);
+  readonly savingTier = signal<PlanCode | null>(null);
 
   readonly problem = signal<ProblemDetails | null>(null);
   readonly successNotice = signal<string | null>(null);
@@ -178,6 +188,36 @@ export class AdminDashboardContainerComponent implements OnInit {
       this.handleError(error);
     } finally {
       this.accountActionInProgressId.set(null);
+    }
+  }
+
+  async handleUpdateTierLimits(event: TierLimitsUpdateEvent): Promise<void> {
+    if (this.savingTier() !== null) {
+      return;
+    }
+    this.savingTier.set(event.tier);
+    this.problem.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.planApi.updateTierLimits(event.tier, {
+          maxProfiles: event.maxProfiles,
+          maxActiveLinks: event.maxActiveLinks,
+        }),
+      );
+      this.tierConfigs.update((list) =>
+        list.map((item) =>
+          item.code === updated.tier
+            ? { ...item, maxProfiles: updated.maxProfiles, maxActiveLinks: updated.maxActiveLinks }
+            : item,
+        ),
+      );
+      this.successNotice.set(
+        `Límites de ${updated.tier} actualizados (${updated.updatedAccounts} cuentas, ${updated.outboxEventsQueued} eventos Outbox).`,
+      );
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.savingTier.set(null);
     }
   }
 

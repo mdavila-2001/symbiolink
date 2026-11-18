@@ -1,0 +1,67 @@
+<section class="chart-section" aria-labelledby="daily-series-heading">
+  <header class="chart-header">
+    <div>
+      <h2 id="daily-series-heading" class="chart-title">Evolución diaria (UTC)</h2>
+      <p class="chart-subtitle">Visitas y clics agregados por día calendario sin interrupción.</p>
+    </div>
+    <ul class="legend" aria-label="Leyenda del gráfico">
+      <li class="legend__item">
+        <span class="legend__swatch legend__swatch--visits" aria-hidden="true"></span>
+        <span>Visitas</span>
+      </li>
+      <li class="legend__item">
+        <span class="legend__swatch legend__swatch--clicks" aria-hidden="true"></span>
+        <span>Clics</span>
+      </li>
+    </ul>
+  </header>
+
+  @if (bars().length === 0) {
+    <p class="chart-empty">Sin registros de actividad en la ventana seleccionada.</p>
+  } @else {
+    <div
+      class="bar-grid"
+      role="img"
+      [attr.aria-label]="'Gráfico de barras diarias para ' + bars().length + ' días UTC'"
+    >
+      @for (bar of bars(); track bar.date) {
+        <div class="bar-day">
+          <div class="bar-pair">
+            <span
+              class="bar bar--visits"
+              [style.height.%]="bar.visitsPct"
+              [attr.title]="bar.date + ': ' + bar.visits + ' visitas'"
+            ></span>
+            <span
+              class="bar bar--clicks"
+              [style.height.%]="bar.clicksPct"
+              [attr.title]="bar.date + ': ' + bar.clicks + ' clics'"
+            ></span>
+          </div>
+          <span class="bar-label sl-tabular">{{ bar.shortDate }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="table-wrap">
+      <table class="series-table">
+        <thead>
+          <tr>
+            <th scope="col">Fecha (UTC)</th>
+            <th scope="col" class="num">Visitas</th>
+            <th scope="col" class="num">Clics</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (bar of bars(); track bar.date) {
+            <tr>
+              <td class="sl-tabular">{{ bar.date }}</td>
+              <td class="num sl-tabular">{{ bar.visits }}</td>
+              <td class="num sl-tabular">{{ bar.clicks }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

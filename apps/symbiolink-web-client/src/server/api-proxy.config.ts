@@ -1,6 +1,9 @@
 /** Variable de entorno con la URL base del API Gateway (sin `/api/v1`). */
 export const API_GATEWAY_URL_ENV = 'API_GATEWAY_URL';
 export const DEFAULT_API_GATEWAY_URL = 'http://localhost:3000';
+/** Origen local de almacenamiento S3/MinIO (solo en Docker Compose local; ausente en producción). */
+export const LOCAL_MEDIA_ORIGIN_ENV = 'LOCAL_MEDIA_ORIGIN';
+export const LOCAL_MEDIA_MOUNT_PATH = '/media-local';
 /** El navegador llama a `/api/v1/...` en su propio origen; el servidor SSR lo reenvía al gateway. */
 export const API_PROXY_MOUNT_PATH = '/api';
 /** Enlaces cortos `/go/:linkId` de la página pública: el gateway responde el 302 al destino. */
@@ -20,4 +23,9 @@ function trimTrailingSlashes(value: string): string {
 export function readGatewayUrl(env: EnvironmentVariables): string {
   const raw = trimTrailingSlashes((env[API_GATEWAY_URL_ENV] ?? '').trim());
   return raw.length > 0 ? raw : DEFAULT_API_GATEWAY_URL;
+}
+
+export function readLocalMediaOrigin(env: EnvironmentVariables): string | undefined {
+  const raw = trimTrailingSlashes((env[LOCAL_MEDIA_ORIGIN_ENV] ?? '').trim());
+  return raw.length > 0 ? raw : undefined;
 }

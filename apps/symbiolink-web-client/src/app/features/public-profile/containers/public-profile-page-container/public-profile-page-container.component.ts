@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   BioLinkNode,
   PublicProfileReadModel,
+  asSocialGroup,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
 import { isRfc9457ProblemError } from '../../../../core/models/problem-details.model';
@@ -173,9 +174,16 @@ export class PublicProfilePageContainerComponent implements OnInit {
 
   private applyFoundProfile(dto: PublicProfileApiResponse): void {
     const model = toPublicProfileReadModel(dto);
+    if (!this.themeEngine.hasTemplate(model.profile.activeTemplateId)) {
+      void this.themeEngine.ensureTemplateLoaded(model.profile.activeTemplateId);
+    }
     this.profileModel.set(model);
     this.state.set('LOADED');
-    this.configureSeoMetadata(model.profile);
+    const sameAsUrls = model.nodes
+      .map((node) => asSocialGroup(node))
+      .filter((group) => group !== undefined)
+      .flatMap((group) => group.channels.map((channel) => channel.redirectSlug));
+    this.configureSeoMetadata(model.profile, sameAsUrls);
     this.emitVisitBeaconIfActive(model.profile);
   }
 
@@ -202,7 +210,10 @@ export class PublicProfilePageContainerComponent implements OnInit {
     this.configureSeoMetadata(missing.profile);
   }
 
-  private configureSeoMetadata(profile: UserProfileSummary): void {
+  private configureSeoMetadata(
+    profile: UserProfileSummary,
+    socialUrls: readonly string[] = [],
+  ): void {
     if (profile.status === 'SUSPENDED') {
       this.titleService.setTitle('Perfil no disponible · SymbioLink');
       this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
@@ -211,7 +222,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
     this.titleService.setTitle(`${profile.displayName} (@${profile.username}) · SymbioLink`);
     this.metaService.updateTag({ name: 'robots', content: 'index, follow' });
     this.applyOpenGraphTags(profile);
-    this.injectSchemaOrgJsonLd(profile);
+    this.injectSchemaOrgJsonLd(profile, socialUrls);
   }
 
   private applyOpenGraphTags(profile: UserProfileSummary): void {
@@ -238,12 +249,15 @@ export class PublicProfilePageContainerComponent implements OnInit {
     });
   }
 
-  private injectSchemaOrgJsonLd(profile: UserProfileSummary): void {
+  private injectSchemaOrgJsonLd(
+    profile: UserProfileSummary,
+    socialUrls: readonly string[] = [],
+  ): void {
     this.document.getElementById(JSON_LD_SCRIPT_ID)?.remove();
     const script = this.document.createElement('script');
     script.id = JSON_LD_SCRIPT_ID;
     script.type = 'application/ld+json';
-    script.text = buildProfileJsonLd(profile);
+    script.text = buildProfileJsonLd(profile, socialUrls);
     this.document.head.appendChild(script);
   }
 }

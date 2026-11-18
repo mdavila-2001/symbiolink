@@ -42,6 +42,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'dashboard/stats',
+    canActivate: [authSessionGuard],
+    loadComponent: () =>
+      import('./features/analytics/containers/analytics-stats-container/analytics-stats-container.component').then(
+        (m) => m.AnalyticsStatsContainerComponent,
+      ),
+  },
+  {
     path: 'dashboard/payments/mock-checkout',
     canActivate: [authSessionGuard],
     loadComponent: () =>

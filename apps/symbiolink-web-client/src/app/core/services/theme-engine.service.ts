@@ -1,11 +1,15 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { TemplateViewDto } from '../models/template-api.model';
 import {
+  DEFAULT_TEMPLATE_ID,
   TemplateCategoryFilter,
   TemplateId,
   TemplateTokens,
   ThemeTemplate,
   toThemeCssVariables,
 } from '../models/theme-template.model';
+import { TemplateApiClient } from './template-api.client';
 
 const HEX_COLOR_REGEX = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/;
 
@@ -186,11 +190,82 @@ const FOUNDATIONAL_TEMPLATES: readonly ThemeTemplate[] = [
 
 @Injectable({ providedIn: 'root' })
 export class ThemeEngineService {
+  private readonly templateApi = inject(TemplateApiClient, { optional: true });
+
   readonly catalog = signal<readonly ThemeTemplate[]>(FOUNDATIONAL_TEMPLATES);
+  readonly remoteCatalogSynced = signal<boolean>(false);
+
+  hasTemplate(templateId: TemplateId): boolean {
+    const normalized = templateId.trim().toLowerCase();
+    return this.catalog().some((item) => item.id === normalized);
+  }
 
   findById(templateId: TemplateId): ThemeTemplate {
-    const match = this.catalog().find((item) => item.id === templateId);
-    return match !== undefined ? match : FOUNDATIONAL_TEMPLATES[0];
+    const normalized = templateId.trim().toLowerCase();
+    const match = this.catalog().find((item) => item.id === normalized);
+    if (match !== undefined) {
+      return match;
+    }
+    return this.catalog().find((item) => item.id === DEFAULT_TEMPLATE_ID) ?? FOUNDATIONAL_TEMPLATES[0];
+  }
+
+  async syncCatalog(): Promise<void> {
+    if (!this.templateApi) {
+      return;
+    }
+    try {
+      const dtos = await firstValueFrom(this.templateApi.listTemplates());
+      const valid = dtos
+        .filter((dto) => dto.active)
+        .map((dto) => this.toSanitizedThemeTemplate(dto))
+        .filter((item): item is ThemeTemplate => item !== null);
+      if (valid.length === 0) {
+        return;
+      }
+      const hasMinimal = valid.some((item) => item.id === DEFAULT_TEMPLATE_ID);
+      this.catalog.set(hasMinimal ? valid : [FOUNDATIONAL_TEMPLATES[0], ...valid]);
+      this.remoteCatalogSynced.set(true);
+    } catch {
+      // Mantiene los temas fundacionales locales como respaldo si ms-template no responde.
+    }
+  }
+
+  async ensureTemplateLoaded(templateId: TemplateId): Promise<void> {
+    const normalized = templateId.trim().toLowerCase();
+    if (!this.templateApi || !normalized || this.hasTemplate(normalized)) {
+      return;
+    }
+    try {
+      const dto = await firstValueFrom(this.templateApi.getTemplateByCode(normalized));
+      if (!dto.active) {
+        return;
+      }
+      const mapped = this.toSanitizedThemeTemplate(dto);
+      if (!mapped) {
+        return;
+      }
+      this.catalog.update((current) => [
+        ...current.filter((item) => item.id !== mapped.id),
+        mapped,
+      ]);
+    } catch {
+      // Fallback limpio al tema minimal si el código no existe en ms-template.
+    }
+  }
+
+  private toSanitizedThemeTemplate(dto: TemplateViewDto): ThemeTemplate | null {
+    const tokens: TemplateTokens = {
+      ...dto.tokens,
+      backgroundMedia: dto.tokens.backgroundMedia ?? undefined,
+    };
+    if (!this.isValidJsonSchemaTokens(tokens)) {
+      return null;
+    }
+    return {
+      ...dto,
+      id: dto.id.trim().toLowerCase(),
+      tokens,
+    };
   }
 
   filterByCategory(category: TemplateCategoryFilter): readonly ThemeTemplate[] {

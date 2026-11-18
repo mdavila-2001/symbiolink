@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BioLinkNode, UserProfileSummary } from '../../../../core/models/bio-link.model';
+import { toSocialChannelItem, type SocialLinkDto } from '../../../../core/models/profile-api.model';
 import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
@@ -28,12 +29,32 @@ import { toPreviewRows } from './preview-rows.model';
 export class LiveDevicePreviewComponent {
   readonly profile = input.required<UserProfileSummary>();
   readonly nodes = input.required<readonly BioLinkNode[]>();
+  readonly socialLinks = input<readonly SocialLinkDto[]>([]);
   readonly theme = input.required<ThemeTemplate>();
   readonly themeVariables = input.required<Readonly<Record<string, string>>>();
 
+  protected readonly effectiveNodes = computed<readonly BioLinkNode[]>(() => {
+    const base = this.nodes();
+    const socials = this.socialLinks();
+    if (socials.length === 0) {
+      return base;
+    }
+    return [
+      ...base,
+      {
+        id: 'soc-live-preview',
+        kind: 'SOCIAL_GROUP',
+        title: 'Redes sociales',
+        channels: socials.map(toSocialChannelItem),
+        position: base.length + 1,
+        isActive: true,
+      },
+    ];
+  });
+
   protected readonly activeCount = computed(
-    () => this.nodes().filter((node) => node.isActive).length,
+    () => this.effectiveNodes().filter((node) => node.isActive).length,
   );
-  protected readonly rows = computed(() => toPreviewRows(this.nodes()));
+  protected readonly rows = computed(() => toPreviewRows(this.effectiveNodes()));
   protected readonly publicLabel = computed(() => publicProfileLabel(this.profile().username));
 }

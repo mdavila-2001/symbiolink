@@ -87,4 +87,25 @@ describe('PlanApiClient', () => {
   it('Given ADR-016 §8 retirement of direct upgrade, When PlanApiClient is inspected, Then upgrade method does not exist', () => {
     expect('upgrade' in client).toBe(false);
   });
+
+  it('Given updateTierLimits, When invoked, Then it performs PATCH /admin/plans/:tier/limits', async () => {
+    const promise = firstValueFrom(
+      client.updateTierLimits('BASICO', { maxProfiles: 2, maxActiveLinks: 8 }),
+    );
+
+    const req = httpMock.expectOne(`${BASE_URL}/admin/plans/BASICO/limits`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ maxProfiles: 2, maxActiveLinks: 8 });
+    req.flush({
+      tier: 'BASICO',
+      name: 'Plan Básico',
+      maxProfiles: 2,
+      maxActiveLinks: 8,
+      updatedAccounts: 3,
+      outboxEventsQueued: 3,
+    });
+
+    const res = await promise;
+    expect(res.updatedAccounts).toBe(3);
+  });
 });

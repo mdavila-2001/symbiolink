@@ -1,0 +1,148 @@
+<main class="stats-page">
+  <header class="stats-topbar">
+    <app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" />
+    <div class="stats-topbar__actions">
+      <app-link-button variant="secondary" size="sm" routerLink="/dashboard">
+        Volver al estudio
+      </app-link-button>
+    </div>
+  </header>
+
+  <app-page-header
+    title="Analíticas de visitas y clics"
+    subtitle="Consultas CQRS agregadas por día calendario UTC desde ms-analytics."
+  >
+    <app-badge tone="accent" [label]="planBadgeLabel()" />
+  </app-page-header>
+
+  <app-panel title="Filtros de reporte" description="Selecciona el perfil y la ventana temporal UTC.">
+    <div class="filters">
+      @if (profileOptions().length > 0) {
+        <div class="filters__profile">
+          <app-select
+            fieldId="stats-profile-select"
+            label="Perfil analizado"
+            [options]="profileOptions()"
+            [value]="facade.activeProfileId()"
+            (valueChange)="onProfileChanged($event)"
+          />
+        </div>
+      }
+
+      <div class="filters__presets" role="group" aria-label="Ventanas rápidas de tiempo">
+        <app-button
+          [variant]="activePreset() === '7D' ? 'primary' : 'secondary'"
+          size="sm"
+          (pressed)="selectPreset('7D')"
+        >
+          Últimos 7 días
+        </app-button>
+        <app-button
+          [variant]="activePreset() === '30D' ? 'primary' : 'secondary'"
+          size="sm"
+          (pressed)="selectPreset('30D')"
+        >
+          Últimos 30 días @if (!hasAdvancedAnalytics()) { (Pro) }
+        </app-button>
+        <app-button
+          [variant]="activePreset() === 'CUSTOM' ? 'primary' : 'secondary'"
+          size="sm"
+          (pressed)="selectPreset('CUSTOM')"
+        >
+          Personalizado
+        </app-button>
+      </div>
+    </div>
+
+    @if (activePreset() === 'CUSTOM') {
+      <div class="custom-range">
+        <app-date-input
+          fieldId="stats-from-date"
+          label="Desde (UTC)"
+          [(value)]="customFrom"
+          [hint]="'Máximo ' + maxAllowedDays() + ' días según tu plan.'"
+        />
+        <app-date-input
+          fieldId="stats-to-date"
+          label="Hasta (UTC)"
+          [(value)]="customTo"
+        />
+        <div class="custom-range__submit">
+          <app-button variant="primary" size="md" (pressed)="applyCustomRange()">
+            Aplicar rango
+          </app-button>
+        </div>
+      </div>
+    }
+
+    @if (rangeError(); as errorText) {
+      <p class="range-error" role="alert">{{ errorText }}</p>
+    }
+  </app-panel>
+
+  @switch (uiState()) {
+    @case ('LOADING') {
+      <app-skeleton-loader [rows]="4" title="Cargando métricas de visitas y clics" />
+    }
+    @case ('EMPTY') {
+      <app-empty-state-card
+        title="Sin perfil disponible para consultar métricas"
+        description="Crea y activa un perfil público para registrar visitas y clics en sus enlaces."
+        actionLabel="Ir al estudio"
+        (actionTriggered)="retryLoad()"
+      />
+    }
+    @case ('QUOTA_LOCKED_403') {
+      <app-quota-upgrade-modal
+        [quotaContext]="activeQuotaLock()"
+        (upgradeRequested)="handleUpgradeRequested($event)"
+        (dismissed)="dismissQuotaModal()"
+      />
+    }
+    @case ('ERROR') {
+      <app-problem-details-banner
+        [problem]="problem() ?? facade.lastProblemDetails()"
+        (retryRequested)="retryLoad()"
+      />
+    }
+    @case ('LOADED') {
+      @if (dashboard(); as report) {
+        <section class="kpi-grid" aria-label="Resumen numérico de métricas">
+          <article class="kpi-card">
+            <span class="kpi-card__label">Visitas de hoy (UTC)</span>
+            <strong class="kpi-card__value sl-tabular">{{ report.todayVisits }}</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-card__label">Visitas acumuladas</span>
+            <strong class="kpi-card__value sl-tabular">{{ report.totalVisits }}</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-card__label">Clics de hoy (UTC)</span>
+            <strong class="kpi-card__value sl-tabular">{{ report.todayClicks }}</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-card__label">
+              Período ({{ report.period.from }} → {{ report.period.to }})
+            </span>
+            <strong class="kpi-card__value sl-tabular">
+              {{ report.period.totalVisits }} v · {{ report.period.totalClicks }} c
+            </strong>
+          </article>
+        </section>
+
+        <div class="stats-panels">
+          <app-panel>
+            <app-analytics-daily-chart [series]="report.dailySeries" />
+          </app-panel>
+          <app-panel>
+            <app-analytics-top-links
+              [topLinks]="report.topLinks"
+              [linkTitles]="linkTitlesById()"
+              [totalClicks]="report.totalClicks"
+            />
+          </app-panel>
+        </div>
+      }
+    }
+  }
+</main>

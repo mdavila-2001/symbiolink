@@ -31,6 +31,8 @@ import {
 import { LinkCreateFormComponent } from '../../../link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../link-editor/components/link-item-card/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../../live-preview/components/live-device-preview/live-device-preview.component';
+import { ProfileDetailsFormComponent } from '../../../profiles/components/profile-details-form/profile-details-form.component';
+import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
 import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
@@ -51,6 +53,8 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     LinkCreateFormComponent,
     LinkItemCardComponent,
     LiveDevicePreviewComponent,
+    ProfileDetailsFormComponent,
+    SocialLinksEditorComponent,
     TemplateSelectorComponent,
     SkeletonLoaderComponent,
     EmptyStateCardComponent,
@@ -107,6 +111,15 @@ export class DashboardHomeContainerComponent implements OnInit {
       ? () => this.facade.reconcileAfterCheckoutReturn(returnedPaymentId)
       : () => this.facade.syncAccountPlan();
     void this.guarded(action);
+  }
+
+  protected selectStudioTab(tab: StudioSectionTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'THEMES') {
+      void this.themeEngine.syncCatalog();
+    } else if (tab === 'PROFILE') {
+      void this.facade.loadSocialLinks(this.facade.activeProfileId());
+    }
   }
 
   protected changePlan(target: ChangeablePlan): Promise<void> {

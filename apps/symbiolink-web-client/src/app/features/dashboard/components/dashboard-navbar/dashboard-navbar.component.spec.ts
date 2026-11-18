@@ -59,7 +59,7 @@ describe('DashboardNavbarComponent', () => {
   it('Given activeTab LINKS, When rendered, Then only that nav button has aria-current page', async () => {
     const { navItems } = await render('LINKS');
 
-    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual(['page', null]);
+    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual(['page', null, null]);
   });
 
   it('Given the themes nav button, When clicked, Then tabSelected emits THEMES', async () => {
@@ -69,11 +69,11 @@ describe('DashboardNavbarComponent', () => {
     expect(tabs).toEqual(['THEMES']);
   });
 
-  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5" and "4"', async () => {
+  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5", "4", and "0/8"', async () => {
     const { navItems } = await render();
     const details = navItems.map((item) => item.querySelector('app-badge')?.textContent?.trim());
 
-    expect(details).toEqual(['4/5', '4']);
+    expect(details).toEqual(['4/5', '4', '0/8']);
   });
 
   it('Given the unlimited Pro quota, When rendered, Then the links badge shows the infinity sign', async () => {
@@ -132,13 +132,13 @@ describe('DashboardNavbarComponent', () => {
     expect(logouts()).toBe(1);
   });
 
-  it('Given the active profile, When rendered as non-admin, Then the footer links only to its public page', async () => {
+  it('Given the active profile, When rendered as non-admin, Then the footer links to /dashboard/stats and its public page', async () => {
     const { root } = await render();
     const hrefs = Array.from(root.querySelectorAll('.sidebar__footer a')).map((anchor) =>
       anchor.getAttribute('href'),
     );
 
-    expect(hrefs).toEqual(['/valeria.arch']);
+    expect(hrefs).toEqual(['/dashboard/stats', '/valeria.arch']);
   });
 
   it('Given an admin user, When isAdmin is true, Then the footer includes a link to /admin', async () => {

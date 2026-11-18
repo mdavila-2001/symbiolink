@@ -1,0 +1,244 @@
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import {
+  BASICO_ANALYTICS_MAX_DAYS,
+  buildUtcPresetRange,
+  countInclusiveUtcDays,
+  MAX_ANALYTICS_RANGE_DAYS,
+  PRO_PRESET_DAYS,
+  validateUtcDateRange,
+  type AnalyticsDashboardDto,
+  type StatsRangePreset,
+} from '../../../../core/models/analytics-api.model';
+import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
+import {
+  ENTERPRISE_MONTHLY_PRICE_LABEL,
+  PRO_MONTHLY_PRICE_LABEL,
+  type PlanCode,
+  type ProblemDetails,
+  type QuotaLockContext,
+  type ViewState,
+} from '../../../../core/models/view-state.model';
+import { AnalyticsApiClient } from '../../../../core/services/analytics-api.client';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
+import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { DateInputComponent } from '../../../../shared/components/atoms/date-input/date-input.component';
+import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
+import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
+import type { SelectOption } from '../../../../shared/components/atoms/atoms.model';
+import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
+import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
+import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+import {
+  EmptyStateCardComponent,
+  ProblemDetailsBannerComponent,
+  QuotaUpgradeModalComponent,
+  SkeletonLoaderComponent,
+} from '../../../../shared/components/view-states';
+import { AnalyticsDailyChartComponent } from '../../components/analytics-daily-chart/analytics-daily-chart.component';
+import { AnalyticsTopLinksComponent } from '../../components/analytics-top-links/analytics-top-links.component';
+
+const PAGE_TITLE = 'Analíticas y Rendimiento | SymbioLink Studio';
+const ROBOTS_NOINDEX = 'noindex, nofollow';
+
+@Component({
+  selector: 'app-analytics-stats-container',
+  standalone: true,
+  imports: [
+    RouterLink,
+    BrandComponent,
+    PageHeaderComponent,
+    PanelComponent,
+    BadgeComponent,
+    ButtonComponent,
+    LinkButtonComponent,
+    SelectComponent,
+    DateInputComponent,
+    AnalyticsDailyChartComponent,
+    AnalyticsTopLinksComponent,
+    SkeletonLoaderComponent,
+    EmptyStateCardComponent,
+    QuotaUpgradeModalComponent,
+    ProblemDetailsBannerComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './analytics-stats-container.component.html',
+  styleUrl: './analytics-stats-container.component.css',
+})
+export class AnalyticsStatsContainerComponent implements OnInit {
+  protected readonly facade = inject(WorkspaceFacadeService);
+  private readonly auth = inject(AuthStateService);
+  private readonly analyticsApi = inject(AnalyticsApiClient);
+  private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
+
+  private readonly defaultRange = buildUtcPresetRange(BASICO_ANALYTICS_MAX_DAYS);
+
+  readonly uiState = signal<ViewState>('LOADING');
+  readonly dashboard = signal<AnalyticsDashboardDto | undefined>(undefined);
+  readonly activePreset = signal<StatsRangePreset>('7D');
+  readonly customFrom = signal<string>(this.defaultRange.from);
+  readonly customTo = signal<string>(this.defaultRange.to);
+  readonly rangeError = signal<string | null>(null);
+  readonly problem = signal<ProblemDetails | null>(null);
+  readonly upgradeContext = signal<QuotaLockContext | undefined>(undefined);
+
+  protected readonly hasAdvancedAnalytics = computed<boolean>(
+    () => this.facade.accountPlan()?.entitlements.advancedAnalytics === true,
+  );
+
+  protected readonly profileOptions = computed<readonly SelectOption[]>(() =>
+    this.facade.profiles().map((profile) => ({
+      value: profile.id,
+      label: profile.username
+        ? `${profile.displayName} (@${profile.username})`
+        : profile.displayName,
+    })),
+  );
+
+  protected readonly linkTitlesById = computed<Readonly<Record<string, string>>>(() => {
+    const entries: Record<string, string> = {};
+    for (const node of this.facade.nodes()) {
+      entries[node.id] = node.title;
+    }
+    return entries;
+  });
+
+  protected readonly maxAllowedDays = computed<number>(() =>
+    this.hasAdvancedAnalytics() ? MAX_ANALYTICS_RANGE_DAYS : BASICO_ANALYTICS_MAX_DAYS,
+  );
+
+  protected readonly planBadgeLabel = computed<string>(() =>
+    this.hasAdvancedAnalytics()
+      ? `Plan ${this.facade.quota().planCode} · hasta ${MAX_ANALYTICS_RANGE_DAYS} días UTC`
+      : `Plan BASICO · ventana de ${BASICO_ANALYTICS_MAX_DAYS} días UTC`,
+  );
+
+  protected readonly activeQuotaLock = computed<QuotaLockContext>(
+    () =>
+      this.upgradeContext() ?? {
+        reason: 'ADVANCED_ANALYTICS_REQUIRED',
+        currentPlan: this.facade.quota().planCode,
+        title: 'Analíticas históricas de 30–90 días requieren Plan Pro',
+        detail:
+          'Tu Plan Básico incluye los últimos 7 días UTC. Actualiza a Pro o Enterprise para inspeccionar series de hasta 90 días.',
+        currentUsageLabel: `Límite actual: ${BASICO_ANALYTICS_MAX_DAYS} días UTC`,
+        proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) para habilitar reportes históricos ampliados.`,
+      },
+  );
+
+  async ngOnInit(): Promise<void> {
+    this.titleService.setTitle(PAGE_TITLE);
+    this.metaService.updateTag({ name: 'robots', content: ROBOTS_NOINDEX });
+    await this.initializeAnalytics();
+  }
+
+  protected async initializeAnalytics(): Promise<void> {
+    this.uiState.set('LOADING');
+    try {
+      if (this.auth.isAuthenticated() && this.facade.accountPlan() === undefined) {
+        await this.facade.syncAccountPlan();
+      }
+      await this.loadDashboard(this.defaultRange.from, this.defaultRange.to);
+    } catch (error) {
+      this.handleError(error);
+    }
+  }
+
+  protected async onProfileChanged(profileId: string): Promise<void> {
+    if (!profileId || profileId === this.facade.activeProfileId()) {
+      return;
+    }
+    this.facade.selectProfile(profileId);
+    await this.loadDashboard(this.customFrom(), this.customTo());
+  }
+
+  protected async selectPreset(preset: StatsRangePreset): Promise<void> {
+    this.rangeError.set(null);
+    if (preset === 'CUSTOM') {
+      this.activePreset.set('CUSTOM');
+      return;
+    }
+    if (preset === '30D' && !this.hasAdvancedAnalytics()) {
+      this.openAnalyticsQuotaLock();
+      return;
+    }
+    const days = preset === '30D' ? PRO_PRESET_DAYS : BASICO_ANALYTICS_MAX_DAYS;
+    const range = buildUtcPresetRange(days);
+    this.activePreset.set(preset);
+    this.customFrom.set(range.from);
+    this.customTo.set(range.to);
+    await this.loadDashboard(range.from, range.to);
+  }
+
+  protected async applyCustomRange(): Promise<void> {
+    const from = this.customFrom().trim();
+    const to = this.customTo().trim();
+    const structuralError = validateUtcDateRange(from, to, MAX_ANALYTICS_RANGE_DAYS);
+    if (structuralError !== null) {
+      this.rangeError.set(structuralError);
+      return;
+    }
+    const span = countInclusiveUtcDays(from, to) ?? BASICO_ANALYTICS_MAX_DAYS;
+    if (span > BASICO_ANALYTICS_MAX_DAYS && !this.hasAdvancedAnalytics()) {
+      this.openAnalyticsQuotaLock();
+      return;
+    }
+    this.rangeError.set(null);
+    this.activePreset.set('CUSTOM');
+    await this.loadDashboard(from, to);
+  }
+
+  protected async retryLoad(): Promise<void> {
+    await this.loadDashboard(this.customFrom(), this.customTo());
+  }
+
+  protected async handleUpgradeRequested(plan: PlanCode): Promise<void> {
+    try {
+      await this.facade.changePlan(plan);
+    } catch (error) {
+      this.handleError(error);
+    }
+  }
+
+  protected dismissQuotaModal(): void {
+    this.upgradeContext.set(undefined);
+    this.uiState.set(this.dashboard() ? 'LOADED' : 'EMPTY');
+  }
+
+  private openAnalyticsQuotaLock(): void {
+    this.upgradeContext.set(undefined);
+    this.uiState.set('QUOTA_LOCKED_403');
+  }
+
+  private async loadDashboard(from: string, to: string): Promise<void> {
+    const profileId = this.facade.activeProfileId();
+    if (!profileId) {
+      this.uiState.set('EMPTY');
+      return;
+    }
+    this.uiState.set('LOADING');
+    this.problem.set(null);
+    try {
+      const response = await firstValueFrom(
+        this.analyticsApi.getDashboard(profileId, { from, to }),
+      );
+      this.dashboard.set(response);
+      this.uiState.set('LOADED');
+    } catch (error) {
+      this.handleError(error);
+    }
+  }
+
+  private handleError(error: unknown): void {
+    const resolved = isRfc9457ProblemError(error)
+      ? error.problem
+      : localProblem(500, 'ERR_ANALYTICS_UNAVAILABLE', String(error)).problem;
+    this.problem.set(resolved);
+    this.uiState.set('ERROR');
+  }
+}

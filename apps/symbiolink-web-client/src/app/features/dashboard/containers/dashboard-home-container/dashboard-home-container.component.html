@@ -5,8 +5,9 @@
     [quota]="facade.quota()"
     [activeTab]="activeTab()"
     [catalogSize]="catalogSize()"
+    [socialLinksCount]="facade.socialLinks().length"
     [isAdmin]="isAdmin()"
-    (tabSelected)="activeTab.set($event)"
+    (tabSelected)="selectStudioTab($event)"
     (profileSelected)="facade.selectProfile($event)"
     (createProfileRequested)="facade.requestSecondProfileCreation()"
     (planChangeRequested)="changePlan($event)"
@@ -135,12 +136,29 @@
                   (templateSelected)="facade.selectTemplate($event)"
                 />
               }
+              @case ('PROFILE') {
+                <app-profile-details-form
+                  [profile]="facade.activeProfile()"
+                  [savingDetails]="facade.savingProfileDetails()"
+                  [uploadingAvatar]="facade.uploadingAvatar()"
+                  [avatarNotice]="facade.avatarNotice()"
+                  (detailsSaved)="facade.updateProfileDetails($event)"
+                  (avatarFileSelected)="facade.uploadAndApplyAvatar($event)"
+                  (avatarRemoved)="facade.removeAvatar()"
+                />
+                <app-social-links-editor
+                  [socialLinks]="facade.socialLinks()"
+                  [saving]="facade.savingSocialLinks()"
+                  (socialLinksSaved)="facade.saveSocialLinks($event)"
+                />
+              }
             }
           </div>
 
           <app-live-device-preview
             [profile]="facade.activeProfile()"
             [nodes]="facade.nodes()"
+            [socialLinks]="facade.socialLinks()"
             [theme]="facade.activeTheme()"
             [themeVariables]="themeVariables()"
           />
