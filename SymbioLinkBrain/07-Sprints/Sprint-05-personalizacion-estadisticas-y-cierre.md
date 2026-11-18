@@ -1,7 +1,7 @@
 ---
 title: "Sprint 05: Personalización, Estadísticas y Cierre del Proyecto"
 type: sprint
-status: completed
+status: done
 sprint: 5
 goal: "Un creador personaliza su página desde el panel (foto, descripción, redes sociales y template del catálogo) y mide sus visitas y clics por período, el administrador ajusta límites de planes (T-04.11), y el proyecto queda verificado de punta a punta frente a los 13 requisitos del enunciado."
 start: 2026-12-28
@@ -21,7 +21,7 @@ aliases:
   - "Sprint 05"
   - "Sprint 05: Personalización y Cierre"
 date: 2026-11-16
-updated: 2026-11-17
+updated: 2026-11-18
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -164,7 +164,7 @@ flowchart TD
 
 ### 📍 Hito 1 (Días 1-5): Backend y contratos
 
-#### T-04.11 *(heredada Sprint 04)* · `ms-plan` + `web-client`: editar límites de nivel por administrador (`US-16`, `2 pts`)
+#### T-04.11 *(heredada Sprint 04)* · `ms-plan` + `web-client`: editar límites de nivel por administrador (`US-16`; sin puntos propios: sus 2 pts ya están acreditados dentro de `US-16` en el Sprint 04)
 **Responsable sugerido:** Marcelo / Laura · **Depende de:** nada (contrato ya documentado en [[Catalogo-Contratos-Endpoints-REST]])
 
 **Alcance:** implementar `PATCH /api/v1/admin/plans/:tier/limits` en `ms-plan` (`ROLE_ADMIN` vía `X-User-Role`) para actualizar `maxProfiles` y `maxActiveLinks` del nivel indicado, emitir `plan.entitlements.changed` por Outbox en lotes acotados para todas las suscripciones del tier afectadas (auditando sin datos personales), y habilitar la edición en `AdminPlansTabComponent` (`/admin` → Niveles) en `web-client`.
@@ -454,12 +454,12 @@ flowchart TD
 
 ## ❓ Decisiones del Product Owner
 
-- [x] **Sprint Goal:** aprobado con `T-04.11` incorporada (`24 pts` comprometidos).
+- [x] **Sprint Goal:** aprobado con `T-04.11` incorporada (`22 pts` netos comprometidos; `T-04.11` no suma puntos propios).
 - [x] **División de US-15:** aprobada en `US-15a` (`3` pts), `US-15b` (`5` pts) y `US-15c` (`5` pts).
 - [x] **Estadísticas básicas y ampliadas:** tope de 7 días para `BASICO` aplicado en UI mediante `entitlements.advancedAnalytics`; `T-05.S2` (enforcement en servidor) queda opcional solo si alcanza capacidad.
 - [x] **Rango de analytics:** valor por defecto de `7` días y máximo de `90` días (UTC).
 - [x] **Redes sociales (`US-15c`):** máximo `8` redes por perfil, esquema `https://` obligatorio y catálogo permitido (`instagram`, `youtube`, `tiktok`, `x`, `github`, `linkedin`, `facebook`, `twitch`).
-- [x] **DT-01 (ingesta por cola en `ms-analytics`):** queda como tarea opcional (`T-05.S1`) sujeta a capacidad tras completar los `24 pts` base.
+- [x] **DT-01 (ingesta por cola en `ms-analytics`):** queda como tarea opcional (`T-05.S1`) sujeta a capacidad tras completar los `22 pts` base.
 - [x] **Arquitectura en capas de `ms-analytics` (`T-05.9`):** obligatoria dentro del compromiso del Sprint 05.
 - **Compromiso de puntos:** **22 pts** netos (`US-14`=5, `US-15a`=3, `US-15b`=5, `US-15c`=5, `Cierre`=4) más la ejecución de `T-04.11` (sin doble contabilizar los puntos ya acreditados a `US-16` en Sprint 04).
 
@@ -470,7 +470,22 @@ flowchart TD
 - 2026-11-17: Tras fusionar PR #63 y PR #65 en `dev` (`c6a3f0d`, reconciliando Sprint 04 con `18/18 pts`), se ejecutaron Hito 1, Hito 2 y Hito 3 en ramas estratégicas modulares desde `dev`, más paridad Docker local completa (`e2e-mongo` + seeder) y pirámide de pruebas rápida (`verify-fast.mjs`).
 
 ## 🔍 Review
-- **Incremento:** completado al 100 % en ramas estratégicas listas para merge en orden (`infra` -> `tooling` -> `contracts/gateway` -> `ms-plan` -> `ms-analytics` -> `ms-profile` -> `web-client` -> `e2e/closure`).
+- **Incremento:** fusionado en `dev` el 2026-11-18 en orden, PR #66 a #73 (`infra` -> `tooling` -> `contracts/gateway` -> `ms-plan` -> `ms-analytics` -> `ms-profile` -> `web-client` -> `e2e/closure`).
+- **Verificación independiente (2026-11-18, rama local con los 8 PR mezclados sobre `dev`, stack Compose completo):**
+
+| Verificación | Resultado |
+| :--- | :--- |
+| `local-stack.mjs up` y `seed` x2 | `9/9` servicios y workers saludables; semilla idempotente |
+| Runners E2E de API | `51/51` (Sprint 01 `10`, 02 `19`, 03 `8`, 04 `8`, 05 `6`), DLQ en `0` |
+| `ms-identity` / `ms-profile` / `ms-payment` | `174`, `174` y `70` pruebas en verde |
+| `api-gateway` / `ms-template` / `ms-analytics` | `129`, `50` y `29` pruebas en verde |
+| `ms-plan` / `ms-media` (unitarias, en Docker) | `237` y `77` en verde; `mypy --strict` limpio |
+| `web-client` (unitarias) | `788/789`: el fallo es intermitente bajo carga y pasa aislado |
+| Playwright (Chrome) | `21/22`: la prueba de redes sociales navegaba antes de que terminara el `PUT`; corregida en el PR de correcciones posteriores a la revisión |
+| SonarQube | No verificado de forma independiente: la medición `9/9` en `A` quedó solo en la rama local del autor |
+
+- **Correcciones posteriores a la revisión (2026-11-18):** parámetros de fecha repetidos en analítica devolvían `500` (ahora `422`); `SocialLink` rechaza URLs con credenciales embebidas; el proxy `/media-local` solo reenvía el bucket de media y revisa `..` ya decodificado; `ms-template` emite `template.policy.changed` al activar un template gratuito ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]], enmienda); el seeder solo apunta a `localhost` y exige `E2E_ADMIN_PASSWORD`; `verify-fast.mjs` no se cae si falta una herramienta; y se estabilizaron dos pruebas de Playwright con eventos asíncronos.
+- **Pendiente tras la revisión (decisión del equipo):** la URL del avatar se guarda prefirmada con vigencia de 900 s y devuelve `403` pasados 15 minutos; los límites de `PATCH /admin/plans/:tier/limits` y sus eventos no van en una sola transacción; y un `template.deactivated` fuera de orden puede reactivar la política de un template.
 - **Evidencia (comando, resultado, fecha — 2026-11-17 sobre `local/verify-merged-all`):**
   - **Suites unitarias / integración / arquitectura:** `ms-identity` `174/174` (`mvnw test`), `ms-profile` `174/174` (`mvnw test`), `ms-payment` `70/70` (`gradlew test`), `ms-plan` `294/294` (`237` unit + `57` integration, `pytest`), `ms-media` `88/88` (`77` unit + `11` integration, `pytest`), `api-gateway` `129/129` unit + `27/27` e2e (`vitest`), `ms-template` `50/50` unit + `5/5` e2e (`vitest`), `ms-analytics` `29/29` unit (`vitest`), `web-client` `789/789` unit (`105` archivos en `happy-dom`, `10.98s`) + `yarn typecheck` (`tsgo`) + `yarn build` SSR/CSR, `infra/scripts` (`local-stack`/`seed-local-dev`/`verify-fast`: `21/21`, `sprint-05-e2e-flow`: `5/5`).
   - **Calidad estática (SonarQube Community):** `9/9` microservicios con Quality Gate `OK` y calificación `A`/`A`/`A` (`0` bugs, `0` vulnerabilidades, `0` code smells, `0` security hotspots).
