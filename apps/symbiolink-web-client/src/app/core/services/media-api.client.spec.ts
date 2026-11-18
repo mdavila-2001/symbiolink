@@ -44,6 +44,7 @@ describe('MediaApiClient', () => {
       path: '/media/prf-1/avatar.webp',
       url: 'https://cdn.symbiolink.local/avatar.webp',
       urlExpiresInSeconds: 900,
+      publicUrl: '/api/v1/media/files/prf-1/avatar.webp',
       mimeType: 'image/webp',
       sizeBytes: 2048,
       deduplicated: false,

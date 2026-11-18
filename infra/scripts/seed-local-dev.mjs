@@ -250,7 +250,7 @@ async function seedProAvatar(api, token, profileId) {
   const avatarUpdate = await apiCall(api, `/profiles/${profileId}/avatar`, {
     method: "PATCH",
     token,
-    body: { avatarUrl: upload.body.url },
+    body: { avatarUrl: upload.body.publicUrl },
   });
   expectStatus(avatarUpdate, HTTP_OK, "asignar avatar demo-pro");
 }

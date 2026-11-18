@@ -8,12 +8,12 @@ import {
 const FALLBACK_AVATAR = EMPTY_REAL_PROFILE_BASE.avatarUrl;
 
 describe('resolveDisplayAvatarUrl', () => {
-  it('rewrites internal MinIO presigned URLs to /media-local while keeping SigV4 signature query', () => {
+  it('rewrites legacy MinIO presigned URLs to the stable ms-media route and drops the expired signature', () => {
     const minioUrl =
       'http://minio:9000/symbiolink-media/acc/prof/abc.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900';
 
     expect(resolveDisplayAvatarUrl(minioUrl, FALLBACK_AVATAR)).toBe(
-      '/media-local/symbiolink-media/acc/prof/abc.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900',
+      '/api/v1/media/files/acc/prof/abc.webp',
     );
   });
 
@@ -40,7 +40,7 @@ describe('toPublicProfileReadModel', () => {
       socialLinks: [{ platform: 'github', url: 'https://github.com/creator' }],
     });
 
-    expect(readModel.profile.avatarUrl).toBe('/media-local/symbiolink-media/a/b/img.webp?sig=1');
+    expect(readModel.profile.avatarUrl).toBe('/api/v1/media/files/a/b/img.webp');
     expect(readModel.nodes.at(-1)?.kind).toBe('SOCIAL_GROUP');
   });
 });

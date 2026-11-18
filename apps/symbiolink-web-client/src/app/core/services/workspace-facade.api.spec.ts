@@ -700,22 +700,26 @@ describe('WorkspaceFacadeService · account flows', () => {
       assetId: 'ast-1',
       profileId: 'prf-real-1',
       path: '/media/prf-real-1/me.webp',
-      url: 'https://cdn.symbiolink.local/me.webp',
+      url: 'https://cdn.symbiolink.local/me.webp?X-Amz-Expires=900',
       urlExpiresInSeconds: 900,
+      publicUrl: '/api/v1/media/files/prf-real-1/me.webp',
       mimeType: 'image/webp',
       sizeBytes: 1024,
       deduplicated: true,
     });
-    (await next(controller, '/api/v1/profiles/prf-real-1/avatar')).flush({
+    const avatarRequest = await next(controller, '/api/v1/profiles/prf-real-1/avatar');
+    // Se guarda la dirección estable, nunca la URL firmada que vence a los 15 minutos.
+    expect(avatarRequest.request.body).toEqual({ avatarUrl: '/api/v1/media/files/prf-real-1/me.webp' });
+    avatarRequest.flush({
       id: 'prf-real-1',
       username: 'ana_dev',
       displayName: 'Ana Pro',
       bio: 'Updated Bio',
-      avatarUrl: 'https://cdn.symbiolink.local/me.webp',
+      avatarUrl: '/api/v1/media/files/prf-real-1/me.webp',
       status: 'ACTIVE',
     });
     await uploadDone;
-    expect(facade.activeProfile().avatarUrl).toBe('https://cdn.symbiolink.local/me.webp');
+    expect(facade.activeProfile().avatarUrl).toBe('/api/v1/media/files/prf-real-1/me.webp');
     expect(facade.avatarNotice()).toContain('SHA-256');
 
     const socialsDone = facade.saveSocialLinks([
