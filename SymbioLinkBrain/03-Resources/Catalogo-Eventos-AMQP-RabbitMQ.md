@@ -98,10 +98,12 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
   "occurredAt": "2026-10-16T04:25:00Z",
   "payload": {
     "templateId": "neon-cyberpunk",
-    "fallbackThemeId": "minimal"
+    "fallbackThemeId": "minimal",
+    "version": 3
   }
 }
 ```
+`version` (añadido el 2026-11-18) es la versión del template **después** de desactivarlo y se compara con la de `template.policy.changed`: `ms-profile` aplica la desactivación solo si su versión no es anterior a la guardada, así un `template.policy.changed` atrasado no puede reactivarla y una desactivación atrasada no resetea perfiles de un template ya re-publicado. Los eventos antiguos sin `version` se tratan como antes (suben la versión local en uno).
 
 ---
 

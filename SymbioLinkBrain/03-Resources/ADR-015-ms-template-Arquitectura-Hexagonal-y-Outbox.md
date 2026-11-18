@@ -47,6 +47,7 @@ El endpoint `PATCH /api/v1/admin/templates/:id/publish` acepta opcionalmente `{ 
 - Incrementa `version` y actualiza `updatedAt` cuando cambia el estado de activación o el flag `isPremium`.
 - Registra el evento `template.policy.changed` en `template_outbox` dentro de la misma transacción multi-documento de MongoDB **cuando cambia la política efectiva**: el template pasa de inactivo a activo o cambia `isPremium`. Un re-publicado de un template ya activo con la misma política no emite nada.
 - ~~Si solo se publica un borrador sin cambiar `isPremium`, no se emite `template.policy.changed`.~~ **Enmienda 2026-11-18:** esa regla original dejaba sin fila de política a los templates gratuitos nuevos en la proyección `template_policies` de `ms-profile` (Sprint 05, `T-05.2`), por lo que elegirlos devolvía `422`. Activar un borrador, aunque sea gratuito, ahora emite el evento con `{ isPremium: false, active: true, version }`.
+- **Enmienda 2026-11-18 (b):** `template.deactivated` incluye ahora `version` (la del template ya desactivado) para que `ms-profile` ordene ambos eventos con la misma regla de versión; ver [[Catalogo-Eventos-AMQP-RabbitMQ]].
 
 > [!IMPORTANT]
 > **Propuesta de contrato formal para `template.policy.changed` (requiere confirmación con el equipo de `ms-profile`):**

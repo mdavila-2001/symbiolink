@@ -70,6 +70,17 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `GET`  | `/api/v1/templates/:code` *(pública en Gateway · T-05.4)* | `ms-template` | `GetTemplateByCode` (tokens BSON validados para selector y SSR) | `200 OK` / `404 ERR_TEMPLATE_NOT_FOUND_404` |
 
 
+#### Contrato de `GET /api/v1/media/files/{accountId}/{profileId}/{hash}.webp` (`ms-media`, público)
+
+Lectura anónima y estable de una imagen ya procesada (avatar o banner de una página pública). `ms-media` lee el objeto con sus propias credenciales: el bucket sigue privado y ninguna URL firmada llega al navegador. Como el nombre del objeto es el SHA-256 de su contenido, la respuesta es inmutable: `Cache-Control: public, max-age=31536000, immutable`, `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`.
+
+| HTTP | `code` | Cuándo ocurre |
+| :---: | :--- | :--- |
+| `200` | n/a | La imagen existe. |
+| `404` | `ERR_NOT_FOUND_404` | No existe, o la ruta no es exactamente `<uuid>/<uuid>/<sha256 en minúsculas>.webp` (cualquier otra forma nunca llega al almacenamiento). |
+
+El gateway la expone como ruta pública **solo** para `GET` y con esa forma estricta (sin `%`, `..` ni mayúsculas); el resto de `/api/v1/media/**` exige sesión.
+
 #### Contrato de `POST /api/v1/media/upload` (`ms-media`, US-06)
 
 `multipart/form-data`. La identidad sale de `X-Account-Id` (la inyecta el gateway); el cuerpo nunca puede elegir cuenta.
@@ -83,12 +94,12 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 Todo se almacena como **WebP** (calidad 85, sin EXIF); un GIF animado queda como WebP animado (máx. 300 fotogramas y 50 M de píxeles sumando todos los fotogramas). La misma imagen en el mismo perfil no se reprocesa: devuelve el activo existente.
 
 Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
-`{ assetId, profileId, path, url, urlExpiresInSeconds, mimeType, sizeBytes, deduplicated }`, donde `path` es `/<accountId>/<profileId>/<hash>.webp`, `url` es una URL prefirmada de 15 min (`urlExpiresInSeconds: 900`) y `mimeType` es siempre `image/webp`.
+`{ assetId, profileId, path, url, urlExpiresInSeconds, publicUrl, mimeType, sizeBytes, deduplicated }`, donde `path` es `/<accountId>/<profileId>/<hash>.webp`, `publicUrl` es la dirección **estable y sin vencimiento** (`/api/v1/media/files/<accountId>/<profileId>/<hash>.webp`) que debe guardarse en el perfil, `url` es una URL prefirmada de 15 min (`urlExpiresInSeconds: 900`) solo para descarga inmediata y `mimeType` es siempre `image/webp`.
 
 | HTTP | `code` | Cuándo ocurre |
 | :---: | :--- | :--- |
 | `401` | `ERR_UNAUTHENTICATED_401` | Falta o no es UUID la cabecera `X-Account-Id`. |
-| `413` | `ERR_PAYLOAD_TOO_LARGE_413` | El archivo supera el máximo (se corta mientras se lee, y por `Content-Length` antes de procesar). |
+| `413` | `ERR_PAYLOAD_TOO_LARGE_413` | El archivo supera el máximo (se corta mientras se lee, y por `Content-Length` antes de procesar). El gateway ya rechaza en el borde, con el mismo código, un `Content-Length` mayor que `MAX_REQUEST_BODY_BYTES` (5 308 416 por defecto = 5 MiB + 64 KiB de encuadre); el cliente puede ver el 413 o un corte de conexión, nunca un `502`. |
 | `415` | `ERR_IMAGE_REJECTED_415` | Vacío, corrupto, tipo real no permitido, bomba de descompresión o animación excesiva. |
 | `422` | `ERR_VALIDATION_422` | Falta `file`, `category` no válida o `profileId` no es UUID. |
 | `500` | `ERR_INTERNAL_500` | Error no controlado. |
