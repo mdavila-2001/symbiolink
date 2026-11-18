@@ -14,6 +14,7 @@ from plans.domain.models.identifiers import (
     PlanDefinitionId,
 )
 from plans.domain.models.inbox_event import InboxEvent, InboxRegistration
+from plans.domain.models.limits_change import LimitsChange
 from plans.domain.models.plan_definition import PlanDefinition
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.plan_tier_limits import (
@@ -83,6 +84,7 @@ class InMemoryProcessedEventRepository(ProcessedEventRepository):
 class InMemorySubscriptionRepository(SubscriptionRepository):
     def __init__(self) -> None:
         self.by_account: dict[AccountId, Subscription] = {}
+        self.limits_broadcast: dict[AccountId, int] = {}
 
     def find_by_account(self, account_id: AccountId) -> SubscriptionLookup:
         found = self.by_account.get(account_id)
@@ -123,6 +125,22 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
             and sub.is_expired_at(now, grace_period_days)
         ]
 
+    def list_pending_limits_broadcast(
+        self, tier: PlanTier, revision: int, limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT
+    ) -> list[AccountId]:
+        pending = sorted(
+            sub.account_id
+            for sub in self.by_account.values()
+            if sub.plan.tier is tier and self.limits_broadcast.get(sub.account_id, 0) < revision
+        )
+        return pending[:limit]
+
+    def claim_limits_broadcast(self, account_id: AccountId, revision: int) -> bool:
+        if self.limits_broadcast.get(account_id, 0) >= revision:
+            return False
+        self.limits_broadcast[account_id] = revision
+        return True
+
     def list_account_ids_by_tier(
         self,
         tier: PlanTier,
@@ -141,6 +159,8 @@ class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
     def __init__(self, *plans: PlanDefinition) -> None:
         self.by_tier = {plan.tier: plan for plan in plans or (BASICO_PLAN, PRO_PLAN)}
         self.limits_by_tier: dict[PlanTier, PlanTierLimits] = {}
+        self.revisions: dict[PlanTier, int] = {}
+        self.audit: list[tuple[PlanTier, int, AccountId]] = []
 
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         try:
@@ -151,10 +171,20 @@ class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
     def get_limits(self, tier: PlanTier) -> TierLimitsResult:
         return self.limits_by_tier.get(tier, DEFAULT_TIER_LIMITS)
 
-    def update_limits(self, tier: PlanTier, limits: PlanTierLimits) -> PlanDefinition:
+    def update_limits(
+        self, tier: PlanTier, limits: PlanTierLimits, admin_account_id: AccountId
+    ) -> LimitsChange:
         plan = self.get_by_tier(tier)
+        revision = self.revisions.get(tier, 0)
+        if self.limits_by_tier.get(tier) == limits:
+            return LimitsChange(plan, revision, changed=False)
         self.limits_by_tier[tier] = limits
-        return plan
+        self.revisions[tier] = revision + 1
+        self.audit.append((tier, revision + 1, admin_account_id))
+        return LimitsChange(plan, revision + 1, changed=True)
+
+    def get_limits_revision(self, tier: PlanTier) -> int:
+        return self.revisions.get(tier, 0)
 
 
 class RecordingUnitOfWork(UnitOfWork):

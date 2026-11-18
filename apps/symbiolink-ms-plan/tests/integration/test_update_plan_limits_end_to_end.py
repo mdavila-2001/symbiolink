@@ -3,6 +3,7 @@ from http import HTTPStatus
 from uuid import uuid4
 
 import pytest
+from django.db import transaction
 from django.test import Client
 
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
@@ -11,13 +12,25 @@ from plans.application.dto.provision_basic_subscription_command import (
 )
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.container import (
+    build_broadcast_tier_limits_use_case,
     build_change_plan_use_case,
     build_get_account_plan_use_case,
     build_provision_basic_subscription_use_case,
+    build_update_plan_limits_use_case,
 )
 from plans.domain.models.identifiers import AccountId, EventId
+from plans.infrastructure.adapters.django_plan_definition_repository import (
+    DjangoPlanDefinitionRepository,
+)
+from plans.domain.models.plan_tier import PlanTier
+from plans.domain.models.plan_tier_limits import PlanTierLimits
 from plans.domain.models.plan_transition import UPGRADE_TO_PRO
-from plans.infrastructure.persistence.models import OutboxMessageModel
+from plans.infrastructure.persistence.models import (
+    OutboxMessageModel,
+    PlanDefinitionModel,
+    PlanLimitChangeModel,
+    SubscriptionModel,
+)
 from tests.fakes.repositories import STARTED_AT
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db(transaction=True)]
@@ -76,3 +89,55 @@ def test_given_non_admin_user_when_patch_limits_then_403_and_limits_unchanged() 
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     assert json.loads(response.content)["code"] == "ERR_FORBIDDEN_403"
+
+
+def _patch_limits(admin_id: object, tier: str, max_profiles: int, max_links: int) -> dict[str, object]:
+    response = Client().patch(
+        f"/api/v1/admin/plans/{tier}/limits",
+        data=json.dumps({"maxProfiles": max_profiles, "maxActiveLinks": max_links}),
+        content_type="application/json",
+        headers={"X-Account-Id": str(admin_id), "X-User-Role": "ROLE_ADMIN"},
+    )
+    assert response.status_code == HTTPStatus.OK
+    body: dict[str, object] = json.loads(response.content)
+    return body
+
+
+def test_given_an_identical_second_patch_then_no_events_are_emitted_and_the_audit_row_is_unique() -> None:
+    admin_id = uuid4()
+    [_provision_pro_account() for _ in range(2)]
+    OutboxMessageModel.objects.all().delete()
+
+    first = _patch_limits(admin_id, "PRO", 17, 70)
+    events_after_first = OutboxMessageModel.objects.filter(
+        event_type="plan.entitlements.changed"
+    ).count()
+    second = _patch_limits(admin_id, "PRO", 17, 70)
+
+    assert first["updatedAccounts"] == events_after_first >= 2
+    assert second["updatedAccounts"] == 0
+    assert OutboxMessageModel.objects.filter(event_type="plan.entitlements.changed").count() == events_after_first
+    audit = PlanLimitChangeModel.objects.filter(tier="PRO", admin_account_id=admin_id)
+    assert audit.count() == 1
+    row = audit.get()
+    assert (row.new_max_profiles, row.new_max_active_links) == (17, 70)
+    assert row.revision == PlanDefinitionModel.objects.get(code="PRO").limits_revision
+
+
+def test_given_accounts_left_pending_when_the_broadcast_is_resumed_then_each_gets_one_event() -> None:
+    admin_id = uuid4()
+    accounts = [_provision_pro_account() for _ in range(3)]
+    OutboxMessageModel.objects.all().delete()
+    # The limits change committed but the process died before broadcasting anything.
+    with transaction.atomic():
+        DjangoPlanDefinitionRepository().update_limits(
+            PlanTier.PRO, PlanTierLimits.from_raw(19, 75), AccountId(admin_id)
+        )
+    assert SubscriptionModel.objects.filter(account_id__in=accounts, limits_revision_broadcast=0).count() == 3
+
+    resumed = build_broadcast_tier_limits_use_case().resume_pending(STARTED_AT)
+
+    assert resumed == 3
+    rows = OutboxMessageModel.objects.filter(event_type="plan.entitlements.changed")
+    assert {row.aggregate_id for row in rows} == {str(account) for account in accounts}
+    assert build_broadcast_tier_limits_use_case().resume_pending(STARTED_AT) == 0

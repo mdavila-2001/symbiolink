@@ -150,6 +150,20 @@ class DjangoSubscriptionRepository(SubscriptionRepository):
         )
         return [AccountId(account_id) for account_id in account_ids]
 
+    def list_pending_limits_broadcast(
+        self, tier: PlanTier, revision: int, limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT
+    ) -> list[AccountId]:
+        pending = SubscriptionModel.objects.filter(
+            plan_definition__code=tier.value, limits_revision_broadcast__lt=revision
+        ).order_by("account_id")
+        return [AccountId(value) for value in pending.values_list("account_id", flat=True)[:limit]]
+
+    def claim_limits_broadcast(self, account_id: AccountId, revision: int) -> bool:
+        claimed = SubscriptionModel.objects.filter(
+            account_id=account_id, limits_revision_broadcast__lt=revision
+        ).update(limits_revision_broadcast=revision)
+        return claimed == 1
+
     def list_account_ids_by_tier(
         self,
         tier: PlanTier,

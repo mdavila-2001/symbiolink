@@ -6,6 +6,10 @@ import pytest
 from django.http import JsonResponse
 from django.test import RequestFactory
 
+from plans.application.use_cases.broadcast_tier_limits_use_case import (
+    BroadcastLimitsPorts,
+    BroadcastTierLimitsUseCase,
+)
 from plans.application.use_cases.update_plan_limits_use_case import (
     UpdatePlanLimitsPorts,
     UpdatePlanLimitsUseCase,
@@ -55,10 +59,12 @@ def _build_use_case() -> tuple[UpdatePlanLimitsUseCase, InMemoryOutboxRepository
     subs = InMemorySubscriptionRepository()
     subs.add_if_absent(Subscription.provision(AccountId(uuid4()), PRO_PLAN, STARTED_AT))
     outbox = InMemoryOutboxRepository()
-    uc = UpdatePlanLimitsUseCase(
-        UpdatePlanLimitsPorts(plans, subs, outbox, RecordingUnitOfWork()),
+    unit_of_work = RecordingUnitOfWork()
+    broadcast = BroadcastTierLimitsUseCase(
+        BroadcastLimitsPorts(plans, subs, outbox, unit_of_work),
         PlanStrategyRegistry.with_defaults(),
     )
+    uc = UpdatePlanLimitsUseCase(UpdatePlanLimitsPorts(plans, unit_of_work, broadcast))
     return uc, outbox
 
 

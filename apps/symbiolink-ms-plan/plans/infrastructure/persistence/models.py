@@ -20,6 +20,7 @@ class PlanDefinitionModel(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     currency = models.CharField(max_length=3)
     is_active = models.BooleanField()
+    limits_revision = models.BigIntegerField(default=0)
     created_at = models.DateTimeField()
     updated_at = models.DateTimeField()
 
@@ -64,6 +65,7 @@ class SubscriptionModel(models.Model):
     last_payment_id = models.UUIDField(null=True)
     last_payment_occurred_at = models.DateTimeField(null=True)
     last_event_occurred_at = models.DateTimeField(null=True)
+    limits_revision_broadcast = models.BigIntegerField(default=0)
     created_at = models.DateTimeField()
     updated_at = models.DateTimeField()
 
@@ -98,4 +100,21 @@ class OutboxMessageModel(models.Model):
     class Meta:
         managed = False
         db_table = "outbox_messages"
+        app_label = APP_LABEL
+
+
+class PlanLimitChangeModel(models.Model):
+    id = models.UUIDField(primary_key=True)
+    tier = models.CharField(max_length=32)
+    revision = models.BigIntegerField()
+    admin_account_id = models.UUIDField()
+    previous_max_profiles = models.IntegerField(null=True)
+    previous_max_active_links = models.IntegerField(null=True)
+    new_max_profiles = models.IntegerField()
+    new_max_active_links = models.IntegerField(null=True)
+    changed_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "plan_limit_changes"
         app_label = APP_LABEL
