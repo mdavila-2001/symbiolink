@@ -151,6 +151,60 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 | `GET`  | `/go/:linkId` | `ms-profile` / `ms-analytics`| `OpenLink` | `302 Found` (Redirect) + Evento `LinkClicked` |
 | `GET`  | `/api/v1/analytics/profiles/:id/dashboard` | `ms-analytics` | `GetProfileRollups` (`?from=YYYY-MM-DD&to=YYYY-MM-DD` opcional UTC; defecto últimos `7` días `[hoy-6, hoy]`, máx. `90` días; mantiene `todayVisits`/`totalVisits`/`todayClicks`/`totalClicks`/`links` y añade `period`, `dailySeries` y `topLinks` ordenados desc) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_PROFILE_ACCESS_DENIED_403` / `422 ERR_VALIDATION_422` |
 
+#### Contrato de `GET /api/v1/analytics/profiles/{id}/dashboard` (`ms-analytics`, US-14)
+
+Consulta CQRS de solo lectura sobre los rollups diarios (`analytics_cqrs.daily_profile_rollups` y `daily_link_rollups`); nunca lee las tablas crudas. Requiere sesión: el gateway inyecta `X-Account-Id` desde el JWT y el cuerpo nunca elige cuenta.
+
+| Parámetro | Dónde | Obligatorio | Regla |
+| :--- | :---: | :---: | :--- |
+| `id` | ruta | sí | UUID del perfil. Debe pertenecer a la cuenta autenticada (anti-IDOR). |
+| `from` | query | no | Fecha `YYYY-MM-DD` **UTC**, valor único. Por defecto `to − 6 días`. |
+| `to` | query | no | Fecha `YYYY-MM-DD` **UTC**, valor único. Por defecto hoy (UTC). |
+
+Reglas del rango (todas se validan antes de consultar la base):
+- Las dos fechas son días de calendario reales (`2026-02-30` es inválido) y `from ≤ to`.
+- El rango es **inclusivo en ambos extremos** y mide como máximo **90 días** (90 se admite, 91 se rechaza).
+- Sin parámetros se devuelven los últimos **7 días** `[hoy−6, hoy]`.
+- Un parámetro repetido (`?from=a&from=b`) o con formato incorrecto es un `422`, nunca un `500`.
+- Todo se calcula en UTC: «hoy» y los días de la serie no dependen de la zona horaria del servidor ni del cliente.
+
+Respuesta `200 OK`:
+```json
+{
+  "profileId": "81f82904-958e-4a24-901c-798c333edd9e",
+  "todayVisits": 3,
+  "totalVisits": 10,
+  "todayClicks": 2,
+  "totalClicks": 7,
+  "links": [{ "linkId": "4444…", "todayClicks": 2, "totalClicks": 7 }],
+  "period": { "from": "2026-11-10", "to": "2026-11-12", "totalVisits": 4, "totalClicks": 7 },
+  "dailySeries": [
+    { "date": "2026-11-10", "visits": 0, "clicks": 1 },
+    { "date": "2026-11-11", "visits": 4, "clicks": 6 },
+    { "date": "2026-11-12", "visits": 0, "clicks": 0 }
+  ],
+  "topLinks": [
+    { "linkId": "4444…", "clicks": 6 },
+    { "linkId": "5555…", "clicks": 1 }
+  ]
+}
+```
+
+- `todayVisits`, `totalVisits`, `todayClicks`, `totalClicks` y `links` son **acumulados históricos** del perfil y **no dependen del rango** (se mantienen por compatibilidad con la versión anterior).
+- `period` suma **solo** el rango pedido.
+- `dailySeries` trae **un punto por cada día del rango**, en orden ascendente y con `0` en los días sin actividad (nunca faltan días).
+- `topLinks` agrupa los clics del rango por enlace y se ordena por `clicks` descendente; en empate, por `linkId` ascendente. Solo aparecen enlaces con clics en el rango.
+- Un perfil sin actividad responde `200` con ceros, la serie completa y `topLinks: []`; no es un `404`.
+
+| HTTP | `code` | Cuándo ocurre |
+| :---: | :--- | :--- |
+| `401` | `ERR_UNAUTHENTICATED_401` | Falta la cabecera interna `X-Account-Id`. |
+| `403` | `ERR_PROFILE_ACCESS_DENIED_403` | El perfil pertenece a otra cuenta, o `ms-analytics` aún no recibió `profile.created` (consistencia eventual: se reintenta unos segundos después de registrarse). |
+| `422` | `ERR_VALIDATION_422` | `id` no es UUID, fecha inválida o repetida, `from > to`, o rango mayor de 90 días. |
+
+> [!NOTE] Tope por nivel
+> Que `BASICO` solo vea 7 días es una restricción de la **interfaz** (`entitlements.advancedAnalytics` de `GET /api/v1/plans/me`); este endpoint no la impone en el servidor (es la tarea opcional `T-05.S2` del [[Sprint-05-personalizacion-estadisticas-y-cierre]]). Los datos son de la propia cuenta, así que no hay fuga de información.
+
 ---
 
 ### 6. Fase 6 · Administración del Sistema (`ROLE_ADMIN`)
