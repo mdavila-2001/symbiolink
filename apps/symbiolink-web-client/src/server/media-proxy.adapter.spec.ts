@@ -6,6 +6,7 @@ import {
   buildMediaUpstreamUrl,
   createLocalMediaProxy,
   hasUnsafePathSegment,
+  isAllowedMediaPath,
   type FetchLike,
 } from './media-proxy.adapter';
 
@@ -55,6 +56,22 @@ describe('media proxy path safety', () => {
   });
 });
 
+describe('media proxy path allowlist', () => {
+  it('detects encoded and backslash traversal that the plain split misses', () => {
+    expect(hasUnsafePathSegment('/symbiolink-media/%2e%2e/minio/health/live')).toBe(true);
+    expect(hasUnsafePathSegment('/symbiolink-media/%2E%2e/x')).toBe(true);
+    expect(hasUnsafePathSegment('/symbiolink-media/a%5Cb')).toBe(true);
+    expect(hasUnsafePathSegment('/symbiolink-media/%E0%A4%A')).toBe(true);
+  });
+
+  it('only allows object paths inside the media bucket', () => {
+    expect(isAllowedMediaPath('/symbiolink-media/acc/prof/hash.webp?X-Amz-Signature=1', 'symbiolink-media')).toBe(true);
+    expect(isAllowedMediaPath('/minio/health/live', 'symbiolink-media')).toBe(false);
+    expect(isAllowedMediaPath('/symbiolink-media', 'symbiolink-media')).toBe(false);
+    expect(isAllowedMediaPath('/symbiolink-media-evil/x.webp', 'symbiolink-media')).toBe(false);
+  });
+});
+
 describe('createLocalMediaProxy', () => {
   it('forwards GET presigned requests to MinIO preserving query params and content-type', async () => {
     const calledUrls: string[] = [];
@@ -90,6 +107,37 @@ describe('createLocalMediaProxy', () => {
     const traversalRes = new FakeMediaResponse();
     await handler(fakeReq('GET', '/symbiolink-media/../x.webp'), traversalRes as unknown as ExpressResponse, () => undefined);
     expect(traversalRes.statusCode).toBe(400);
+  });
+
+  it('answers 404 for paths outside the media bucket without calling MinIO', async () => {
+    let calls = 0;
+    const fetchFn: FetchLike = async () => {
+      calls += 1;
+      return new Response('ok');
+    };
+    const handler = createLocalMediaProxy({ ...PROXY_OPTIONS, fetchFn });
+    const res = new FakeMediaResponse();
+
+    await handler(fakeReq('GET', '/minio/health/live'), res as unknown as ExpressResponse, () => undefined);
+
+    expect(res.statusCode).toBe(404);
+    expect(calls).toBe(0);
+  });
+
+  it('never follows upstream redirects on its own', async () => {
+    let redirectMode: RequestRedirect | undefined;
+    const fetchFn: FetchLike = async (_url, init) => {
+      redirectMode = init.redirect;
+      return new Response(null, { status: 204 });
+    };
+    const handler = createLocalMediaProxy({ ...PROXY_OPTIONS, fetchFn });
+    const res = new FakeMediaResponse();
+    const done = new Promise<void>((resolve) => res.once('finish', resolve));
+
+    await handler(fakeReq('GET', '/symbiolink-media/a.webp'), res as unknown as ExpressResponse, () => undefined);
+    await done;
+
+    expect(redirectMode).toBe('manual');
   });
 
   it('returns 502 ProblemDetails when MinIO is unreachable', async () => {
