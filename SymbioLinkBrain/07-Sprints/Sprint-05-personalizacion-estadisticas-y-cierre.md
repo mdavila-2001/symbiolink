@@ -482,7 +482,7 @@ flowchart TD
 | `ms-plan` / `ms-media` (unitarias, en Docker) | `237` y `77` en verde; `mypy --strict` limpio |
 | `web-client` (unitarias) | `788/789`: el fallo es intermitente bajo carga y pasa aislado |
 | Playwright (Chrome) | `21/22`: la prueba de redes sociales navegaba antes de que terminara el `PUT`; corregida en el PR de correcciones posteriores a la revisión |
-| SonarQube Community Build 26.11 (instancia limpia) | Medición inicial: **no reproducía el `9/9`** (solo 5 servicios en `A/A/A`). Tras corregir 4 hallazgos reales y documentar `S4502`: **`9/9` en `A/A/A`, 0 bugs, 0 vulnerabilidades, 0 smells y 0 hotspots**, duplicación ≤ `1,9 %` |
+| SonarQube Community Build 26.11 (instancia limpia) | Medición inicial: **no reproducía el `9/9`** (solo 5 servicios en `A/A/A`). Tras corregir 4 hallazgos reales y documentar `S4502`: **`9/9` en `A/A/A`, 0 bugs, 0 vulnerabilidades, 0 smells y 0 hotspots**, duplicación ≤ `1,9 %`, y **cobertura ≥ `80 %` en los 9 (`86,2 %` a `98,4 %`) con el gate versionado** |
 
 - **Medición independiente de SonarQube — medición inicial (2026-11-18, `dev` + PR de correcciones, servidor `sonarqube:community` limpio, sin triaje previo):**
 
@@ -494,12 +494,30 @@ flowchart TD
 | `ms-profile` | `OK` | `A / D / A` | `0 / 1 / 1 / 0` | `1,9 %` |
 | `ms-payment` | `OK` | `A / D / A` | `0 / 1 / 0 / 0` | `1,8 %` (cobertura `87,8 %` por JaCoCo) |
 
-  **Resultado final tras corregir (2026-11-18):** los 9 servicios en `A / A / A` con `0` bugs, `0` vulnerabilidades, `0` smells y `0` hotspots; duplicación `0,0 %` a `1,9 %` (umbral de la regla 06: `3,0 %`); `ms-payment` con `87,8 %` de cobertura (JaCoCo). Se corrigió:
+  **Resultado final tras corregir (2026-11-18):** los 9 servicios en `A / A / A` con `0` bugs, `0` vulnerabilidades, `0` smells y `0` hotspots; duplicación `0,0 %` a `1,9 %` (umbral de la regla 06: `3,0 %`). Se corrigió:
   - `typescript:S6544`: `ngOnInit` pasa a ser síncrono y lanza la carga con `void this.initializeAnalytics()` (esa función captura sus propios errores).
   - `java:S2699`: `unknownIdsAreIgnored` (`ms-identity`) ahora comprueba que el lote pendiente sigue intacto, y `ignoresReturnedMessageWhenMessageIdIsNull` (`ms-profile`) comprueba que no se guardó nada.
   - `java:S8745`: `IntegrationTestBase` de `ms-identity` tiene un único `@BeforeEach` (limpia la base y luego arma `MockMvc`) y el `@AfterEach` de limpieza.
   - `java:S4502`: se mantiene CSRF desactivado y se documenta como **excepción justificada de la regla 06 §2.1** con `@SuppressWarnings("java:S4502")` y un comentario que cita la regla en `SecurityConfig` de `ms-identity`, `ms-profile` y `ms-payment` (API sin estado, sin formulario, sin HTTP Basic y sin cookies de autenticación; verificado que ningún servicio emite cookies). Además se marcó como falso positivo en el servidor de SonarQube, pero ese triaje no está versionado: lo que garantiza que cualquier otra instancia mida igual es la anotación en el código.
   - Los directorios `.sonar/` y `.scannerwork/` que generan los scanners se añadieron al `.gitignore`.
+
+  **La cobertura entra al Quality Gate (decisión del Product Owner, 2026-11-18).** El gate `SymbioLink` está versionado en `infra/scripts/sonar-quality-gate.mjs` (idempotente) y exige sobre el código completo: cobertura ≥ `80 %`, duplicación ≤ `3 %`, Fiabilidad, Seguridad y Mantenibilidad en `A`, y hotspots 100 % revisados. Cada servicio declara su análisis y su informe de cobertura en `sonar-project.properties` o en el plugin de su build (JaCoCo en los tres servicios Java; `ms-profile` no lo tenía y se añadió). Regla 06 y los manuales `CLAUDE.md` / `AGENTS.md` actualizados.
+
+| Servicio | Cobertura | Gate `SymbioLink` |
+| :--- | :---: | :---: |
+| `ms-template` | `86,2 %` | `OK` |
+| `ms-profile` | `86,4 %` | `OK` |
+| `ms-analytics` | `87,6 %` | `OK` |
+| `ms-payment` | `87,8 %` | `OK` |
+| `web-client` | `88,5 %` | `OK` |
+| `api-gateway` | `92,3 %` | `OK` |
+| `ms-plan` | `94,4 %` | `OK` |
+| `ms-identity` | `95,8 %` | `OK` |
+| `ms-media` | `98,4 %` | `OK` |
+
+  - **Prueba de que el gate muerde:** con el umbral subido temporalmente a `99 %`, `ms-media` (`98,4 %`) pasó a `ERROR` por la condición `coverage`; al restaurarlo con el script volvió a `OK`.
+  - **Informes completos:** `ms-plan` y `ms-media` se midieron con su suite completa, integración incluida (`300` y `105` pruebas, con Testcontainers dentro de Docker); `api-gateway` y `ms-template` suman las suites unitaria y e2e.
+  - **Hallazgo colateral:** el cambio de `ms-template` que hace que `publish()` emita `template.policy.changed` al activar un template gratuito dejó rota una prueba e2e (`templates.e2e-spec.ts`) que no se había ejecutado (el script `test` no incluye la configuración e2e). Quedó corregida y verificada (`5/5`). La suite e2e de `ms-analytics` (`test/app.e2e-spec.ts`, `GET /` esperando `Hello World!`) ya fallaba antes del refactor porque el módulo nunca registró esa ruta; sigue pendiente (código de andamiaje muerto).
 
   Hallazgos de la medición inicial (la regla 06 exige `A` en los tres pilares, así que el criterio de `T-04.14` no se cumplía tal como estaba escrito):
   - **`typescript:S6544`** (`web-client`, `analytics-stats-container.component.ts:134`): `ngOnInit` devuelve una `Promise` donde el contrato espera `void`. Hallazgo real; la propia regla 06 lo cita.
