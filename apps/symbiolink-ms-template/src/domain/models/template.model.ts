@@ -174,7 +174,9 @@ export class Template {
       updatedAt: now,
     });
 
-    if (!policyChanged) {
+    // ms-profile proyecta la política (`active`, `isPremium`, `version`): activar un borrador gratuito
+    // también cambia esa política, aunque `isPremium` no cambie (ADR-015, enmienda 2026-11-18).
+    if (!stateChanged) {
       return { template: updated };
     }
 

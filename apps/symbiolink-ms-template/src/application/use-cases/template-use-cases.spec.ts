@@ -178,7 +178,7 @@ describe('Template Application Use Cases', () => {
     expect(cloned.active).toBe(false);
   });
 
-  it('publishes a template and records template.policy.changed ONLY when isPremium changes', async () => {
+  it('publishes a template and records template.policy.changed on every effective policy change', async () => {
     const { store, unitOfWork } = buildTestHarness();
     const createUseCase = new CreateTemplateUseCase(store);
     const publishUseCase = new PublishTemplateUseCase(unitOfWork);
@@ -191,12 +191,13 @@ describe('Template Application Use Cases', () => {
       tokens: DesignTokensBuilder.createDefaultMinimal().build(),
     });
 
-    const publishedNoPolicyChange = await publishUseCase.execute({
+    const activatedFree = await publishUseCase.execute({
       id: 'minimal_plus',
     });
-    expect(publishedNoPolicyChange.active).toBe(true);
-    expect(publishedNoPolicyChange.version).toBe(2);
-    expect(store.outbox).toHaveLength(0);
+    expect(activatedFree.active).toBe(true);
+    expect(activatedFree.version).toBe(2);
+    expect(store.outbox).toHaveLength(1);
+    expect(store.outbox[0].eventType).toBe('template.policy.changed');
 
     const promotedToPremium = await publishUseCase.execute({
       id: 'minimal_plus',
@@ -204,8 +205,11 @@ describe('Template Application Use Cases', () => {
     });
     expect(promotedToPremium.isPremium).toBe(true);
     expect(promotedToPremium.version).toBe(3);
-    expect(store.outbox).toHaveLength(1);
-    expect(store.outbox[0].eventType).toBe('template.policy.changed');
+    expect(store.outbox).toHaveLength(2);
+    expect(store.outbox[1].eventType).toBe('template.policy.changed');
+
+    await publishUseCase.execute({ id: 'minimal_plus', isPremium: true });
+    expect(store.outbox).toHaveLength(2);
   });
 
   it('lists and fetches only active templates for public catalog queries', async () => {
@@ -275,12 +279,16 @@ describe('Template Application Use Cases', () => {
     const deactivated = await deactivateUseCase.execute('creator_v1');
 
     expect(deactivated.active).toBe(false);
-    expect(store.outbox).toHaveLength(1);
-    expect(store.outbox[0].eventType).toBe('template.deactivated');
+    expect(store.outbox).toHaveLength(3);
+    expect(store.outbox.map((event) => event.eventType)).toEqual([
+      'template.policy.changed',
+      'template.policy.changed',
+      'template.deactivated',
+    ]);
 
     const relayedCount = await relayUseCase.execute(10);
-    expect(relayedCount).toBe(1);
-    expect(publishedEvents).toHaveLength(1);
+    expect(relayedCount).toBe(3);
+    expect(publishedEvents).toHaveLength(3);
     expect(await store.findPending(10)).toHaveLength(0);
   });
 });
