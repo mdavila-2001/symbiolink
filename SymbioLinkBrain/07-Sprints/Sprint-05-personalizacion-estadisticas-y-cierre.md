@@ -482,8 +482,25 @@ flowchart TD
 | `ms-plan` / `ms-media` (unitarias, en Docker) | `237` y `77` en verde; `mypy --strict` limpio |
 | `web-client` (unitarias) | `788/789`: el fallo es intermitente bajo carga y pasa aislado |
 | Playwright (Chrome) | `21/22`: la prueba de redes sociales navegaba antes de que terminara el `PUT`; corregida en el PR de correcciones posteriores a la revisión |
-| SonarQube | No verificado de forma independiente: la medición `9/9` en `A` quedó solo en la rama local del autor |
+| SonarQube Community Build 26.11 (instancia limpia) | **No reproduce el `9/9` en `A`**: los 9 pasan el Quality Gate por defecto, pero solo 5 servicios quedan en `A/A/A`; ver el detalle debajo |
 
+- **Medición independiente de SonarQube (2026-11-18, `dev` + PR de correcciones, servidor `sonarqube:community` limpio, sin triaje previo):**
+
+| Servicio | Quality Gate | Fiabilidad / Seguridad / Mantenibilidad | Bugs / Vuln. / Smells / Hotspots | Duplicación |
+| :--- | :---: | :---: | :---: | :---: |
+| `api-gateway`, `ms-template`, `ms-analytics`, `ms-plan`, `ms-media` | `OK` | `A / A / A` | `0 / 0 / 0 / 0` | `0,0 %` |
+| `web-client` | `OK` | `C / A / A` | `1 / 0 / 0 / 0` | `1,0 %` |
+| `ms-identity` | `OK` | `C / D / A` | `1 / 1 / 1 / 0` | `0,0 %` |
+| `ms-profile` | `OK` | `A / D / A` | `0 / 1 / 1 / 0` | `1,9 %` |
+| `ms-payment` | `OK` | `A / D / A` | `0 / 1 / 0 / 0` | `1,8 %` (cobertura `87,8 %` por JaCoCo) |
+
+  Hallazgos concretos (la regla 06 exige `A` en los tres pilares, así que el criterio de `T-04.14` no se cumple tal como está escrito):
+  - **`typescript:S6544`** (`web-client`, `analytics-stats-container.component.ts:134`): `ngOnInit` devuelve una `Promise` donde el contrato espera `void`. Hallazgo real; la propia regla 06 lo cita.
+  - **`java:S2699`** (`ms-identity` `JdbcOutboxRepositoryAdapterTest:116`, `ms-profile` `OutboxRelaySchedulerTest:130`): pruebas sin ninguna aserción. Hallazgos reales.
+  - **`java:S8745`** (`ms-identity` `IntegrationTestBase:58`): dos métodos `@BeforeEach` en la misma clase, con orden de ejecución no definido. Hallazgo real.
+  - **`java:S4502`** (`SecurityConfig` de `ms-identity`, `ms-profile` y `ms-payment`): CSRF desactivado. Es el patrón esperado de una API **sin estado** (JWT, `SessionCreationPolicy.STATELESS`, sin cookies de sesión ni formulario), pero la versión actual de la regla lo clasifica como vulnerabilidad `CRITICAL` y baja Seguridad a `D`. Requiere una decisión explícita (marcarlo como seguro con justificación en SonarQube o suprimirlo en código).
+  - **Posible causa de la diferencia con la medición del autor:** el triaje (falso positivo, aceptado) vive en la base del servidor de SonarQube y no en el repositorio, y la versión del servidor y de las reglas puede diferir. Sin el export de ese servidor la cifra `9/9` no es reproducible desde el repo.
+  - **Cómo reproducirlo:** `docker run -d --name symbiolink-sonarqube -p 9000:9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true sonarqube:community`; cambiar la contraseña de `admin` y generar un token; TypeScript y Python con `sonarsource/sonar-scanner-cli` montando la carpeta del servicio (`api-gateway` y `ms-template` ya traen `sonar-project.properties`; para `ms-analytics`, `web-client`, `ms-plan` y `ms-media` se pasan `-Dsonar.projectKey=symbiolink-<servicio> -Dsonar.sources=...`); Java con `./mvnw test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar` (`ms-identity`, `ms-profile`) y el plugin `org.sonarqube` de Gradle por script de inicialización (`ms-payment`).
 - **Correcciones posteriores a la revisión (2026-11-18):** parámetros de fecha repetidos en analítica devolvían `500` (ahora `422`); `SocialLink` rechaza URLs con credenciales embebidas; el proxy `/media-local` solo reenvía el bucket de media y revisa `..` ya decodificado; `ms-template` emite `template.policy.changed` al activar un template gratuito ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]], enmienda); el seeder solo apunta a `localhost` y exige `E2E_ADMIN_PASSWORD`; `verify-fast.mjs` no se cae si falta una herramienta; y se estabilizaron dos pruebas de Playwright con eventos asíncronos.
 - **Problemas de fondo corregidos tras la revisión (2026-11-18):** (1) el avatar se guardaba con una URL prefirmada de 900 s que devolvía `403` a los 15 minutos; ahora `ms-media` sirve `GET /api/v1/media/files/...` (estable, inmutable, con el bucket privado) y el perfil guarda esa ruta; los avatares antiguos se reescriben al leerlos; (2) el cambio de límites de nivel ahora registra el cambio, sube una revisión y escribe la auditoría en una sola transacción, y la difusión por lotes recalcula los derechos vigentes y es reanudable por el worker de mantenimiento; (3) `template.deactivated` lleva `version` y se ordena frente a `template.policy.changed`; (4) el gateway rechaza en el borde un cuerpo mayor que `MAX_REQUEST_BODY_BYTES`, eliminando el `502` intermitente de la subida sobre el límite.
 - **Evidencia (comando, resultado, fecha — 2026-11-17 sobre `local/verify-merged-all`):**
