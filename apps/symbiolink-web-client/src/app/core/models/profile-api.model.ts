@@ -124,21 +124,22 @@ export const EMPTY_REAL_PROFILE_BASE: UserProfileSummary = {
   totalClicks: 0,
 };
 
-const LOCAL_MINIO_PREFIX = 'http://minio:9000/';
-const LOCAL_MEDIA_PROXY_PREFIX = '/media-local/';
+const LOCAL_MINIO_HOSTNAME = 'minio';
+const LOCAL_MINIO_PORT = '9000';
+const LOCAL_MEDIA_PROXY_PREFIX = '/media-local';
 
 export function resolveDisplayAvatarUrl(rawUrl: string | null | undefined, fallback: string): string {
-  if (rawUrl === undefined || rawUrl === null) {
-    return fallback;
-  }
-  const trimmed = rawUrl.trim();
+  const trimmed = rawUrl?.trim() ?? '';
   if (trimmed.length === 0) {
     return fallback;
   }
-  if (trimmed.startsWith(LOCAL_MINIO_PREFIX)) {
-    return `${LOCAL_MEDIA_PROXY_PREFIX}${trimmed.slice(LOCAL_MINIO_PREFIX.length)}`;
+  try {
+    const parsed = new URL(trimmed);
+    const isLocalMinio = parsed.hostname === LOCAL_MINIO_HOSTNAME && parsed.port === LOCAL_MINIO_PORT;
+    return isLocalMinio ? `${LOCAL_MEDIA_PROXY_PREFIX}${parsed.pathname}${parsed.search}` : trimmed;
+  } catch {
+    return trimmed;
   }
-  return trimmed;
 }
 
 export function toUserProfileSummary(

@@ -17,9 +17,10 @@ describe('resolveDisplayAvatarUrl', () => {
     );
   });
 
-  it('keeps cloud HTTPS URLs intact and returns fallback when null or blank', () => {
+  it('keeps cloud HTTPS or relative URLs intact and returns fallback when null or blank', () => {
     const cloudUrl = 'https://cdn.neon-storage.test/bucket/avatar.webp';
     expect(resolveDisplayAvatarUrl(cloudUrl, FALLBACK_AVATAR)).toBe(cloudUrl);
+    expect(resolveDisplayAvatarUrl('/assets/custom.svg', FALLBACK_AVATAR)).toBe('/assets/custom.svg');
     expect(resolveDisplayAvatarUrl(null, FALLBACK_AVATAR)).toBe(FALLBACK_AVATAR);
     expect(resolveDisplayAvatarUrl('   ', FALLBACK_AVATAR)).toBe(FALLBACK_AVATAR);
   });
