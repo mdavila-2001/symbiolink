@@ -1,15 +1,35 @@
+import {
+  HttpResponse,
+  provideHttpClient,
+  withInterceptors,
+  type HttpInterceptorFn,
+} from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { of } from 'rxjs';
+import { afterEach, describe, expect, it } from 'vitest';
 import { routes } from '../../../../app.routes';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { DashboardHomeContainerComponent } from './dashboard-home-container.component';
 
+const TEMPLATE_CATALOG_URL = '/api/v1/templates';
+
+/** The themes tab loads the template catalog: answer it locally so this spec never touches the network. */
+const stubTemplateCatalog: HttpInterceptorFn = (req, next) =>
+  req.method === 'GET' && req.url === TEMPLATE_CATALOG_URL
+    ? of(new HttpResponse({ status: 200, body: [] }))
+    : next(req);
+
 async function render() {
   await TestBed.configureTestingModule({
     imports: [DashboardHomeContainerComponent],
-    providers: [provideRouter(routes)],
+    providers: [
+      provideRouter(routes),
+      provideHttpClient(withInterceptors([stubTemplateCatalog])),
+      provideHttpClientTesting(),
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(DashboardHomeContainerComponent);
   fixture.detectChanges();
@@ -17,6 +37,11 @@ async function render() {
 }
 
 describe('DashboardHomeContainerComponent', () => {
+  afterEach(() => {
+    // Any request other than the stubbed catalog is a new, unplanned dependency on the backend.
+    TestBed.inject(HttpTestingController).verify();
+  });
+
   it.each([
     ['LOADING', 'app-skeleton-loader'],
     ['EMPTY', 'app-empty-state-card'],
