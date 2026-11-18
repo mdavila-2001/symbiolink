@@ -482,9 +482,9 @@ flowchart TD
 | `ms-plan` / `ms-media` (unitarias, en Docker) | `237` y `77` en verde; `mypy --strict` limpio |
 | `web-client` (unitarias) | `788/789`: el fallo es intermitente bajo carga y pasa aislado |
 | Playwright (Chrome) | `21/22`: la prueba de redes sociales navegaba antes de que terminara el `PUT`; corregida en el PR de correcciones posteriores a la revisión |
-| SonarQube Community Build 26.11 (instancia limpia) | **No reproduce el `9/9` en `A`**: los 9 pasan el Quality Gate por defecto, pero solo 5 servicios quedan en `A/A/A`; ver el detalle debajo |
+| SonarQube Community Build 26.11 (instancia limpia) | Medición inicial: **no reproducía el `9/9`** (solo 5 servicios en `A/A/A`). Tras corregir 4 hallazgos reales y documentar `S4502`: **`9/9` en `A/A/A`, 0 bugs, 0 vulnerabilidades, 0 smells y 0 hotspots**, duplicación ≤ `1,9 %` |
 
-- **Medición independiente de SonarQube (2026-11-18, `dev` + PR de correcciones, servidor `sonarqube:community` limpio, sin triaje previo):**
+- **Medición independiente de SonarQube — medición inicial (2026-11-18, `dev` + PR de correcciones, servidor `sonarqube:community` limpio, sin triaje previo):**
 
 | Servicio | Quality Gate | Fiabilidad / Seguridad / Mantenibilidad | Bugs / Vuln. / Smells / Hotspots | Duplicación |
 | :--- | :---: | :---: | :---: | :---: |
@@ -494,7 +494,14 @@ flowchart TD
 | `ms-profile` | `OK` | `A / D / A` | `0 / 1 / 1 / 0` | `1,9 %` |
 | `ms-payment` | `OK` | `A / D / A` | `0 / 1 / 0 / 0` | `1,8 %` (cobertura `87,8 %` por JaCoCo) |
 
-  Hallazgos concretos (la regla 06 exige `A` en los tres pilares, así que el criterio de `T-04.14` no se cumple tal como está escrito):
+  **Resultado final tras corregir (2026-11-18):** los 9 servicios en `A / A / A` con `0` bugs, `0` vulnerabilidades, `0` smells y `0` hotspots; duplicación `0,0 %` a `1,9 %` (umbral de la regla 06: `3,0 %`); `ms-payment` con `87,8 %` de cobertura (JaCoCo). Se corrigió:
+  - `typescript:S6544`: `ngOnInit` pasa a ser síncrono y lanza la carga con `void this.initializeAnalytics()` (esa función captura sus propios errores).
+  - `java:S2699`: `unknownIdsAreIgnored` (`ms-identity`) ahora comprueba que el lote pendiente sigue intacto, y `ignoresReturnedMessageWhenMessageIdIsNull` (`ms-profile`) comprueba que no se guardó nada.
+  - `java:S8745`: `IntegrationTestBase` de `ms-identity` tiene un único `@BeforeEach` (limpia la base y luego arma `MockMvc`) y el `@AfterEach` de limpieza.
+  - `java:S4502`: se mantiene CSRF desactivado y se documenta como **excepción justificada de la regla 06 §2.1** con `@SuppressWarnings("java:S4502")` y un comentario que cita la regla en `SecurityConfig` de `ms-identity`, `ms-profile` y `ms-payment` (API sin estado, sin formulario, sin HTTP Basic y sin cookies de autenticación; verificado que ningún servicio emite cookies). Además se marcó como falso positivo en el servidor de SonarQube, pero ese triaje no está versionado: lo que garantiza que cualquier otra instancia mida igual es la anotación en el código.
+  - Los directorios `.sonar/` y `.scannerwork/` que generan los scanners se añadieron al `.gitignore`.
+
+  Hallazgos de la medición inicial (la regla 06 exige `A` en los tres pilares, así que el criterio de `T-04.14` no se cumplía tal como estaba escrito):
   - **`typescript:S6544`** (`web-client`, `analytics-stats-container.component.ts:134`): `ngOnInit` devuelve una `Promise` donde el contrato espera `void`. Hallazgo real; la propia regla 06 lo cita.
   - **`java:S2699`** (`ms-identity` `JdbcOutboxRepositoryAdapterTest:116`, `ms-profile` `OutboxRelaySchedulerTest:130`): pruebas sin ninguna aserción. Hallazgos reales.
   - **`java:S8745`** (`ms-identity` `IntegrationTestBase:58`): dos métodos `@BeforeEach` en la misma clase, con orden de ejecución no definido. Hallazgo real.
