@@ -41,6 +41,16 @@ public class JdbcTemplatePolicyRepositoryAdapter implements TemplatePolicyReposi
                 updated_at = CURRENT_TIMESTAMP
             """;
 
+    private static final String MARK_DEACTIVATED_IF_NEWER_SQL = """
+            INSERT INTO profile_core.template_policies (theme_id, is_premium, active, version, updated_at)
+            VALUES (?, FALSE, FALSE, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT (theme_id) DO UPDATE
+            SET active = FALSE,
+                version = EXCLUDED.version,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE EXCLUDED.version >= profile_core.template_policies.version
+            """;
+
     private final JdbcTemplate jdbcTemplate;
 
     public JdbcTemplatePolicyRepositoryAdapter(JdbcTemplate jdbcTemplate) {
@@ -82,6 +92,18 @@ public class JdbcTemplatePolicyRepositoryAdapter implements TemplatePolicyReposi
             return;
         }
         jdbcTemplate.update(MARK_DEACTIVATED_SQL, normalized);
+    }
+
+    @Override
+    public boolean markDeactivatedIfNewer(String themeId, long version) {
+        if (themeId == null || themeId.isBlank()) {
+            return false;
+        }
+        String normalized = normalizeThemeId(themeId);
+        if (Profile.DEFAULT_THEME_ID.equals(normalized)) {
+            return false;
+        }
+        return jdbcTemplate.update(MARK_DEACTIVATED_IF_NEWER_SQL, normalized, version) > 0;
     }
 
     private TemplatePolicy mapRow(ResultSet rs, int rowNum) throws SQLException {

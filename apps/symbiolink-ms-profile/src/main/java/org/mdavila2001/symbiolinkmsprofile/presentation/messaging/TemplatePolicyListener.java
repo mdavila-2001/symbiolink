@@ -37,7 +37,7 @@ public class TemplatePolicyListener {
         UUID eventId = event.eventId();
         String templateId = event.templateId().orElseThrow();
         if (ResetDeactivatedTemplateUseCase.EVENT_TYPE.equals(eventType)) {
-            handleTemplateDeactivated(eventId, templateId, event.resolvedFallbackThemeId());
+            handleTemplateDeactivated(eventId, templateId, event);
             return;
         }
         if (SyncTemplatePolicyUseCase.EVENT_TYPE.equals(eventType)) {
@@ -47,15 +47,15 @@ public class TemplatePolicyListener {
         throw new AmqpRejectAndDontRequeueException("Unsupported template-policy eventType: " + eventType);
     }
 
-    private void handleTemplateDeactivated(UUID eventId, String templateId, String fallbackThemeId) {
-        int updated = executeOrReject(
-                eventId, () -> resetDeactivatedTemplateUseCase.execute(eventId, templateId, fallbackThemeId));
+    private void handleTemplateDeactivated(UUID eventId, String templateId, TemplateDeactivatedEvent event) {
+        int updated = executeOrReject(eventId, () -> resetDeactivatedTemplateUseCase.execute(eventId, event));
         LOGGER.info(
-                "Processed {} event {} for template {} (fallback: {}, updated: {})",
+                "Processed {} event {} for template {} (fallback: {}, version: {}, updated: {})",
                 ResetDeactivatedTemplateUseCase.EVENT_TYPE,
                 eventId,
                 templateId,
-                fallbackThemeId,
+                event.resolvedFallbackThemeId(),
+                event.deactivationVersion(),
                 updated);
     }
 

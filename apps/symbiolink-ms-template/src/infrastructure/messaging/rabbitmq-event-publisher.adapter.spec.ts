@@ -124,7 +124,7 @@ describe('RabbitMqEventPublisherAdapter (ConfirmChannel & Reconnection)', () => 
     const connector: AmqpConnector = vi.fn().mockResolvedValue(connection);
 
     const adapter = new RabbitMqEventPublisherAdapter(config, connector);
-    const event = OutboxEvent.createDeactivated('creator');
+    const event = OutboxEvent.createDeactivated('creator', 3);
 
     await expect(adapter.publish(event)).rejects.toThrow('Broker NACK');
   });
@@ -141,7 +141,7 @@ describe('RabbitMqEventPublisherAdapter (ConfirmChannel & Reconnection)', () => 
       .mockResolvedValueOnce(secondConn.connection);
 
     const adapter = new RabbitMqEventPublisherAdapter(config, connector);
-    const event = OutboxEvent.createDeactivated('dark');
+    const event = OutboxEvent.createDeactivated('dark', 3);
 
     await Promise.all([adapter.publish(event), adapter.publish(event)]);
     expect(connector).toHaveBeenCalledTimes(1);

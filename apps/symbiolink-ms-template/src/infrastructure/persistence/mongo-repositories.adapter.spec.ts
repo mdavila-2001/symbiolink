@@ -107,7 +107,7 @@ describe('MongoTemplateRepositoryAdapter & MongoOutboxRepositoryAdapter', () => 
   });
 
   it('queries template_outbox with { publishedAt: null } sorted by { createdAt: 1 } to hit idx_outbox_pending_relay', async () => {
-    const event = OutboxEvent.createDeactivated('creator');
+    const event = OutboxEvent.createDeactivated('creator', 3);
     const doc = TemplatePersistenceMapper.toOutboxDocument(event);
 
     const execPending = vi.fn().mockResolvedValue([doc]);

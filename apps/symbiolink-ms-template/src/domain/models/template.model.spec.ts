@@ -149,6 +149,7 @@ describe('Template Aggregate Root & Value Objects', () => {
     expect(outcome.deactivatedEvent?.payload).toEqual({
       templateId: 'dark',
       fallbackThemeId: 'minimal',
+      version: 3,
     });
   });
 

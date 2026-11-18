@@ -210,6 +210,7 @@ export class Template {
     });
     const deactivatedEvent = OutboxEvent.createDeactivated(
       updated.id.value,
+      updated.version,
       now,
     );
     return { template: updated, deactivatedEvent };

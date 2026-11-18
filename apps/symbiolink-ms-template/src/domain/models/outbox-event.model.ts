@@ -62,6 +62,7 @@ export class OutboxEvent {
 
   public static createDeactivated(
     templateId: string,
+    version: number,
     occurredAt: Date = new Date(),
   ): OutboxEvent {
     return new OutboxEvent({
@@ -71,6 +72,8 @@ export class OutboxEvent {
       payload: Object.freeze({
         templateId,
         fallbackThemeId: FALLBACK_TEMPLATE_ID,
+        // Permite al consumidor ordenar este evento frente a `template.policy.changed`.
+        version,
       }),
       createdAt: occurredAt,
     });

@@ -2,6 +2,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.dto;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 
@@ -31,6 +32,14 @@ public record TemplateDeactivatedEvent(
             return Optional.empty();
         }
         return Optional.of(payload.templateId().trim());
+    }
+
+    /** Version of the template after it was deactivated; absent in events from older producers. */
+    public OptionalLong deactivationVersion() {
+        if (payload == null || payload.version() == null) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(payload.version());
     }
 
     public String resolvedFallbackThemeId() {
