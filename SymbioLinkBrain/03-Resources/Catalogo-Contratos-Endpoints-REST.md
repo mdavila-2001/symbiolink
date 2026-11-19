@@ -70,6 +70,17 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 | `GET`  | `/api/v1/templates/:code` *(pública en Gateway · T-05.4)* | `ms-template` | `GetTemplateByCode` (tokens BSON validados para selector y SSR) | `200 OK` / `404 ERR_TEMPLATE_NOT_FOUND_404` |
 
 
+#### Contrato de `GET /api/v1/media/files/{accountId}/{profileId}/{hash}.webp` (`ms-media`, público)
+
+Lectura anónima y estable de una imagen ya procesada (avatar o banner de una página pública). `ms-media` lee el objeto con sus propias credenciales: el bucket sigue privado y ninguna URL firmada llega al navegador. Como el nombre del objeto es el SHA-256 de su contenido, la respuesta es inmutable: `Cache-Control: public, max-age=31536000, immutable`, `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`.
+
+| HTTP | `code` | Cuándo ocurre |
+| :---: | :--- | :--- |
+| `200` | n/a | La imagen existe. |
+| `404` | `ERR_NOT_FOUND_404` | No existe, o la ruta no es exactamente `<uuid>/<uuid>/<sha256 en minúsculas>.webp` (cualquier otra forma nunca llega al almacenamiento). |
+
+El gateway la expone como ruta pública **solo** para `GET` y con esa forma estricta (sin `%`, `..` ni mayúsculas); el resto de `/api/v1/media/**` exige sesión.
+
 #### Contrato de `POST /api/v1/media/upload` (`ms-media`, US-06)
 
 `multipart/form-data`. La identidad sale de `X-Account-Id` (la inyecta el gateway); el cuerpo nunca puede elegir cuenta.
@@ -83,12 +94,12 @@ Este catálogo documenta la totalidad de los contratos HTTP expuestos a través 
 Todo se almacena como **WebP** (calidad 85, sin EXIF); un GIF animado queda como WebP animado (máx. 300 fotogramas y 50 M de píxeles sumando todos los fotogramas). La misma imagen en el mismo perfil no se reprocesa: devuelve el activo existente.
 
 Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
-`{ assetId, profileId, path, url, urlExpiresInSeconds, mimeType, sizeBytes, deduplicated }`, donde `path` es `/<accountId>/<profileId>/<hash>.webp`, `url` es una URL prefirmada de 15 min (`urlExpiresInSeconds: 900`) y `mimeType` es siempre `image/webp`.
+`{ assetId, profileId, path, url, urlExpiresInSeconds, publicUrl, mimeType, sizeBytes, deduplicated }`, donde `path` es `/<accountId>/<profileId>/<hash>.webp`, `publicUrl` es la dirección **estable y sin vencimiento** (`/api/v1/media/files/<accountId>/<profileId>/<hash>.webp`) que debe guardarse en el perfil, `url` es una URL prefirmada de 15 min (`urlExpiresInSeconds: 900`) solo para descarga inmediata y `mimeType` es siempre `image/webp`.
 
 | HTTP | `code` | Cuándo ocurre |
 | :---: | :--- | :--- |
 | `401` | `ERR_UNAUTHENTICATED_401` | Falta o no es UUID la cabecera `X-Account-Id`. |
-| `413` | `ERR_PAYLOAD_TOO_LARGE_413` | El archivo supera el máximo (se corta mientras se lee, y por `Content-Length` antes de procesar). |
+| `413` | `ERR_PAYLOAD_TOO_LARGE_413` | El archivo supera el máximo (se corta mientras se lee, y por `Content-Length` antes de procesar). El gateway ya rechaza en el borde, con el mismo código, un `Content-Length` mayor que `MAX_REQUEST_BODY_BYTES` (5 308 416 por defecto = 5 MiB + 64 KiB de encuadre); el cliente puede ver el 413 o un corte de conexión, nunca un `502`. |
 | `415` | `ERR_IMAGE_REJECTED_415` | Vacío, corrupto, tipo real no permitido, bomba de descompresión o animación excesiva. |
 | `422` | `ERR_VALIDATION_422` | Falta `file`, `category` no válida o `profileId` no es UUID. |
 | `500` | `ERR_INTERNAL_500` | Error no controlado. |
@@ -139,6 +150,60 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 | `POST` | `/api/v1/analytics/visits` | `ms-analytics` | `RegisterVisit` (Beacon) | `202 Accepted` |
 | `GET`  | `/go/:linkId` | `ms-profile` / `ms-analytics`| `OpenLink` | `302 Found` (Redirect) + Evento `LinkClicked` |
 | `GET`  | `/api/v1/analytics/profiles/:id/dashboard` | `ms-analytics` | `GetProfileRollups` (`?from=YYYY-MM-DD&to=YYYY-MM-DD` opcional UTC; defecto últimos `7` días `[hoy-6, hoy]`, máx. `90` días; mantiene `todayVisits`/`totalVisits`/`todayClicks`/`totalClicks`/`links` y añade `period`, `dailySeries` y `topLinks` ordenados desc) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_PROFILE_ACCESS_DENIED_403` / `422 ERR_VALIDATION_422` |
+
+#### Contrato de `GET /api/v1/analytics/profiles/{id}/dashboard` (`ms-analytics`, US-14)
+
+Consulta CQRS de solo lectura sobre los rollups diarios (`analytics_cqrs.daily_profile_rollups` y `daily_link_rollups`); nunca lee las tablas crudas. Requiere sesión: el gateway inyecta `X-Account-Id` desde el JWT y el cuerpo nunca elige cuenta.
+
+| Parámetro | Dónde | Obligatorio | Regla |
+| :--- | :---: | :---: | :--- |
+| `id` | ruta | sí | UUID del perfil. Debe pertenecer a la cuenta autenticada (anti-IDOR). |
+| `from` | query | no | Fecha `YYYY-MM-DD` **UTC**, valor único. Por defecto `to − 6 días`. |
+| `to` | query | no | Fecha `YYYY-MM-DD` **UTC**, valor único. Por defecto hoy (UTC). |
+
+Reglas del rango (todas se validan antes de consultar la base):
+- Las dos fechas son días de calendario reales (`2026-02-30` es inválido) y `from ≤ to`.
+- El rango es **inclusivo en ambos extremos** y mide como máximo **90 días** (90 se admite, 91 se rechaza).
+- Sin parámetros se devuelven los últimos **7 días** `[hoy−6, hoy]`.
+- Un parámetro repetido (`?from=a&from=b`) o con formato incorrecto es un `422`, nunca un `500`.
+- Todo se calcula en UTC: «hoy» y los días de la serie no dependen de la zona horaria del servidor ni del cliente.
+
+Respuesta `200 OK`:
+```json
+{
+  "profileId": "81f82904-958e-4a24-901c-798c333edd9e",
+  "todayVisits": 3,
+  "totalVisits": 10,
+  "todayClicks": 2,
+  "totalClicks": 7,
+  "links": [{ "linkId": "4444…", "todayClicks": 2, "totalClicks": 7 }],
+  "period": { "from": "2026-11-10", "to": "2026-11-12", "totalVisits": 4, "totalClicks": 7 },
+  "dailySeries": [
+    { "date": "2026-11-10", "visits": 0, "clicks": 1 },
+    { "date": "2026-11-11", "visits": 4, "clicks": 6 },
+    { "date": "2026-11-12", "visits": 0, "clicks": 0 }
+  ],
+  "topLinks": [
+    { "linkId": "4444…", "clicks": 6 },
+    { "linkId": "5555…", "clicks": 1 }
+  ]
+}
+```
+
+- `todayVisits`, `totalVisits`, `todayClicks`, `totalClicks` y `links` son **acumulados históricos** del perfil y **no dependen del rango** (se mantienen por compatibilidad con la versión anterior).
+- `period` suma **solo** el rango pedido.
+- `dailySeries` trae **un punto por cada día del rango**, en orden ascendente y con `0` en los días sin actividad (nunca faltan días).
+- `topLinks` agrupa los clics del rango por enlace y se ordena por `clicks` descendente; en empate, por `linkId` ascendente. Solo aparecen enlaces con clics en el rango.
+- Un perfil sin actividad responde `200` con ceros, la serie completa y `topLinks: []`; no es un `404`.
+
+| HTTP | `code` | Cuándo ocurre |
+| :---: | :--- | :--- |
+| `401` | `ERR_UNAUTHENTICATED_401` | Falta la cabecera interna `X-Account-Id`. |
+| `403` | `ERR_PROFILE_ACCESS_DENIED_403` | El perfil pertenece a otra cuenta, o `ms-analytics` aún no recibió `profile.created` (consistencia eventual: se reintenta unos segundos después de registrarse). |
+| `422` | `ERR_VALIDATION_422` | `id` no es UUID, fecha inválida o repetida, `from > to`, o rango mayor de 90 días. |
+
+> [!NOTE] Tope por nivel
+> Que `BASICO` solo vea 7 días es una restricción de la **interfaz** (`entitlements.advancedAnalytics` de `GET /api/v1/plans/me`); este endpoint no la impone en el servidor (es la tarea opcional `T-05.S2` del [[Sprint-05-personalizacion-estadisticas-y-cierre]]). Los datos son de la propia cuenta, así que no hay fuga de información.
 
 ---
 

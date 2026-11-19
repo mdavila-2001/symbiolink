@@ -22,6 +22,13 @@ describe('UtcDateRange and buildPeriodMetrics', () => {
     expect(() => UtcDateRange.resolve('not-a-date', '2026-11-10')).toThrow(
       AnalyticsValidationException,
     );
+    // Express entrega ?from=a&from=b como arreglo: debe ser 422 y no un TypeError (500).
+    expect(() => UtcDateRange.resolve(['2026-11-01', '2026-11-02'], '2026-11-10')).toThrow(
+      AnalyticsValidationException,
+    );
+    expect(() => UtcDateRange.resolve('2026-11-01', ['2026-11-10'])).toThrow(
+      AnalyticsValidationException,
+    );
     expect(() => UtcDateRange.resolve('2026-01-01', '2026-04-01')).toThrow(
       AnalyticsValidationException,
     );

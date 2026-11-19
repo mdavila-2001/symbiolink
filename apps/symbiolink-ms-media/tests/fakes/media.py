@@ -1,3 +1,4 @@
+from media_assets.domain.exceptions import StoredImageNotFoundException
 from media_assets.domain.models.asset_category import ImageBounds
 from media_assets.domain.models.content_hash import ContentHash
 from media_assets.domain.models.media_asset import (
@@ -6,6 +7,7 @@ from media_assets.domain.models.media_asset import (
     MediaAssetLookup,
     MissingMediaAsset,
 )
+from media_assets.domain.ports.object_storage import StoredObject
 
 WEBP_OUTPUT = b"RIFF....WEBPfake"
 
@@ -37,6 +39,12 @@ class FakeObjectStorage:
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = (data, content_type)
+
+    def get(self, key: str) -> StoredObject:
+        if key not in self.objects:
+            raise StoredImageNotFoundException(key)
+        data, content_type = self.objects[key]
+        return StoredObject(data, content_type)
 
     def presigned_url(self, key: str) -> str:
         return f"https://storage.test/{key}?X-Amz-Expires=900"

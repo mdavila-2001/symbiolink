@@ -86,17 +86,33 @@ describe('Template Aggregate Root & Value Objects', () => {
     expect(cloned.tokens).toEqual(prototype.tokens);
   });
 
-  it('publishes a draft without emitting template.policy.changed when isPremium does not change', () => {
-    const draft = createValidDraft({ isPremium: false });
+  it('emits template.policy.changed when a free draft is activated so ms-profile can project it', () => {
+    const draft = createValidDraft({ id: 'aurora', isPremium: false });
 
     const outcome = draft.publish();
 
     expect(outcome.template.active).toBe(true);
     expect(outcome.template.version).toBe(2);
-    expect(outcome.policyChangedEvent).toBeUndefined();
+    expect(outcome.policyChangedEvent?.payload).toEqual({
+      templateId: 'aurora',
+      isPremium: false,
+      active: true,
+      version: 2,
+    });
   });
 
-  it('emits template.policy.changed ONLY when isPremium actually changes during publish', () => {
+  it('emits template.policy.changed again when a deactivated template is re-published', () => {
+    const active = createValidDraft({ id: 'aurora' }).publish().template;
+    const inactive = active.deactivate().template;
+
+    const outcome = inactive.publish();
+
+    expect(outcome.template.active).toBe(true);
+    expect(outcome.template.version).toBe(4);
+    expect(outcome.policyChangedEvent?.payload).toMatchObject({ active: true, version: 4 });
+  });
+
+  it('emits template.policy.changed when isPremium changes and stays silent on a no-op republish', () => {
     const draft = createValidDraft({ id: 'creator_pro', isPremium: false });
 
     const promoted = draft.publish({ isPremium: true });
@@ -133,6 +149,7 @@ describe('Template Aggregate Root & Value Objects', () => {
     expect(outcome.deactivatedEvent?.payload).toEqual({
       templateId: 'dark',
       fallbackThemeId: 'minimal',
+      version: 3,
     });
   });
 

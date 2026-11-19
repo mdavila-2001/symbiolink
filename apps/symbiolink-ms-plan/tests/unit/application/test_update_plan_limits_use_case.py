@@ -1,11 +1,16 @@
 import logging
 from datetime import UTC, datetime
+from typing import cast
 from uuid import UUID, uuid4
 
 import pytest
 
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
 from plans.application.dto.update_plan_limits_command import UpdatePlanLimitsCommand
+from plans.application.use_cases.broadcast_tier_limits_use_case import (
+    BroadcastLimitsPorts,
+    BroadcastTierLimitsUseCase,
+)
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
 from plans.application.use_cases.update_plan_limits_use_case import (
     UpdatePlanLimitsPorts,
@@ -17,6 +22,7 @@ from plans.domain.exceptions import (
 )
 from plans.domain.models.identifiers import AccountId
 from plans.domain.models.plan_tier import PlanTier
+from plans.domain.models.plan_tier_limits import PlanTierLimits
 from plans.domain.models.subscription import Subscription
 from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 from tests.fakes.outbox import InMemoryOutboxRepository
@@ -39,8 +45,8 @@ class Harness:
         self.subscriptions = InMemorySubscriptionRepository()
         self.outbox = InMemoryOutboxRepository()
         self.unit_of_work = RecordingUnitOfWork()
-        self.use_case = UpdatePlanLimitsUseCase(
-            UpdatePlanLimitsPorts(
+        self.broadcast = BroadcastTierLimitsUseCase(
+            BroadcastLimitsPorts(
                 plan_definitions=self.plans,
                 subscriptions=self.subscriptions,
                 outbox=self.outbox,
@@ -48,6 +54,13 @@ class Harness:
             ),
             PlanStrategyRegistry.with_defaults(),
             batch_size=batch_size,
+        )
+        self.use_case = UpdatePlanLimitsUseCase(
+            UpdatePlanLimitsPorts(
+                plan_definitions=self.plans,
+                unit_of_work=self.unit_of_work,
+                broadcast=self.broadcast,
+            )
         )
 
     def add_subscription(self, plan: object) -> AccountId:
@@ -112,3 +125,84 @@ def test_given_admin_update_when_executed_then_audit_log_records_action_without_
     assert str(ADMIN_ID) in audit_text
     assert "PRO" in audit_text
     assert "@" not in audit_text
+
+
+def _patch_pro(harness: Harness, max_profiles: int, max_links: int = 80) -> None:
+    harness.use_case.execute(UpdatePlanLimitsCommand(ADMIN_ID, "PRO", max_profiles, max_links, NOW))
+
+
+def test_given_identical_limits_when_patched_twice_then_the_second_change_emits_nothing() -> None:
+    harness = Harness(batch_size=2)
+    for _ in range(3):
+        harness.add_subscription(PlanTier.PRO)
+    _patch_pro(harness, 15)
+    events_after_first = len(harness.outbox.messages)
+
+    _patch_pro(harness, 15)
+
+    assert events_after_first == 3 and len(harness.outbox.messages) == 3
+    assert [entry[1] for entry in harness.plans.audit] == [1]
+
+
+def test_given_two_limit_changes_before_any_broadcast_then_only_the_latest_rights_are_published() -> None:
+    harness = Harness(batch_size=2)
+    accounts = [harness.add_subscription(PlanTier.PRO) for _ in range(3)]
+    harness.plans.update_limits(PlanTier.PRO, PlanTierLimits.from_raw(20, 90), ADMIN_ID)
+    harness.plans.update_limits(PlanTier.PRO, PlanTierLimits.from_raw(5, 10), ADMIN_ID)
+
+    emitted = harness.broadcast.execute(PlanTier.PRO, NOW)
+
+    assert emitted == 3
+    payloads = [cast(dict[str, int], message.payload["payload"]) for message in harness.outbox.messages]
+    assert {(item["maxProfiles"], item["maxActiveLinks"]) for item in payloads} == {(5, 10)}
+    assert {AccountId(UUID(m.aggregate_id)) for m in harness.outbox.messages} == set(accounts)
+
+
+class FailsOnSecondBatch(InMemorySubscriptionRepository):
+    """Simulates the process dying after the first batch committed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.listings = 0
+
+    def list_pending_limits_broadcast(
+        self, tier: PlanTier, revision: int, limit: int = 100
+    ) -> list[AccountId]:
+        self.listings += 1
+        if self.listings == 2:
+            raise RuntimeError("process died")
+        return super().list_pending_limits_broadcast(tier, revision, limit)
+
+
+def test_given_a_crash_mid_broadcast_when_resumed_then_pending_accounts_get_exactly_one_event() -> None:
+    harness = Harness(batch_size=2)
+    harness.subscriptions = FailsOnSecondBatch()
+    harness.broadcast = BroadcastTierLimitsUseCase(
+        BroadcastLimitsPorts(harness.plans, harness.subscriptions, harness.outbox, harness.unit_of_work),
+        PlanStrategyRegistry.with_defaults(),
+        batch_size=2,
+    )
+    harness.use_case = UpdatePlanLimitsUseCase(
+        UpdatePlanLimitsPorts(harness.plans, harness.unit_of_work, harness.broadcast)
+    )
+    accounts = [harness.add_subscription(PlanTier.PRO) for _ in range(5)]
+
+    with pytest.raises(RuntimeError):
+        _patch_pro(harness, 15)
+    assert len(harness.outbox.messages) == 2  # first batch committed, the rest is still pending
+
+    resumed = harness.broadcast.resume_pending(NOW)
+
+    assert resumed == 3
+    emitted = [AccountId(UUID(message.aggregate_id)) for message in harness.outbox.messages]
+    assert sorted(emitted) == sorted(accounts)  # every account once, none duplicated
+    assert harness.broadcast.resume_pending(NOW) == 0
+
+
+def test_given_limits_above_the_integer_column_when_updated_then_it_is_a_validation_error() -> None:
+    harness = Harness()
+
+    with pytest.raises(InvalidQuotaLimitException):
+        harness.use_case.execute(UpdatePlanLimitsCommand(ADMIN_ID, "PRO", 2_147_483_648, 10, NOW))
+    with pytest.raises(InvalidQuotaLimitException):
+        harness.use_case.execute(UpdatePlanLimitsCommand(ADMIN_ID, "PRO", 5, 2_147_483_648, NOW))

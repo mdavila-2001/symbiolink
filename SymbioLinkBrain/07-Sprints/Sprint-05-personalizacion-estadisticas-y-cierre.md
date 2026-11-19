@@ -1,7 +1,7 @@
 ---
 title: "Sprint 05: Personalización, Estadísticas y Cierre del Proyecto"
 type: sprint
-status: completed
+status: done
 sprint: 5
 goal: "Un creador personaliza su página desde el panel (foto, descripción, redes sociales y template del catálogo) y mide sus visitas y clics por período, el administrador ajusta límites de planes (T-04.11), y el proyecto queda verificado de punta a punta frente a los 13 requisitos del enunciado."
 start: 2026-12-28
@@ -21,7 +21,7 @@ aliases:
   - "Sprint 05"
   - "Sprint 05: Personalización y Cierre"
 date: 2026-11-16
-updated: 2026-11-17
+updated: 2026-11-18
 related:
   - "[[Product-Backlog]]"
   - "[[MOC-SymbioLink]]"
@@ -164,7 +164,7 @@ flowchart TD
 
 ### 📍 Hito 1 (Días 1-5): Backend y contratos
 
-#### T-04.11 *(heredada Sprint 04)* · `ms-plan` + `web-client`: editar límites de nivel por administrador (`US-16`, `2 pts`)
+#### T-04.11 *(heredada Sprint 04)* · `ms-plan` + `web-client`: editar límites de nivel por administrador (`US-16`; sin puntos propios: sus 2 pts ya están acreditados dentro de `US-16` en el Sprint 04)
 **Responsable sugerido:** Marcelo / Laura · **Depende de:** nada (contrato ya documentado en [[Catalogo-Contratos-Endpoints-REST]])
 
 **Alcance:** implementar `PATCH /api/v1/admin/plans/:tier/limits` en `ms-plan` (`ROLE_ADMIN` vía `X-User-Role`) para actualizar `maxProfiles` y `maxActiveLinks` del nivel indicado, emitir `plan.entitlements.changed` por Outbox en lotes acotados para todas las suscripciones del tier afectadas (auditando sin datos personales), y habilitar la edición en `AdminPlansTabComponent` (`/admin` → Niveles) en `web-client`.
@@ -454,12 +454,12 @@ flowchart TD
 
 ## ❓ Decisiones del Product Owner
 
-- [x] **Sprint Goal:** aprobado con `T-04.11` incorporada (`24 pts` comprometidos).
+- [x] **Sprint Goal:** aprobado con `T-04.11` incorporada (`22 pts` netos comprometidos; `T-04.11` no suma puntos propios).
 - [x] **División de US-15:** aprobada en `US-15a` (`3` pts), `US-15b` (`5` pts) y `US-15c` (`5` pts).
 - [x] **Estadísticas básicas y ampliadas:** tope de 7 días para `BASICO` aplicado en UI mediante `entitlements.advancedAnalytics`; `T-05.S2` (enforcement en servidor) queda opcional solo si alcanza capacidad.
 - [x] **Rango de analytics:** valor por defecto de `7` días y máximo de `90` días (UTC).
 - [x] **Redes sociales (`US-15c`):** máximo `8` redes por perfil, esquema `https://` obligatorio y catálogo permitido (`instagram`, `youtube`, `tiktok`, `x`, `github`, `linkedin`, `facebook`, `twitch`).
-- [x] **DT-01 (ingesta por cola en `ms-analytics`):** queda como tarea opcional (`T-05.S1`) sujeta a capacidad tras completar los `24 pts` base.
+- [x] **DT-01 (ingesta por cola en `ms-analytics`):** queda como tarea opcional (`T-05.S1`) sujeta a capacidad tras completar los `22 pts` base.
 - [x] **Arquitectura en capas de `ms-analytics` (`T-05.9`):** obligatoria dentro del compromiso del Sprint 05.
 - **Compromiso de puntos:** **22 pts** netos (`US-14`=5, `US-15a`=3, `US-15b`=5, `US-15c`=5, `Cierre`=4) más la ejecución de `T-04.11` (sin doble contabilizar los puntos ya acreditados a `US-16` en Sprint 04).
 
@@ -470,7 +470,64 @@ flowchart TD
 - 2026-11-17: Tras fusionar PR #63 y PR #65 en `dev` (`c6a3f0d`, reconciliando Sprint 04 con `18/18 pts`), se ejecutaron Hito 1, Hito 2 y Hito 3 en ramas estratégicas modulares desde `dev`, más paridad Docker local completa (`e2e-mongo` + seeder) y pirámide de pruebas rápida (`verify-fast.mjs`).
 
 ## 🔍 Review
-- **Incremento:** completado al 100 % en ramas estratégicas listas para merge en orden (`infra` -> `tooling` -> `contracts/gateway` -> `ms-plan` -> `ms-analytics` -> `ms-profile` -> `web-client` -> `e2e/closure`).
+- **Incremento:** fusionado en `dev` el 2026-11-18 en orden, PR #66 a #73 (`infra` -> `tooling` -> `contracts/gateway` -> `ms-plan` -> `ms-analytics` -> `ms-profile` -> `web-client` -> `e2e/closure`).
+- **Verificación independiente (2026-11-18, rama local con los 8 PR mezclados sobre `dev`, stack Compose completo):**
+
+| Verificación | Resultado |
+| :--- | :--- |
+| `local-stack.mjs up` y `seed` x2 | `9/9` servicios y workers saludables; semilla idempotente |
+| Runners E2E de API | `51/51` (Sprint 01 `10`, 02 `19`, 03 `8`, 04 `8`, 05 `6`), DLQ en `0` |
+| `ms-identity` / `ms-profile` / `ms-payment` | `174`, `174` y `70` pruebas en verde |
+| `api-gateway` / `ms-template` / `ms-analytics` | `129`, `50` y `29` pruebas en verde |
+| `ms-plan` / `ms-media` (unitarias, en Docker) | `237` y `77` en verde; `mypy --strict` limpio |
+| `web-client` (unitarias) | `788/789`: el fallo es intermitente bajo carga y pasa aislado |
+| Playwright (Chrome) | `21/22`: la prueba de redes sociales navegaba antes de que terminara el `PUT`; corregida en el PR de correcciones posteriores a la revisión |
+| SonarQube Community Build 26.11 (instancia limpia) | Medición inicial: **no reproducía el `9/9`** (solo 5 servicios en `A/A/A`). Tras corregir 4 hallazgos reales y documentar `S4502`: **`9/9` en `A/A/A`, 0 bugs, 0 vulnerabilidades, 0 smells y 0 hotspots**, duplicación ≤ `1,9 %`, y **cobertura ≥ `80 %` en los 9 (`86,2 %` a `98,4 %`) con el gate versionado** |
+
+- **Medición independiente de SonarQube — medición inicial (2026-11-18, `dev` + PR de correcciones, servidor `sonarqube:community` limpio, sin triaje previo):**
+
+| Servicio | Quality Gate | Fiabilidad / Seguridad / Mantenibilidad | Bugs / Vuln. / Smells / Hotspots | Duplicación |
+| :--- | :---: | :---: | :---: | :---: |
+| `api-gateway`, `ms-template`, `ms-analytics`, `ms-plan`, `ms-media` | `OK` | `A / A / A` | `0 / 0 / 0 / 0` | `0,0 %` |
+| `web-client` | `OK` | `C / A / A` | `1 / 0 / 0 / 0` | `1,0 %` |
+| `ms-identity` | `OK` | `C / D / A` | `1 / 1 / 1 / 0` | `0,0 %` |
+| `ms-profile` | `OK` | `A / D / A` | `0 / 1 / 1 / 0` | `1,9 %` |
+| `ms-payment` | `OK` | `A / D / A` | `0 / 1 / 0 / 0` | `1,8 %` (cobertura `87,8 %` por JaCoCo) |
+
+  **Resultado final tras corregir (2026-11-18):** los 9 servicios en `A / A / A` con `0` bugs, `0` vulnerabilidades, `0` smells y `0` hotspots; duplicación `0,0 %` a `1,9 %` (umbral de la regla 06: `3,0 %`). Se corrigió:
+  - `typescript:S6544`: `ngOnInit` pasa a ser síncrono y lanza la carga con `void this.initializeAnalytics()` (esa función captura sus propios errores).
+  - `java:S2699`: `unknownIdsAreIgnored` (`ms-identity`) ahora comprueba que el lote pendiente sigue intacto, y `ignoresReturnedMessageWhenMessageIdIsNull` (`ms-profile`) comprueba que no se guardó nada.
+  - `java:S8745`: `IntegrationTestBase` de `ms-identity` tiene un único `@BeforeEach` (limpia la base y luego arma `MockMvc`) y el `@AfterEach` de limpieza.
+  - `java:S4502`: se mantiene CSRF desactivado y se documenta como **excepción justificada de la regla 06 §2.1** con `@SuppressWarnings("java:S4502")` y un comentario que cita la regla en `SecurityConfig` de `ms-identity`, `ms-profile` y `ms-payment` (API sin estado, sin formulario, sin HTTP Basic y sin cookies de autenticación; verificado que ningún servicio emite cookies). Además se marcó como falso positivo en el servidor de SonarQube, pero ese triaje no está versionado: lo que garantiza que cualquier otra instancia mida igual es la anotación en el código.
+  - Los directorios `.sonar/` y `.scannerwork/` que generan los scanners se añadieron al `.gitignore`.
+
+  **La cobertura entra al Quality Gate (decisión del Product Owner, 2026-11-18).** El gate `SymbioLink` está versionado en `infra/scripts/sonar-quality-gate.mjs` (idempotente) y exige sobre el código completo: cobertura ≥ `80 %`, duplicación ≤ `3 %`, Fiabilidad, Seguridad y Mantenibilidad en `A`, y hotspots 100 % revisados. Cada servicio declara su análisis y su informe de cobertura en `sonar-project.properties` o en el plugin de su build (JaCoCo en los tres servicios Java; `ms-profile` no lo tenía y se añadió). Regla 06 y los manuales `CLAUDE.md` / `AGENTS.md` actualizados.
+
+| Servicio | Cobertura | Gate `SymbioLink` |
+| :--- | :---: | :---: |
+| `ms-template` | `86,2 %` | `OK` |
+| `ms-profile` | `86,4 %` | `OK` |
+| `ms-analytics` | `87,6 %` | `OK` |
+| `ms-payment` | `87,8 %` | `OK` |
+| `web-client` | `88,5 %` | `OK` |
+| `api-gateway` | `92,3 %` | `OK` |
+| `ms-plan` | `94,4 %` | `OK` |
+| `ms-identity` | `95,8 %` | `OK` |
+| `ms-media` | `98,4 %` | `OK` |
+
+  - **Prueba de que el gate muerde:** con el umbral subido temporalmente a `99 %`, `ms-media` (`98,4 %`) pasó a `ERROR` por la condición `coverage`; al restaurarlo con el script volvió a `OK`.
+  - **Informes completos:** `ms-plan` y `ms-media` se midieron con su suite completa, integración incluida (`300` y `105` pruebas, con Testcontainers dentro de Docker); `api-gateway` y `ms-template` suman las suites unitaria y e2e.
+  - **Hallazgo colateral:** el cambio de `ms-template` que hace que `publish()` emita `template.policy.changed` al activar un template gratuito dejó rota una prueba e2e (`templates.e2e-spec.ts`) que no se había ejecutado (el script `test` no incluye la configuración e2e). Quedó corregida y verificada (`5/5`). La suite e2e de `ms-analytics` (`test/app.e2e-spec.ts`, `GET /` esperando `Hello World!`) ya fallaba antes del refactor porque el módulo nunca registró esa ruta. Se eliminó junto con el resto del andamiaje muerto del servicio (`AppController`, `AppService`, su spec, `vitest.config.e2e.ts` y el script `test:e2e`); el contrato HTTP completo lo cubre `analytics-characterization.spec.ts` sobre el módulo real.
+
+  Hallazgos de la medición inicial (la regla 06 exige `A` en los tres pilares, así que el criterio de `T-04.14` no se cumplía tal como estaba escrito):
+  - **`typescript:S6544`** (`web-client`, `analytics-stats-container.component.ts:134`): `ngOnInit` devuelve una `Promise` donde el contrato espera `void`. Hallazgo real; la propia regla 06 lo cita.
+  - **`java:S2699`** (`ms-identity` `JdbcOutboxRepositoryAdapterTest:116`, `ms-profile` `OutboxRelaySchedulerTest:130`): pruebas sin ninguna aserción. Hallazgos reales.
+  - **`java:S8745`** (`ms-identity` `IntegrationTestBase:58`): dos métodos `@BeforeEach` en la misma clase, con orden de ejecución no definido. Hallazgo real.
+  - **`java:S4502`** (`SecurityConfig` de `ms-identity`, `ms-profile` y `ms-payment`): CSRF desactivado. Es el patrón esperado de una API **sin estado** (JWT, `SessionCreationPolicy.STATELESS`, sin cookies de sesión ni formulario), pero la versión actual de la regla lo clasifica como vulnerabilidad `CRITICAL` y baja Seguridad a `D`. Requiere una decisión explícita (marcarlo como seguro con justificación en SonarQube o suprimirlo en código).
+  - **Posible causa de la diferencia con la medición del autor:** el triaje (falso positivo, aceptado) vive en la base del servidor de SonarQube y no en el repositorio, y la versión del servidor y de las reglas puede diferir. Sin el export de ese servidor la cifra `9/9` no es reproducible desde el repo.
+  - **Cómo reproducirlo:** `docker run -d --name symbiolink-sonarqube -p 9000:9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true sonarqube:community`; cambiar la contraseña de `admin` y generar un token; TypeScript y Python con `sonarsource/sonar-scanner-cli` montando la carpeta del servicio (`api-gateway` y `ms-template` ya traen `sonar-project.properties`; para `ms-analytics`, `web-client`, `ms-plan` y `ms-media` se pasan `-Dsonar.projectKey=symbiolink-<servicio> -Dsonar.sources=...`); Java con `./mvnw test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar` (`ms-identity`, `ms-profile`) y el plugin `org.sonarqube` de Gradle por script de inicialización (`ms-payment`).
+- **Correcciones posteriores a la revisión (2026-11-18):** parámetros de fecha repetidos en analítica devolvían `500` (ahora `422`); `SocialLink` rechaza URLs con credenciales embebidas; el proxy `/media-local` solo reenvía el bucket de media y revisa `..` ya decodificado; `ms-template` emite `template.policy.changed` al activar un template gratuito ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]], enmienda); el seeder solo apunta a `localhost` y exige `E2E_ADMIN_PASSWORD`; `verify-fast.mjs` no se cae si falta una herramienta; y se estabilizaron dos pruebas de Playwright con eventos asíncronos.
+- **Problemas de fondo corregidos tras la revisión (2026-11-18):** (1) el avatar se guardaba con una URL prefirmada de 900 s que devolvía `403` a los 15 minutos; ahora `ms-media` sirve `GET /api/v1/media/files/...` (estable, inmutable, con el bucket privado) y el perfil guarda esa ruta; los avatares antiguos se reescriben al leerlos; (2) el cambio de límites de nivel ahora registra el cambio, sube una revisión y escribe la auditoría en una sola transacción, y la difusión por lotes recalcula los derechos vigentes y es reanudable por el worker de mantenimiento; (3) `template.deactivated` lleva `version` y se ordena frente a `template.policy.changed`; (4) el gateway rechaza en el borde un cuerpo mayor que `MAX_REQUEST_BODY_BYTES`, eliminando el `502` intermitente de la subida sobre el límite.
 - **Evidencia (comando, resultado, fecha — 2026-11-17 sobre `local/verify-merged-all`):**
   - **Suites unitarias / integración / arquitectura:** `ms-identity` `174/174` (`mvnw test`), `ms-profile` `174/174` (`mvnw test`), `ms-payment` `70/70` (`gradlew test`), `ms-plan` `294/294` (`237` unit + `57` integration, `pytest`), `ms-media` `88/88` (`77` unit + `11` integration, `pytest`), `api-gateway` `129/129` unit + `27/27` e2e (`vitest`), `ms-template` `50/50` unit + `5/5` e2e (`vitest`), `ms-analytics` `29/29` unit (`vitest`), `web-client` `789/789` unit (`105` archivos en `happy-dom`, `10.98s`) + `yarn typecheck` (`tsgo`) + `yarn build` SSR/CSR, `infra/scripts` (`local-stack`/`seed-local-dev`/`verify-fast`: `21/21`, `sprint-05-e2e-flow`: `5/5`).
   - **Calidad estática (SonarQube Community):** `9/9` microservicios con Quality Gate `OK` y calificación `A`/`A`/`A` (`0` bugs, `0` vulnerabilidades, `0` code smells, `0` security hotspots).

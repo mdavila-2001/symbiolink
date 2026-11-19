@@ -4,6 +4,8 @@ export const DEFAULT_API_GATEWAY_URL = 'http://localhost:3000';
 /** Origen local de almacenamiento S3/MinIO (solo en Docker Compose local; ausente en producción). */
 export const LOCAL_MEDIA_ORIGIN_ENV = 'LOCAL_MEDIA_ORIGIN';
 export const LOCAL_MEDIA_MOUNT_PATH = '/media-local';
+/** Bucket privado de ms-media: el único prefijo que `/media-local` reenvía a MinIO. */
+export const DEFAULT_LOCAL_MEDIA_BUCKET = 'symbiolink-media';
 /** El navegador llama a `/api/v1/...` en su propio origen; el servidor SSR lo reenvía al gateway. */
 export const API_PROXY_MOUNT_PATH = '/api';
 /** Enlaces cortos `/go/:linkId` de la página pública: el gateway responde el 302 al destino. */

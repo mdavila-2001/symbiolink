@@ -4,6 +4,8 @@ const DEFAULT_RATE_LIMIT = 60;
 const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60;
 const DEFAULT_VISITS_RATE_LIMIT = 10;
 const DEFAULT_REDIS_URL = 'redis://localhost:6379/0';
+// ms-media admite 5 MiB por imagen + 64 KiB de encuadre multipart: el borde rechaza lo que el servicio rechazaría.
+const DEFAULT_MAX_REQUEST_BODY_BYTES = 5_308_416;
 
 export type ServiceName =
   | 'identity'
@@ -33,6 +35,7 @@ export interface GatewayConfig {
   readonly rateLimitWindowSeconds: number;
   readonly visitsRateLimit: number;
   readonly visitsRateLimitWindowSeconds: number;
+  readonly maxRequestBodyBytes: number;
   readonly redisUrl: string;
   readonly jwtPublicKeyPath?: string;
 }
@@ -84,6 +87,10 @@ export function loadGatewayConfig(
     visitsRateLimitWindowSeconds: parsePositiveInt(
       env.THROTTLE_VISITS_TTL,
       rateLimitWindowSeconds,
+    ),
+    maxRequestBodyBytes: parsePositiveInt(
+      env.MAX_REQUEST_BODY_BYTES,
+      DEFAULT_MAX_REQUEST_BODY_BYTES,
     ),
     redisUrl: env.REDIS_URL ?? DEFAULT_REDIS_URL,
     jwtPublicKeyPath: env.JWT_PUBLIC_KEY_PATH || undefined,

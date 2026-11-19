@@ -26,6 +26,25 @@ describe('AnalyticsController', () => {
     expect(res.status).toHaveBeenCalledWith(HttpStatus.SERVICE_UNAVAILABLE);
   });
 
+  it('reports ok when the AMQP consumer is disabled (no RABBITMQ_URL) or not wired at all', () => {
+    const res = { status: vi.fn() };
+    const disabled = { getHealthStatus: vi.fn().mockReturnValue('disabled') };
+    const withDisabledConsumer = new AnalyticsController(
+      {} as RecordVisitUseCase,
+      {} as GetDashboardUseCase,
+      disabled as unknown as AmqpConsumerAdapter,
+    );
+    const withoutConsumer = new AnalyticsController(
+      {} as RecordVisitUseCase,
+      {} as GetDashboardUseCase,
+    );
+
+    expect(withDisabledConsumer.getHealth(res as any)).toEqual({ status: 'ok', consumer: 'disabled' });
+    expect(withoutConsumer.getHealth(res as any)).toEqual({ status: 'ok', consumer: 'disabled' });
+    expect(res.status).toHaveBeenNthCalledWith(1, HttpStatus.OK);
+    expect(res.status).toHaveBeenNthCalledWith(2, HttpStatus.OK);
+  });
+
   it('forwards optional from and to query parameters to GetDashboardUseCase', async () => {
     const getDashboard = { execute: vi.fn().mockResolvedValue({ profileId: 'p1' }) };
     const controller = new AnalyticsController(

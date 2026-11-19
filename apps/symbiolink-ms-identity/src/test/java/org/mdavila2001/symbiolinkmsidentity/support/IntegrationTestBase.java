@@ -54,12 +54,13 @@ public abstract class IntegrationTestBase {
         registry.add("jwt.public-key-path", () -> TestInfrastructure.keyDirectory().resolve("public.key").toString());
     }
 
+    /** A single @BeforeEach (S8745): its steps run in a defined order, the database is clean first. */
     @BeforeEach
-    void buildMockMvc() {
+    void prepareEachTest() throws SQLException {
+        cleanDatabase();
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
-    @BeforeEach
     @AfterEach
     void cleanDatabase() throws SQLException {
         try (Connection connection = TestInfrastructure.superuserConnection();

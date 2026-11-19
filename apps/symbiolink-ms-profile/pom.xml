@@ -32,6 +32,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <archunit.version>1.5.1</archunit.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
     <dependencies>
         <!-- Web & Validation -->
@@ -180,6 +181,21 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals><goal>prepare-agent</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals><goal>report</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
@@ -201,6 +217,7 @@
                                 <exclude>**/PublicProfileControllerTest.java</exclude>
                                 <exclude>**/SocialLinksControllerTest.java</exclude>
                                 <exclude>**/TemplatePolicyListenerTest.java</exclude>
+                                <exclude>**/TemplatePolicyVersionOrderingTest.java</exclude>
                                 <exclude>**/UserModerationListenerTest.java</exclude>
                                 <exclude>**/UserRegisteredListenerTest.java</exclude>
                             </excludes>

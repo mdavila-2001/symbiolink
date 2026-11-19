@@ -10,6 +10,10 @@ from plans.application.use_cases.cancel_subscription_use_case import (
     CancelSubscriptionPorts,
     CancelSubscriptionUseCase,
 )
+from plans.application.use_cases.broadcast_tier_limits_use_case import (
+    BroadcastLimitsPorts,
+    BroadcastTierLimitsUseCase,
+)
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
 from plans.application.use_cases.expire_subscriptions_use_case import (
     ExpireSubscriptionsPorts,
@@ -146,9 +150,23 @@ def build_expire_subscriptions_use_case() -> ExpireSubscriptionsUseCase:
     )
 
 
+def build_broadcast_tier_limits_use_case() -> BroadcastTierLimitsUseCase:
+    return BroadcastTierLimitsUseCase(
+        BroadcastLimitsPorts(
+            plan_definitions=DjangoPlanDefinitionRepository(),
+            subscriptions=DjangoSubscriptionRepository(),
+            outbox=DjangoOutboxRepository(),
+            unit_of_work=DjangoUnitOfWork(),
+        ),
+        PlanStrategyRegistry.with_defaults(),
+    )
+
+
 def build_subscription_expiry_worker() -> SubscriptionExpiryWorker:
     return SubscriptionExpiryWorker(
-        build_expire_subscriptions_use_case(), settings.EXPIRY_POLL_SECONDS
+        build_expire_subscriptions_use_case(),
+        build_broadcast_tier_limits_use_case(),
+        settings.EXPIRY_POLL_SECONDS,
     )
 
 
@@ -156,9 +174,7 @@ def build_update_plan_limits_use_case() -> UpdatePlanLimitsUseCase:
     return UpdatePlanLimitsUseCase(
         UpdatePlanLimitsPorts(
             plan_definitions=DjangoPlanDefinitionRepository(),
-            subscriptions=DjangoSubscriptionRepository(),
-            outbox=DjangoOutboxRepository(),
             unit_of_work=DjangoUnitOfWork(),
-        ),
-        PlanStrategyRegistry.with_defaults(),
+            broadcast=build_broadcast_tier_limits_use_case(),
+        )
     )

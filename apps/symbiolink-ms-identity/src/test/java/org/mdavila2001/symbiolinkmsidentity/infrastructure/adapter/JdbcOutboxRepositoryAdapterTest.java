@@ -114,6 +114,11 @@ class JdbcOutboxRepositoryAdapterTest extends IntegrationTestBase {
 
     @Test
     void unknownIdsAreIgnored() {
+        transaction.executeWithoutResult(s -> outbox.enqueue(event("a@b.io")));
+
         transaction.executeWithoutResult(s -> outbox.markPublished(UUID.randomUUID(), NOW));
+
+        List<OutboxMessage> pending = transaction.execute(s -> outbox.lockPendingBatch(10));
+        assertThat(pending).hasSize(1);
     }
 }

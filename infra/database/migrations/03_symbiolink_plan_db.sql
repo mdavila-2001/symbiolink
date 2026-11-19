@@ -170,6 +170,31 @@ ALTER TABLE plan_infra.inbox_events
 CREATE INDEX IF NOT EXISTS idx_plan_inbox_payment_id ON plan_infra.inbox_events(payment_id)
     WHERE payment_id IS NOT NULL;
 
+-- Difusion de limites por revision (T-04.11): el cambio de limites sube la revision del plan y cada
+-- suscripcion recuerda la ultima revision ya difundida, asi la difusion es reanudable sin cursor.
+ALTER TABLE plan_core.plan_definitions
+    ADD COLUMN IF NOT EXISTS limits_revision BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE plan_core.subscriptions
+    ADD COLUMN IF NOT EXISTS limits_revision_broadcast BIGINT NOT NULL DEFAULT 0;
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_limits_pending
+    ON plan_core.subscriptions(plan_definition_id, limits_revision_broadcast, account_id);
+
+-- Auditoria durable de quien cambio que y cuando (sin datos personales: solo ids y valores).
+CREATE TABLE IF NOT EXISTS plan_infra.plan_limit_changes (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    tier VARCHAR(32) NOT NULL,
+    revision BIGINT NOT NULL,
+    admin_account_id UUID NOT NULL,
+    previous_max_profiles INT NULL,
+    previous_max_active_links INT NULL,
+    new_max_profiles INT NOT NULL,
+    new_max_active_links INT NULL,
+    changed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_plan_limit_changes_tier_revision UNIQUE (tier, revision)
+);
+
 -- ==============================================================================
 -- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML
 -- ==============================================================================

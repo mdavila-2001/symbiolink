@@ -25,6 +25,31 @@ Every agent or developer must ensure code achieves the highest rating **'A'** ac
    - Zero weak cryptographic algorithms or pseudo-random generators for security tokens.
 5. **Duplication: Rating 'A'**
    - Maximum **3.0%** line duplication in new code.
+6. **Coverage: >= 80%** (overall, per service)
+   - Part of the Quality Gate since 2026-11-18. A service below 80% fails the gate, exactly like a rating below 'A'.
+
+### 1.1. The "SymbioLink" Quality Gate (versioned, not a server setting)
+
+The gate lives in the repository so any SonarQube instance measures the same way:
+
+```bash
+SONAR_HOST_URL=http://localhost:9000 SONAR_TOKEN=<token> node infra/scripts/sonar-quality-gate.mjs
+```
+
+It is idempotent and leaves the gate "SymbioLink" as the server default with these conditions on overall code: coverage < 80%, duplication > 3%, reliability / security / maintainability worse than 'A', security hotspots reviewed < 100%.
+
+Each service declares its analysis in `sonar-project.properties` (`api-gateway`, `ms-template`, `ms-analytics`, `web-client`, `ms-plan`, `ms-media`) or through the build plugin (`ms-identity` and `ms-profile` with the Maven JaCoCo plugin, `ms-payment` with Gradle JaCoCo). Generate the coverage report **before** scanning:
+
+| Service | Coverage report command |
+| :--- | :--- |
+| `api-gateway`, `ms-template` | `yarn vitest run --coverage` and `yarn vitest run --config ./vitest.config.e2e.ts --coverage` (lcov in `coverage/unit` and `coverage/e2e`) |
+| `ms-analytics` | `yarn test:cov` (lcov in `coverage/unit`) |
+| `web-client` | `yarn test:cov` (lcov in `coverage/symbiolink-web-client`) |
+| `ms-plan`, `ms-media` | `python -m pytest --cov=<package> --cov=config --cov-report=xml:coverage.xml` (integration tests need Docker) |
+| `ms-identity`, `ms-profile` | `./mvnw verify` (JaCoCo writes `target/site/jacoco/jacoco.xml`) |
+| `ms-payment` | `./gradlew test` (JaCoCo writes `build/reports/jacoco/test/jacocoTestReport.xml`) |
+
+Measured on 2026-11-18 (lowest to highest): `ms-template` 86.2%, `ms-profile` 86.4%, `ms-analytics` 87.6%, `ms-payment` 87.8%, `web-client` 88.5%, `api-gateway` 92.3%, `ms-plan` 94.4%, `ms-identity` 95.8%, `ms-media` 98.4%.
 
 ---
 

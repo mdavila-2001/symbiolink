@@ -9,8 +9,11 @@ export interface MediaUploadResultDto {
   readonly assetId: string;
   readonly profileId: string;
   readonly path: string;
+  /** Descarga firmada: vence en `urlExpiresInSeconds`, no debe guardarse en el perfil. */
   readonly url: string;
   readonly urlExpiresInSeconds: number;
+  /** Dirección estable y sin vencimiento (`/api/v1/media/files/...`): es la que se guarda. */
+  readonly publicUrl: string;
   readonly mimeType: string;
   readonly sizeBytes: number;
   readonly deduplicated: boolean;

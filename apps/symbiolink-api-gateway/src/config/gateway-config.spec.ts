@@ -33,6 +33,7 @@ describe('loadGatewayConfig rate limit and redis', () => {
     expect(config.rateLimitWindowSeconds).toBe(60);
     expect(config.visitsRateLimit).toBe(10);
     expect(config.visitsRateLimitWindowSeconds).toBe(60);
+    expect(config.maxRequestBodyBytes).toBe(5_308_416);
   });
 
   it('reads THROTTLE_LIMIT, THROTTLE_TTL, THROTTLE_VISITS_LIMIT, THROTTLE_VISITS_TTL and REDIS_URL', () => {

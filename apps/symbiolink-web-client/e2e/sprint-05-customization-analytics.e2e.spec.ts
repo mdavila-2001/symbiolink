@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 
 const PLAN_BASIC = 'Plan BASICO · $0.00 / mes';
+const HTTP_OK = 200;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const RGBA_CRC_POLY = 0xedb88320;
 const CRC_TABLE = Array.from({ length: 256 }, (_, idx) => {
@@ -94,7 +95,11 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
 
     await page.locator('#profile-display-name').fill(updatedName);
     await page.locator('#profile-bio-input').fill(updatedBio);
+    const profileSaved = page.waitForResponse(
+      (res) => res.url().includes('/details') && res.request().method() === 'PATCH',
+    );
     await page.getByRole('button', { name: 'Guardar perfil' }).click();
+    expect((await profileSaved).status()).toBe(HTTP_OK);
 
     await page.locator('#profile-avatar-upload').setInputFiles({
       name: 'avatar.png',
@@ -108,8 +113,12 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     await addSocialLink(page, 'github', githubUrl);
     await addSocialLink(page, 'linkedin', linkedinUrl);
     await page.getByRole('button', { name: 'Subir LinkedIn' }).click();
+    // `2/8` es solo el contador del borrador local: se espera la respuesta real del PUT antes de navegar.
+    const socialLinksSaved = page.waitForResponse(
+      (res) => res.url().includes('/social-links') && res.request().method() === 'PUT',
+    );
     await page.getByRole('button', { name: 'Guardar redes sociales' }).click();
-    await expect(page.getByText('2/8')).toBeVisible();
+    expect((await socialLinksSaved).status()).toBe(HTTP_OK);
 
     await page.goto(`/${identity.username}`);
     await expect(page.getByRole('heading', { level: 1, name: updatedName })).toBeVisible();
@@ -152,7 +161,12 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     await page.getByRole('link', { name: 'Analíticas y estadísticas' }).click();
     await expect(page).toHaveURL(/\/dashboard\/stats$/);
     await expect(page.getByRole('heading', { name: 'Analíticas de visitas y clics' })).toBeVisible();
-    await expect(page.locator('.series-table tbody tr')).toHaveCount(7, { timeout: 15_000 });
+    // ms-analytics conoce el perfil por un evento asíncrono: un creador recién registrado puede ver
+    // el error de acceso unos segundos, así que se recarga hasta que la serie de 7 días aparezca.
+    await expect(async () => {
+      await page.reload();
+      await expect(page.locator('.series-table tbody tr')).toHaveCount(7, { timeout: 3_000 });
+    }).toPass({ timeout: 30_000, intervals: [1_000, 2_000] });
 
     await page.getByRole('button', { name: /Últimos 30 días/ }).click();
     await expect(page.getByRole('button', { name: /Actualizar a Plan Pro/ })).toBeVisible();

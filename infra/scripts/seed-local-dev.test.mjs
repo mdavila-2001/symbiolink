@@ -17,6 +17,13 @@ describe("parseSeedArgs", () => {
   it("rejects unknown arguments", () => {
     assert.throws(() => parseSeedArgs(["--unknown"]), /Argumento invalido/);
   });
+
+  it("refuses any non-local gateway so known demo passwords never reach a shared environment", () => {
+    assert.throws(() => parseSeedArgs(["--api", "https://api.symbio.link"]), /solo se ejecuta contra localhost/);
+    assert.throws(() => parseSeedArgs(["--api", "http://localhost.evil.example:3000"]), /solo se ejecuta contra localhost/);
+    assert.throws(() => parseSeedArgs(["--api", "no-es-una-url"]), /no es una URL valida/);
+    assert.deepEqual(parseSeedArgs(["--api", "http://[::1]:3000"]), { api: "http://[::1]:3000" });
+  });
 });
 
 describe("buildAdminCredentials", () => {
@@ -25,6 +32,11 @@ describe("buildAdminCredentials", () => {
     assert.deepEqual(fromProcess, { email: "a@x.local", password: "p1" });
     const fromFile = buildAdminCredentials({}, { E2E_ADMIN_EMAIL: "file@x.local", E2E_ADMIN_PASSWORD: "p2" });
     assert.deepEqual(fromFile, { email: "file@x.local", password: "p2" });
+  });
+
+  it("fails instead of falling back to a hardcoded admin password", () => {
+    assert.throws(() => buildAdminCredentials({}, {}), /E2E_ADMIN_PASSWORD/);
+    assert.throws(() => buildAdminCredentials({ E2E_ADMIN_PASSWORD: "" }, {}), /E2E_ADMIN_PASSWORD/);
   });
 });
 

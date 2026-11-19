@@ -23,6 +23,7 @@ interface ProblemDetails {
   status: number;
   detail: string;
   instance: string;
+  code?: string;
 }
 
 @Catch()
@@ -46,7 +47,24 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       ? this.humanize(HttpStatus[status])
       : 'Error';
     const detail = this.resolveDetail(exception, status);
-    return { type: 'about:blank', title, status, detail, instance };
+    const code = this.resolveCode(exception);
+    return {
+      type: 'about:blank',
+      title,
+      status,
+      detail,
+      instance,
+      ...(code === undefined ? {} : { code }),
+    };
+  }
+
+  /** Optional stable machine code carried by the exception (`{ message, code }` response body). */
+  private resolveCode(exception: unknown): string | undefined {
+    if (!(exception instanceof HttpException)) return undefined;
+    const body = exception.getResponse();
+    if (typeof body !== 'object' || body === null) return undefined;
+    const code = (body as { code?: unknown }).code;
+    return typeof code === 'string' && code.length > 0 ? code : undefined;
   }
 
   private resolveStatus(exception: unknown): number {

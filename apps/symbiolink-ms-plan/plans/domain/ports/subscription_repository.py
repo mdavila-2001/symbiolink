@@ -45,6 +45,16 @@ class SubscriptionRepository(ABC):
         """Account ids of paid subscriptions that have reached their expiry threshold at `now`."""
 
     @abstractmethod
+    def list_pending_limits_broadcast(
+        self, tier: PlanTier, revision: int, limit: int = DEFAULT_ACCOUNT_BATCH_LIMIT
+    ) -> list[AccountId]:
+        """Ordered accounts of `tier` whose last broadcast limits revision is older than `revision`."""
+
+    @abstractmethod
+    def claim_limits_broadcast(self, account_id: AccountId, revision: int) -> bool:
+        """Mark the account as broadcast at `revision`; False when it already was (lost the race)."""
+
+    @abstractmethod
     def list_account_ids_by_tier(
         self,
         tier: PlanTier,

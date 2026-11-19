@@ -678,7 +678,7 @@ export class WorkspaceFacadeService {
     try {
       const uploaded = await firstValueFrom(this.mediaApi.uploadImage(profileId, file, 'avatar'));
       const updated = await firstValueFrom(
-        this.profileApi.updateAvatar(profileId, { avatarUrl: uploaded.url }),
+        this.profileApi.updateAvatar(profileId, { avatarUrl: uploaded.publicUrl }),
       );
       this.mergeUpdatedProfileDto(updated);
       this.avatarNotice.set(

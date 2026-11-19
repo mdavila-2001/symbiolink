@@ -8,6 +8,8 @@ from plans.domain.models.entitlements import Entitlements
 from plans.domain.models.quota_limit import QuotaLimit
 
 MIN_POSITIVE_LIMIT: Final[int] = 1
+# The DDL stores limits in INT columns: anything above is rejected (422) instead of failing in the database (500).
+MAX_LIMIT: Final[int] = 2_147_483_647
 UNLIMITED_RAW_VALUE: Final[int] = -1
 
 
@@ -28,7 +30,7 @@ class PlanTierLimits:
 
     @classmethod
     def from_raw(cls, max_profiles: int, max_active_links: int) -> PlanTierLimits:
-        if max_profiles < MIN_POSITIVE_LIMIT:
+        if not MIN_POSITIVE_LIMIT <= max_profiles <= MAX_LIMIT:
             raise InvalidQuotaLimitException(max_profiles)
         return cls(
             max_profiles=QuotaLimit.of(max_profiles),
@@ -49,6 +51,6 @@ TierLimitsResult = PlanTierLimits | StrategyDefaultLimits
 def _parse_active_links(raw_value: int) -> QuotaLimit:
     if raw_value == UNLIMITED_RAW_VALUE:
         return QuotaLimit.unlimited_quota()
-    if raw_value >= MIN_POSITIVE_LIMIT:
+    if MIN_POSITIVE_LIMIT <= raw_value <= MAX_LIMIT:
         return QuotaLimit.of(raw_value)
     raise InvalidQuotaLimitException(raw_value)

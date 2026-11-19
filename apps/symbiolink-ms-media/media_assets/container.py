@@ -3,6 +3,7 @@
 from django.conf import settings
 
 from media_assets.application.image_optimization_facade import ImageOptimizationFacade
+from media_assets.application.use_cases.read_public_image_use_case import ReadPublicImageUseCase
 from media_assets.application.use_cases.upload_image_use_case import UploadImageUseCase
 from media_assets.infrastructure.adapters.django_media_asset_repository import (
     DjangoMediaAssetRepository,
@@ -16,6 +17,10 @@ def build_object_storage() -> S3ObjectStorage:
     return S3ObjectStorage.connect(
         settings.AWS_ENDPOINT_URL_S3, settings.AWS_REGION, settings.AWS_STORAGE_BUCKET_NAME
     )
+
+
+def build_read_public_image_use_case() -> ReadPublicImageUseCase:
+    return ReadPublicImageUseCase(build_object_storage())
 
 
 def build_upload_image_use_case() -> UploadImageUseCase:

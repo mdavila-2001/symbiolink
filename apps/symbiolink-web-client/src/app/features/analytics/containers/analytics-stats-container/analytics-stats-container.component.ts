@@ -131,10 +131,11 @@ export class AnalyticsStatsContainerComponent implements OnInit {
       },
   );
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     this.titleService.setTitle(PAGE_TITLE);
     this.metaService.updateTag({ name: 'robots', content: ROBOTS_NOINDEX });
-    await this.initializeAnalytics();
+    // `OnInit` es síncrono (S6544): la carga corre sola y `initializeAnalytics` captura sus propios errores.
+    void this.initializeAnalytics();
   }
 
   protected async initializeAnalytics(): Promise<void> {

@@ -70,11 +70,27 @@ const DEMO_SPECS = Object.freeze({
   },
 });
 
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** El seeder crea cuentas con contraseñas conocidas: solo puede apuntar a un gateway de esta máquina. */
+export function assertLocalApi(api) {
+  let hostname;
+  try {
+    hostname = new URL(api).hostname;
+  } catch {
+    throw new Error(`--api no es una URL valida: ${JSON.stringify(api)}`);
+  }
+  if (!LOCAL_HOSTNAMES.has(hostname)) {
+    throw new Error(`seed-local-dev solo se ejecuta contra localhost; se rechaza el host ${JSON.stringify(hostname)}.`);
+  }
+  return api;
+}
+
 export function parseSeedArgs(argv) {
   const options = { api: DEFAULT_API };
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === "--api" && argv[index + 1]) {
-      options.api = argv[(index += 1)];
+      options.api = assertLocalApi(argv[(index += 1)]);
     } else {
       throw new Error(`Argumento invalido para seed-local-dev: ${argv[index]}`);
     }
@@ -83,9 +99,13 @@ export function parseSeedArgs(argv) {
 }
 
 export function buildAdminCredentials(env, fileEnv) {
+  const password = env.E2E_ADMIN_PASSWORD ?? fileEnv.E2E_ADMIN_PASSWORD;
+  if (password === undefined || password.length === 0) {
+    throw new Error("Define E2E_ADMIN_PASSWORD (entorno o infra/docker/e2e.env): no hay contrasena admin por defecto.");
+  }
   return {
     email: env.E2E_ADMIN_EMAIL ?? fileEnv.E2E_ADMIN_EMAIL ?? "admin@symbiolink.local",
-    password: env.E2E_ADMIN_PASSWORD ?? fileEnv.E2E_ADMIN_PASSWORD ?? "AdminSymbio!2026",
+    password,
   };
 }
 
@@ -230,7 +250,7 @@ async function seedProAvatar(api, token, profileId) {
   const avatarUpdate = await apiCall(api, `/profiles/${profileId}/avatar`, {
     method: "PATCH",
     token,
-    body: { avatarUrl: upload.body.url },
+    body: { avatarUrl: upload.body.publicUrl },
   });
   expectStatus(avatarUpdate, HTTP_OK, "asignar avatar demo-pro");
 }

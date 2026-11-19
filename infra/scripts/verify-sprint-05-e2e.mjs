@@ -403,16 +403,31 @@ async function stepFlowDAdminTierLimits(ctx) {
   return "BASICO editado a 7 enlaces -> cascada verificada -> restaurado a 5 enlaces";
 }
 
-function stepRabbitQueuesDrained(ctx) {
+/** El paso 5 emite un lote de `plan.entitlements.changed` por cuenta BASICO: la cola tarda en drenarse. */
+async function waitForQueuesDrained(readQueues) {
+  let lastError;
+  for (let attempt = 1; attempt <= EVENTUAL_ATTEMPTS; attempt += 1) {
+    try {
+      flow.assertSprint05QueuesDrained(readQueues());
+      return;
+    } catch (error) {
+      lastError = error;
+      await sleep(POLL_MS);
+    }
+  }
+  throw lastError;
+}
+
+async function stepRabbitQueuesDrained(ctx) {
   if (!ctx.options.dockerEvidence) {
     return { outcome: flow.OUTCOME.SKIP, detail: "--skip-docker-evidence (omite evidencia RabbitMQ)" };
   }
   const envContent = readFileSync(new URL(`../../${ctx.options.envFile}`, import.meta.url), "utf8");
   const cfg = flow.resolveRabbitPublishConfig(envContent);
-  const stdout = composeExec(ctx.options, "rabbitmq", [
+  const readQueues = () => flow.parseSprint04QueueList(composeExec(ctx.options, "rabbitmq", [
     "rabbitmqctl", "list_queues", "-p", cfg.vhost, "--quiet", "--no-table-headers", "name", "messages_ready", "messages_unacknowledged", "consumers",
-  ]);
-  flow.assertSprint05QueuesDrained(flow.parseSprint04QueueList(stdout));
+  ]));
+  await waitForQueuesDrained(readQueues);
   return "colas Sprint 05 drenadas con consumidores activos y DLQ en 0";
 }
 

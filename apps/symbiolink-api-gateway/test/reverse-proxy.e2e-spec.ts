@@ -56,6 +56,8 @@ function listen(
   );
 }
 
+const MAX_BODY_FOR_TEST = 4096;
+
 describe('ReverseProxyController (e2e)', () => {
   let app: INestApplication<App>;
   let auth: Awaited<ReturnType<typeof createTestAuth>>;
@@ -65,6 +67,7 @@ describe('ReverseProxyController (e2e)', () => {
   let template: Awaited<ReturnType<typeof listen>>;
 
   beforeEach(async () => {
+    process.env.MAX_REQUEST_BODY_BYTES = String(MAX_BODY_FOR_TEST);
     auth = await createTestAuth();
     bearer = `Bearer ${await auth.tokenFor('ROLE_USER', 'acc-1')}`;
     identity = await listen((seen, reply) => {
@@ -99,6 +102,7 @@ describe('ReverseProxyController (e2e)', () => {
   });
 
   afterEach(async () => {
+    delete process.env.MAX_REQUEST_BODY_BYTES;
     await app.close();
     identity.server.close();
     profile.server.close();
@@ -119,6 +123,39 @@ describe('ReverseProxyController (e2e)', () => {
     expect(JSON.parse(identity.state.last?.body ?? '')).toEqual({
       email: 'a@b.co',
     });
+  });
+
+  it('rejects an oversized declared body at the edge with 413 and never contacts the service', async () => {
+    // Límite pequeño por entorno: así el cliente termina de enviar antes de leer el 413 (determinista).
+    const oversized = Buffer.alloc(MAX_BODY_FOR_TEST + 1024);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/media/upload')
+      .set('Authorization', bearer)
+      .set('Content-Type', 'application/octet-stream')
+      .send(oversized)
+      .expect(413);
+
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON);
+    expect(response.body).toMatchObject({
+      status: 413,
+      code: 'ERR_PAYLOAD_TOO_LARGE_413',
+    });
+    // ms-media (puerto sin servidor en esta prueba) jamas se contacta: de lo contrario seria un 502.
+  });
+
+  it('still delivers the 413 when the client asks for Connection: close while it is still sending', async () => {
+    const oversized = Buffer.alloc(MAX_BODY_FOR_TEST * 3);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/media/upload')
+      .set('Authorization', bearer)
+      .set('Connection', 'close')
+      .set('Content-Type', 'application/octet-stream')
+      .send(oversized)
+      .expect(413);
+
+    expect(response.body).toMatchObject({ code: 'ERR_PAYLOAD_TOO_LARGE_413' });
   });
 
   it('routes by prefix to the matching microservice', async () => {

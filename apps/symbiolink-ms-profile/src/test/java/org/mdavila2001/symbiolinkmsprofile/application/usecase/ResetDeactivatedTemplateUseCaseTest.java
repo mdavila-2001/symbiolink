@@ -135,4 +135,57 @@ class ResetDeactivatedTemplateUseCaseTest {
 
         verify(processedEventRepository, never()).markProcessed(any(), any());
     }
+
+    @Test
+    void appliesAVersionedDeactivationAndResetsTheAffectedProfiles() {
+        UUID eventId = UUID.randomUUID();
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(templatePolicyRepository.markDeactivatedIfNewer("neon", 3L)).thenReturn(true);
+        when(profileRepository.reassignActiveTheme("neon", "minimal")).thenReturn(2);
+        when(profileRepository.reassignInactiveTheme("neon", "minimal")).thenReturn(1);
+
+        int updated = useCase.execute(eventId, deactivatedEvent(eventId, 3L));
+
+        assertThat(updated).isEqualTo(3);
+        verify(templatePolicyRepository).markDeactivatedIfNewer("neon", 3L);
+        verify(templatePolicyRepository, never()).markDeactivated(any());
+        verify(processedEventRepository).markProcessed(eventId, ResetDeactivatedTemplateUseCase.EVENT_TYPE);
+    }
+
+    @Test
+    void ignoresAStaleVersionedDeactivationWithoutTouchingAnyProfile() {
+        UUID eventId = UUID.randomUUID();
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(templatePolicyRepository.markDeactivatedIfNewer("neon", 2L)).thenReturn(false);
+
+        int updated = useCase.execute(eventId, deactivatedEvent(eventId, 2L));
+
+        assertThat(updated).isZero();
+        verify(profileRepository, never()).reassignActiveTheme(any(), any());
+        verify(profileRepository, never()).reassignInactiveTheme(any(), any());
+        verify(processedEventRepository).markProcessed(eventId, ResetDeactivatedTemplateUseCase.EVENT_TYPE);
+    }
+
+    @Test
+    void keepsTheLegacyBehaviourWhenTheEventCarriesNoVersion() {
+        UUID eventId = UUID.randomUUID();
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        TemplateDeactivatedEvent legacy = new TemplateDeactivatedEvent(
+                eventId, "template.deactivated", "neon", null, new TemplateDeactivatedEvent.Payload("neon", "minimal"));
+
+        useCase.execute(eventId, legacy);
+
+        verify(templatePolicyRepository).markDeactivated("neon");
+        verify(templatePolicyRepository, never()).markDeactivatedIfNewer(any(), org.mockito.ArgumentMatchers.anyLong());
+        verify(profileRepository).reassignActiveTheme("neon", "minimal");
+    }
+
+    private static TemplateDeactivatedEvent deactivatedEvent(UUID eventId, long version) {
+        return new TemplateDeactivatedEvent(
+                eventId,
+                "template.deactivated",
+                "neon",
+                null,
+                new TemplateDeactivatedEvent.Payload("neon", "minimal", null, false, version));
+    }
 }

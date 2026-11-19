@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   HttpStatus,
   NotFoundException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
 
@@ -25,6 +26,20 @@ function buildHost(path: string) {
 
 describe('ProblemDetailsFilter', () => {
   const filter = new ProblemDetailsFilter();
+
+  it('keeps a stable machine code carried by the exception response', () => {
+    const { host, response } = buildHost('/api/v1/media/upload');
+
+    filter.catch(
+      new PayloadTooLargeException({ message: 'Too big', code: 'ERR_PAYLOAD_TOO_LARGE_413' }),
+      host,
+    );
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.PAYLOAD_TOO_LARGE);
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 413, detail: 'Too big', code: 'ERR_PAYLOAD_TOO_LARGE_413' }),
+    );
+  });
 
   it('maps an HttpException to an RFC 9457 body', () => {
     const { host, response } = buildHost('/api/v1/auth/login');

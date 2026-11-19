@@ -3,6 +3,10 @@ from uuid import uuid4
 
 from django.db import OperationalError
 
+from plans.application.use_cases.broadcast_tier_limits_use_case import (
+    BroadcastLimitsPorts,
+    BroadcastTierLimitsUseCase,
+)
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
 from plans.application.use_cases.expire_subscriptions_use_case import (
     ExpireSubscriptionsPorts,
@@ -10,6 +14,7 @@ from plans.application.use_cases.expire_subscriptions_use_case import (
 )
 from plans.domain.models.identifiers import AccountId
 from plans.domain.models.subscription import DEFAULT_GRACE_PERIOD_DAYS, NOT_PAST_DUE, Subscription
+from plans.domain.strategies.plan_strategy_registry import PlanStrategyRegistry
 from plans.infrastructure.messaging.subscription_expiry_worker import SubscriptionExpiryWorker
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
@@ -58,7 +63,16 @@ def build_worker(
         ExpireSubscriptionsPorts(subscriptions=subscriptions, unit_of_work=unit_of_work),
         change_plan,
     )
-    return SubscriptionExpiryWorker(use_case, POLL, sleeps)
+    broadcast = BroadcastTierLimitsUseCase(
+        BroadcastLimitsPorts(
+            InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN),
+            subscriptions,
+            outbox,
+            unit_of_work,
+        ),
+        PlanStrategyRegistry.with_defaults(),
+    )
+    return SubscriptionExpiryWorker(use_case, broadcast, POLL, sleeps)
 
 
 def test_given_due_subscription_when_worker_runs_then_it_expires_and_sleeps() -> None:

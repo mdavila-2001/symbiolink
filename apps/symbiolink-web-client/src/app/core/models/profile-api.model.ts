@@ -126,7 +126,20 @@ export const EMPTY_REAL_PROFILE_BASE: UserProfileSummary = {
 
 const LOCAL_MINIO_HOSTNAME = 'minio';
 const LOCAL_MINIO_PORT = '9000';
-const LOCAL_MEDIA_PROXY_PREFIX = '/media-local';
+const MEDIA_BUCKET_PREFIX = '/symbiolink-media';
+const MEDIA_FILES_PREFIX = '/api/v1/media/files';
+
+/**
+ * Avatares guardados antes de existir `publicUrl` apuntan a MinIO con una firma que ya venció:
+ * se reescriben a la ruta estable de ms-media (el nombre del objeto es el hash del contenido).
+ */
+function toStableMediaUrl(parsed: URL): string | undefined {
+  const isLocalMinio = parsed.hostname === LOCAL_MINIO_HOSTNAME && parsed.port === LOCAL_MINIO_PORT;
+  if (!isLocalMinio || !parsed.pathname.startsWith(`${MEDIA_BUCKET_PREFIX}/`)) {
+    return undefined;
+  }
+  return `${MEDIA_FILES_PREFIX}${parsed.pathname.slice(MEDIA_BUCKET_PREFIX.length)}`;
+}
 
 export function resolveDisplayAvatarUrl(rawUrl: string | null | undefined, fallback: string): string {
   const trimmed = rawUrl?.trim() ?? '';
@@ -134,9 +147,7 @@ export function resolveDisplayAvatarUrl(rawUrl: string | null | undefined, fallb
     return fallback;
   }
   try {
-    const parsed = new URL(trimmed);
-    const isLocalMinio = parsed.hostname === LOCAL_MINIO_HOSTNAME && parsed.port === LOCAL_MINIO_PORT;
-    return isLocalMinio ? `${LOCAL_MEDIA_PROXY_PREFIX}${parsed.pathname}${parsed.search}` : trimmed;
+    return toStableMediaUrl(new URL(trimmed)) ?? trimmed;
   } catch {
     return trimmed;
   }

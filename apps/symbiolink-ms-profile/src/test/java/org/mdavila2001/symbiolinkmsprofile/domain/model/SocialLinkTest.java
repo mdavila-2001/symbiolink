@@ -55,6 +55,15 @@ class SocialLinkTest {
     }
 
     @Test
+    void rejectsUrlsThatEmbedCredentialsToHideTheRealHost() {
+        assertThatThrownBy(() -> SocialLink.of("github", "https://github.com@evil.example/x"))
+                .isInstanceOf(InvalidSocialLinkException.class)
+                .hasMessageContaining("credentials");
+        assertThatThrownBy(() -> SocialLink.of("github", "https://user:secret@github.com/alice"))
+                .isInstanceOf(InvalidSocialLinkException.class);
+    }
+
+    @Test
     void allowsEmptySocialLinksCollection() {
         assertThat(SocialLink.validateCollection(List.of())).isEmpty();
     }

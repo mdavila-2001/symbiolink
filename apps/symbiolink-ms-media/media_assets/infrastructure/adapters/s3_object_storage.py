@@ -4,8 +4,13 @@ from typing import Any
 
 import boto3
 from botocore.client import Config
+from botocore.exceptions import ClientError
+
+from media_assets.domain.exceptions import StoredImageNotFoundException
+from media_assets.domain.ports.object_storage import StoredObject
 
 PRESIGNED_URL_TTL_SECONDS = 900
+MISSING_OBJECT_ERROR_CODES = frozenset({"NoSuchKey", "404", "NotFound"})
 
 
 class S3ObjectStorage:
@@ -32,6 +37,15 @@ class S3ObjectStorage:
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self._client.put_object(Bucket=self._bucket, Key=key, Body=data, ContentType=content_type)
+
+    def get(self, key: str) -> StoredObject:
+        try:
+            response = self._client.get_object(Bucket=self._bucket, Key=key)
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in MISSING_OBJECT_ERROR_CODES:
+                raise StoredImageNotFoundException(key) from error
+            raise
+        return StoredObject(response["Body"].read(), str(response["ContentType"]))
 
     def presigned_url(self, key: str) -> str:
         return str(

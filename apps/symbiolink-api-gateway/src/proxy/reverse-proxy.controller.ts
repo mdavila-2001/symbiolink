@@ -6,6 +6,7 @@ import {
   HttpException,
   Inject,
   NotFoundException,
+  PayloadTooLargeException,
   Req,
   Res,
 } from '@nestjs/common';
@@ -25,6 +26,10 @@ const UPSTREAM_TIMEOUT_MS = 30_000;
 const PROBLEM_JSON = 'application/problem+json';
 const ERROR_STATUS_FLOOR = 400;
 const UNKNOWN_IP = 'unknown';
+const PAYLOAD_TOO_LARGE_CODE = 'ERR_PAYLOAD_TOO_LARGE_413';
+// Cuánto cuerpo sobrante se descarta (múltiplos del límite) y durante cuánto tiempo antes de cortar.
+const DRAIN_LIMIT_FACTOR = 4;
+const DRAIN_TIMEOUT_MS = 10_000;
 
 type UpstreamResponse = Awaited<ReturnType<typeof fetch>>;
 type UpstreamInit = NonNullable<Parameters<typeof fetch>[1]>;
@@ -37,11 +42,37 @@ function carriesBody(request: AuthenticatedRequest): boolean {
   );
 }
 
+/** Consume y descarta el cuerpo de la petición; corta si supera `maxBytes` o tarda más de `DRAIN_TIMEOUT_MS`. */
+function discardBody(request: AuthenticatedRequest, maxBytes: number): Promise<void> {
+  return new Promise((resolve) => {
+    let received = 0;
+    const finish = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      request.destroy();
+      finish();
+    }, DRAIN_TIMEOUT_MS);
+    request.on('data', (chunk: Buffer) => {
+      received += chunk.length;
+      if (received > maxBytes) {
+        request.destroy();
+        finish();
+      }
+    });
+    request.once('end', finish);
+    request.once('close', finish);
+    request.once('error', finish);
+    request.resume();
+  });
+}
+
 @Controller()
 export class ReverseProxyController {
   constructor(
     @Inject(GATEWAY_CONFIG)
-    private readonly config: Pick<GatewayConfig, 'services'>,
+    private readonly config: Pick<GatewayConfig, 'services' | 'maxRequestBodyBytes'>,
   ) {}
 
   @All('*path')
@@ -49,9 +80,28 @@ export class ReverseProxyController {
     @Req() request: AuthenticatedRequest,
     @Res() response: Response,
   ): Promise<void> {
+    await this.rejectOversizedBody(request);
     const upstream = await this.send(request);
     if (this.isOpaqueError(upstream)) await this.rejectOpaqueError(upstream);
     this.relay(upstream, response);
+  }
+
+  /**
+   * Rechaza en el borde un cuerpo declarado más grande que el límite, sin abrir la conexión aguas
+   * abajo: si no, el servicio responde 413 y cierra mientras el gateway aún envía el cuerpo, y esa
+   * carrera acababa en un 502 intermitente. El cuerpo sobrante se descarta (con tope) antes de
+   * responder: con `Connection: close` Node cierra el socket al responder y, si el cliente sigue
+   * enviando, recibe un reset y pierde el 413.
+   */
+  private async rejectOversizedBody(request: AuthenticatedRequest): Promise<void> {
+    const declared = Number(request.headers['content-length']);
+    const limit = this.config.maxRequestBodyBytes;
+    if (!Number.isFinite(declared) || declared <= limit) return;
+    await discardBody(request, limit * DRAIN_LIMIT_FACTOR);
+    throw new PayloadTooLargeException({
+      message: `The request body exceeds the ${limit} byte limit.`,
+      code: PAYLOAD_TOO_LARGE_CODE,
+    });
   }
 
   private async send(request: AuthenticatedRequest): Promise<UpstreamResponse> {
