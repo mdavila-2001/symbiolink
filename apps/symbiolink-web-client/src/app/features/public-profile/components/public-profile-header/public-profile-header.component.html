@@ -2,8 +2,11 @@
   <app-avatar
     size="lg"
     [src]="profile().avatarUrl"
+    [name]="profile().displayName"
     [alt]="'Fotografía de ' + profile().displayName"
   />
   <h1 class="hero__title">{{ profile().displayName }}</h1>
-  <p class="hero__bio">{{ profile().roleTitle }}. {{ profile().bio }}</p>
+  @if (bioLine(); as summary) {
+    <p class="hero__bio">{{ summary }}</p>
+  }
 </header>

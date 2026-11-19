@@ -2,9 +2,17 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { AdminAccountItemDto } from '../../../../core/models/account-admin-api.model';
+import type {
+  AdminAccountItemDto,
+  AdminAccountsQuery,
+} from '../../../../core/models/account-admin-api.model';
+import type { PlanCatalogItemDto } from '../../../../core/models/plan.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
-import type { TemplateViewDto } from '../../../../core/models/template-api.model';
+import type {
+  CreateTemplateCommand,
+  TemplateViewDto,
+  UpdateTemplateCommand,
+} from '../../../../core/models/template-api.model';
 import type { ProblemDetails, PlanCode } from '../../../../core/models/view-state.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
@@ -14,7 +22,12 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states/problem-details-banner/problem-details-banner.component';
-import { AdminAccountsTabComponent } from '../../components/admin-accounts-tab/admin-accounts-tab.component';
+import {
+  AdminAccountsTabComponent,
+  type AccountFilterCriteria,
+  type AccountPlanAssignmentEvent,
+  type AccountStatusChoice,
+} from '../../components/admin-accounts-tab/admin-accounts-tab.component';
 import {
   AdminPlansTabComponent,
   DEFAULT_TIERS_CONFIG,
@@ -29,6 +42,20 @@ const PAGE_TITLE = 'Panel de Administración | SymbioLink';
 const ROBOTS_NOINDEX = 'noindex, nofollow';
 const DEFAULT_ACCOUNTS_PAGE_SIZE = 20;
 const GENERIC_ADMIN_ERROR = 'Ocurrió un error inesperado al procesar la operación administrativa.';
+
+function toTierConfig(item: PlanCatalogItemDto): PlanTierConfig {
+  return {
+    code: item.code,
+    name: item.name,
+    priceLabel: `$${item.price.toFixed(2)} / mes`,
+    maxProfiles: item.entitlements.maxProfiles,
+    maxActiveLinks: item.entitlements.maxActiveLinks,
+    premiumTemplates: item.entitlements.premiumTemplates,
+    removeBranding: item.entitlements.removeBranding,
+    scheduledLinks: item.entitlements.scheduledLinks,
+    advancedAnalytics: item.entitlements.advancedAnalytics,
+  };
+}
 
 @Component({
   selector: 'app-admin-dashboard-container',
@@ -66,6 +93,8 @@ export class AdminDashboardContainerComponent implements OnInit {
   readonly accountsTotalElements = signal<number>(0);
   readonly accountsTotalPages = signal<number>(0);
   readonly accountActionInProgressId = signal<string | null>(null);
+  readonly accountsQuery = signal<string>('');
+  readonly accountsStatusFilter = signal<AccountStatusChoice>('ALL');
 
   readonly tierConfigs = signal<readonly PlanTierConfig[]>(DEFAULT_TIERS_CONFIG);
   readonly savingTier = signal<PlanCode | null>(null);
@@ -75,6 +104,7 @@ export class AdminDashboardContainerComponent implements OnInit {
   readonly adminEmail = this.auth.email;
 
   private accountsLoaded = false;
+  private tiersLoaded = false;
 
   ngOnInit(): void {
     this.titleService.setTitle(PAGE_TITLE);
@@ -88,6 +118,8 @@ export class AdminDashboardContainerComponent implements OnInit {
     this.successNotice.set(null);
     if (tab === 'ACCOUNTS' && !this.accountsLoaded) {
       void this.loadAccounts(0);
+    } else if (tab === 'TIERS' && !this.tiersLoaded) {
+      void this.loadPlanCatalog();
     }
   }
 
@@ -95,7 +127,7 @@ export class AdminDashboardContainerComponent implements OnInit {
     this.loading.set(true);
     this.problem.set(null);
     try {
-      const data = await firstValueFrom(this.templateApi.listTemplates());
+      const data = await firstValueFrom(this.templateApi.listAdminTemplates());
       this.templates.set(data);
     } catch (error) {
       this.handleError(error);
@@ -104,13 +136,25 @@ export class AdminDashboardContainerComponent implements OnInit {
     }
   }
 
+  async loadPlanCatalog(): Promise<void> {
+    this.problem.set(null);
+    try {
+      const catalog = await firstValueFrom(this.planApi.listPlanCatalog());
+      if (catalog.length > 0) {
+        this.tierConfigs.set(catalog.map(toTierConfig));
+      }
+      this.tiersLoaded = true;
+    } catch (error) {
+      this.handleError(error);
+    }
+  }
+
   async loadAccounts(page: number = this.accountsPage()): Promise<void> {
     this.accountsLoading.set(true);
     this.problem.set(null);
     try {
-      const result = await firstValueFrom(
-        this.accountAdminApi.listAccounts({ page, size: DEFAULT_ACCOUNTS_PAGE_SIZE }),
-      );
+      const query = this.buildAccountsQuery(page);
+      const result = await firstValueFrom(this.accountAdminApi.listAccounts(query));
       this.accounts.set(result.items);
       this.accountsPage.set(result.page);
       this.accountsTotalElements.set(result.totalElements);
@@ -120,6 +164,46 @@ export class AdminDashboardContainerComponent implements OnInit {
       this.handleError(error);
     } finally {
       this.accountsLoading.set(false);
+    }
+  }
+
+  async handleAccountFilterChanged(criteria: AccountFilterCriteria): Promise<void> {
+    this.accountsQuery.set(criteria.q);
+    this.accountsStatusFilter.set(criteria.status);
+    await this.loadAccounts(0);
+  }
+
+  async handleCreateTemplate(command: CreateTemplateCommand): Promise<void> {
+    if (this.actionInProgressId() !== null) {
+      return;
+    }
+    this.actionInProgressId.set(command.id);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.templateApi.createTemplate(command));
+      this.successNotice.set('Borrador de plantilla creado correctamente.');
+      await this.loadTemplates();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.actionInProgressId.set(null);
+    }
+  }
+
+  async handleUpdateTemplate(payload: { id: string; command: UpdateTemplateCommand }): Promise<void> {
+    if (this.actionInProgressId() !== null) {
+      return;
+    }
+    this.actionInProgressId.set(payload.id);
+    this.problem.set(null);
+    try {
+      await firstValueFrom(this.templateApi.updateTemplate(payload.id, payload.command));
+      this.successNotice.set('Plantilla actualizada correctamente.');
+      await this.loadTemplates();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.actionInProgressId.set(null);
     }
   }
 
@@ -191,6 +275,24 @@ export class AdminDashboardContainerComponent implements OnInit {
     }
   }
 
+  async handleAssignAccountPlan(event: AccountPlanAssignmentEvent): Promise<void> {
+    if (this.accountActionInProgressId() !== null) {
+      return;
+    }
+    this.accountActionInProgressId.set(event.accountId);
+    this.problem.set(null);
+    try {
+      const assigned = await firstValueFrom(
+        this.planApi.assignAccountPlan(event.accountId, event.tier),
+      );
+      this.successNotice.set(`Plan ${assigned.tier} asignado correctamente a la cuenta.`);
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.accountActionInProgressId.set(null);
+    }
+  }
+
   async handleUpdateTierLimits(event: TierLimitsUpdateEvent): Promise<void> {
     if (this.savingTier() !== null) {
       return;
@@ -222,8 +324,13 @@ export class AdminDashboardContainerComponent implements OnInit {
   }
 
   retryActiveTab(): void {
-    if (this.activeTab() === 'ACCOUNTS') {
+    const tab = this.activeTab();
+    if (tab === 'ACCOUNTS') {
       void this.loadAccounts(this.accountsPage());
+      return;
+    }
+    if (tab === 'TIERS') {
+      void this.loadPlanCatalog();
       return;
     }
     void this.loadTemplates();
@@ -239,6 +346,22 @@ export class AdminDashboardContainerComponent implements OnInit {
 
   navigateToDashboard(): void {
     void this.router.navigateByUrl('/dashboard');
+  }
+
+  async handleLogout(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/auth');
+  }
+
+  private buildAccountsQuery(page: number): AdminAccountsQuery {
+    const q = this.accountsQuery().trim();
+    const status = this.accountsStatusFilter();
+    return {
+      page,
+      size: DEFAULT_ACCOUNTS_PAGE_SIZE,
+      ...(q.length > 0 ? { q } : {}),
+      ...(status !== 'ALL' ? { status } : {}),
+    };
   }
 
   private handleError(error: unknown): void {

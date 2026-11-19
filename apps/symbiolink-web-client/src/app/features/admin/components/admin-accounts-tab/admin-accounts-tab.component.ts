@@ -1,16 +1,33 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import type { AdminAccountItemDto } from '../../../../core/models/account-admin-api.model';
+import type {
+  AdminAccountItemDto,
+  AdminAccountStatusFilter,
+} from '../../../../core/models/account-admin-api.model';
+import type { PlanCode } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
 
 export type AccountModerationAction = 'SUSPEND' | 'REACTIVATE';
+export type AccountStatusChoice = AdminAccountStatusFilter | 'ALL';
+
+export interface AccountFilterCriteria {
+  readonly q: string;
+  readonly status: AccountStatusChoice;
+}
+
+export interface AccountPlanAssignmentEvent {
+  readonly accountId: string;
+  readonly tier: PlanCode;
+}
 
 interface AccountConfirmation {
   readonly account: AdminAccountItemDto;
   readonly action: AccountModerationAction;
 }
+
+const PLAN_OPTIONS: readonly PlanCode[] = ['BASICO', 'PRO', 'ENTERPRISE'];
 
 @Component({
   selector: 'app-admin-accounts-tab',
@@ -30,10 +47,74 @@ export class AdminAccountsTabComponent {
 
   readonly suspendRequested = output<string>();
   readonly reactivateRequested = output<string>();
+  readonly assignPlanRequested = output<AccountPlanAssignmentEvent>();
+  readonly filterChanged = output<AccountFilterCriteria>();
   readonly pageChanged = output<number>();
   readonly refreshRequested = output<void>();
 
+  protected readonly planOptions = PLAN_OPTIONS;
+  protected readonly searchQuery = signal<string>('');
+  protected readonly statusFilter = signal<AccountStatusChoice>('ALL');
+  protected readonly selectedPlans = signal<Readonly<Record<string, PlanCode>>>({});
   protected readonly pendingConfirmation = signal<AccountConfirmation | null>(null);
+
+  protected onSearchInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.searchQuery.set(target.value);
+    }
+  }
+
+  protected onStatusFilterChange(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement) {
+      const value = target.value as AccountStatusChoice;
+      this.statusFilter.set(value);
+      this.applyFilters();
+    }
+  }
+
+  protected submitSearch(event: Event): void {
+    event.preventDefault();
+    this.applyFilters();
+  }
+
+  protected clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('ALL');
+    this.applyFilters();
+  }
+
+  protected applyFilters(): void {
+    this.filterChanged.emit({
+      q: this.searchQuery().trim(),
+      status: this.statusFilter(),
+    });
+  }
+
+  protected selectedPlanFor(accountId: string): PlanCode {
+    return this.selectedPlans()[accountId] ?? 'PRO';
+  }
+
+  protected onPlanSelectionChange(accountId: string, event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement) {
+      this.selectedPlans.update((map) => ({
+        ...map,
+        [accountId]: target.value as PlanCode,
+      }));
+    }
+  }
+
+  protected requestPlanAssignment(accountId: string): void {
+    if (this.isAnyActionBusy()) {
+      return;
+    }
+    this.assignPlanRequested.emit({
+      accountId,
+      tier: this.selectedPlanFor(accountId),
+    });
+  }
 
   protected requestConfirmation(account: AdminAccountItemDto, action: AccountModerationAction): void {
     if (this.isAnyActionBusy()) {

@@ -6,10 +6,11 @@
     [activeTab]="activeTab()"
     [catalogSize]="catalogSize()"
     [socialLinksCount]="facade.socialLinks().length"
+    [blocksCount]="facade.blocks().length"
     [isAdmin]="isAdmin()"
     (tabSelected)="selectStudioTab($event)"
     (profileSelected)="facade.selectProfile($event)"
-    (createProfileRequested)="facade.requestSecondProfileCreation()"
+    (createProfileRequested)="openCreateProfileFlow()"
     (planChangeRequested)="changePlan($event)"
     (manageSubscriptionRequested)="openLifecycleModal()"
     (logoutRequested)="handleLogout()"
@@ -126,6 +127,19 @@
                   }
                 </app-panel>
               }
+              @case ('BLOCKS') {
+                <app-content-blocks-editor
+                  [blocks]="facade.blocks()"
+                  [saving]="facade.savingBlocks()"
+                  [uploadingImage]="facade.uploadingBlockImage()"
+                  [uploadedImageUrl]="facade.lastUploadedBlockImageUrl()"
+                  (blockCreated)="facade.createContentBlock($event)"
+                  (blockUpdated)="facade.updateContentBlock($event.id, $event.request)"
+                  (blockDeleted)="facade.deleteContentBlock($event)"
+                  (blocksReordered)="facade.reorderContentBlocks($event)"
+                  (imageUploadRequested)="facade.uploadBlockImage($event)"
+                />
+              }
               @case ('THEMES') {
                 <app-template-selector
                   [templates]="filteredTemplates()"
@@ -158,6 +172,7 @@
           <app-live-device-preview
             [profile]="facade.activeProfile()"
             [nodes]="facade.nodes()"
+            [blocks]="facade.blocks()"
             [socialLinks]="facade.socialLinks()"
             [theme]="facade.activeTheme()"
             [themeVariables]="themeVariables()"
@@ -165,6 +180,16 @@
         </div>
       }
     }
+
+    <app-create-profile-modal
+      [isOpen]="isCreateProfileModalOpen()"
+      [submitting]="facade.creatingProfile()"
+      [maxProfiles]="facade.quota().maxProfiles"
+      [usedProfiles]="facade.quota().usedProfiles"
+      [errorMessage]="createProfileError()"
+      (createSubmitted)="handleCreateProfileSubmit($event)"
+      (closed)="closeCreateProfileModal()"
+    />
 
     <app-subscription-lifecycle-modal
       [isOpen]="isLifecycleModalOpen()"

@@ -108,4 +108,44 @@ describe('CompositeBlockRendererComponent', () => {
 
     expect(event.defaultPrevented).toBe(false);
   });
+
+  it('Given SECTION body, When rendered, Then paragraph body renders', async () => {
+    const richSection = await render({ ...SECTION, body: 'Arquitectura modular' });
+    expect(richSection.querySelector('.block__body')?.textContent?.trim()).toBe('Arquitectura modular');
+  });
+
+  it('Given image MEDIA_EMBED node, When rendered, Then figure image and safe link render', async () => {
+    const imageMedia = await render({
+      id: 'm2',
+      kind: 'MEDIA_EMBED',
+      title: 'Diagrama Hexagonal',
+      episodeLabel: 'Diagrama Hexagonal',
+      durationLabel: '',
+      redirectSlug: 'https://symbiolink.io/docs',
+      imageUrl: '/api/v1/media/files/a/b/c.webp',
+      altText: 'Diagrama de capas',
+      linkUrl: 'https://symbiolink.io/docs',
+      position: 4,
+      isActive: true,
+    });
+    expect(imageMedia.querySelector('figure img')?.getAttribute('src')).toBe('/api/v1/media/files/a/b/c.webp');
+    expect(imageMedia.querySelector('a.block__media-link')?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('Given CONTACT node, When rendered, Then email, tel, location and website render', async () => {
+    const contactRoot = await render({
+      id: 'c1',
+      kind: 'CONTACT',
+      title: 'Contacto directo',
+      email: 'hola@symbiolink.io',
+      phone: '+59170001234',
+      location: 'La Paz',
+      website: 'https://symbiolink.io',
+      position: 5,
+      isActive: true,
+    });
+    expect(contactRoot.querySelector('a[href^="mailto:"]')?.textContent).toContain('hola@symbiolink.io');
+    expect(contactRoot.querySelector('a[href^="tel:"]')).not.toBeNull();
+    expect(contactRoot.querySelector('a[target="_blank"]')?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
 });

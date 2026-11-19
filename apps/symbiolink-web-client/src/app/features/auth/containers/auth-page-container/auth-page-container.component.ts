@@ -4,7 +4,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { LoginCredentialsCommand, RegisterCredentialsCommand } from '../../../../core/models/bio-link.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
-import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
@@ -48,7 +47,6 @@ const PIPELINE_STEPS: readonly PipelineStep[] = [
     BrandComponent,
     PageHeaderComponent,
     PanelComponent,
-    LinkButtonComponent,
     RegisterFormComponent,
     LoginFormComponent,
     SkeletonLoaderComponent,

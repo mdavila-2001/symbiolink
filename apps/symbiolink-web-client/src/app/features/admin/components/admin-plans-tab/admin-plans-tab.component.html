@@ -60,6 +60,10 @@
             <span class="feature-label">Enlaces programados:</span>
             <strong class="feature-value">{{ tier.scheduledLinks ? 'Permitido' : 'Bloqueado' }}</strong>
           </li>
+          <li>
+            <span class="feature-label">Analíticas avanzadas:</span>
+            <strong class="feature-value">{{ tier.advancedAnalytics ? 'Permitido' : 'Bloqueado' }}</strong>
+          </li>
         </ul>
 
         @if (errorOf(tier.code); as err) {

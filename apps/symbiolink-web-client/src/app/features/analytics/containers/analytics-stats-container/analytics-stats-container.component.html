@@ -5,6 +5,9 @@
       <app-link-button variant="secondary" size="sm" routerLink="/dashboard">
         Volver al estudio
       </app-link-button>
+      <app-button variant="tertiary" size="sm" (pressed)="handleLogout()">
+        Cerrar sesión
+      </app-button>
     </div>
   </header>
 
@@ -89,7 +92,7 @@
         title="Sin perfil disponible para consultar métricas"
         description="Crea y activa un perfil público para registrar visitas y clics en sus enlaces."
         actionLabel="Ir al estudio"
-        (actionTriggered)="retryLoad()"
+        (actionTriggered)="goToStudio()"
       />
     }
     @case ('QUOTA_LOCKED_403') {

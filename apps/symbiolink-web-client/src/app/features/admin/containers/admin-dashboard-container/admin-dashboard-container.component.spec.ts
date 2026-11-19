@@ -10,6 +10,7 @@ import type { AdminAccountsPageDto } from '../../../../core/models/account-admin
 import { localProblem } from '../../../../core/models/problem-details.model';
 import type { TemplateViewDto } from '../../../../core/models/template-api.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { AdminDashboardContainerComponent } from './admin-dashboard-container.component';
@@ -105,7 +106,7 @@ describe('AdminDashboardContainerComponent', () => {
     accountAdminApi = TestBed.inject(AccountAdminApiClient);
     titleService = TestBed.inject(Title);
     metaService = TestBed.inject(Meta);
-    vi.spyOn(templateApi, 'listTemplates').mockReturnValue(of([MOCK_TEMPLATE]));
+    vi.spyOn(templateApi, 'listAdminTemplates').mockReturnValue(of([MOCK_TEMPLATE]));
     vi.spyOn(accountAdminApi, 'listAccounts').mockReturnValue(of(MOCK_ACCOUNTS_PAGE));
 
     fixture = TestBed.createComponent(AdminDashboardContainerComponent);
@@ -138,7 +139,7 @@ describe('AdminDashboardContainerComponent', () => {
 
   it('Given publish request from tab, When handlePublishTemplate succeeds, Then publishTemplate is called and list reloaded', async () => {
     const publishSpy = vi.spyOn(templateApi, 'publishTemplate').mockReturnValue(of({ ...MOCK_TEMPLATE, isPremium: true }));
-    const listSpy = vi.spyOn(templateApi, 'listTemplates').mockReturnValue(of([{ ...MOCK_TEMPLATE, isPremium: true }]));
+    const listSpy = vi.spyOn(templateApi, 'listAdminTemplates').mockReturnValue(of([{ ...MOCK_TEMPLATE, isPremium: true }]));
 
     fixture.detectChanges();
     await component.handlePublishTemplate({ id: 'tmpl-dark-01', isPremium: true });
@@ -150,7 +151,7 @@ describe('AdminDashboardContainerComponent', () => {
 
   it('Given deactivate request from tab, When handleDeactivateTemplate succeeds, Then deactivateTemplate is called and list reloaded', async () => {
     const deactivateSpy = vi.spyOn(templateApi, 'deactivateTemplate').mockReturnValue(of({ ...MOCK_TEMPLATE, active: false }));
-    const listSpy = vi.spyOn(templateApi, 'listTemplates').mockReturnValue(of([{ ...MOCK_TEMPLATE, active: false }]));
+    const listSpy = vi.spyOn(templateApi, 'listAdminTemplates').mockReturnValue(of([{ ...MOCK_TEMPLATE, active: false }]));
 
     fixture.detectChanges();
     await component.handleDeactivateTemplate('tmpl-dark-01');
@@ -165,7 +166,7 @@ describe('AdminDashboardContainerComponent', () => {
     await fixture.whenStable();
 
     const problemError = localProblem(403, 'ERR_FORBIDDEN_403', 'Acceso denegado');
-    vi.spyOn(templateApi, 'listTemplates').mockReturnValue(throwError(() => problemError));
+    vi.spyOn(templateApi, 'listAdminTemplates').mockReturnValue(throwError(() => problemError));
 
     await component.loadTemplates();
     fixture.detectChanges();
@@ -259,5 +260,79 @@ describe('AdminDashboardContainerComponent', () => {
     expect(component.tierConfigs()[0].maxProfiles).toBe(2);
     expect(component.tierConfigs()[0].maxActiveLinks).toBe(10);
     expect(component.successNotice()).toContain('4 cuentas');
+  });
+
+  it('Given create/update template, account filter, plan assignment, TIERS catalog and logout, When invoked, Then API clients and router respond cleanly', async () => {
+    const planApi = TestBed.inject(PlanApiClient);
+    const router = TestBed.inject(Router);
+    const createSpy = vi.spyOn(templateApi, 'createTemplate').mockReturnValue(of(MOCK_TEMPLATE));
+    const updateTplSpy = vi.spyOn(templateApi, 'updateTemplate').mockReturnValue(of(MOCK_TEMPLATE));
+    const listAccSpy = vi.spyOn(accountAdminApi, 'listAccounts').mockReturnValue(of(MOCK_ACCOUNTS_PAGE));
+    const assignSpy = vi.spyOn(planApi, 'assignAccountPlan').mockReturnValue(
+      of({
+        subscriptionId: 'sub-1',
+        accountId: 'acc-user-01',
+        tier: 'PRO',
+        name: 'Plan Pro',
+        status: 'ACTIVE',
+        price: 9.99,
+        currency: 'USD',
+        currentPeriodStart: '2026-11-10T00:00:00Z',
+        currentPeriodEnd: null,
+        entitlements: {
+          maxProfiles: 10,
+          maxActiveLinks: -1,
+          premiumTemplates: true,
+          removeBranding: true,
+          scheduledLinks: true,
+          advancedAnalytics: true,
+        },
+      }),
+    );
+    const catalogSpy = vi.spyOn(planApi, 'listPlanCatalog').mockReturnValue(
+      of([
+        {
+          code: 'BASICO',
+          name: 'Plan Básico',
+          price: 0,
+          currency: 'USD',
+          entitlements: {
+            maxProfiles: 1,
+            maxActiveLinks: 5,
+            premiumTemplates: false,
+            removeBranding: false,
+            scheduledLinks: false,
+            advancedAnalytics: false,
+          },
+        },
+      ]),
+    );
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const logoutSpy = vi.spyOn(TestBed.inject(AuthStateService), 'logout').mockResolvedValue(undefined);
+
+    fixture.detectChanges();
+    await component.handleCreateTemplate({ id: 'ocean', name: 'Ocean', category: 'DARK' });
+    expect(createSpy).toHaveBeenCalled();
+
+    await component.handleUpdateTemplate({ id: 'tmpl-dark-01', command: { name: 'Dark v2' } });
+    expect(updateTplSpy).toHaveBeenCalledWith('tmpl-dark-01', { name: 'Dark v2' });
+
+    await component.handleAccountFilterChanged({ q: 'ana', status: 'SUSPENDED' });
+    expect(listAccSpy).toHaveBeenCalledWith({ page: 0, size: 20, q: 'ana', status: 'SUSPENDED' });
+
+    await component.handleAssignAccountPlan({ accountId: 'acc-user-01', tier: 'PRO' });
+    expect(assignSpy).toHaveBeenCalledWith('acc-user-01', 'PRO');
+
+    component.setTab('TIERS');
+    await fixture.whenStable();
+    expect(catalogSpy).toHaveBeenCalled();
+    expect(component.tierConfigs()).toHaveLength(1);
+
+    component.retryActiveTab();
+    expect(catalogSpy).toHaveBeenCalledTimes(2);
+
+    await component.handleLogout();
+    expect(logoutSpy).toHaveBeenCalled();
+    expect(navSpy).toHaveBeenCalledWith('/auth');
   });
 });

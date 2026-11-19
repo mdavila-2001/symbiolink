@@ -15,6 +15,7 @@ export interface PlanTierConfig {
   readonly premiumTemplates: boolean;
   readonly removeBranding: boolean;
   readonly scheduledLinks: boolean;
+  readonly advancedAnalytics: boolean;
 }
 
 export interface TierLimitsUpdateEvent {
@@ -38,6 +39,7 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     premiumTemplates: false,
     removeBranding: false,
     scheduledLinks: false,
+    advancedAnalytics: false,
   },
   {
     code: 'PRO',
@@ -48,6 +50,7 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     premiumTemplates: true,
     removeBranding: true,
     scheduledLinks: true,
+    advancedAnalytics: true,
   },
   {
     code: 'ENTERPRISE',
@@ -58,6 +61,7 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     premiumTemplates: true,
     removeBranding: true,
     scheduledLinks: true,
+    advancedAnalytics: true,
   },
 ];
 

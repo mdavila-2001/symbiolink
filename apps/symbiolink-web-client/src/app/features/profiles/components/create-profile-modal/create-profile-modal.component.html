@@ -1,0 +1,64 @@
+@if (isOpen()) {
+  <div
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-profile-title"
+    (keydown.escape)="handleClose()"
+    tabindex="-1"
+  >
+    <form class="modal-dialog" (submit)="submit($event)">
+      <header class="modal-header">
+        <div>
+          <h2 id="create-profile-title" class="modal-title">Crear nuevo perfil o marca</h2>
+          <p class="modal-subtitle">
+            Tu suscripción te permite gestionar hasta {{ maxProfiles() }} perfiles activos
+            ({{ usedProfiles() }}/{{ maxProfiles() }} en uso).
+          </p>
+        </div>
+      </header>
+
+      <div class="modal-fields">
+        <label class="modal-field">
+          <span>Nombre visible</span>
+          <input
+            type="text"
+            [value]="displayName()"
+            (input)="onDisplayNameInput($event)"
+            placeholder="Ej. Estudio Creativo"
+            required
+          />
+        </label>
+        <label class="modal-field">
+          <span>Identificador público (@username)</span>
+          <input
+            type="text"
+            [value]="username()"
+            (input)="onUsernameInput($event)"
+            placeholder="ej. estudio-creativo"
+            required
+          />
+        </label>
+      </div>
+
+      @if (validationError() || errorMessage(); as err) {
+        <p class="modal-error" role="alert">{{ err }}</p>
+      }
+
+      <footer class="modal-actions">
+        <app-button variant="secondary" size="sm" (pressed)="handleClose()" [state]="submitting() ? 'disabled' : 'idle'">
+          Cancelar
+        </app-button>
+        <app-button
+          type="submit"
+          variant="primary"
+          size="sm"
+          [state]="submitting() ? 'loading' : canSubmit() ? 'idle' : 'disabled'"
+          loadingLabel="Creando perfil..."
+        >
+          Crear perfil
+        </app-button>
+      </footer>
+    </form>
+  </div>
+}

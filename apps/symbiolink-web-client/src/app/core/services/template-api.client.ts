@@ -7,6 +7,7 @@ import type {
   PublishTemplateBodyDto,
   TemplateCatalogQuery,
   TemplateViewDto,
+  UpdateTemplateCommand,
 } from '../models/template-api.model';
 
 /**
@@ -23,6 +24,11 @@ export class TemplateApiClient {
     return this.http.get<readonly TemplateViewDto[]>(`${this.baseUrl}/templates`, { params });
   }
 
+  listAdminTemplates(query: TemplateCatalogQuery = {}): Observable<readonly TemplateViewDto[]> {
+    const params = this.buildQueryParams(query);
+    return this.http.get<readonly TemplateViewDto[]>(`${this.baseUrl}/admin/templates`, { params });
+  }
+
   getTemplateByCode(code: string): Observable<TemplateViewDto> {
     return this.http.get<TemplateViewDto>(
       `${this.baseUrl}/templates/${encodeURIComponent(code)}`,
@@ -31,6 +37,13 @@ export class TemplateApiClient {
 
   createTemplate(command: CreateTemplateCommand): Observable<TemplateViewDto> {
     return this.http.post<TemplateViewDto>(`${this.baseUrl}/admin/templates`, command);
+  }
+
+  updateTemplate(id: string, command: UpdateTemplateCommand): Observable<TemplateViewDto> {
+    return this.http.patch<TemplateViewDto>(
+      `${this.baseUrl}/admin/templates/${encodeURIComponent(id)}`,
+      command,
+    );
   }
 
   publishTemplate(id: string, isPremium?: boolean): Observable<TemplateViewDto> {

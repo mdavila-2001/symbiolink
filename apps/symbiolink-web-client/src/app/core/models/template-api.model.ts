@@ -42,3 +42,13 @@ export interface CreateTemplateCommand {
 export interface PublishTemplateBodyDto {
   readonly isPremium?: boolean;
 }
+
+export interface UpdateTemplateCommand {
+  readonly studioAlias?: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly category?: TemplateCategory;
+  readonly isPremium?: boolean;
+  readonly previewImageUrl?: string;
+  readonly tokens?: Partial<TemplateTokensDto>;
+}

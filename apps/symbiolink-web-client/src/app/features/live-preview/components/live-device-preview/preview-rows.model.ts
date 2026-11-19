@@ -38,11 +38,13 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
         {
           kind: 'link',
           id: node.id,
-          href: node.redirectSlug,
+          href: node.linkUrl ?? node.redirectSlug,
           title: node.title,
-          actionLabel: MEDIA_ACTION_LABEL,
+          actionLabel: node.imageUrl ? CHANNEL_ACTION_LABEL : MEDIA_ACTION_LABEL,
         },
       ];
+    case 'CONTACT':
+      return [{ kind: 'heading', id: node.id, title: node.title }];
     case 'SOCIAL_GROUP':
       return node.channels.map((channel, index) => ({
         kind: 'link',

@@ -1,4 +1,5 @@
-import type { PublicProfileReadModel, SocialChannelItem, UserProfileSummary } from './bio-link.model';
+import type { BioLinkNode, PublicProfileReadModel, SocialChannelItem, UserProfileSummary } from './bio-link.model';
+import { toPublicBlockNode, type ContentBlockDto } from './blocks-api.model';
 import { toBioLinkNode, type LinkApiResponse } from './links-api.model';
 import { DEFAULT_TEMPLATE_ID, type TemplateId } from './theme-template.model';
 
@@ -78,6 +79,7 @@ export interface PublicProfileApiResponse {
   readonly hideBranding: boolean;
   readonly links: readonly LinkApiResponse[];
   readonly socialLinks?: readonly SocialLinkDto[];
+  readonly blocks?: readonly ContentBlockDto[];
 }
 
 export function resolveTemplateId(themeId?: string | null): TemplateId {
@@ -113,9 +115,9 @@ export const EMPTY_REAL_PROFILE_BASE: UserProfileSummary = {
   accountId: '',
   username: '',
   displayName: '',
-  roleTitle: 'Creador en SymbioLink',
+  roleTitle: '',
   bio: '',
-  avatarUrl: '/assets/valeria-portrait.svg',
+  avatarUrl: '',
   locationLabel: '',
   status: 'ACTIVE',
   activeTemplateId: DEFAULT_TEMPLATE_ID,
@@ -194,21 +196,26 @@ export function toPublicProfileReadModel(dto: PublicProfileApiResponse): PublicP
     activeTemplateId: resolveTemplateId(dto.themeId),
     hideBranding: dto.hideBranding,
   };
+  const customBlocks: readonly BioLinkNode[] = (dto.blocks ?? [])
+    .filter((block) => block.active)
+    .map((block) => toPublicBlockNode(block))
+    .filter((node): node is BioLinkNode => node !== undefined);
   const linkNodes = dto.links.map((item) => toBioLinkNode(item));
+  const combined = [...customBlocks, ...linkNodes];
   const socialLinks = dto.socialLinks ?? [];
   const nodes =
     socialLinks.length > 0
       ? [
-          ...linkNodes,
+          ...combined,
           {
             id: `soc-${dto.id}`,
             kind: 'SOCIAL_GROUP' as const,
             title: 'Redes sociales',
             channels: socialLinks.map(toSocialChannelItem),
-            position: linkNodes.length + 1,
+            position: combined.length + 1,
             isActive: true,
           },
         ]
-      : linkNodes;
+      : combined;
   return { profile, nodes };
 }

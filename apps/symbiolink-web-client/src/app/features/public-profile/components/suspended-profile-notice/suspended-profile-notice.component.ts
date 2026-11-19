@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 
-/** Aviso de perfil suspendido: contenido estático con una salida: registrarse para reclamar un identificador. */
+export type UnavailableProfileReason = 'NOT_FOUND' | 'SUSPENDED';
+
+/** Aviso de perfil no disponible (404 no encontrado o 410 suspendido): sin fuga de datos privados. */
 @Component({
   selector: 'app-suspended-profile-notice',
   standalone: true,
@@ -12,4 +14,5 @@ import { PublicLinkRowComponent } from '../../../../shared/components/molecules/
 })
 export class SuspendedProfileNoticeComponent {
   readonly username = input.required<string>();
+  readonly reason = input<UnavailableProfileReason>('SUSPENDED');
 }
