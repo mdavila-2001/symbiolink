@@ -12,7 +12,7 @@ aliases:
   - "Matriz de avance del enunciado"
   - "Matriz final de cumplimiento"
 date: 2026-11-13
-updated: 2026-11-17
+updated: 2026-11-19
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Product-Backlog]]"
@@ -31,9 +31,9 @@ related:
 
 # 📊 Matriz Final de Cumplimiento: Plataforma de Enlaces Personales (SymbioLink)
 
-Corte final de cierre de proyecto (**2026-11-17**) tras completar los Sprints `00` a `05` (en integración final hacia `dev` mediante PRs estratégicos del [[Sprint-05-personalizacion-estadisticas-y-cierre|Sprint 05]]).
+Corte final de cierre de proyecto (**2026-11-19**) tras completar Sprints `00` a `05` y cerrar todas las brechas de Prioridad 1 y 2 frente al enunciado académico en la rama `feat/proyecto-01-cierre-final`.
 
-Estados: **Hecho** (implementado, verificado end-to-end vía API Gateway + UI/SSR y Quality Gate en verde).
+Estados: **Hecho** (implementado con pruebas unitarias/arquitectura/build verificadas en código; la ejecución E2E con Docker Compose/Testcontainers se detalla según disponibilidad de Docker Desktop en el host).
 
 ## 🧮 1. Resumen Ejecutivo
 
@@ -53,19 +53,19 @@ Estados: **Hecho** (implementado, verificado end-to-end vía API Gateway + UI/SS
 | :-: | :--- | :--- | :--- |
 | 1 | Registro e inicio de sesión | **Hecho** | `ms-identity`: `POST /api/v1/auth/register` (Argon2id + Outbox `identity.user.registered`), `/login` (RS256 JWT + refresh rotativo + bloqueo `423`), `/refresh`, `/logout` (JTI blacklist en Redis). Suite `ms-identity` (`174/174`), runner Sprint 01 (`10/10`) y Playwright `sprint-01-onboarding.e2e.spec.ts` (`5/5`). |
 | 2 | Nombre de usuario único y página pública | **Hecho** | `ms-profile`: `POST /api/v1/profiles/:id/claim-username` (unicidad `uk_profiles_username`), `GET /api/v1/public/profiles/:username`. `web-client`: ruta SSR `/:username` (`RenderMode.Server`) con `TransferState`, OpenGraph y JSON-LD (`ProfilePage`/`Person`). Runner Sprint 02/03 y Playwright `sprint-02` / `sprint-03` / `sprint-05`. |
-| 3 | Foto, nombre, descripción y redes sociales | **Hecho** | `ms-media`: `POST /api/v1/media/upload` (Magic Numbers `2048 B`, SHA-256 deduplicado `200`/`201`, WebP Pillow, MinIO privado). `ms-profile`: `PATCH /details`, `PATCH /avatar`, `GET`/`PUT /api/v1/profiles/:id/social-links` (`SOCIALS_GROUP`, máx. `8`, `https://`). `web-client`: `ProfileDetailsFormComponent`, `SocialLinksEditorComponent`, SSR proxy `content-length`, `<a target="_blank" rel="noopener noreferrer">` y `mainEntity.sameAs` en JSON-LD. Runner Sprint 05 (`6/6`, Flujo A) y Playwright `sprint-05-customization-analytics.e2e.spec.ts` (`3/3`, total `22/22` en Chrome). |
-| 4 | Creación, edición, orden y activación de enlaces | **Hecho** | `ms-profile`: CRUD completo `/api/v1/profiles/:id/links`, activar/desactivar, reordenar y programar ventanas (`PATCH …/schedule`), cuota pesimista y anti-IDOR `(id, accountId)`. `web-client`: `/dashboard` conectado a `LinksApiClient` y `LiveDevicePreviewComponent`. Verificado en Sprints 02/03/04/05. |
-| 5 | Bloques de texto, imagen o contacto (extensión) | **Hecho** | Patrón **Composite** en `ms-profile` (`ContentBlock` → `LeafContentBlock`, `ContainerContentBlock`, `LINK`, `HEADER`, `SOCIALS_GROUP`, `MEDIA_EMBED`, `CONTAINER`), `POST /api/v1/profiles/:id/blocks`, actualización idempotente de `SOCIALS_GROUP` y renderizador polimórfico `CompositeBlockRendererComponent` en `web-client`. |
+| 3 | Foto, nombre, descripción y redes sociales | **Hecho** | `ms-media`: `POST /api/v1/media/upload` (Magic Numbers `2048 B`, SHA-256 deduplicado `200`/`201`, WebP Pillow, MinIO privado + URL estable `/api/v1/media/files/...`). `ms-profile`: `AvatarUrl` VO (`https://` o `/api/v1/media/files/...`), `PATCH /details`, `PATCH /avatar`, `GET`/`PUT /api/v1/profiles/:id/social-links` (`SOCIALS_GROUP`, máx. `8`, `https://`). `web-client`: `ProfileDetailsFormComponent`, `SocialLinksEditorComponent`, SSR sin fallbacks demo. |
+| 4 | Creación, edición, orden y activación de enlaces | **Hecho** | `ms-profile`: CRUD completo `/api/v1/profiles/:id/links`, activar/desactivar, reordenar, programación `PATCH …/schedule`, cuota pesimista y anti-IDOR `(id, accountId)`. `web-client`: `/dashboard` con reset tras crear y precarga de fechas programadas al editar. |
+| 5 | Bloques de texto, imagen o contacto (extensión) | **Hecho** | Patrón **Composite** en `ms-profile` (`ContentBlock` → `LeafContentBlock`, `ContainerContentBlock`, `LINK`, `HEADER`, `SOCIALS_GROUP`, `MEDIA_EMBED`, `CONTACT`, `CONTAINER`), `ContentBlockConfigValidator`, CRUD+reorder completo en `/api/v1/profiles/:id/blocks` y exposición en `GET /api/v1/public/profiles/:username`. `web-client`: `ContentBlocksEditorComponent` (subida de imágenes vía `ms-media`), `LiveDevicePreviewComponent` y `CompositeBlockRendererComponent`. |
 
 ### Administración y seguimiento
 
 | # | Requisito del enunciado | Estado | Evidencia en el código, pruebas y Vault |
 | :-: | :--- | :--- | :--- |
-| 6 | Panel privado para administrar el perfil | **Hecho** | `web-client`: `/dashboard` (CSR `RenderMode.Client`, `authGuard`, `noindex`), cambio de perfil `1:N`, pestañas **Árbol de enlaces**, **Catálogo de temas** y **Perfil y redes**, más `/dashboard/stats` y `/admin`. |
-| 7 | Visitas al perfil y clics por enlace | **Hecho** | `ms-analytics`: `POST /api/v1/analytics/visits` (`202`, rate-limit 10/min IP en gateway) + `GET /api/v1/go/:linkId` (`302` desde `ms-profile` + Outbox `analytics.link.clicked` hacia `analytics.clicks.queue`). Ingesta de visitas síncrona documentada en `Product-Backlog` como deuda menor **DT-01** aprobada para el MVP. |
-| 8 | Enlaces más utilizados y resumen por período | **Hecho** | `ms-analytics` (`T-05.1`): `GET /api/v1/analytics/profiles/:id/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` (defecto `7`d UTC, máx. `90`d, series diarias contiguas sin huecos y `topLinks` descendentes sobre `daily_*_rollups`). `web-client` (`T-05.5`): `/dashboard/stats` con presets `7D`/`30D`/personalizado y bloqueo UI `7d` para `BASICO` por `entitlements.advancedAnalytics` (decisión PO 2026-11-17). Verificado en Sprint 05 Flujo C y Playwright. |
-| 9 | Rol administrador para usuarios, templates y niveles | **Hecho** | `ROLE_ADMIN` validado por Gateway y microservicios. Consola `/admin` (`adminRoleGuard`, 3 pestañas): **Catálogo de Templates** (`POST`/`PATCH …/publish` y `…/deactivate` en `ms-template` con reset automático en `ms-profile`), **Moderación de Cuentas** (`PATCH /admin/users/:id/suspend` y `/reactivate` con blacklist instantánea en Redis [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis|ADR-017]]) y **Límites de Niveles** (`PATCH /api/v1/admin/plans/:tier/limits` en `ms-plan` con propagación Outbox por lotes `T-04.11`). |
-| 10 | La página pública funciona sin iniciar sesión | **Hecho** | Ruta SSR `/:username` sin guard; rutas públicas estrictas en `api-gateway` (`GET /api/v1/public/profiles/:username`, `GET /api/v1/go/:linkId`, `GET /api/v1/templates`, `GET /api/v1/templates/:code`, `POST /api/v1/analytics/visits`), con anti-IDOR y `404 X-Robots-Tag: noindex` en perfiles suspendidos. |
+| 6 | Panel privado para administrar el perfil | **Hecho** | `web-client`: `/dashboard` (CSR `RenderMode.Client`, `authGuard`, `noindex`), creación multi-perfil `1:N` (`CreateProfileModalComponent`), pestañas **Árbol de enlaces**, **Bloques de contenido**, **Catálogo de temas** y **Perfil y redes**, más `/dashboard/stats` y `/admin`. |
+| 7 | Visitas al perfil y clics por enlace | **Hecho** | `ms-analytics`: `POST /api/v1/analytics/visits` desacoplado de BD vía RabbitMQ (`analytics.profile.visited` -> `analytics.visits.queue`, responde `202 { status: 'QUEUED' }`, consumidor Inbox idempotente) + `GET /api/v1/go/:linkId` (`302` desde `ms-profile` + Outbox `analytics.link.clicked` -> `analytics.clicks.queue`). Deuda técnica **DT-01** saldada. |
+| 8 | Enlaces más utilizados y resumen por período | **Hecho** | `ms-analytics`: `GET /api/v1/analytics/profiles/:id/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` (defecto `7`d UTC, máx. `90`d), proyección `analytics_cqrs.account_entitlements` vía `plan.entitlements.changed` y bloqueo en servidor `403 ERR_ANALYTICS_PERIOD_RESTRICTED_403` para `BASICO` (`T-05.S2`). `web-client`: `/dashboard/stats` abre `QuotaUpgradeModalComponent` ante `403` de periodo. |
+| 9 | Rol administrador para usuarios, templates y niveles | **Hecho** | `ROLE_ADMIN` validado por Gateway y microservicios. Consola `/admin` (`adminRoleGuard`, 3 pestañas + logout): **Catálogo de Templates** (`GET /api/v1/admin/templates`, crear/editar `PATCH /api/v1/admin/templates/:id`, publicar/desactivar en `ms-template` con reset automático en `ms-profile`), **Moderación de Cuentas** (`GET /admin/users?q=&status=`, suspender/reactivar con blacklist Redis [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis|ADR-017]] y asignación directa de plan `PATCH /admin/plans/accounts/:accountId`) y **Límites de Niveles** (`GET /api/v1/plans` + `PATCH /api/v1/admin/plans/:tier/limits` en `ms-plan`). |
+| 10 | La página pública funciona sin iniciar sesión | **Hecho** | Ruta SSR `/:username` sin guard; `GET /api/v1/public/profiles/:username` diferencia `404 ERR_PROFILE_NOT_FOUND_404` ("Perfil no encontrado") de `410 ERR_PROFILE_SUSPENDED_410` ("Este perfil digital ya no se encuentra disponible", `X-Robots-Tag: noindex, nofollow`, sin fuga de datos) y resuelve templates personalizados en `TransferState` SSR sin parpadeo. |
 
 ### Templates y niveles de acceso
 
@@ -98,11 +98,11 @@ Estados: **Hecho** (implementado, verificado end-to-end vía API Gateway + UI/SS
 | `symbiolink-api-gateway` | NestJS + Redis 7.4 | `3000` | Perímetro Zero-Trust, JWT RS256, JTI/cuenta blacklist, CORS y proxy inverso. |
 | `symbiolink-ms-identity` | Java 27 + Spring Boot 4 + NeonDB (`identity_core`/`infra`) | `8081` | Cuentas Argon2id, RS256, rotación refresh, bloqueo `423`, moderación admin y Outbox. |
 | `symbiolink-ms-profile` | Java 27 + Spring Boot 4 + NeonDB (`profile_core`/`infra`) | `8082` | Perfiles multi-marca `1:N`, links, Composite `ContentBlock`, `SOCIALS_GROUP`, `template_policies`, `/go/:linkId` y anti-IDOR. |
-| `symbiolink-ms-payment` | Java 27 + Spring Boot 4 (Gradle) + NeonDB (`payments_core`/`infra`) | `8083` | Checkout simulado idempotente, mock-outcome, webhook HMAC, expiración y reembolsos `100 %`/prorrateados. |
-| `symbiolink-ms-plan` | Python 3.12 + Django Clean + NeonDB (`plan_core`/`infra`) | `8000` | Niveles, Strategy de derechos, `PAST_DUE`, cancelación, expiración batch y `PATCH /admin/plans/:tier/limits`. |
-| `symbiolink-ms-media` | Python 3.12 + Django Clean + NeonDB (`media_core`/`infra`) + MinIO S3 | `8001` | Validación por Magic Numbers, SHA-256 deduplicado, Pillow WebP y URLs prefirmadas `900s`. |
-| `symbiolink-ms-template` | NestJS + MongoDB 7/Atlas (`$jsonSchema` + TTL outbox) | `3001` | Catálogo BSON validado por esquema, transacciones multi-doc y eventos de política/desactivación. |
-| `symbiolink-ms-analytics` | NestJS 4 capas + NeonDB (`analytics_raw`/`cqrs`/`infra`) | `3002` | Visitas `202 Accepted`, consumer `analytics.link.clicked` y consultas `O(rango)` por calendario UTC. |
+| `symbiolink-ms-payment` | Java 27 + Spring Boot 4 (Gradle) + NeonDB (`payments_core`/`infra`) | `8083` | Checkout simulado idempotente, mock-outcome, webhook HMAC, expiración y reembolsos `100 %`/prorrateados (`30d`/`365d`). |
+| `symbiolink-ms-plan` | Python 3.12 + Django Clean + NeonDB (`plan_core`/`infra`) | `8000` | Catálogo `GET /api/v1/plans`, Strategy de derechos, asignación admin, `PAST_DUE`, cancelación y `PATCH /admin/plans/:tier/limits`. |
+| `symbiolink-ms-media` | Python 3.12 + Django Clean + NeonDB (`media_core`/`infra`) + MinIO S3 | `8001` | Validación por Magic Numbers, SHA-256 deduplicado, Pillow WebP, ruta pública `/api/v1/media/files/...` y descarga firmada `900s`. |
+| `symbiolink-ms-template` | NestJS + MongoDB 7/Atlas (`$jsonSchema` + TTL outbox) | `3001` | Catálogo público/admin (`GET`/`POST`/`PATCH`), transacciones multi-doc y eventos de política/desactivación. |
+| `symbiolink-ms-analytics` | NestJS 4 capas + NeonDB (`analytics_raw`/`cqrs`/`infra`) | `3002` | Visitas `202` por RabbitMQ (`analytics.visits.queue`), clics `analytics.link.clicked`, ventana UTC por plan y rollups `O(rango)`. |
 
 ---
 
