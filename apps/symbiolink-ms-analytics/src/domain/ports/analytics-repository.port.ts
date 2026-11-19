@@ -1,6 +1,8 @@
 import type {
+  AccountAnalyticsEntitlements,
   DailyLinkClickRow,
   DailyVisitRow,
+  ProfileVisitRecord,
   UtcDateRange,
 } from '../models/analytics.model.js';
 
@@ -41,9 +43,14 @@ export interface LinkMetricsSummary {
 }
 
 export interface AnalyticsRepository {
-  persistVisit(profileId: string, referrer?: string): Promise<void>;
+  persistVisit(visit: ProfileVisitRecord, session?: TransactionSession): Promise<void>;
   persistClick(click: LinkClickRecord, session?: TransactionSession): Promise<void>;
   saveProfileMapping(mapping: ProfileMappingRecord, session?: TransactionSession): Promise<void>;
+  upsertAccountEntitlements(
+    entitlements: AccountAnalyticsEntitlements,
+    session?: TransactionSession,
+  ): Promise<void>;
+  hasAdvancedAnalytics(accountId: string): Promise<boolean>;
   findAccountIdForProfile(profileId: string): Promise<string | undefined>;
   fetchProfileTotals(profileId: string): Promise<ProfileTotalMetrics>;
   fetchLinkMetricsSummary(profileId: string): Promise<LinkMetricsSummary>;

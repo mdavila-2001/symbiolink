@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  AnalyticsPeriodRestrictedException,
   AnalyticsUnauthenticatedException,
   AnalyticsValidationException,
   ProfileAccessDeniedException,
@@ -8,45 +9,65 @@ import type {
   DailyLinkClickRow,
   DailyVisitRow,
 } from '../../domain/models/analytics.model.js';
-import type { AnalyticsRepository } from '../../domain/ports/analytics-repository.port.js';
+import type {
+  AnalyticsRepository,
+  TransactionSession,
+} from '../../domain/ports/analytics-repository.port.js';
+import type { VisitEventPublisher } from '../../domain/ports/visit-event-publisher.port.js';
+import { ConsumeVisitEventUseCase } from './consume-visit-event.use-case.js';
 import { GetDashboardUseCase } from './get-dashboard.use-case.js';
 import { RecordVisitUseCase } from './record-visit.use-case.js';
+import { SyncAccountEntitlementsUseCase } from './sync-account-entitlements.use-case.js';
 
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 const OWNER_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_ID = '33333333-3333-4333-8333-333333333333';
 
 describe('ms-analytics use cases', () => {
-  let persistVisitMock: ReturnType<typeof vi.fn>;
-  let findAccountIdForProfileMock: ReturnType<typeof vi.fn>;
-  let fetchProfileTotalsMock: ReturnType<typeof vi.fn>;
+  let persistVisitMock: ReturnType<typeof vi.fn<AnalyticsRepository['persistVisit']>>;
+  let upsertAccountEntitlementsMock: ReturnType<typeof vi.fn<AnalyticsRepository['upsertAccountEntitlements']>>;
+  let hasAdvancedAnalyticsMock: ReturnType<typeof vi.fn<AnalyticsRepository['hasAdvancedAnalytics']>>;
+  let findAccountIdForProfileMock: ReturnType<typeof vi.fn<AnalyticsRepository['findAccountIdForProfile']>>;
+  let fetchProfileTotalsMock: ReturnType<typeof vi.fn<AnalyticsRepository['fetchProfileTotals']>>;
   let fetchDailyProfileVisitsMock: ReturnType<typeof vi.fn<() => Promise<readonly DailyVisitRow[]>>>;
   let fetchDailyLinkClicksMock: ReturnType<typeof vi.fn<() => Promise<readonly DailyLinkClickRow[]>>>;
+  let publishProfileVisitedMock: ReturnType<typeof vi.fn<VisitEventPublisher['publishProfileVisited']>>;
   let repo: AnalyticsRepository;
+  let publisher: VisitEventPublisher;
   let recordVisit: RecordVisitUseCase;
+  let consumeVisit: ConsumeVisitEventUseCase;
+  let syncEntitlements: SyncAccountEntitlementsUseCase;
   let getDashboard: GetDashboardUseCase;
 
   beforeEach(() => {
     fetchDailyProfileVisitsMock = vi.fn<() => Promise<readonly DailyVisitRow[]>>().mockResolvedValue([]);
     fetchDailyLinkClicksMock = vi.fn<() => Promise<readonly DailyLinkClickRow[]>>().mockResolvedValue([]);
-    persistVisitMock = vi.fn().mockResolvedValue(undefined);
-    findAccountIdForProfileMock = vi.fn().mockResolvedValue(OWNER_ID);
-    fetchProfileTotalsMock = vi.fn().mockResolvedValue({ todayVisits: 3, totalVisits: 10 });
+    persistVisitMock = vi.fn<AnalyticsRepository['persistVisit']>().mockResolvedValue(undefined);
+    upsertAccountEntitlementsMock = vi.fn<AnalyticsRepository['upsertAccountEntitlements']>().mockResolvedValue(undefined);
+    hasAdvancedAnalyticsMock = vi.fn<AnalyticsRepository['hasAdvancedAnalytics']>().mockResolvedValue(false);
+    findAccountIdForProfileMock = vi.fn<AnalyticsRepository['findAccountIdForProfile']>().mockResolvedValue(OWNER_ID);
+    fetchProfileTotalsMock = vi.fn<AnalyticsRepository['fetchProfileTotals']>().mockResolvedValue({ todayVisits: 3, totalVisits: 10 });
+    publishProfileVisitedMock = vi.fn<VisitEventPublisher['publishProfileVisited']>().mockResolvedValue(undefined);
     repo = {
       persistVisit: persistVisitMock,
       persistClick: vi.fn().mockResolvedValue(undefined),
       saveProfileMapping: vi.fn().mockResolvedValue(undefined),
+      upsertAccountEntitlements: upsertAccountEntitlementsMock,
+      hasAdvancedAnalytics: hasAdvancedAnalyticsMock,
       findAccountIdForProfile: findAccountIdForProfileMock,
       fetchProfileTotals: fetchProfileTotalsMock,
       fetchLinkMetricsSummary: vi.fn().mockResolvedValue({ todayClicks: 0, totalClicks: 0, links: [] }),
       fetchDailyProfileVisits: fetchDailyProfileVisitsMock,
       fetchDailyLinkClicks: fetchDailyLinkClicksMock,
     };
-    recordVisit = new RecordVisitUseCase(repo);
+    publisher = { publishProfileVisited: publishProfileVisitedMock };
+    recordVisit = new RecordVisitUseCase(publisher);
+    consumeVisit = new ConsumeVisitEventUseCase(repo);
+    syncEntitlements = new SyncAccountEntitlementsUseCase(repo);
     getDashboard = new GetDashboardUseCase(repo);
   });
 
-  it('rejects invalid UUID and oversized text on RecordVisitUseCase', async () => {
+  it('rejects invalid UUID and oversized text on RecordVisitUseCase without publishing', async () => {
     await expect(recordVisit.execute({ profileId: 'bad' })).rejects.toThrow(
       AnalyticsValidationException,
     );
@@ -56,6 +77,7 @@ describe('ms-analytics use cases', () => {
     await expect(
       recordVisit.execute({ profileId: PROFILE_ID, username: 'u'.repeat(65) }),
     ).rejects.toThrow(AnalyticsValidationException);
+    expect(publishProfileVisitedMock).not.toHaveBeenCalled();
   });
 
   it('rejects a non-string referrer or username instead of coercing it', async () => {
@@ -65,14 +87,52 @@ describe('ms-analytics use cases', () => {
     await expect(
       recordVisit.execute({ profileId: PROFILE_ID, username: { bad: true } as unknown as string }),
     ).rejects.toThrow(AnalyticsValidationException);
-    expect(persistVisitMock).not.toHaveBeenCalled();
+    expect(publishProfileVisitedMock).not.toHaveBeenCalled();
   });
 
-  it('accepts explicit null referrer and username on the visit beacon', async () => {
-    const result = await recordVisit.execute({ profileId: PROFILE_ID, referrer: null, username: null });
+  it('publishes analytics.profile.visited asynchronously without hitting Postgres directly', async () => {
+    const result = await recordVisit.execute({
+      profileId: PROFILE_ID,
+      referrer: null,
+      username: 'valeria',
+    });
 
     expect(result).toEqual({ status: 'QUEUED' });
-    expect(persistVisitMock).toHaveBeenCalledWith(PROFILE_ID, undefined);
+    expect(persistVisitMock).not.toHaveBeenCalled();
+    expect(publishProfileVisitedMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: PROFILE_ID,
+        username: 'valeria',
+        referrer: undefined,
+      }),
+    );
+  });
+
+  it('consumes visit events and syncs account entitlements idempotently', async () => {
+    const fakeSession: TransactionSession = { __opaqueSession: true };
+    await consumeVisit.execute({ profileId: PROFILE_ID, referrer: 'https://google.com' }, fakeSession);
+    expect(persistVisitMock).toHaveBeenCalledWith(
+      { profileId: PROFILE_ID, referrer: 'https://google.com' },
+      fakeSession,
+    );
+
+    await syncEntitlements.execute(
+      { accountId: OWNER_ID, planCode: 'pro', advancedAnalytics: true, version: 3 },
+      fakeSession,
+    );
+    expect(upsertAccountEntitlementsMock).toHaveBeenCalledWith(
+      { accountId: OWNER_ID, planCode: 'PRO', advancedAnalytics: true, version: 3 },
+      fakeSession,
+    );
+
+    await expect(
+      syncEntitlements.execute({
+        accountId: OWNER_ID,
+        planCode: 'PRO',
+        advancedAnalytics: true,
+        version: -1,
+      }),
+    ).rejects.toThrow(AnalyticsValidationException);
   });
 
   it('denies dashboard access when the profile mapping does not exist yet (anti-IDOR)', async () => {
@@ -100,7 +160,28 @@ describe('ms-analytics use cases', () => {
     ).rejects.toThrow(ProfileAccessDeniedException);
   });
 
+  it('enforces 7-day UTC window for BASICO and unlocks 30-day ranges for PRO', async () => {
+    const now = new Date('2026-11-19T12:00:00.000Z');
+    hasAdvancedAnalyticsMock.mockResolvedValueOnce(false);
+
+    await expect(
+      getDashboard.execute(
+        { profileId: PROFILE_ID, accountId: OWNER_ID, from: '2026-11-01', to: '2026-11-19' },
+        now,
+      ),
+    ).rejects.toThrow(AnalyticsPeriodRestrictedException);
+    expect(fetchProfileTotalsMock).not.toHaveBeenCalled();
+
+    hasAdvancedAnalyticsMock.mockResolvedValueOnce(true);
+    const allowed = await getDashboard.execute(
+      { profileId: PROFILE_ID, accountId: OWNER_ID, from: '2026-11-01', to: '2026-11-19' },
+      now,
+    );
+    expect(allowed.period.from).toBe('2026-11-01');
+  });
+
   it('returns zero-padded daily series and top links for validated range', async () => {
+    const now = new Date('2026-11-13T12:00:00.000Z');
     fetchDailyProfileVisitsMock.mockResolvedValueOnce([
       { date: '2026-11-11', visits: 4 },
     ]);
@@ -109,12 +190,15 @@ describe('ms-analytics use cases', () => {
       { date: '2026-11-12', linkId: 'link-1', clicks: 5 },
     ]);
 
-    const res = await getDashboard.execute({
-      profileId: PROFILE_ID,
-      accountId: OWNER_ID,
-      from: '2026-11-11',
-      to: '2026-11-13',
-    });
+    const res = await getDashboard.execute(
+      {
+        profileId: PROFILE_ID,
+        accountId: OWNER_ID,
+        from: '2026-11-11',
+        to: '2026-11-13',
+      },
+      now,
+    );
 
     expect(res.period).toEqual({
       from: '2026-11-11',

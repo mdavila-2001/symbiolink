@@ -6,8 +6,11 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import * as amqp from 'amqplib';
+import { ConsumeVisitEventUseCase } from '../../application/use-cases/consume-visit-event.use-case.js';
 import { RecordClickUseCase } from '../../application/use-cases/record-click.use-case.js';
 import { SaveProfileMappingUseCase } from '../../application/use-cases/save-profile-mapping.use-case.js';
+import { SyncAccountEntitlementsUseCase } from '../../application/use-cases/sync-account-entitlements.use-case.js';
+import { AnalyticsBrokerUnavailableException } from '../../domain/exceptions/analytics-domain.exception.js';
 import {
   INBOX_TRANSACTION_EXECUTOR,
   type InboxTransactionExecutor,
@@ -16,13 +19,33 @@ import {
 
 export type ConsumerHealthStatus = 'connected' | 'disconnected' | 'disabled';
 
+export const ANALYTICS_INBOUND_HANDLERS = Symbol('ANALYTICS_INBOUND_HANDLERS');
+
+export interface AnalyticsInboundHandlers {
+  readonly saveProfileMapping: SaveProfileMappingUseCase;
+  readonly recordClick: RecordClickUseCase;
+  readonly consumeVisit: ConsumeVisitEventUseCase;
+  readonly syncEntitlements: SyncAccountEntitlementsUseCase;
+}
+
+export interface TopicPublishMetadata {
+  readonly messageId: string;
+  readonly type: string;
+}
+
 const BASE_RECONNECT_DELAY_MS = 1000;
 const MAX_RECONNECT_DELAY_MS = 30_000;
 const MAX_BACKOFF_EXPONENT = 5;
+const TOPIC_EXCHANGE_DEFAULT = 'symbiolink.events.topic';
 const PROFILE_MAPPING_QUEUE_DEFAULT = 'analytics.profile-mapping.queue';
+const VISITS_QUEUE_DEFAULT = 'analytics.visits.queue';
 const CLICKS_QUEUE_DEFAULT = 'analytics.clicks.queue';
+const ENTITLEMENTS_QUEUE_DEFAULT = 'analytics.plan-entitlements.queue';
 const PROFILE_CREATED_EVENT = 'profile.created';
+const PROFILE_VISITED_EVENT = 'analytics.profile.visited';
 const LINK_CLICKED_EVENT = 'analytics.link.clicked';
+const ENTITLEMENTS_CHANGED_EVENT = 'plan.entitlements.changed';
+const CONTENT_TYPE_JSON = 'application/json';
 
 interface MessageEnvelope<T = Record<string, unknown>> {
   eventId?: string;
@@ -36,10 +59,23 @@ interface ProfileMappingData {
   username?: string;
 }
 
+interface ProfileVisitData {
+  profileId?: string;
+  referrer?: string;
+}
+
 interface LinkClickData {
   linkId?: string;
   profileId?: string;
   referrer?: string;
+}
+
+interface EntitlementsChangedData {
+  accountId?: string;
+  tier?: string;
+  planCode?: string;
+  advancedAnalytics?: boolean;
+  version?: number;
 }
 
 interface ConsumerMessageHandler<T> {
@@ -60,12 +96,34 @@ export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
   public constructor(
     @Inject(INBOX_TRANSACTION_EXECUTOR)
     private readonly inboxExecutor: InboxTransactionExecutor,
-    private readonly saveProfileMapping: SaveProfileMappingUseCase,
-    private readonly recordClick: RecordClickUseCase,
+    @Inject(ANALYTICS_INBOUND_HANDLERS)
+    private readonly handlers: AnalyticsInboundHandlers,
   ) {}
 
   public getHealthStatus(): ConsumerHealthStatus {
     return this.status;
+  }
+
+  public publishTopicEvent(
+    routingKey: string,
+    content: Buffer,
+    metadata: TopicPublishMetadata,
+  ): void {
+    if (this.status !== 'connected' || !this.channel) {
+      throw new AnalyticsBrokerUnavailableException();
+    }
+    const exchange = process.env['RABBITMQ_EXCHANGE'] || TOPIC_EXCHANGE_DEFAULT;
+    try {
+      this.channel.publish(exchange, routingKey, content, {
+        persistent: true,
+        contentType: CONTENT_TYPE_JSON,
+        messageId: metadata.messageId,
+        type: metadata.type,
+      });
+    } catch (error) {
+      this.logger.error(`Failed to publish ${routingKey} event`, error);
+      throw new AnalyticsBrokerUnavailableException();
+    }
   }
 
   public async onModuleInit(): Promise<void> {
@@ -155,18 +213,34 @@ export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
   }
 
   private async subscribeQueues(ch: amqp.Channel): Promise<void> {
-    const mappingQueue =
-      process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] ||
-      PROFILE_MAPPING_QUEUE_DEFAULT;
-    const clicksQueue =
-      process.env['RABBITMQ_QUEUE_CLICKS'] || CLICKS_QUEUE_DEFAULT;
-    await ch.checkQueue(mappingQueue);
-    await ch.checkQueue(clicksQueue);
+    const queueBindings: ReadonlyArray<{
+      queue: string;
+      consume: (msg: amqp.ConsumeMessage | null) => Promise<void>;
+    }> = [
+      {
+        queue: process.env['RABBITMQ_QUEUE_PROFILE_MAPPING'] || PROFILE_MAPPING_QUEUE_DEFAULT,
+        consume: (msg) => this.handleProfileMappingMessage(ch, msg),
+      },
+      {
+        queue: process.env['RABBITMQ_QUEUE_VISITS'] || VISITS_QUEUE_DEFAULT,
+        consume: (msg) => this.handleVisitMessage(ch, msg),
+      },
+      {
+        queue: process.env['RABBITMQ_QUEUE_CLICKS'] || CLICKS_QUEUE_DEFAULT,
+        consume: (msg) => this.handleClickMessage(ch, msg),
+      },
+      {
+        queue: process.env['RABBITMQ_QUEUE_PLAN_ENTITLEMENTS'] || ENTITLEMENTS_QUEUE_DEFAULT,
+        consume: (msg) => this.handleEntitlementsMessage(ch, msg),
+      },
+    ];
 
-    await ch.consume(mappingQueue, (msg) =>
-      this.handleProfileMappingMessage(ch, msg),
-    );
-    await ch.consume(clicksQueue, (msg) => this.handleClickMessage(ch, msg));
+    for (const item of queueBindings) {
+      await ch.checkQueue(item.queue);
+    }
+    for (const item of queueBindings) {
+      await ch.consume(item.queue, item.consume);
+    }
   }
 
   private async handleProfileMappingMessage(
@@ -177,12 +251,29 @@ export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
       eventType: PROFILE_CREATED_EVENT,
       applyWrite: async (data, session) => {
         if (data.profileId && data.accountId && data.username) {
-          await this.saveProfileMapping.execute(
+          await this.handlers.saveProfileMapping.execute(
             {
               profileId: data.profileId,
               accountId: data.accountId,
               username: data.username,
             },
+            session,
+          );
+        }
+      },
+    });
+  }
+
+  private async handleVisitMessage(
+    ch: amqp.Channel,
+    msg: amqp.ConsumeMessage | null,
+  ): Promise<void> {
+    await this.consumeIdempotently<ProfileVisitData>(ch, msg, {
+      eventType: PROFILE_VISITED_EVENT,
+      applyWrite: async (data, session) => {
+        if (data.profileId) {
+          await this.handlers.consumeVisit.execute(
+            { profileId: data.profileId, referrer: data.referrer },
             session,
           );
         }
@@ -198,11 +289,33 @@ export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
       eventType: LINK_CLICKED_EVENT,
       applyWrite: async (data, session) => {
         if (data.linkId && data.profileId) {
-          await this.recordClick.execute(
+          await this.handlers.recordClick.execute(
             {
               linkId: data.linkId,
               profileId: data.profileId,
               referrer: data.referrer,
+            },
+            session,
+          );
+        }
+      },
+    });
+  }
+
+  private async handleEntitlementsMessage(
+    ch: amqp.Channel,
+    msg: amqp.ConsumeMessage | null,
+  ): Promise<void> {
+    await this.consumeIdempotently<EntitlementsChangedData>(ch, msg, {
+      eventType: ENTITLEMENTS_CHANGED_EVENT,
+      applyWrite: async (data, session) => {
+        if (data.accountId) {
+          await this.handlers.syncEntitlements.execute(
+            {
+              accountId: data.accountId,
+              planCode: data.tier ?? data.planCode ?? 'BASICO',
+              advancedAnalytics: Boolean(data.advancedAnalytics),
+              version: typeof data.version === 'number' ? data.version : 0,
             },
             session,
           );
