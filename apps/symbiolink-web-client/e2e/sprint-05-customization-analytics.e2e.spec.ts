@@ -120,8 +120,17 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     await page.getByRole('button', { name: 'Guardar redes sociales' }).click();
     expect((await socialLinksSaved).status()).toBe(HTTP_OK);
 
+    await page.getByRole('button', { name: /Bloques de contenido/ }).click();
+    await page.getByPlaceholder('Ej. Servicios y consultoría').fill('Portafolio Técnico');
+    const blockCreated = page.waitForResponse(
+      (res) => res.url().includes('/blocks') && res.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Agregar bloque' }).click();
+    expect((await blockCreated).status()).toBe(201);
+
     await page.goto(`/${identity.username}`);
     await expect(page.getByRole('heading', { level: 1, name: updatedName })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Portafolio Técnico' })).toBeVisible();
     await expect(page.getByText(updatedBio)).toBeVisible();
     await expect(page.locator('header.hero img')).toHaveAttribute('src', /\.webp/i);
 

@@ -9,7 +9,8 @@ const UPLOAD_CREATED = 201;
 const UPLOAD_UNSUPPORTED_TYPE = 415;
 const BEACON_ACCEPTED = 202;
 const BEACON_ACCEPTED_PATH = '/analytics/visits';
-const UNAVAILABLE_HEADING = 'Este perfil digital ya no se encuentra disponible';
+const NOT_FOUND_HEADING = 'Perfil no encontrado';
+const NOT_FOUND_STATUS = 404;
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
 
@@ -162,13 +163,13 @@ test.describe('Sprint 02 · public facade, redirects, analytics and media gate',
     }).toPass({ timeout: 20_000, intervals: [500, 1_000, 2_000] });
   });
 
-  test('Given an unknown username, When opening its page, Then the unavailable notice is shown with an error status', async ({
+  test('Given an unknown username, When opening its page, Then 404 Perfil no encontrado renders', async ({
     page,
   }) => {
     const response = await page.goto(`/fantasma-${randomUUID().slice(0, 8)}`);
 
-    expect([404, 410]).toContain(response?.status());
-    await expect(page.getByRole('heading', { level: 1, name: UNAVAILABLE_HEADING })).toBeVisible();
+    expect(response?.status()).toBe(NOT_FOUND_STATUS);
+    await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_HEADING })).toBeVisible();
   });
 
   test('Given an authenticated creator, When uploading through the web origin, Then a real image is converted (201) and a forged one is rejected (415)', async ({

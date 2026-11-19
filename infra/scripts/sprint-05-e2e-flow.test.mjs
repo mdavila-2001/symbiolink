@@ -51,6 +51,9 @@ describe("sprint-05-e2e-flow", () => {
       ...flow.SPRINT_05_FUNCTIONAL_QUEUES.map((q) => [q, { messagesReady: 0, messagesUnacknowledged: 0, messages: 0, consumers: 1 }]),
       [flow.DEAD_LETTER_QUEUE, { messagesReady: 0, messagesUnacknowledged: 0, messages: 0, consumers: 0 }],
     ]);
+    assert.equal(flow.PROBLEM_ANALYTICS_PERIOD_RESTRICTED, "ERR_ANALYTICS_PERIOD_RESTRICTED_403");
+    assert.ok(flow.SPRINT_05_FUNCTIONAL_QUEUES.includes("analytics.visits.queue"));
+    assert.ok(flow.SPRINT_05_FUNCTIONAL_QUEUES.includes("analytics.plan-entitlements.queue"));
     assert.doesNotThrow(() => flow.assertSprint05QueuesDrained(ok));
     ok.set("analytics.clicks.queue", { messagesReady: 1, messagesUnacknowledged: 0, messages: 1, consumers: 1 });
     assert.throws(() => flow.assertSprint05QueuesDrained(ok));

@@ -277,13 +277,22 @@ async function analyticsBeaconStep(ctx) {
 }
 
 async function analyticsDashboardStep(ctx) {
-  const res = await call(ctx.api, `/analytics/profiles/${ctx.profileId}/dashboard`, {
-    method: "GET",
-    ...authed(ctx),
-  });
-  base.expectStatus(res, 200, "consulta de dashboard analitica");
-  flow.assertDashboardAnalytics(res.body, ctx.profileId);
-  return `dashboard O(1) 200 OK con ${res.body.totalVisits} visitas y rollups diarios consolidados`;
+  const maxAttempts = 15;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const res = await call(ctx.api, `/analytics/profiles/${ctx.profileId}/dashboard`, {
+      method: "GET",
+      ...authed(ctx),
+    });
+    if (res.status === 200 && (res.body?.totalVisits ?? 0) >= 1) {
+      flow.assertDashboardAnalytics(res.body, ctx.profileId);
+      return `dashboard O(1) 200 OK con ${res.body.totalVisits} visitas tras polling asincrono (${attempt} intento/s)`;
+    }
+    if (attempt === maxAttempts) {
+      base.expectStatus(res, 200, "consulta de dashboard analitica");
+      flow.assertDashboardAnalytics(res.body, ctx.profileId);
+    }
+    await sleep(1000);
+  }
 }
 
 const STEPS = [
