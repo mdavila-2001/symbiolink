@@ -5,9 +5,11 @@ import { AppService } from './app.service.js';
 import { CreateTemplateUseCase } from './application/use-cases/create-template.use-case.js';
 import { DeactivateTemplateUseCase } from './application/use-cases/deactivate-template.use-case.js';
 import { GetTemplateByCodeUseCase } from './application/use-cases/get-template-by-code.use-case.js';
+import { ListAdminTemplatesUseCase } from './application/use-cases/list-admin-templates.use-case.js';
 import { ListTemplatesUseCase } from './application/use-cases/list-templates.use-case.js';
 import { PublishTemplateUseCase } from './application/use-cases/publish-template.use-case.js';
 import { RelayOutboxEventsUseCase } from './application/use-cases/relay-outbox-events.use-case.js';
+import { UpdateTemplateUseCase } from './application/use-cases/update-template.use-case.js';
 import { ProblemDetailsFilter } from './common/problem-details.filter.js';
 import {
   loadTemplateConfig,
@@ -30,6 +32,7 @@ import {
   outboxMongooseSchema,
   templateMongooseSchema,
 } from './infrastructure/persistence/template-mongo.schema.js';
+import { AdminTemplateCatalogController } from './presentation/controllers/admin-template-catalog.controller.js';
 import { AdminTemplateController } from './presentation/controllers/admin-template.controller.js';
 import { TemplateController } from './presentation/controllers/template.controller.js';
 import { AdminRoleGuard } from './presentation/guards/admin-role.guard.js';
@@ -51,7 +54,12 @@ export class MongoConnectionLifecycle implements OnModuleDestroy {
 }
 
 @Module({
-  controllers: [AppController, TemplateController, AdminTemplateController],
+  controllers: [
+    AppController,
+    TemplateController,
+    AdminTemplateController,
+    AdminTemplateCatalogController,
+  ],
   providers: [
     AppService,
     AdminRoleGuard,
@@ -97,8 +105,10 @@ export class MongoConnectionLifecycle implements OnModuleDestroy {
       useClass: RabbitMqEventPublisherAdapter,
     },
     ListTemplatesUseCase,
+    ListAdminTemplatesUseCase,
     GetTemplateByCodeUseCase,
     CreateTemplateUseCase,
+    UpdateTemplateUseCase,
     PublishTemplateUseCase,
     DeactivateTemplateUseCase,
     RelayOutboxEventsUseCase,

@@ -6,6 +6,10 @@ from plans.application.use_cases.apply_payment_result_use_case import (
     ApplyPaymentResultUseCase,
     PaymentResultPorts,
 )
+from plans.application.use_cases.assign_account_plan_use_case import (
+    AssignAccountPlanPorts,
+    AssignAccountPlanUseCase,
+)
 from plans.application.use_cases.cancel_subscription_use_case import (
     CancelSubscriptionPorts,
     CancelSubscriptionUseCase,
@@ -20,6 +24,7 @@ from plans.application.use_cases.expire_subscriptions_use_case import (
     ExpireSubscriptionsUseCase,
 )
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
+from plans.application.use_cases.list_plan_definitions_use_case import ListPlanDefinitionsUseCase
 from plans.application.use_cases.provision_basic_subscription_use_case import (
     ProvisionBasicSubscriptionUseCase,
     ProvisioningPorts,
@@ -176,5 +181,23 @@ def build_update_plan_limits_use_case() -> UpdatePlanLimitsUseCase:
             plan_definitions=DjangoPlanDefinitionRepository(),
             unit_of_work=DjangoUnitOfWork(),
             broadcast=build_broadcast_tier_limits_use_case(),
+        )
+    )
+
+
+def build_list_plan_definitions_use_case() -> ListPlanDefinitionsUseCase:
+    return ListPlanDefinitionsUseCase(
+        DjangoPlanDefinitionRepository(),
+        PlanStrategyRegistry.with_defaults(),
+    )
+
+
+def build_assign_account_plan_use_case() -> AssignAccountPlanUseCase:
+    return AssignAccountPlanUseCase(
+        AssignAccountPlanPorts(
+            subscriptions=DjangoSubscriptionRepository(),
+            plan_definitions=DjangoPlanDefinitionRepository(),
+            outbox=DjangoOutboxRepository(),
+            unit_of_work=DjangoUnitOfWork(),
         )
     )

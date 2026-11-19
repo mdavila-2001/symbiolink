@@ -1,5 +1,7 @@
 package org.mdavila2001.symbiolinkmsidentity.presentation.controller;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsidentity.application.dto.ListAccountsQuery;
 import org.mdavila2001.symbiolinkmsidentity.application.dto.SuspendAccountCommand;
@@ -39,8 +41,14 @@ public class AdminAccountController {
     @GetMapping
     public AdminAccountsPageResponse list(
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "20") int size) {
-        return AdminAccountsPageResponse.from(listAccounts.execute(new ListAccountsQuery(page, size)));
+            @RequestParam(name = "size", defaultValue = "20") int size,
+            @RequestParam Map<String, String> params) {
+        var query = new ListAccountsQuery(
+                page,
+                size,
+                Optional.ofNullable(params.get("q")),
+                ListAccountsQuery.parseStatusFilter(params.get("status")));
+        return AdminAccountsPageResponse.from(listAccounts.execute(query));
     }
 
     @PatchMapping("/{id}/suspend")

@@ -13,6 +13,7 @@ import org.mdavila2001.symbiolinkmsidentity.domain.exception.CannotSuspendSelfEx
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.EmailAlreadyExistsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.IdentityDomainException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccessTokenException;
+import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountFilterException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidAccountTransitionException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidCredentialsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.InvalidEmailException;
@@ -115,6 +116,7 @@ public class GlobalExceptionHandler {
             case InvalidAccessTokenException _ -> ProblemCode.UNAUTHENTICATED;
             case InvalidEmailException _ -> ProblemCode.VALIDATION_ERROR;
             case InvalidPaginationException _ -> ProblemCode.VALIDATION_ERROR;
+            case InvalidAccountFilterException _ -> ProblemCode.VALIDATION_ERROR;
             case WeakPasswordException _ -> ProblemCode.WEAK_PASSWORD;
             case TokenBlacklistUnavailableException _ -> ProblemCode.SESSION_STORE_UNAVAILABLE;
             case AccountNotFoundException _ -> ProblemCode.ACCOUNT_NOT_FOUND;

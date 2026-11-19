@@ -13,6 +13,7 @@ import {
 } from '../src/domain/ports/outbox-repository.port.js';
 import {
   TEMPLATE_REPOSITORY,
+  type TemplateAdminFilter,
   type TemplateCatalogFilter,
   type TemplateRepository,
 } from '../src/domain/ports/template-repository.port.js';
@@ -49,8 +50,14 @@ class E2eInMemoryStore implements TemplateRepository, OutboxRepository {
   public async findActiveCatalog(
     filter: TemplateCatalogFilter,
   ): Promise<readonly Template[]> {
+    return this.findAllForAdmin({ ...filter, active: true });
+  }
+
+  public async findAllForAdmin(
+    filter: TemplateAdminFilter = {},
+  ): Promise<readonly Template[]> {
     return [...this.templates.values()].filter((t) => {
-      if (!t.active) return false;
+      if (filter.active !== undefined && t.active !== filter.active) return false;
       if (filter.category && t.category !== filter.category) return false;
       if (filter.isPremium !== undefined && t.isPremium !== filter.isPremium) {
         return false;
@@ -244,5 +251,22 @@ describe('Templates REST & RFC 9457 (e2e)', () => {
     expect(store.outbox).toHaveLength(3);
     expect(store.outbox[2].eventType).toBe('template.deactivated');
     expect(store.outbox[2].payload).toMatchObject({ templateId: 'creator_neon', version: 4 });
+
+    const adminListRes = await request(app.getHttpServer())
+      .get('/api/v1/admin/templates')
+      .set('X-Account-Id', ADMIN_ACCOUNT_ID)
+      .set('X-User-Role', ADMIN_ROLE)
+      .expect(200);
+    expect(adminListRes.body.map((t: { id: string }) => t.id)).toContain('creator_neon');
+
+    const updateRes = await request(app.getHttpServer())
+      .patch('/api/v1/admin/templates/creator_neon')
+      .set('X-Account-Id', ADMIN_ACCOUNT_ID)
+      .set('X-User-Role', ADMIN_ROLE)
+      .send({ name: 'Creator Neon Edited', isPremium: false })
+      .expect(200);
+    expect(updateRes.body.name).toBe('Creator Neon Edited');
+    expect(updateRes.body.isPremium).toBe(false);
+    expect(updateRes.body.version).toBe(5);
   });
 });

@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-11-17
+updated: 2026-11-19
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -43,8 +43,9 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | `profile.entitlements-changed.queue` | `ms-profile` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Upgrade/Downgrade) |
 | `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (T-05.2: proyecta `{ isPremium, active, version }` en `profile_core.template_policies` ignorando versiones obsoletas vía `SyncTemplatePolicyUseCase`)<br>`TemplateDeactivatedIntegrationEvent` (marca `active = false` en `template_policies` y resetea perfiles a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
-| `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` |
+| `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` (Ingesta asíncrona `POST /api/v1/analytics/visits` → RabbitMQ → consumidor idempotente en `ms-analytics`, `DT-01`) |
 | `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
+| `analytics.plan-entitlements.queue` | `ms-analytics` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Proyecta `advancedAnalytics` en `analytics_cqrs.account_entitlements`, `T-05.S2`) |
 
 > [!SUCCESS] Verificado en vivo (2026-11-17)
 > Todas las colas del walking skeleton y Sprint 04 (`plan.user-registered.queue`, `plan.payment-result.queue`, `profile.user-registered.queue`, `profile.user-moderation.queue`, `profile.entitlements-changed.queue`, `profile.template-policy.queue`) cuentan con consumidores activos, quedan en `0` mensajes listos/sin confirmar tras la corrida E2E completa y `symbiolink.dead-letter.queue` permanece en `0`. Ver [[Sprint-04-ciclo-de-vida-de-suscripcion-y-administracion]].

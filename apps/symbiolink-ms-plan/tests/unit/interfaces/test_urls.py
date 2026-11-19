@@ -5,13 +5,24 @@ from django.test import Client
 from django.urls import resolve
 
 from plans.interfaces.api.views import (
+    AdminAssignAccountPlanView,
     AdminPlanLimitsView,
     CancelPlanView,
     HealthView,
+    PlanCatalogView,
     PlanMeView,
 )
 
 VIEW_CLASS_ATTRIBUTE = "view_class"  # set by View.as_view() on the callable it returns
+
+
+def test_given_plans_catalog_path_when_resolve_then_plan_catalog_view() -> None:
+    assert getattr(resolve("/api/v1/plans").func, VIEW_CLASS_ATTRIBUTE) is PlanCatalogView
+
+
+def test_given_admin_assign_account_plan_path_when_resolve_then_assign_view() -> None:
+    resolved = resolve("/api/v1/admin/plans/accounts/00000000-0000-0000-0000-000000000001")
+    assert getattr(resolved.func, VIEW_CLASS_ATTRIBUTE) is AdminAssignAccountPlanView
 
 
 def test_given_plans_me_path_when_resolve_then_plan_me_view() -> None:

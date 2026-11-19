@@ -267,5 +267,39 @@ class PaymentTest {
                 .divide(BigInteger.valueOf(30L))
                 .longValueExact();
     }
+
+    @Test
+    @DisplayName("Should prorate ANNUAL plans over 365 days instead of 30 days")
+    void shouldProrateAnnualPlanOver365Days() {
+        Instant paidAt = Instant.parse("2026-01-01T00:00:00Z");
+        Duration window = Duration.ofHours(48);
+        Payment annual = new Payment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                PlanCode.PRO,
+                BillingPeriod.ANNUAL,
+                Money.ofUsd(9900L),
+                null,
+                new SucceededState(),
+                "mock",
+                "sess_annual",
+                "pi_annual",
+                null,
+                "idemp-annual-ref",
+                null,
+                1L,
+                paidAt,
+                paidAt,
+                paidAt);
+
+        annual.refund(paidAt.plus(Duration.ofDays(35)), window);
+
+        long expected = (9900L / 365L) * 330L + ((9900L % 365L) * 330L) / 365L;
+        assertEquals(PaymentStatus.REFUNDED, annual.status());
+        assertEquals(expected, annual.refundedAmountMinor());
+        assertThrows(
+                InvalidPaymentStateException.class,
+                () -> annual.refund(paidAt.plus(Duration.ofDays(365)), window));
+    }
 }
 

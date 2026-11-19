@@ -22,7 +22,7 @@ public class ListAccountsUseCase {
 
     @Transactional(readOnly = true)
     public AccountSummaryPage execute(ListAccountsQuery query) {
-        AccountPage page = accounts.findPage(query.page(), query.size());
+        AccountPage page = accounts.findPage(query.page(), query.size(), query.toFilter());
         List<AccountSummary> summaries = page.items().stream()
                 .map(ListAccountsUseCase::toSummary)
                 .toList();

@@ -74,6 +74,15 @@ CREATE TABLE IF NOT EXISTS analytics_cqrs.daily_link_rollups (
 
 CREATE INDEX IF NOT EXISTS idx_link_rollups_profile ON analytics_cqrs.daily_link_rollups (profile_id, date DESC);
 
+-- Proyección local de capacidades del plan para limitar rangos de consulta en servidor (T-05.S2)
+CREATE TABLE IF NOT EXISTS analytics_cqrs.account_entitlements (
+    account_id UUID PRIMARY KEY,
+    plan_code VARCHAR(32) NOT NULL DEFAULT 'BASICO',
+    advanced_analytics BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 3. TABLAS DE EVENTOS CRUDOS / INGESTA (analytics_raw)
 
 CREATE TABLE IF NOT EXISTS analytics_raw.profile_visits (

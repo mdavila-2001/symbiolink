@@ -8,8 +8,13 @@ export interface TemplateCatalogFilter {
   readonly isPremium?: boolean;
 }
 
+export interface TemplateAdminFilter extends TemplateCatalogFilter {
+  readonly active?: boolean;
+}
+
 export interface TemplateRepository {
   findActiveCatalog(filter: TemplateCatalogFilter): Promise<readonly Template[]>;
+  findAllForAdmin(filter?: TemplateAdminFilter): Promise<readonly Template[]>;
   findActiveById(id: string): Promise<Template | undefined>;
   findById(id: string): Promise<Template | undefined>;
   create(template: Template): Promise<void>;

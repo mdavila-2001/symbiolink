@@ -384,5 +384,23 @@ class AdminAccountControllerTest extends IntegrationTestBase {
                 .andExpect(status().is(422))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+
+        performList(adminId, "ROLE_ADMIN", "?status=UNKNOWN")
+                .andExpect(status().is(422))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+    }
+
+    @Test
+    void adminListSupportsSearchByEmailAndStatusFilter() throws Exception {
+        createAccount(UUID.randomUUID(), "alice@symbiolink.io", AccountStatus.ACTIVE);
+        createAccount(UUID.randomUUID(), "bob@symbiolink.io", AccountStatus.SUSPENDED);
+        createAccount(UUID.randomUUID(), "alice.suspended@symbiolink.io", AccountStatus.SUSPENDED);
+
+        performList(adminId, "ROLE_ADMIN", "?q=ALICE&status=SUSPENDED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].maskedEmail").value("a***d@symbiolink.io"))
+                .andExpect(jsonPath("$.items[0].status").value("SUSPENDED"));
     }
 }

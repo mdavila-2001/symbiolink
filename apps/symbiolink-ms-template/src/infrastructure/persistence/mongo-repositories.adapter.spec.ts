@@ -56,6 +56,10 @@ describe('MongoTemplateRepositoryAdapter & MongoOutboxRepositoryAdapter', () => 
     expect(catalog).toHaveLength(1);
     expect(catalog[0].id.value).toBe('minimal');
 
+    const adminList = await repo.findAllForAdmin({ active: false });
+    expect(find).toHaveBeenCalledWith({ active: false }, undefined, {});
+    expect(adminList).toHaveLength(1);
+
     const byId = await repo.findById('minimal');
     expect(byId?.id.value).toBe('minimal');
 

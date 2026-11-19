@@ -162,6 +162,9 @@ class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
         self.revisions: dict[PlanTier, int] = {}
         self.audit: list[tuple[PlanTier, int, AccountId]] = []
 
+    def list_all(self) -> tuple[PlanDefinition, ...]:
+        return tuple(sorted(self.by_tier.values(), key=lambda plan: (plan.price, plan.tier.value)))
+
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         try:
             return self.by_tier[tier]
