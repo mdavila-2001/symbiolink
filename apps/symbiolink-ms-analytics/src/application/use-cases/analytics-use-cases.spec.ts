@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
   AnalyticsUnauthenticatedException,
   AnalyticsValidationException,
@@ -17,9 +17,9 @@ const OWNER_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_ID = '33333333-3333-4333-8333-333333333333';
 
 describe('ms-analytics use cases', () => {
-  let persistVisitMock: ReturnType<typeof vi.fn>;
-  let findAccountIdForProfileMock: ReturnType<typeof vi.fn>;
-  let fetchProfileTotalsMock: ReturnType<typeof vi.fn>;
+  let persistVisitMock: Mock<AnalyticsRepository['persistVisit']>;
+  let findAccountIdForProfileMock: Mock<AnalyticsRepository['findAccountIdForProfile']>;
+  let fetchProfileTotalsMock: Mock<AnalyticsRepository['fetchProfileTotals']>;
   let fetchDailyProfileVisitsMock: ReturnType<typeof vi.fn<() => Promise<readonly DailyVisitRow[]>>>;
   let fetchDailyLinkClicksMock: ReturnType<typeof vi.fn<() => Promise<readonly DailyLinkClickRow[]>>>;
   let repo: AnalyticsRepository;
@@ -29,9 +29,13 @@ describe('ms-analytics use cases', () => {
   beforeEach(() => {
     fetchDailyProfileVisitsMock = vi.fn<() => Promise<readonly DailyVisitRow[]>>().mockResolvedValue([]);
     fetchDailyLinkClicksMock = vi.fn<() => Promise<readonly DailyLinkClickRow[]>>().mockResolvedValue([]);
-    persistVisitMock = vi.fn().mockResolvedValue(undefined);
-    findAccountIdForProfileMock = vi.fn().mockResolvedValue(OWNER_ID);
-    fetchProfileTotalsMock = vi.fn().mockResolvedValue({ todayVisits: 3, totalVisits: 10 });
+    persistVisitMock = vi.fn<AnalyticsRepository['persistVisit']>().mockResolvedValue(undefined);
+    findAccountIdForProfileMock = vi
+      .fn<AnalyticsRepository['findAccountIdForProfile']>()
+      .mockResolvedValue(OWNER_ID);
+    fetchProfileTotalsMock = vi
+      .fn<AnalyticsRepository['fetchProfileTotals']>()
+      .mockResolvedValue({ todayVisits: 3, totalVisits: 10 });
     repo = {
       persistVisit: persistVisitMock,
       persistClick: vi.fn().mockResolvedValue(undefined),
