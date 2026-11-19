@@ -8,7 +8,12 @@ public enum BlockType {
     HEADER,
     SOCIALS_GROUP,
     MEDIA_EMBED,
+    CONTACT,
     CONTAINER;
+
+    public boolean isCustomContent() {
+        return this == HEADER || this == MEDIA_EMBED || this == CONTACT;
+    }
 
     public static BlockType fromRaw(String rawType) {
         if (rawType == null || rawType.isBlank()) {

@@ -1,12 +1,12 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.BlockView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateBlockCommand;
+import org.mdavila2001.symbiolinkmsprofile.application.validation.ContentBlockConfigValidator;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.ContainerContentBlock;
@@ -19,23 +19,34 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CreateContentBlockUseCase {
 
+    public static final int MAX_CUSTOM_BLOCKS = 20;
+
     private final ProfileRepository profileRepository;
     private final ContentBlockRepository blockRepository;
-    private final ObjectMapper objectMapper;
+    private final ContentBlockConfigValidator configValidator;
+
+    @Autowired
+    public CreateContentBlockUseCase(
+            ProfileRepository profileRepository,
+            ContentBlockRepository blockRepository,
+            ContentBlockConfigValidator configValidator) {
+        this.profileRepository = Objects.requireNonNull(profileRepository, "profileRepository must not be null");
+        this.blockRepository = Objects.requireNonNull(blockRepository, "blockRepository must not be null");
+        this.configValidator = Objects.requireNonNull(configValidator, "configValidator must not be null");
+    }
 
     public CreateContentBlockUseCase(
             ProfileRepository profileRepository,
             ContentBlockRepository blockRepository,
             ObjectMapper objectMapper) {
-        this.profileRepository = profileRepository;
-        this.blockRepository = blockRepository;
-        this.objectMapper = objectMapper;
+        this(profileRepository, blockRepository, new ContentBlockConfigValidator(objectMapper));
     }
 
     @Transactional
@@ -44,24 +55,39 @@ public class CreateContentBlockUseCase {
         assertProfileOwnership(command.accountId(), profileId);
         Optional<BlockId> parentId = resolveValidatedParent(command, profileId);
         BlockType type = BlockType.fromRaw(command.type());
-        validateJsonObjectConfig(command.configuration());
+        enforceCustomBlockQuota(profileId, type);
+        String validatedConfig = configValidator.validate(type, command.configuration());
 
-        ContentBlock saved = blockRepository.save(createBlockEntity(command, type, parentId));
+        ContentBlock saved = blockRepository.save(createBlockEntity(command, type, parentId, validatedConfig));
         return BlockView.fromDomain(saved);
+    }
+
+    private void enforceCustomBlockQuota(ProfileId profileId, BlockType type) {
+        if (!type.isCustomContent()) {
+            return;
+        }
+        long customCount = blockRepository.findByProfileId(profileId).stream()
+                .filter(block -> block.type().isCustomContent())
+                .count();
+        if (customCount >= MAX_CUSTOM_BLOCKS) {
+            throw new InvalidBlockException(
+                    "Maximum number of custom content blocks (" + MAX_CUSTOM_BLOCKS + ") reached");
+        }
     }
 
     private ContentBlock createBlockEntity(
             CreateBlockCommand command,
             BlockType type,
-            Optional<BlockId> parentId) {
+            Optional<BlockId> parentId,
+            String validatedConfig) {
         BlockId blockId = BlockId.newId();
         ProfileId profileId = new ProfileId(command.profileId());
         if (type == BlockType.CONTAINER) {
             return new ContainerContentBlock(
-                    blockId, profileId, parentId, command.sortOrder(), true, command.configuration());
+                    blockId, profileId, parentId, command.sortOrder(), true, validatedConfig);
         }
         return new LeafContentBlock(
-                blockId, profileId, parentId, type, command.sortOrder(), true, command.configuration());
+                blockId, profileId, parentId, type, command.sortOrder(), true, validatedConfig);
     }
 
     private void assertProfileOwnership(UUID accountIdRaw, ProfileId profileId) {
@@ -87,20 +113,5 @@ public class CreateContentBlockUseCase {
             throw new InvalidBlockException("Parent block must be a CONTAINER block");
         }
         return Optional.of(parentId);
-    }
-
-    private String validateJsonObjectConfig(String rawConfiguration) {
-        if (rawConfiguration == null || rawConfiguration.isBlank()) {
-            throw new InvalidBlockException("Block configuration must be a JSON object");
-        }
-        try {
-            JsonNode tree = objectMapper.readTree(rawConfiguration);
-            if (!tree.isObject()) {
-                throw new InvalidBlockException("Block configuration must be a JSON object");
-            }
-            return rawConfiguration;
-        } catch (JsonProcessingException ex) {
-            throw new InvalidBlockException("Block configuration must be valid JSON");
-        }
     }
 }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidAvatarUrlException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidTemplateSelectionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
@@ -133,5 +134,22 @@ class UpdateProfileCustomizationUseCaseTest {
 
         ProfileView fallback = useCase.selectTemplate(accountRaw, profileRaw, "minimal");
         assertThat(fallback.themeId()).isEqualTo("minimal");
+    }
+
+    @Test
+    void updatesSafeAvatarPathAndRejectsUnsafeSchemes() {
+        Profile profile = ownedProfile();
+        String mediaPath = "/api/v1/media/files/acc-1/prof-1/deadbeef.webp";
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(profileRepository.save(profile)).thenReturn(profile);
+
+        ProfileView updated = useCase.updateAvatar(accountRaw, profileRaw, Optional.of(mediaPath));
+        assertThat(updated.avatarUrl()).contains(mediaPath);
+
+        ProfileView cleared = useCase.updateAvatar(accountRaw, profileRaw, Optional.of("   "));
+        assertThat(cleared.avatarUrl()).isEmpty();
+
+        assertThatThrownBy(() -> useCase.updateAvatar(accountRaw, profileRaw, Optional.of("javascript:alert(1)")))
+                .isInstanceOf(InvalidAvatarUrlException.class);
     }
 }

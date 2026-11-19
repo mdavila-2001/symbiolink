@@ -13,11 +13,15 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.LeafContentBlock;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.mdavila2001.symbiolinkmsprofile.support.IntegrationTestBase;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +39,9 @@ class PublicProfileControllerTest extends IntegrationTestBase {
 
     @Autowired
     private ProfileRepository profileRepository;
+
+    @Autowired
+    private ContentBlockRepository contentBlockRepository;
 
     private MockMvc mockMvc;
 
@@ -54,11 +61,35 @@ class PublicProfileControllerTest extends IntegrationTestBase {
         mockMvc.perform(get(PUBLIC_PROFILES_PATH + "publicalice"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("publicalice"))
-                .andExpect(jsonPath("$.displayName").value("Public Alice"));
+                .andExpect(jsonPath("$.displayName").value("Public Alice"))
+                .andExpect(jsonPath("$.blocks").isArray());
     }
 
     @Test
-    void returns404ProblemDetailWithNoindexHeaderForSuspendedProfileWithoutLeakingData() throws Exception {
+    void exposesActiveCustomBlocksOnPublicProfile() throws Exception {
+        Profile active = Profile.createPending(new AccountId(UUID.randomUUID()), new DisplayName("Blocks Alice"));
+        active.claimUsername(Username.of("blocksalice"));
+        profileRepository.save(active);
+
+        contentBlockRepository.save(new LeafContentBlock(
+                BlockId.newId(), active.id(), Optional.empty(), BlockType.CONTACT, 1, true,
+                "{\"label\":\"Contacto\",\"email\":\"blocks@symbiolink.io\"}"));
+        contentBlockRepository.save(new LeafContentBlock(
+                BlockId.newId(), active.id(), Optional.empty(), BlockType.HEADER, 0, true,
+                "{\"heading\":\"Bienvenida\"}"));
+        contentBlockRepository.save(new LeafContentBlock(
+                BlockId.newId(), active.id(), Optional.empty(), BlockType.HEADER, 2, false,
+                "{\"heading\":\"Oculto\"}"));
+
+        mockMvc.perform(get(PUBLIC_PROFILES_PATH + "blocksalice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.blocks.length()").value(2))
+                .andExpect(jsonPath("$.blocks[0].type").value("HEADER"))
+                .andExpect(jsonPath("$.blocks[1].type").value("CONTACT"));
+    }
+
+    @Test
+    void returns410ProblemDetailWithNoindexHeaderForSuspendedProfileWithoutLeakingData() throws Exception {
         Profile suspended = Profile.createPending(
                 new AccountId(UUID.randomUUID()), new DisplayName("Confidential Display Name"));
         suspended.claimUsername(Username.of("suspendedbob"));
@@ -67,11 +98,11 @@ class PublicProfileControllerTest extends IntegrationTestBase {
         profileRepository.save(suspended);
 
         mockMvc.perform(get(PUBLIC_PROFILES_PATH + "suspendedbob"))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isGone())
                 .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("ERR_PROFILE_NOT_FOUND_404"))
-                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.code").value("ERR_PROFILE_SUSPENDED_410"))
+                .andExpect(jsonPath("$.status").value(410))
                 .andExpect(content().string(not(containsString("Confidential Display Name"))))
                 .andExpect(content().string(not(containsString("Private Bio"))));
     }
