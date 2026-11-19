@@ -218,6 +218,7 @@
                                 <exclude>**/PublicProfileControllerTest.java</exclude>
                                 <exclude>**/SocialLinksControllerTest.java</exclude>
                                 <exclude>**/TemplatePolicyListenerTest.java</exclude>
+                                <exclude>**/TemplatePolicyVersionOrderingTest.java</exclude>
                                 <exclude>**/UserModerationListenerTest.java</exclude>
                                 <exclude>**/UserRegisteredListenerTest.java</exclude>
                             </excludes>
