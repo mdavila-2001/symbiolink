@@ -3,7 +3,7 @@
 }
 
 .checkout {
-  max-width: var(--sl-content-max-width);
+  max-width: 680px;
   margin: 0 auto;
   padding: var(--sl-space-8) var(--sl-space-4);
   display: grid;
@@ -13,6 +13,10 @@
 .checkout__details {
   display: grid;
   gap: var(--sl-space-2);
+  padding: var(--sl-space-4);
+  border-radius: var(--sl-radius-md);
+  border: var(--sl-border-width) solid var(--sl-color-border-subtle);
+  background-color: var(--sl-color-surface-subtle);
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
 }

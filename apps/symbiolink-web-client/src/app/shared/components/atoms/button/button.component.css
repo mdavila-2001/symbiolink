@@ -14,7 +14,7 @@
   padding: var(--sl-space-2) var(--sl-space-4);
   min-height: var(--sl-control-md);
   border: 0;
-  border-radius: var(--sl-radius-sm);
+  border-radius: var(--sl-radius-md);
   background-color: var(--btn-bg);
   color: var(--btn-ink);
   font-size: var(--sl-text-md);
@@ -22,14 +22,16 @@
   cursor: pointer;
   transition:
     background-color var(--sl-duration-base) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-base) var(--sl-ease-standard),
     transform var(--sl-duration-fast) var(--sl-ease-standard);
 }
 
 .btn--secondary {
-  --btn-bg: var(--sl-color-surface-muted);
-  --btn-bg-hover: var(--sl-color-border);
+  --btn-bg: var(--sl-color-surface);
+  --btn-bg-hover: var(--sl-color-surface-subtle);
   --btn-ink: var(--sl-color-ink);
   --btn-focus: var(--sl-color-ink-secondary);
+  box-shadow: inset 0 0 0 var(--sl-border-width) var(--sl-color-border);
 }
 
 .btn--tertiary {

@@ -27,16 +27,16 @@ interface PipelineStep {
 
 const PIPELINE_STEPS: readonly PipelineStep[] = [
   {
-    title: 'Identidad y Outbox (ms-identity)',
-    detail: 'Persistencia Argon2id y publicación atómica del evento de registro.',
+    title: '1. Reclama tu URL personalizada',
+    detail: 'Reserva tu identificador público único con acceso protegido.',
   },
   {
-    title: 'Suscripción Inicial (ms-plan)',
-    detail: 'Activación idempotente de Plan Básico ($0.00) con estrategia de cuotas.',
+    title: '2. Plan Básico activado sin costo',
+    detail: 'Comienza gratis con hasta 5 enlaces activos y temas optimizados.',
   },
   {
-    title: 'Derechos de Perfil (ms-profile)',
-    detail: 'Reserva de 1 perfil activo, 5 enlaces públicos y protección anti-IDOR.',
+    title: '3. Publicación instantánea y analíticas',
+    detail: 'Comparte tu perfil en redes sociales y mide visitas y clics en vivo.',
   },
 ];
 

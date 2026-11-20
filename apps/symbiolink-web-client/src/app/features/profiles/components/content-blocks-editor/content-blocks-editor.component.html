@@ -8,21 +8,21 @@
       size="sm"
       (pressed)="selectCreateType('HEADER')"
     >
-      Texto / Sección (HEADER)
+      Encabezado de sección
     </app-button>
     <app-button
       [variant]="selectedType() === 'MEDIA_EMBED' ? 'primary' : 'secondary'"
       size="sm"
       (pressed)="selectCreateType('MEDIA_EMBED')"
     >
-      Imagen (MEDIA_EMBED)
+      Imagen destacada
     </app-button>
     <app-button
       [variant]="selectedType() === 'CONTACT' ? 'primary' : 'secondary'"
       size="sm"
       (pressed)="selectCreateType('CONTACT')"
     >
-      Contacto (CONTACT)
+      Tarjeta de contacto
     </app-button>
   </div>
 
@@ -154,7 +154,7 @@
 <app-panel title="Bloques configurados" description="Ordena, oculta o elimina los bloques compuestos del perfil.">
   <app-badge slot="actions" [label]="blocks().length + ' bloques'" />
   @if (blocks().length === 0) {
-    <p class="blocks-empty">Aún no agregaste bloques HEADER, MEDIA_EMBED ni CONTACT en este perfil.</p>
+    <p class="blocks-empty">Aún no agregaste bloques de sección, imagen o contacto en este perfil.</p>
   } @else {
     <ul class="blocks-list">
       @for (block of blocks(); track block.id; let idx = $index; let count = $count) {

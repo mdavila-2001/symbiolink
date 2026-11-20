@@ -9,13 +9,24 @@
   justify-content: space-between;
   gap: var(--sl-space-3);
   min-height: var(--sl-list-row-height);
-  padding: var(--sl-space-3-5) var(--sl-space-4);
-  border-radius: var(--sl-radius-sm);
-  background-color: var(--sl-color-surface-subtle);
+  padding: var(--sl-space-4);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  background-color: var(--sl-color-surface);
+  box-shadow: var(--sl-shadow-card);
   cursor: grab;
   transition:
     opacity var(--sl-duration-fast) var(--sl-ease-standard),
+    border-color var(--sl-duration-base) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-base) var(--sl-ease-standard),
     transform var(--sl-duration-fast) var(--sl-ease-standard);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--sl-color-border-hover);
+    box-shadow: var(--sl-shadow-card-hover);
+  }
 }
 
 .card:active,
@@ -77,8 +88,9 @@
 
 .card__edit-input {
   width: 100%;
+  min-height: var(--sl-control-md);
   padding: var(--sl-space-2) var(--sl-space-3);
-  border: var(--sl-border-width) solid var(--sl-color-border);
+  border: var(--sl-border-width-strong) solid var(--sl-color-border-strong);
   border-radius: var(--sl-radius-sm);
   background-color: var(--sl-color-surface);
   color: var(--sl-color-ink);

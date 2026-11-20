@@ -1,6 +1,6 @@
 <app-panel
   title="Identidad y avatar público"
-  description="Edita tu titular, biografía y fotografía optimizada automáticamente a WebP en MinIO (ms-media)."
+  description="Personaliza tu nombre visible, biografía y fotografía de portada."
 >
   <div class="avatar-row">
     <app-avatar
@@ -12,7 +12,7 @@
       <app-file-input
         fieldId="profile-avatar-upload"
         label="Subir nuevo avatar (PNG, JPEG o WebP, máx. 5 MB)"
-        hint="Validación real por Magic Numbers y deduplicación SHA-256 en servidor."
+        hint="Formatos aceptados: PNG, JPEG o WebP con optimización automática."
         [accept]="avatarAccept"
         [maxSizeBytes]="maxAvatarBytes"
         [disabled]="uploadingAvatar()"

@@ -1,7 +1,7 @@
 <form (submit)="submitRegistration($event)" novalidate>
   <app-panel
     title="Crear cuenta y reclamar identificador"
-    description="Alta transaccional con Argon2id y aprovisionamiento automático del Plan Básico."
+    description="Configura tu perfil principal y comienza con el Plan Básico gratuito."
   >
     <app-badge slot="actions" tone="accent" label="Paso 1 de 1" />
     <div class="fields">
@@ -25,7 +25,7 @@
         [(value)]="email"
         fieldId="reg-email"
         label="Correo electrónico corporativo o personal"
-        hint="Formato estándar RFC 5322. Se emplea para emitir la sesión firmada con RSA."
+        hint="Lo usarás para iniciar sesión y administrar tu cuenta."
         type="email"
         autocomplete="email"
         [required]="true"
