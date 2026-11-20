@@ -61,8 +61,8 @@
   --sl-color-venom-glow: #0052ff26;
   --sl-shadow-venom: 0 20px 44px -14px #02040880, 0 0 0 1px #0052ff40;
   --sl-color-overlay: #020408bf;
-  --sl-shadow-card: 0 4px 16px -4px #02040880, 0 0 0 1px #ffffff08;
-  --sl-shadow-card-hover: 0 12px 28px -8px #020408cc, 0 0 0 1px #38bdf840;
+  --sl-shadow-card: inset 0 1px 0 0 #ffffff0f;
+  --sl-shadow-card-hover: 0 12px 24px -6px #020408cc, inset 0 1px 0 0 #38bdf84d;
   --sl-shadow-device: 0 24px 48px -12px #000000b3, 0 0 0 1px #38bdf833;
   --sl-shadow-dialog: 0 16px 40px -8px #000000cc;
 
@@ -165,10 +165,10 @@
   --sl-duration-fast: 120ms;
   --sl-duration-base: 150ms;
   --sl-duration-slow: 180ms;
-  --sl-duration-enter: 360ms;
+  --sl-duration-enter: 520ms;
   --sl-stagger-step: 60ms;
-  --sl-ease-standard: ease;
-  --sl-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sl-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ---- Opacidad ---- */
   --sl-opacity-disabled: 0.55;
@@ -250,7 +250,7 @@ textarea {
 @keyframes slRiseIn {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;

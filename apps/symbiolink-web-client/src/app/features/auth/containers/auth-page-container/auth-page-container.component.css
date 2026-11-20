@@ -14,12 +14,8 @@
   --sl-color-ink: var(--sl-color-venom-ink);
   --sl-color-ink-secondary: var(--sl-color-venom-muted);
   --sl-color-border: var(--sl-color-obsidian-border);
-  padding: var(--sl-space-6) var(--sl-space-8) var(--sl-space-2);
-  margin-bottom: var(--sl-space-7);
-  border-radius: var(--sl-radius-xl);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
-  background: linear-gradient(135deg, var(--sl-color-obsidian-deep) 0%, var(--sl-color-obsidian) 65%, #0a1633 100%);
-  box-shadow: var(--sl-shadow-venom);
+  padding: 0;
+  margin-bottom: var(--sl-space-6);
 }
 
 .auth__brand {
@@ -45,7 +41,6 @@
 .auth__steps {
   display: flex;
   flex-direction: column;
-  gap: var(--sl-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,11 +50,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-1);
-  padding: var(--sl-space-3-5) var(--sl-space-4);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
-  border-left: var(--sl-border-width-strong) solid var(--sl-color-venom-cyan);
-  border-radius: var(--sl-radius-md);
-  background-color: var(--sl-color-obsidian-surface);
+  padding: var(--sl-space-3-5) 0;
+  border-bottom: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+}
+
+.auth__step:first-child {
+  padding-top: 0;
+}
+
+.auth__step:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .auth__step-title {

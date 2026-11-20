@@ -79,7 +79,6 @@
   background-color: var(--sl-color-venom-glow);
   color: var(--sl-color-venom-cyan);
   font-weight: var(--sl-weight-semibold);
-  box-shadow: inset 3px 0 0 var(--sl-color-venom-cyan);
 }
 
 @media (max-width: 768px) {

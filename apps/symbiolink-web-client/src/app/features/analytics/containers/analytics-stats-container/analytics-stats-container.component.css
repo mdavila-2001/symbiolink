@@ -79,13 +79,12 @@
   padding: var(--sl-space-5);
   background: var(--sl-color-surface);
   border: var(--sl-border-width) solid var(--sl-color-border);
-  border-top: var(--sl-border-width-strong) solid var(--sl-color-primary);
   border-radius: var(--sl-radius-lg);
   box-shadow: var(--sl-shadow-card);
 }
 
 .kpi-card__label {
-  font-size: var(--sl-text-xs);
+  font-size: var(--sl-text-sm);
   font-weight: var(--sl-weight-medium);
   color: var(--sl-color-ink-secondary);
 }

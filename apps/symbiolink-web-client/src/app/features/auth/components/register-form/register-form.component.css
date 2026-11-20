@@ -21,7 +21,7 @@
   gap: var(--sl-space-2);
   padding: var(--sl-space-2) var(--sl-space-2-5);
   border-radius: var(--sl-radius-sm);
-  font-size: var(--sl-text-xs);
+  font-size: var(--sl-text-sm);
   font-weight: var(--sl-weight-semibold);
   color: var(--sl-color-venom-muted);
   transition:
@@ -32,7 +32,7 @@
 .reg-stepper__item--active {
   background-color: var(--sl-color-venom-blue);
   color: var(--sl-color-venom-ink);
-  box-shadow: 0 0 12px var(--sl-color-venom-glow);
+  box-shadow: var(--sl-shadow-card);
 }
 
 .reg-stepper__item--done {

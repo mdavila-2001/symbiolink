@@ -55,6 +55,7 @@
 @media (hover: hover) {
   .btn:hover:not(:disabled):not([aria-disabled='true']) {
     background-color: var(--btn-bg-hover);
+    transform: translateY(-1px);
   }
 }
 
@@ -69,7 +70,7 @@
 }
 
 .btn:active:not(:disabled):not([aria-disabled='true']) {
-  transform: scale(0.99);
+  transform: translateY(1px) scale(0.985);
 }
 
 .btn:disabled {
