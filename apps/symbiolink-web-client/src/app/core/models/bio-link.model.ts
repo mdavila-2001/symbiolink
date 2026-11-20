@@ -35,6 +35,7 @@ export interface SectionDividerNode {
   readonly id: LinkId;
   readonly kind: 'SECTION';
   readonly title: string;
+  readonly body?: string;
   readonly position: number;
   readonly isActive: boolean;
 }
@@ -52,6 +53,8 @@ export interface StandardLinkNode {
   readonly isQuotaLocked: boolean;
   readonly clicksCount: number;
   readonly scheduleLabel: string | undefined;
+  readonly scheduleStart?: string | null;
+  readonly scheduleEnd?: string | null;
 }
 
 export interface MediaEmbedNode {
@@ -61,6 +64,21 @@ export interface MediaEmbedNode {
   readonly episodeLabel: string;
   readonly durationLabel: string;
   readonly redirectSlug: string;
+  readonly imageUrl?: string;
+  readonly altText?: string;
+  readonly linkUrl?: string;
+  readonly position: number;
+  readonly isActive: boolean;
+}
+
+export interface ContactBlockNode {
+  readonly id: LinkId;
+  readonly kind: 'CONTACT';
+  readonly title: string;
+  readonly email?: string;
+  readonly phone?: string;
+  readonly location?: string;
+  readonly website?: string;
   readonly position: number;
   readonly isActive: boolean;
 }
@@ -80,7 +98,12 @@ export interface SocialGroupNode {
   readonly isActive: boolean;
 }
 
-export type BioLinkNode = SectionDividerNode | StandardLinkNode | MediaEmbedNode | SocialGroupNode;
+export type BioLinkNode =
+  | SectionDividerNode
+  | StandardLinkNode
+  | MediaEmbedNode
+  | ContactBlockNode
+  | SocialGroupNode;
 
 export interface PublicProfileReadModel {
   readonly profile: UserProfileSummary;
@@ -92,6 +115,8 @@ export interface RegisterCredentialsCommand {
   readonly password: string;
   readonly username: string;
   readonly displayName: string;
+  readonly bio?: string;
+  readonly avatarFile?: File;
 }
 
 export interface LoginCredentialsCommand {
@@ -118,12 +143,20 @@ export interface ScheduleLinkCommand {
   readonly scheduleEnd: string | null;
 }
 
+export function asSectionDivider(node: BioLinkNode): SectionDividerNode | undefined {
+  return node.kind === 'SECTION' ? node : undefined;
+}
+
 export function asStandardLink(node: BioLinkNode): StandardLinkNode | undefined {
   return node.kind === 'LINK' ? node : undefined;
 }
 
 export function asMediaEmbed(node: BioLinkNode): MediaEmbedNode | undefined {
   return node.kind === 'MEDIA_EMBED' ? node : undefined;
+}
+
+export function asContactBlock(node: BioLinkNode): ContactBlockNode | undefined {
+  return node.kind === 'CONTACT' ? node : undefined;
 }
 
 export function asSocialGroup(node: BioLinkNode): SocialGroupNode | undefined {

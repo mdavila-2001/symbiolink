@@ -27,6 +27,10 @@ MAX_ACTIVE_LINKS_CODE = "MAX_ACTIVE_LINKS"
 
 
 class DjangoPlanDefinitionRepository(PlanDefinitionRepository):
+    def list_all(self) -> tuple[PlanDefinition, ...]:
+        rows = PlanDefinitionModel.objects.order_by("price", "code")
+        return tuple(to_plan_definition(row) for row in rows)
+
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         try:
             return to_plan_definition(PlanDefinitionModel.objects.get(code=tier.value))

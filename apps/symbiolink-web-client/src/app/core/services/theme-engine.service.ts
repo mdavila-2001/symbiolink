@@ -230,6 +230,20 @@ export class ThemeEngineService {
     }
   }
 
+  registerRemoteTemplate(dto: TemplateViewDto): void {
+    if (!dto.active) {
+      return;
+    }
+    const mapped = this.toSanitizedThemeTemplate(dto);
+    if (!mapped) {
+      return;
+    }
+    this.catalog.update((current) => [
+      ...current.filter((item) => item.id !== mapped.id),
+      mapped,
+    ]);
+  }
+
   async ensureTemplateLoaded(templateId: TemplateId): Promise<void> {
     const normalized = templateId.trim().toLowerCase();
     if (!this.templateApi || !normalized || this.hasTemplate(normalized)) {
@@ -237,17 +251,7 @@ export class ThemeEngineService {
     }
     try {
       const dto = await firstValueFrom(this.templateApi.getTemplateByCode(normalized));
-      if (!dto.active) {
-        return;
-      }
-      const mapped = this.toSanitizedThemeTemplate(dto);
-      if (!mapped) {
-        return;
-      }
-      this.catalog.update((current) => [
-        ...current.filter((item) => item.id !== mapped.id),
-        mapped,
-      ]);
+      this.registerRemoteTemplate(dto);
     } catch {
       // Fallback limpio al tema minimal si el código no existe en ms-template.
     }

@@ -75,7 +75,8 @@ public final class Profile {
     }
 
     public void updateAvatar(Optional<String> newAvatarUrl) {
-        this.avatarUrl = Objects.requireNonNull(newAvatarUrl, "AvatarUrl must not be null");
+        Objects.requireNonNull(newAvatarUrl, "AvatarUrl must not be null");
+        this.avatarUrl = AvatarUrl.ofOptional(newAvatarUrl).map(AvatarUrl::value);
     }
 
     public void selectTemplate(String newThemeId) {

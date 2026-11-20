@@ -92,6 +92,34 @@
   text-align: right;
 }
 
+.accounts-filters {
+  display: flex;
+  gap: var(--sl-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filter-input,
+.filter-select,
+.tier-select {
+  padding: var(--sl-space-2) var(--sl-space-3);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-sm);
+  background: var(--sl-color-surface);
+  color: var(--sl-color-ink);
+  font-size: var(--sl-text-sm);
+}
+
+.filter-input {
+  flex: 1 1 220px;
+}
+
+.plan-assign-group {
+  display: flex;
+  gap: var(--sl-space-2);
+  align-items: center;
+}
+
 .status-note {
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);

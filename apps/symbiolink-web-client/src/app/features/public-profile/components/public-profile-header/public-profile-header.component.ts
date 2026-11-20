@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { UserProfileSummary } from '../../../../core/models/bio-link.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 
@@ -13,4 +13,13 @@ import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avat
 })
 export class PublicProfileHeaderComponent {
   readonly profile = input.required<UserProfileSummary>();
+
+  protected readonly bioLine = computed<string>(() => {
+    const role = this.profile().roleTitle.trim();
+    const bio = this.profile().bio.trim();
+    if (role.length > 0 && bio.length > 0) {
+      return `${role}. ${bio}`;
+    }
+    return role || bio;
+  });
 }

@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 import type {
+  AccountAnalyticsEntitlements,
   DailyLinkClickRow,
   DailyVisitRow,
+  ProfileVisitRecord,
   UtcDateRange,
 } from '../../domain/models/analytics.model.js';
 import type {
@@ -28,22 +30,51 @@ export class PostgresAnalyticsAdapter
 {
   public constructor(@Inject(DB_POOL) private readonly pool: pg.Pool) {}
 
-  public async persistVisit(profileId: string, referrer?: string): Promise<void> {
-    await withTransaction(this.pool, async (client) => {
-      await client.query(
-        `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)
-         VALUES ($1, $2)`,
-        [profileId, referrer ?? null],
-      );
-      await client.query(
-        `INSERT INTO analytics_cqrs.daily_profile_rollups (profile_id, date, total_visits)
-         VALUES ($1, ${UTC_TODAY_DATE_SQL}, 1)
-         ON CONFLICT (profile_id, date)
-         DO UPDATE SET total_visits = daily_profile_rollups.total_visits + 1,
-                       updated_at = CURRENT_TIMESTAMP`,
-        [profileId],
-      );
-    });
+  public async persistVisit(
+    visit: ProfileVisitRecord,
+    session?: TransactionSession,
+  ): Promise<void> {
+    if (session) {
+      await this.writeVisitAndRollup(unwrapClient(session), visit);
+      return;
+    }
+    await withTransaction(this.pool, (client) =>
+      this.writeVisitAndRollup(client, visit),
+    );
+  }
+
+  public async upsertAccountEntitlements(
+    entitlements: AccountAnalyticsEntitlements,
+    session?: TransactionSession,
+  ): Promise<void> {
+    const queryable = session ? unwrapClient(session) : this.pool;
+    await queryable.query(
+      `INSERT INTO analytics_cqrs.account_entitlements
+         (account_id, plan_code, advanced_analytics, version, updated_at)
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+       ON CONFLICT (account_id) DO UPDATE
+         SET plan_code = EXCLUDED.plan_code,
+             advanced_analytics = EXCLUDED.advanced_analytics,
+             version = EXCLUDED.version,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE analytics_cqrs.account_entitlements.version <= EXCLUDED.version`,
+      [
+        entitlements.accountId,
+        entitlements.planCode,
+        entitlements.advancedAnalytics,
+        entitlements.version,
+      ],
+    );
+  }
+
+  public async hasAdvancedAnalytics(accountId: string): Promise<boolean> {
+    const res = await this.pool.query<{ advanced_analytics: boolean }>(
+      `SELECT advanced_analytics
+       FROM analytics_cqrs.account_entitlements
+       WHERE account_id = $1`,
+      [accountId],
+    );
+    return Boolean(res.rows[0]?.advanced_analytics);
   }
 
   public async persistClick(
@@ -164,6 +195,25 @@ export class PostgresAnalyticsAdapter
       await work(session);
       return true;
     });
+  }
+
+  private async writeVisitAndRollup(
+    client: pg.PoolClient,
+    visit: ProfileVisitRecord,
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO analytics_raw.profile_visits (profile_id, referrer)
+       VALUES ($1, $2)`,
+      [visit.profileId, visit.referrer ?? null],
+    );
+    await client.query(
+      `INSERT INTO analytics_cqrs.daily_profile_rollups (profile_id, date, total_visits)
+       VALUES ($1, ${UTC_TODAY_DATE_SQL}, 1)
+       ON CONFLICT (profile_id, date)
+       DO UPDATE SET total_visits = daily_profile_rollups.total_visits + 1,
+                     updated_at = CURRENT_TIMESTAMP`,
+      [visit.profileId],
+    );
   }
 
   private async writeClickAndRollup(

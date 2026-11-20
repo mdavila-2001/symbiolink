@@ -1,4 +1,5 @@
 import {
+  AnalyticsPeriodRestrictedException,
   AnalyticsUnauthenticatedException,
   ProfileAccessDeniedException,
 } from '../../domain/exceptions/analytics-domain.exception.js';
@@ -18,6 +19,7 @@ export class GetDashboardUseCase {
     const range = UtcDateRange.resolve(query.from, query.to, now);
     const accountId = requireAccountId(query.accountId);
     await this.assertOwnership(profileId, accountId);
+    await this.assertPlanAllowsRange(accountId, range, now);
 
     const [profileTotals, linkSummary, dailyVisits, dailyClicks] = await Promise.all([
       this.repository.fetchProfileTotals(profileId),
@@ -44,6 +46,20 @@ export class GetDashboardUseCase {
     const ownerAccountId = await this.repository.findAccountIdForProfile(profileId);
     if (!ownerAccountId || ownerAccountId !== accountId) {
       throw new ProfileAccessDeniedException();
+    }
+  }
+
+  private async assertPlanAllowsRange(
+    accountId: string,
+    range: UtcDateRange,
+    now: Date,
+  ): Promise<void> {
+    if (range.isAllowedForBasicPlan(now)) {
+      return;
+    }
+    const advanced = await this.repository.hasAdvancedAnalytics(accountId);
+    if (!advanced) {
+      throw new AnalyticsPeriodRestrictedException();
     }
   }
 }

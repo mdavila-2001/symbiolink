@@ -64,3 +64,9 @@ class InvalidQuotaLimitException(PlanDomainException):
 class InvalidBillingPeriodException(PlanDomainException):
     def __init__(self) -> None:
         super().__init__("Billing period must not end before it starts.")
+
+
+class InvalidAccountIdentifierException(PlanDomainException):
+    def __init__(self, raw_id: str) -> None:
+        super().__init__(f"Invalid account UUID '{raw_id}'.")
+        self.raw_id = raw_id

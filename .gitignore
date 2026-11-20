@@ -125,3 +125,6 @@ SymbioLinkBrain/.obsidian/workspace-mobile.json
 # --- SonarQube scanner (maven/gradle/CLI) work directories ---
 .sonar/
 .scannerwork/
+
+# --- Git worktrees ---
+.worktrees/

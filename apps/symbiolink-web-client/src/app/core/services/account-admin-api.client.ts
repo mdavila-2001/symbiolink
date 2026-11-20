@@ -46,6 +46,13 @@ export class AccountAdminApiClient {
     if (query.size !== undefined) {
       params = params.set('size', String(query.size));
     }
+    const trimmedQuery = query.q?.trim();
+    if (trimmedQuery) {
+      params = params.set('q', trimmedQuery);
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
     return params;
   }
 }

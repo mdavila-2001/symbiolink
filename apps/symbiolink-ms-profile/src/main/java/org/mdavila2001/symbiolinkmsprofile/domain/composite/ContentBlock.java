@@ -19,5 +19,13 @@ public interface ContentBlock {
 
     String configuration();
 
+    void updateConfiguration(String configuration);
+
+    void updateSortOrder(int sortOrder);
+
+    void activate();
+
+    void deactivate();
+
     void validateHierarchy();
 }

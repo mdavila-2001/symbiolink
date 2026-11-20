@@ -5,6 +5,10 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from './app.module.js';
+import {
+  VISIT_EVENT_PUBLISHER,
+  type VisitEventPublisher,
+} from './domain/ports/visit-event-publisher.port.js';
 import { DB_POOL } from './infrastructure/persistence/database.provider.js';
 
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
@@ -15,6 +19,7 @@ describe('Analytics HTTP contract', () => {
   let app: INestApplication<App>;
   let mockClient: { query: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> };
   let mockPool: { connect: ReturnType<typeof vi.fn>; query: ReturnType<typeof vi.fn> };
+  let mockPublisher: { publishProfileVisited: ReturnType<typeof vi.fn<VisitEventPublisher['publishProfileVisited']>> };
 
   beforeEach(async () => {
     delete process.env['RABBITMQ_URL'];
@@ -26,9 +31,14 @@ describe('Analytics HTTP contract', () => {
       connect: vi.fn().mockResolvedValue(mockClient),
       query: vi.fn().mockResolvedValue({ rows: [] }),
     };
+    mockPublisher = {
+      publishProfileVisited: vi.fn<VisitEventPublisher['publishProfileVisited']>().mockResolvedValue(undefined),
+    };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DB_POOL)
       .useValue(mockPool)
+      .overrideProvider(VISIT_EVENT_PUBLISHER)
+      .useValue(mockPublisher)
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -38,15 +48,20 @@ describe('Analytics HTTP contract', () => {
     await app.close();
   });
 
-  it('POST /api/v1/analytics/visits returns 202 QUEUED and writes visit + rollup', async () => {
+  it('POST /api/v1/analytics/visits returns 202 QUEUED and publishes to AMQP without writing DB directly', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/analytics/visits')
       .send({ profileId: PROFILE_ID, referrer: 'https://google.com' })
       .expect(202);
 
     expect(res.body).toEqual({ status: 'QUEUED' });
-    expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
-    expect(mockClient.query).toHaveBeenCalledWith('COMMIT');
+    expect(mockPublisher.publishProfileVisited).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: PROFILE_ID,
+        referrer: 'https://google.com',
+      }),
+    );
+    expect(mockClient.query).not.toHaveBeenCalled();
   });
 
   it('POST /api/v1/analytics/visits returns 422 problem+json on invalid UUID', async () => {
@@ -78,6 +93,25 @@ describe('Analytics HTTP contract', () => {
     expect(res.body).toMatchObject({ status: 403, code: 'ERR_PROFILE_ACCESS_DENIED_403' });
   });
 
+  it('GET /api/v1/analytics/profiles/:id/dashboard rejects BASICO account requesting > 7d range with 403', async () => {
+    mockPool.query.mockImplementation((sql: string) => {
+      if (sql.includes('account_profile_mappings')) {
+        return Promise.resolve({ rows: [{ account_id: OWNER_ID }] });
+      }
+      if (sql.includes('account_entitlements')) {
+        return Promise.resolve({ rows: [{ advanced_analytics: false }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/analytics/profiles/${PROFILE_ID}/dashboard?from=2026-10-20&to=2026-11-18`)
+      .set('x-account-id', OWNER_ID)
+      .expect(403);
+
+    expect(res.body).toMatchObject({ status: 403, code: 'ERR_ANALYTICS_PERIOD_RESTRICTED_403' });
+  });
+
   it('POST /api/v1/analytics/visits accepts an explicit null referrer and username', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/analytics/visits')
@@ -99,9 +133,15 @@ describe('Analytics HTTP contract', () => {
   });
 
   it('GET /api/v1/analytics/profiles/:id/dashboard returns 200 with zeros and a full series when the profile has no activity', async () => {
-    mockPool.query.mockImplementation((sql: string) =>
-      Promise.resolve(sql.includes('account_profile_mappings') ? { rows: [{ account_id: OWNER_ID }] } : { rows: [] }),
-    );
+    mockPool.query.mockImplementation((sql: string) => {
+      if (sql.includes('account_profile_mappings')) {
+        return Promise.resolve({ rows: [{ account_id: OWNER_ID }] });
+      }
+      if (sql.includes('account_entitlements')) {
+        return Promise.resolve({ rows: [{ advanced_analytics: true }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
 
     const res = await request(app.getHttpServer())
       .get(`/api/v1/analytics/profiles/${PROFILE_ID}/dashboard?from=2026-11-10&to=2026-11-12`)
@@ -127,14 +167,15 @@ describe('Analytics HTTP contract', () => {
     expect(res.body).toMatchObject({ status: 422, code: 'ERR_VALIDATION_422' });
   });
 
-  it('GET /api/v1/analytics/profiles/:id/dashboard returns consolidated rollup totals, daily series and top links for owner', async () => {
+  it('GET /api/v1/analytics/profiles/:id/dashboard returns consolidated rollup totals, daily series and top links for PRO owner', async () => {
     const LINK_A = '44444444-4444-4444-8444-444444444444';
     const LINK_B = '55555555-5555-4555-8555-555555555555';
-    // The profile and link rollup tables are each read twice (totals and per-day series): the SQL
-    // shape tells the two apart, so the series rows really reach the response.
     mockPool.query.mockImplementation((sql: string) => {
       if (sql.includes('account_profile_mappings')) {
         return Promise.resolve({ rows: [{ account_id: OWNER_ID }] });
+      }
+      if (sql.includes('account_entitlements')) {
+        return Promise.resolve({ rows: [{ advanced_analytics: true }] });
       }
       if (sql.includes('daily_profile_rollups') && sql.includes("to_char(date, 'YYYY-MM-DD')")) {
         return Promise.resolve({ rows: [{ day: '2026-11-11', total_visits: 4 }] });

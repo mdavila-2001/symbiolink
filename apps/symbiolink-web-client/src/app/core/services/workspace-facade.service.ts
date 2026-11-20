@@ -15,6 +15,11 @@ import {
   UserProfileSummary,
 } from '../models/bio-link.model';
 import { toBioLinkNode } from '../models/links-api.model';
+import type {
+  ContentBlockDto,
+  CreateBlockApiRequest,
+  UpdateBlockApiRequest,
+} from '../models/blocks-api.model';
 import { formatMinorAmount, type PaidPlanCode, type PaymentStatusResponse } from '../models/payment-api.model';
 import { isRfc9457ProblemError, localProblem } from '../models/problem-details.model';
 import {
@@ -44,6 +49,7 @@ import {
   ViewState,
 } from '../models/view-state.model';
 import { AuthStateService } from './auth-state.service';
+import { BlocksApiClient } from './blocks-api.client';
 import { LinksApiClient } from './links-api.client';
 import { MediaApiClient } from './media-api.client';
 import { retryWhileNotReady } from './not-ready-retry';
@@ -213,6 +219,7 @@ export class WorkspaceFacadeService {
   private readonly profileApi = inject(ProfileApiClient);
   private readonly mediaApi = inject(MediaApiClient);
   private readonly linksApi = inject(LinksApiClient);
+  private readonly blocksApi = inject(BlocksApiClient);
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly router = inject(Router, { optional: true });
   private linkSequence = 0;
@@ -268,10 +275,15 @@ export class WorkspaceFacadeService {
   readonly lifecycleActionPending = signal<boolean>(false);
   readonly downgradeCascadeNotice = signal<string | undefined>(undefined);
   readonly socialLinks = signal<readonly SocialLinkDto[]>([]);
+  readonly blocks = signal<readonly ContentBlockDto[]>([]);
   readonly savingProfileDetails = signal<boolean>(false);
   readonly uploadingAvatar = signal<boolean>(false);
   readonly avatarNotice = signal<string | null>(null);
   readonly savingSocialLinks = signal<boolean>(false);
+  readonly savingBlocks = signal<boolean>(false);
+  readonly uploadingBlockImage = signal<boolean>(false);
+  readonly lastUploadedBlockImageUrl = signal<string | null>(null);
+  readonly creatingProfile = signal<boolean>(false);
 
   readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
   readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
@@ -339,19 +351,46 @@ export class WorkspaceFacadeService {
     });
   }
 
-  requestSecondProfileCreation(): void {
-    if (this.quota().usedProfiles >= this.quota().maxProfiles) {
-      this.quotaLockContext.set({
-        reason: 'PROFILE_LIMIT_REACHED',
-        currentPlan: this.quota().planCode,
-        title: 'Cuota de perfiles alcanzada (1 / 1)',
-        detail:
-          'El bloqueo pesimista de ms-profile impide crear un segundo perfil en el Plan Básico.',
-        currentUsageLabel: '1 de 1 perfiles activos en esta cuenta',
-        proBenefitLabel:
-          'Actualiza al Plan Pro para gestionar hasta 5 perfiles y marcas bajo una sola cuenta.',
-      });
-      this.viewState.set(QUOTA_LOCKED_STATE);
+  requestSecondProfileCreation(): boolean {
+    const quota = this.quota();
+    if (quota.usedProfiles < quota.maxProfiles) {
+      return true;
+    }
+    this.quotaLockContext.set({
+      reason: 'PROFILE_LIMIT_REACHED',
+      currentPlan: quota.planCode,
+      title: `Cuota de perfiles alcanzada (${quota.usedProfiles} / ${quotaLimitLabel(quota.maxProfiles)})`,
+      detail:
+        'El bloqueo de cuota de ms-profile impide crear más perfiles bajo tu suscripción actual.',
+      currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles activos en esta cuenta`,
+      proBenefitLabel:
+        'Actualiza al Plan Pro o Enterprise para gestionar múltiples perfiles y marcas bajo una sola cuenta.',
+    });
+    this.viewState.set(QUOTA_LOCKED_STATE);
+    return false;
+  }
+
+  async createAdditionalProfile(displayName: string, username: string): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.creatingProfile.set(true);
+    try {
+      const created = await firstValueFrom(
+        this.profileApi.createProfile({ displayName: displayName.trim() }),
+      );
+      const claimed = await firstValueFrom(
+        this.profileApi.claimUsername(created.id, { username: username.trim().toLowerCase() }),
+      );
+      const accountId = this.auth.accountId() ?? EMPTY_REAL_PROFILE_BASE.accountId;
+      const summary = toUserProfileSummary(claimed, accountId, EMPTY_REAL_PROFILE_BASE);
+      this.profiles.update((list) => [...list, summary]);
+      this.activeProfileId.set(summary.id);
+      this.quota.update((q) => ({ ...q, usedProfiles: this.profiles().length }));
+      await this.loadProfileLinks(summary.id);
+      this.viewState.set('LOADED');
+    } finally {
+      this.creatingProfile.set(false);
     }
   }
 
@@ -493,6 +532,13 @@ export class WorkspaceFacadeService {
     this.profiles.set([toUserProfileSummary(profile, accountId, EMPTY_REAL_PROFILE_BASE)]);
     this.activeProfileId.set(profile.id);
     this.nodes.set([]);
+    const trimmedBio = command.bio?.trim();
+    if (trimmedBio) {
+      await this.updateProfileDetails({ displayName: command.displayName, bio: trimmedBio });
+    }
+    if (command.avatarFile) {
+      await this.uploadAndApplyAvatar(command.avatarFile);
+    }
     await this.loadAccountPlan();
     this.viewState.set('LOADED');
   }
@@ -622,6 +668,8 @@ export class WorkspaceFacadeService {
     this.lastPayment.set(undefined);
     this.downgradeCascadeNotice.set(undefined);
     this.socialLinks.set([]);
+    this.blocks.set([]);
+    this.lastUploadedBlockImageUrl.set(null);
     this.avatarNotice.set(null);
     this.profiles.set([INITIAL_PROFILE]);
     this.activeProfileId.set(INITIAL_PROFILE.id);
@@ -638,6 +686,99 @@ export class WorkspaceFacadeService {
       this.socialLinks.set(response.socialLinks);
     } catch (error) {
       this.recordProblem(error);
+    }
+  }
+
+  async loadBlocks(profileId: ProfileId): Promise<void> {
+    if (!this.auth.isAuthenticated() || !profileId) {
+      return;
+    }
+    try {
+      const list = await firstValueFrom(this.blocksApi.listBlocks(profileId));
+      this.blocks.set(list);
+    } catch (error) {
+      this.recordProblem(error);
+    }
+  }
+
+  async createContentBlock(request: CreateBlockApiRequest): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.savingBlocks.set(true);
+    try {
+      const created = await firstValueFrom(this.blocksApi.createBlock(profileId, request));
+      this.blocks.update((list) => [...list, created].sort((a, b) => a.sortOrder - b.sortOrder));
+      this.lastUploadedBlockImageUrl.set(null);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingBlocks.set(false);
+    }
+  }
+
+  async updateContentBlock(blockId: string, request: UpdateBlockApiRequest): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.savingBlocks.set(true);
+    try {
+      const updated = await firstValueFrom(this.blocksApi.updateBlock(profileId, blockId, request));
+      this.blocks.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingBlocks.set(false);
+    }
+  }
+
+  async deleteContentBlock(blockId: string): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.savingBlocks.set(true);
+    try {
+      await firstValueFrom(this.blocksApi.deleteBlock(profileId, blockId));
+      this.blocks.update((list) => list.filter((b) => b.id !== blockId));
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingBlocks.set(false);
+    }
+  }
+
+  async reorderContentBlocks(blockIds: readonly string[]): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.savingBlocks.set(true);
+    try {
+      const reordered = await firstValueFrom(this.blocksApi.reorderBlocks(profileId, blockIds));
+      this.blocks.set(reordered);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingBlocks.set(false);
+    }
+  }
+
+  async uploadBlockImage(file: File): Promise<void> {
+    const profileId = this.activeProfileId();
+    if (!this.auth.isAuthenticated() || !profileId) {
+      return;
+    }
+    this.uploadingBlockImage.set(true);
+    try {
+      const uploaded = await firstValueFrom(this.mediaApi.uploadImage(profileId, file, 'block_image'));
+      this.lastUploadedBlockImageUrl.set(uploaded.publicUrl);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.uploadingBlockImage.set(false);
     }
   }
 
@@ -958,6 +1099,28 @@ export class WorkspaceFacadeService {
     const dtos = await firstValueFrom(this.linksApi.listLinks(profileId));
     this.nodes.set(dtos.map((dto) => toBioLinkNode(dto)));
     this.recalculateLinkQuota();
+    await Promise.all([
+      this.loadSocialLinksSilently(profileId),
+      this.loadBlocksSilently(profileId),
+    ]);
+  }
+
+  private async loadSocialLinksSilently(profileId: ProfileId): Promise<void> {
+    try {
+      const response = await firstValueFrom(this.profileApi.getSocialLinks(profileId));
+      this.socialLinks.set(response.socialLinks);
+    } catch {
+      this.socialLinks.set([]);
+    }
+  }
+
+  private async loadBlocksSilently(profileId: ProfileId): Promise<void> {
+    try {
+      const blocks = await firstValueFrom(this.blocksApi.listBlocks(profileId));
+      this.blocks.set(blocks);
+    } catch {
+      this.blocks.set([]);
+    }
   }
 
   private async runApiMutation(action: () => Promise<void>): Promise<void> {

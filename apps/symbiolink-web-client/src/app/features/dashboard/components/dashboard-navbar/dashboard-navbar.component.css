@@ -1,15 +1,22 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
 .sidebar {
+  --sl-color-ink: var(--sl-color-venom-ink);
+  --sl-color-ink-secondary: var(--sl-color-venom-muted);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--sl-space-6);
+  min-width: 0;
   height: 100%;
   padding: var(--sl-space-6) var(--sl-space-4);
-  background-color: var(--sl-color-surface-subtle);
+  background: linear-gradient(180deg, var(--sl-color-obsidian-deep) 0%, var(--sl-color-obsidian) 100%);
+  border-right: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  color: var(--sl-color-venom-ink);
+  overflow-x: hidden;
 }
 
 .sidebar__top,
@@ -17,10 +24,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-4);
+  min-width: 0;
 }
 
 .sidebar__footer {
+  --sl-color-surface: var(--sl-color-obsidian-surface);
+  --sl-color-surface-subtle: #141c2f;
+  --sl-color-border: var(--sl-color-obsidian-border);
+  --sl-color-primary: var(--sl-color-venom-cyan);
+  --sl-color-primary-subtle: #0052ff26;
   gap: var(--sl-space-2);
+  padding-top: var(--sl-space-4);
+  border-top: var(--sl-border-width) solid var(--sl-color-obsidian-border);
 }
 
 .nav {
@@ -39,9 +54,9 @@
   gap: var(--sl-space-2);
   width: 100%;
   min-height: var(--sl-control-sm);
-  padding: var(--sl-space-1-5) var(--sl-space-3);
+  padding: var(--sl-space-2) var(--sl-space-3);
   border: 0;
-  border-radius: var(--sl-radius-sm);
+  border-radius: var(--sl-radius-md);
   background: transparent;
   color: var(--sl-color-ink-secondary);
   font-size: var(--sl-text-md);
@@ -55,20 +70,22 @@
 
 @media (hover: hover) {
   .nav__item:hover {
-    background-color: var(--sl-color-surface-muted);
-    color: var(--sl-color-ink);
+    background-color: var(--sl-color-obsidian-surface);
+    color: var(--sl-color-venom-ink);
   }
 }
 
 .nav__item[aria-current='page'] {
-  background-color: var(--sl-color-primary-subtle);
-  color: var(--sl-color-primary);
+  background-color: var(--sl-color-venom-glow);
+  color: var(--sl-color-venom-cyan);
   font-weight: var(--sl-weight-semibold);
 }
 
 @media (max-width: 768px) {
   .sidebar {
     padding: var(--sl-space-4);
+    border-right: 0;
+    border-bottom: var(--sl-border-width) solid var(--sl-color-border);
   }
 
   .nav__item {

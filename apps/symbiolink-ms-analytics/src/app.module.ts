@@ -1,15 +1,25 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { ConsumeVisitEventUseCase } from './application/use-cases/consume-visit-event.use-case.js';
 import { GetDashboardUseCase } from './application/use-cases/get-dashboard.use-case.js';
 import { RecordClickUseCase } from './application/use-cases/record-click.use-case.js';
 import { RecordVisitUseCase } from './application/use-cases/record-visit.use-case.js';
 import { SaveProfileMappingUseCase } from './application/use-cases/save-profile-mapping.use-case.js';
+import { SyncAccountEntitlementsUseCase } from './application/use-cases/sync-account-entitlements.use-case.js';
 import {
   ANALYTICS_REPOSITORY,
   INBOX_TRANSACTION_EXECUTOR,
   type AnalyticsRepository,
 } from './domain/ports/analytics-repository.port.js';
-import { AmqpConsumerAdapter } from './infrastructure/messaging/amqp-consumer.adapter.js';
+import {
+  VISIT_EVENT_PUBLISHER,
+  type VisitEventPublisher,
+} from './domain/ports/visit-event-publisher.port.js';
+import {
+  ANALYTICS_INBOUND_HANDLERS,
+  AmqpConsumerAdapter,
+} from './infrastructure/messaging/amqp-consumer.adapter.js';
+import { AmqpVisitPublisherAdapter } from './infrastructure/messaging/amqp-visit-publisher.adapter.js';
 import {
   DB_POOL,
   createDbPool,
@@ -22,16 +32,13 @@ import { ProblemDetailsFilter } from './presentation/filters/problem-details.fil
   imports: [],
   controllers: [AnalyticsController],
   providers: [
-    {
-      provide: DB_POOL,
-      useFactory: createDbPool,
-    },
+    { provide: DB_POOL, useFactory: createDbPool },
     PostgresAnalyticsAdapter,
     { provide: ANALYTICS_REPOSITORY, useExisting: PostgresAnalyticsAdapter },
     { provide: INBOX_TRANSACTION_EXECUTOR, useExisting: PostgresAnalyticsAdapter },
     {
-      provide: RecordVisitUseCase,
-      useFactory: (repo: AnalyticsRepository) => new RecordVisitUseCase(repo),
+      provide: ConsumeVisitEventUseCase,
+      useFactory: (repo: AnalyticsRepository) => new ConsumeVisitEventUseCase(repo),
       inject: [ANALYTICS_REPOSITORY],
     },
     {
@@ -45,11 +52,38 @@ import { ProblemDetailsFilter } from './presentation/filters/problem-details.fil
       inject: [ANALYTICS_REPOSITORY],
     },
     {
+      provide: SyncAccountEntitlementsUseCase,
+      useFactory: (repo: AnalyticsRepository) => new SyncAccountEntitlementsUseCase(repo),
+      inject: [ANALYTICS_REPOSITORY],
+    },
+    {
+      provide: ANALYTICS_INBOUND_HANDLERS,
+      useFactory: (
+        saveProfileMapping: SaveProfileMappingUseCase,
+        recordClick: RecordClickUseCase,
+        consumeVisit: ConsumeVisitEventUseCase,
+        syncEntitlements: SyncAccountEntitlementsUseCase,
+      ) => ({ saveProfileMapping, recordClick, consumeVisit, syncEntitlements }),
+      inject: [
+        SaveProfileMappingUseCase,
+        RecordClickUseCase,
+        ConsumeVisitEventUseCase,
+        SyncAccountEntitlementsUseCase,
+      ],
+    },
+    AmqpConsumerAdapter,
+    AmqpVisitPublisherAdapter,
+    { provide: VISIT_EVENT_PUBLISHER, useExisting: AmqpVisitPublisherAdapter },
+    {
+      provide: RecordVisitUseCase,
+      useFactory: (publisher: VisitEventPublisher) => new RecordVisitUseCase(publisher),
+      inject: [VISIT_EVENT_PUBLISHER],
+    },
+    {
       provide: GetDashboardUseCase,
       useFactory: (repo: AnalyticsRepository) => new GetDashboardUseCase(repo),
       inject: [ANALYTICS_REPOSITORY],
     },
-    AmqpConsumerAdapter,
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },
   ],
 })

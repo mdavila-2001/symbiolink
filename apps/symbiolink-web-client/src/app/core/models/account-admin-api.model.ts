@@ -2,9 +2,13 @@ export type AdminAccountRole = 'ROLE_ADMIN' | 'ROLE_USER';
 
 export type AdminAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
 
+export type AdminAccountStatusFilter = 'ACTIVE' | 'SUSPENDED';
+
 export interface AdminAccountsQuery {
   readonly page?: number;
   readonly size?: number;
+  readonly q?: string;
+  readonly status?: AdminAccountStatusFilter;
 }
 
 /** DTO de cada fila devuelta por `GET /api/v1/admin/users` (ms-identity). */

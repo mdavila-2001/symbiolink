@@ -2,6 +2,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import java.time.Instant;
 import java.util.List;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.BlockView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
@@ -11,6 +12,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,15 +21,23 @@ public class GetPublicProfileUseCase {
 
     private final ProfileRepository profileRepository;
     private final LinkRepository linkRepository;
-    private final GetSocialLinksUseCase getSocialLinksUseCase;
+    private final PublicProfileSupplementReader supplementReader;
+
+    @Autowired
+    public GetPublicProfileUseCase(
+            ProfileRepository profileRepository,
+            LinkRepository linkRepository,
+            PublicProfileSupplementReader supplementReader) {
+        this.profileRepository = profileRepository;
+        this.linkRepository = linkRepository;
+        this.supplementReader = supplementReader;
+    }
 
     public GetPublicProfileUseCase(
             ProfileRepository profileRepository,
             LinkRepository linkRepository,
             GetSocialLinksUseCase getSocialLinksUseCase) {
-        this.profileRepository = profileRepository;
-        this.linkRepository = linkRepository;
-        this.getSocialLinksUseCase = getSocialLinksUseCase;
+        this(profileRepository, linkRepository, new PublicProfileSupplementReader(getSocialLinksUseCase));
     }
 
     @Transactional(readOnly = true)
@@ -39,17 +49,21 @@ public class GetPublicProfileUseCase {
         if (profile.status() == ProfileStatus.SUSPENDED) {
             throw new ProfileSuspendedException(rawUsername);
         }
-
         if (profile.status() != ProfileStatus.ACTIVE) {
             throw new ProfileNotFoundException(rawUsername);
         }
 
+        return assemblePublicView(profile, username);
+    }
+
+    private PublicProfileView assemblePublicView(Profile profile, Username username) {
         Instant now = Instant.now();
         List<LinkView> links = linkRepository.findActiveByProfileId(profile.id()).stream()
                 .filter(link -> link.isVisibleAt(now))
                 .map(LinkView::fromDomain)
                 .toList();
-        List<SocialLinkView> socialLinks = getSocialLinksUseCase.readForProfile(profile.id());
+        List<SocialLinkView> socialLinks = supplementReader.readSocialLinks(profile.id());
+        List<BlockView> blocks = supplementReader.readPublicBlocks(profile.id());
 
         return new PublicProfileView(
                 profile.id().value(),
@@ -60,7 +74,8 @@ public class GetPublicProfileUseCase {
                 profile.themeId(),
                 profile.isHideBranding(),
                 links,
-                socialLinks);
+                socialLinks,
+                blocks);
     }
 
     public static class ProfileNotFoundException extends ProfileDomainException {

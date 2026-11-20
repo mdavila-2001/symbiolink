@@ -13,9 +13,9 @@
 
 ```text
                                  +--------------------------------+
-                                 |  Web Client (Angular 20+)      |
+                                 |  Web Client (Angular 22+)      |
                                  |  - SSR: /:username (SEO)       |
-                                 |  - CSR: /dashboard (Signals)   |
+                                 |  - CSR: /dashboard, /admin     |
                                  +---------------+----------------+
                                                  | (HTTPS / WSS)
                                                  v
@@ -26,29 +26,22 @@
                                  |  - JWT & Redis JTI Blacklist   |
                                  +---------------+----------------+
                                                  | (Internal Tier)
-        +--------------------+-------------------+--------------------+--------------------+
-        |                    |                   |                    |                    |
-        v                    v                   v                    v                    v
-+---------------+    +---------------+   +---------------+    +---------------+    +---------------+
-| ms-identity   |    | ms-profile    |   | ms-plan       |    | ms-media      |    | ms-template   |
-| Java 27       |    | Java 27       |   | Python 3.14   |    | Python 3.14   |    | NestJS 11     |
-| Spring Boot 4 |    | Spring Boot 4 |   | Django 5.2/6  |    | Django + S3   |    | Mongoose      |
-| NeonDB        |    | NeonDB        |   | NeonDB        |    | MinIO S3      |    | MongoDB Atlas |
-+-------+-------+    +-------+-------+   +-------+-------+    +---------------+    +-------+-------+
-        |                    |                   |                                         |
-        +--------------------+-------------------+-----------------------------------------+
-                             |
-                             v (Topic: symbiolink.events.topic)
-                    +-----------------+
-                    | RabbitMQ Broker |
-                    +--------+--------+
-                             |
-                             v (Events: Visits, Clicks)
-                    +-----------------+
-                    | ms-analytics    |
-                    | NestJS 11       |
-                    | PostgreSQL CQRS |
-                    +-----------------+
+  +--------------+---------------+---------------+---------------+---------------+---------------+
+  |              |               |               |               |               |               |
+  v              v               v               v               v               v               v
++------------+ +------------+ +------------+ +------------+ +------------+ +------------+ +------------+
+|ms-identity | |ms-profile  | |ms-payment  | |ms-plan     | |ms-media    | |ms-template | |ms-analytics|
+|Java 27     | |Java 27     | |Java 27     | |Python 3.12 | |Python 3.12 | |NestJS 11   | |NestJS 11   |
+|Spring 4.x  | |Spring 4.x  | |Spring 4.x  | |Django Clean| |Django + S3 | |Mongoose    | |PostgreSQL  |
+|NeonDB      | |NeonDB      | |NeonDB      | |NeonDB      | |MinIO S3    | |MongoDB Rs0 | |CQRS DB     |
++-----+------+ +-----+------+ +-----+------+ +-----+------+ +------------+ +-----+------+ +-----+------+
+      |              |              |              |                             |              ^
+      +--------------+--------------+--------------+-----------------------------+--------------+
+                                    | (Topic: symbiolink.events.topic)
+                                    v
+                           +-----------------+
+                           | RabbitMQ Broker |
+                           +-----------------+
 ```
 
 ---
@@ -57,14 +50,15 @@
 
 | Servicio | Directorio | Lenguaje & Framework | Puerto Local | Persistencia | Responsabilidad Principal |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`web-client`** | `apps/symbiolink-web-client` | Angular (v19/v20+) Standalone + Signals | `4200` / `4000` | Gateway REST | Fachada pública `/:username` en SSR con OpenGraph; Dashboard `/dashboard` en CSR. |
-| **`api-gateway`** | `apps/symbiolink-api-gateway` | NestJS 11 + TypeScript 5.8+ Estricto | `3000` / `8080` | Redis 7.4 | Proxy inverso, CORS whitelist, limitador de tasa y lista negra de revocación JWT. |
-| **`ms-identity`** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x (Virtual Threads) | `8081` | NeonDB (`symbiolink_identity_db`) | Registro Argon2id, login, rotación de sesiones y publicación Outbox. |
-| **`ms-profile`** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | `8082` | NeonDB (`symbiolink_profile_db`) | Perfiles 1:N, árbol Composite de bloques/enlaces, bloqueo pesimista en cuotas y anti-IDOR. |
-| **`ms-plan`** | `apps/symbiolink-ms-plan` | Python 3.14 + Django 5.2+/6.x + DRF | `8000` | NeonDB (`symbiolink_plan_db`) | Estrategias de suscripción (`BASICO` vs `PRO`), cuotas y administración de planes. |
-| **`ms-media`** | `apps/symbiolink-ms-media` | Python 3.14 + Django + MinIO SDK | `8001` | NeonDB (`symbiolink_media_db`) + MinIO | Validación con Magic Numbers, deduplicación SHA-256 (64KB) y conversión WebP Pillow. |
-| **`ms-template`** | `apps/symbiolink-ms-template` | NestJS 11 + Mongoose | `3001` | MongoDB Atlas (`symbiolink_template_db`) | Catálogo de temas visuales, tokens de diseño y transacciones multi-documento. |
-| **`ms-analytics`** | `apps/symbiolink-ms-analytics` | NestJS 11 + PostgreSQL | `3002` | NeonDB (`symbiolink_analytics_db`) | Ingesta asíncrona `202 Accepted` de visitas/clics y proyecciones de rollup diario O(1). |
+| **`web-client`** | `apps/symbiolink-web-client` | Angular 22+ Standalone + Signals | `4200` / `4000` | Gateway REST | Fachada pública `/:username` en SSR con OpenGraph/JSON-LD; Studio `/dashboard`, `/dashboard/stats` y `/admin` en CSR. |
+| **`api-gateway`** | `apps/symbiolink-api-gateway` | NestJS 11 + TypeScript 5.8+ Estricto | `3000` | Redis 7.4 | Proxy inverso, CORS whitelist, limitador de tasa y lista negra de revocación JWT/cuenta. |
+| **`ms-identity`** | `apps/symbiolink-ms-identity` | Java 27 + Spring Boot 4.x (Virtual Threads) | `8081` | NeonDB (`symbiolink_identity_db`) | Registro Argon2id, login RS256, rotación refresh, moderación admin y publicación Outbox. |
+| **`ms-profile`** | `apps/symbiolink-ms-profile` | Java 27 + Spring Boot 4.x | `8082` | NeonDB (`symbiolink_profile_db`) | Perfiles 1:N, Composite de enlaces y bloques (`HEADER`/`MEDIA_EMBED`/`CONTACT`/`SOCIALS_GROUP`), cuotas pesimistas y anti-IDOR. |
+| **`ms-payment`** | `apps/symbiolink-ms-payment` | Java 27 + Spring Boot 4.x (Gradle) | `8083` | NeonDB (`symbiolink_payments_db`) | Checkout simulado idempotente, webhooks HMAC, máquina de estados y reembolso total/prorrateado (`30d` / `365d`). |
+| **`ms-plan`** | `apps/symbiolink-ms-plan` | Python 3.12 + Django + DRF Clean | `8000` | NeonDB (`symbiolink_plan_db`) | Catálogo público de planes (`BASICO`, `PRO`, `ENTERPRISE`), Strategy Pattern, asignación y cuotas Outbox. |
+| **`ms-media`** | `apps/symbiolink-ms-media` | Python 3.12 + Django + MinIO SDK | `8001` | NeonDB (`symbiolink_media_db`) + MinIO | Validación por Magic Numbers (`2048 B`), deduplicación SHA-256 (`64 KB`) y conversión WebP Pillow. |
+| **`ms-template`** | `apps/symbiolink-ms-template` | NestJS 11 + Mongoose | `3001` | MongoDB Atlas / `rs0` (`symbiolink_template_db`) | Catálogo público/admin de temas visuales, tokens `$jsonSchema` y transacciones multi-documento Outbox. |
+| **`ms-analytics`** | `apps/symbiolink-ms-analytics` | NestJS 11 + PostgreSQL CQRS | `3002` | NeonDB (`symbiolink_analytics_db`) | Ingesta asíncrona `202 Accepted` vía RabbitMQ (`analytics.visits.queue`, `analytics.clicks.queue`), ventana UTC por nivel y rollups O(1). |
 
 ---
 
@@ -109,14 +103,22 @@ Toda la documentación técnica, contratos de API, especificaciones DDL, topolog
 
 ### 1. Prerrequisitos
 - **Docker & Docker Compose** (v24+)
-- **Node.js** (v20+) & **npm** (v10+)
-- **Java JDK 21 o 27**
-- **Python 3.12 o 3.14** (con gestor de entorno `venv`)
+- **Node.js** (v22+) & **Yarn** (v4+ vía Corepack)
+- **Java JDK 27**
+- **Python 3.12** (con `venv`)
 
-### 2. Infraestructura Local
+### 2. Stack Local Autónomo y Verificación Rápida
 ```bash
-# Levantar broker RabbitMQ, Redis y MinIO local
-docker compose -f infra/docker/docker-compose.yml up -d
+# Levantar los 9 servicios + PostgreSQL + MongoDB rs0 + MinIO + Redis + RabbitMQ + semillas
+node infra/scripts/local-stack.mjs up
+node infra/scripts/local-stack.mjs seed
+node infra/scripts/local-stack.mjs verify
+
+# Conectar con servicios cloud declarados en .env y apps/*/.env
+docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
+
+# Verificación unit + lint + typecheck paralela en los 9 servicios (sin Docker)
+node infra/scripts/verify-fast.mjs
 ```
 
 ### 3. Migraciones de Base de Datos
@@ -126,7 +128,8 @@ Aplicar los scripts ubicados en `infra/database/migrations/`:
 3. `03_symbiolink_plan_db.sql`
 4. `04_symbiolink_media_db.sql`
 5. `05_symbiolink_analytics_db.sql`
-6. `06_symbiolink_template_mongo.js` (en MongoDB Atlas o contenedor Mongo local)
+6. `06_symbiolink_template_mongo.js` (MongoDB Replica Set `rs0`)
+7. `07_symbiolink_payments_db.sql` (`ms-payment`)
 
 ### 4. Ejecución de Microservicios
 Consultar la sección 5 de `AGENTS.md` o el apartado 7 de [`MVP-Walking-Skeleton-Blueprint.md`](./SymbioLinkBrain/01-Projects/MVP-Walking-Skeleton-Blueprint.md) para levantar cada servicio en su puerto correspondiente.

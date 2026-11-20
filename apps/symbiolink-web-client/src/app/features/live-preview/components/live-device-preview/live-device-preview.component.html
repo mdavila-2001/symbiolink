@@ -42,6 +42,11 @@
         }
       </div>
     </div>
-    <footer class="phone__footer">Sincronizado con {{ activeCount() }} nodos activos</footer>
+    <footer class="phone__footer">
+      Sincronizado con {{ activeCount() }} nodos activos
+      @if (!profile().hideBranding) {
+        · Powered by SymbioLink
+      }
+    </footer>
   </div>
 </app-panel>

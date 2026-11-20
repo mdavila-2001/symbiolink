@@ -13,10 +13,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mdavila2001.symbiolinkmsprofile.application.dto.BlockView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.PublicProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
+import org.mdavila2001.symbiolinkmsprofile.domain.composite.LeafContentBlock;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
@@ -27,6 +31,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 
@@ -111,5 +116,42 @@ class GetPublicProfileUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute("pend")).isInstanceOf(ProfileNotFoundException.class);
         assertThatThrownBy(() -> useCase.execute("ghost")).isInstanceOf(ProfileNotFoundException.class);
+    }
+
+    @Test
+    void returnsOnlyActiveCustomBlocksOrderedBySortOrder() {
+        ProfileRepository profileRepository = mock(ProfileRepository.class);
+        LinkRepository linkRepository = mock(LinkRepository.class);
+        GetSocialLinksUseCase socialLinksUseCase = mock(GetSocialLinksUseCase.class);
+        ContentBlockRepository blockRepository = mock(ContentBlockRepository.class);
+        PublicProfileSupplementReader supplementReader =
+                new PublicProfileSupplementReader(socialLinksUseCase, blockRepository);
+        GetPublicProfileUseCase useCase =
+                new GetPublicProfileUseCase(profileRepository, linkRepository, supplementReader);
+
+        ProfileId profileId = new ProfileId(UUID.randomUUID());
+        Profile active = Profile.restore(profileId, new AccountId(UUID.randomUUID()), new DisplayName("Cara"))
+                .restoreLifecycle(Optional.of(Username.of("cara")), ProfileStatus.ACTIVE, 1L);
+
+        LeafContentBlock contact = new LeafContentBlock(
+                BlockId.newId(), profileId, Optional.empty(), BlockType.CONTACT, 2, true,
+                "{\"label\":\"Contacto\",\"email\":\"cara@symbiolink.io\"}");
+        LeafContentBlock header = new LeafContentBlock(
+                BlockId.newId(), profileId, Optional.empty(), BlockType.HEADER, 0, true,
+                "{\"heading\":\"Destacado\"}");
+        LeafContentBlock hidden = new LeafContentBlock(
+                BlockId.newId(), profileId, Optional.empty(), BlockType.HEADER, 1, false,
+                "{\"heading\":\"Oculto\"}");
+        LeafContentBlock socials = new LeafContentBlock(
+                BlockId.newId(), profileId, Optional.empty(), BlockType.SOCIALS_GROUP, 0, true, "[]");
+
+        when(profileRepository.findByUsername(Username.of("cara"))).thenReturn(Optional.of(active));
+        when(linkRepository.findActiveByProfileId(profileId)).thenReturn(List.of());
+        when(socialLinksUseCase.readForProfile(profileId)).thenReturn(List.of());
+        when(blockRepository.findByProfileId(profileId)).thenReturn(List.of(contact, header, hidden, socials));
+
+        PublicProfileView view = useCase.execute("cara");
+
+        assertThat(view.blocks()).extracting(BlockView::type).containsExactly("HEADER", "CONTACT");
     }
 }

@@ -1,6 +1,8 @@
 export const ERR_UNAUTHENTICATED = 'ERR_UNAUTHENTICATED_401';
 export const ERR_PROFILE_ACCESS_DENIED = 'ERR_PROFILE_ACCESS_DENIED_403';
+export const ERR_ANALYTICS_PERIOD_RESTRICTED = 'ERR_ANALYTICS_PERIOD_RESTRICTED_403';
 export const ERR_VALIDATION = 'ERR_VALIDATION_422';
+export const ERR_ANALYTICS_BROKER_UNAVAILABLE = 'ERR_ANALYTICS_BROKER_UNAVAILABLE_503';
 
 export abstract class AnalyticsDomainException extends Error {
   protected constructor(
@@ -34,6 +36,32 @@ export class ProfileAccessDeniedException extends AnalyticsDomainException {
       ERR_PROFILE_ACCESS_DENIED,
       'Profile Access Denied',
       'profile-access-denied',
+      detail,
+    );
+  }
+}
+
+export class AnalyticsPeriodRestrictedException extends AnalyticsDomainException {
+  public constructor(
+    detail = 'Basic plan analytics are restricted to the last 7 UTC days; upgrade to Pro for up to 90 days.',
+  ) {
+    super(
+      403,
+      ERR_ANALYTICS_PERIOD_RESTRICTED,
+      'Analytics Period Restricted',
+      'analytics-period-restricted',
+      detail,
+    );
+  }
+}
+
+export class AnalyticsBrokerUnavailableException extends AnalyticsDomainException {
+  public constructor(detail = 'Analytics message broker is temporarily unavailable.') {
+    super(
+      503,
+      ERR_ANALYTICS_BROKER_UNAVAILABLE,
+      'Service Unavailable',
+      'service-unavailable',
       detail,
     );
   }

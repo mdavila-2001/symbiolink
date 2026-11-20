@@ -1,23 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as amqp from 'amqplib';
+import type { ConsumeVisitEventUseCase } from '../../application/use-cases/consume-visit-event.use-case.js';
 import type { RecordClickUseCase } from '../../application/use-cases/record-click.use-case.js';
 import type { SaveProfileMappingUseCase } from '../../application/use-cases/save-profile-mapping.use-case.js';
+import type { SyncAccountEntitlementsUseCase } from '../../application/use-cases/sync-account-entitlements.use-case.js';
+import { AnalyticsBrokerUnavailableException } from '../../domain/exceptions/analytics-domain.exception.js';
 import type {
   InboxTransactionExecutor,
   TransactionSession,
 } from '../../domain/ports/analytics-repository.port.js';
 import { AmqpConsumerAdapter } from './amqp-consumer.adapter.js';
+import { AmqpVisitPublisherAdapter } from './amqp-visit-publisher.adapter.js';
 
 vi.mock('amqplib', () => ({
   connect: vi.fn(),
 }));
 
-describe('AmqpConsumerAdapter', () => {
+describe('AmqpConsumerAdapter & AmqpVisitPublisherAdapter', () => {
   let adapter: AmqpConsumerAdapter;
   let fakeSession: TransactionSession;
   let inboxExecutor: { runIdempotently: ReturnType<typeof vi.fn<InboxTransactionExecutor['runIdempotently']>> };
   let saveMapping: { execute: ReturnType<typeof vi.fn> };
   let recordClick: { execute: ReturnType<typeof vi.fn> };
+  let consumeVisit: { execute: ReturnType<typeof vi.fn> };
+  let syncEntitlements: { execute: ReturnType<typeof vi.fn> };
   let mockChannel: { ack: ReturnType<typeof vi.fn>; nack: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -30,12 +36,15 @@ describe('AmqpConsumerAdapter', () => {
     };
     saveMapping = { execute: vi.fn().mockResolvedValue(undefined) };
     recordClick = { execute: vi.fn().mockResolvedValue(undefined) };
+    consumeVisit = { execute: vi.fn().mockResolvedValue(undefined) };
+    syncEntitlements = { execute: vi.fn().mockResolvedValue(undefined) };
     mockChannel = { ack: vi.fn(), nack: vi.fn() };
-    adapter = new AmqpConsumerAdapter(
-      inboxExecutor,
-      saveMapping as unknown as SaveProfileMappingUseCase,
-      recordClick as unknown as RecordClickUseCase,
-    );
+    adapter = new AmqpConsumerAdapter(inboxExecutor, {
+      saveProfileMapping: saveMapping as unknown as SaveProfileMappingUseCase,
+      recordClick: recordClick as unknown as RecordClickUseCase,
+      consumeVisit: consumeVisit as unknown as ConsumeVisitEventUseCase,
+      syncEntitlements: syncEntitlements as unknown as SyncAccountEntitlementsUseCase,
+    });
   });
 
   it('processes profile.created event inside inbox transaction and acks message', async () => {
@@ -60,6 +69,49 @@ describe('AmqpConsumerAdapter', () => {
     );
     expect(saveMapping.execute).toHaveBeenCalledWith(envelope.payload, fakeSession);
     expect(mockChannel.ack).toHaveBeenCalledWith(msg);
+  });
+
+  it('processes analytics.profile.visited and plan.entitlements.changed idempotently', async () => {
+    const visitMsg = {
+      content: Buffer.from(JSON.stringify({
+        eventId: '88888888-8888-4888-8888-888888888888',
+        eventType: 'analytics.profile.visited',
+        payload: { profileId: '22222222-2222-4222-8222-222222222222', referrer: 'https://ref.io' },
+      })),
+    } as amqp.ConsumeMessage;
+
+    await (adapter as unknown as { handleVisitMessage(c: unknown, m: unknown): Promise<void> })
+      .handleVisitMessage(mockChannel, visitMsg);
+    expect(consumeVisit.execute).toHaveBeenCalledWith(
+      { profileId: '22222222-2222-4222-8222-222222222222', referrer: 'https://ref.io' },
+      fakeSession,
+    );
+
+    const entMsg = {
+      content: Buffer.from(JSON.stringify({
+        eventId: '99999999-9999-4999-9999-999999999999',
+        eventType: 'plan.entitlements.changed',
+        payload: {
+          accountId: '33333333-3333-4333-8333-333333333333',
+          tier: 'PRO',
+          advancedAnalytics: true,
+          version: 4,
+        },
+      })),
+    } as amqp.ConsumeMessage;
+
+    await (adapter as unknown as { handleEntitlementsMessage(c: unknown, m: unknown): Promise<void> })
+      .handleEntitlementsMessage(mockChannel, entMsg);
+    expect(syncEntitlements.execute).toHaveBeenCalledWith(
+      {
+        accountId: '33333333-3333-4333-8333-333333333333',
+        planCode: 'PRO',
+        advancedAnalytics: true,
+        version: 4,
+      },
+      fakeSession,
+    );
+    expect(mockChannel.ack).toHaveBeenCalledTimes(2);
   });
 
   it('acks duplicate event without invoking use cases', async () => {
@@ -138,11 +190,23 @@ describe('AmqpConsumerAdapter', () => {
     expect(mockChannel.nack).toHaveBeenCalledWith(badMsg, false, false);
   });
 
-  describe('queue verification and reconnect backoff', () => {
+  it('throws 503 AnalyticsBrokerUnavailableException when publishing while disconnected', async () => {
+    const publisher = new AmqpVisitPublisherAdapter(adapter);
+    await expect(
+      publisher.publishProfileVisited({
+        eventId: 'evt-1',
+        profileId: '22222222-2222-4222-8222-222222222222',
+        occurredAt: '2026-11-19T12:00:00Z',
+      }),
+    ).rejects.toThrow(AnalyticsBrokerUnavailableException);
+  });
+
+  describe('queue verification, publishing and reconnect backoff', () => {
     const channelWith = (overrides: Record<string, unknown> = {}) => ({
       assertQueue: vi.fn(),
       checkQueue: vi.fn().mockResolvedValue({}),
       consume: vi.fn().mockResolvedValue({}),
+      publish: vi.fn().mockReturnValue(true),
       on: vi.fn(),
       close: vi.fn().mockResolvedValue(undefined),
       ...overrides,
@@ -171,20 +235,10 @@ describe('AmqpConsumerAdapter', () => {
       }
     });
 
-    it('uses checkQueue and recovers connection after initial failure', async () => {
+    it('uses checkQueue for all 4 queues, publishes visit events and recovers connection', async () => {
       process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
-      const channel = {
-        assertQueue: vi.fn(),
-        checkQueue: vi.fn().mockResolvedValue({}),
-        consume: vi.fn().mockResolvedValue({}),
-        on: vi.fn(),
-        close: vi.fn().mockResolvedValue(undefined),
-      };
-      const conn = {
-        createChannel: vi.fn().mockResolvedValue(channel),
-        on: vi.fn(),
-        close: vi.fn().mockResolvedValue(undefined),
-      };
+      const channel = channelWith();
+      const conn = connectionWith(channel);
       vi.mocked(amqp.connect)
         .mockRejectedValueOnce(new Error('ECONNREFUSED'))
         .mockResolvedValueOnce(conn as unknown as amqp.ChannelModel);
@@ -194,10 +248,28 @@ describe('AmqpConsumerAdapter', () => {
 
       await vi.advanceTimersByTimeAsync(1500);
       expect(channel.checkQueue).toHaveBeenCalledWith('analytics.profile-mapping.queue');
+      expect(channel.checkQueue).toHaveBeenCalledWith('analytics.visits.queue');
       expect(channel.checkQueue).toHaveBeenCalledWith('analytics.clicks.queue');
+      expect(channel.checkQueue).toHaveBeenCalledWith('analytics.plan-entitlements.queue');
       expect(channel.assertQueue).not.toHaveBeenCalled();
       expect(adapter.getHealthStatus()).toBe('connected');
+
+      const publisher = new AmqpVisitPublisherAdapter(adapter);
+      await publisher.publishProfileVisited({
+        eventId: 'evt-pub-1',
+        profileId: '22222222-2222-4222-8222-222222222222',
+        username: 'valeria',
+        referrer: 'https://example.com',
+        occurredAt: '2026-11-19T12:00:00Z',
+      });
+      expect(channel.publish).toHaveBeenCalledWith(
+        'symbiolink.events.topic',
+        'analytics.profile.visited',
+        expect.any(Buffer),
+        expect.objectContaining({ persistent: true, messageId: 'evt-pub-1' }),
+      );
     });
+
     it('closes the leaked connection when createChannel fails before scheduling the reconnect', async () => {
       process.env['RABBITMQ_URL'] = 'amqp://guest:guest@localhost:5672';
       const brokenConn = connectionWith(undefined, {

@@ -1,7 +1,7 @@
 <form (submit)="submitNewLink($event)" novalidate>
   <app-panel
     title="Añadir nuevo nodo al árbol de enlaces"
-    description="Cada enlace genera un identificador corto con redirección temporal HTTP 302."
+    description="Agrega enlaces verificados a tu perfil y mide cada clic de tu audiencia."
   >
     <app-badge slot="actions" [label]="'Disponibles: ' + remainingLabel() + ' enlaces'" />
     <div class="fields">
@@ -18,7 +18,7 @@
           [(value)]="targetUrl"
           fieldId="new-link-url"
           label="URL de destino verificada"
-          hint="Debe iniciar con https:// para superar la validación anti-phishing."
+          hint="Incluye https:// al inicio (por ejemplo, https://tu-sitio.com)."
           type="url"
           [required]="true"
         />

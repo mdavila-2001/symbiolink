@@ -17,11 +17,20 @@
       >
         Volver al Dashboard
       </app-button>
+      <app-button
+        variant="tertiary"
+        size="sm"
+        (pressed)="handleLogout()"
+        ariaLabel="Cerrar sesión"
+      >
+        Cerrar sesión
+      </app-button>
     </div>
   </header>
 
   <nav class="admin-tabs-nav" role="tablist" aria-label="Secciones del panel de administración">
     <button
+      id="tab-templates"
       role="tab"
       type="button"
       class="tab-btn"
@@ -33,6 +42,7 @@
       Catálogo de Templates
     </button>
     <button
+      id="tab-accounts"
       role="tab"
       type="button"
       class="tab-btn"
@@ -44,6 +54,7 @@
       Moderación de Cuentas
     </button>
     <button
+      id="tab-tiers"
       role="tab"
       type="button"
       class="tab-btn"
@@ -75,6 +86,8 @@
         [templates]="templates()"
         [loading]="loading()"
         [actionInProgressId]="actionInProgressId()"
+        (createRequested)="handleCreateTemplate($event)"
+        (updateRequested)="handleUpdateTemplate($event)"
         (publishRequested)="handlePublishTemplate($event)"
         (deactivateRequested)="handleDeactivateTemplate($event)"
         (refreshRequested)="loadTemplates()"
@@ -89,6 +102,8 @@
         [page]="accountsPage()"
         [totalElements]="accountsTotalElements()"
         [totalPages]="accountsTotalPages()"
+        (filterChanged)="handleAccountFilterChanged($event)"
+        (assignPlanRequested)="handleAssignAccountPlan($event)"
         (suspendRequested)="handleSuspendAccount($event)"
         (reactivateRequested)="handleReactivateAccount($event)"
         (pageChanged)="loadAccounts($event)"

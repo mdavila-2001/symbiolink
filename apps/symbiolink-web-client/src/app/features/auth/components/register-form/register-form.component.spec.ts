@@ -37,7 +37,7 @@ async function render() {
   const submit = (): void => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
   };
-  return { root, fillAll, submit, submitted, switches };
+  return { fixture, root, fillAll, submit, submitted, switches };
 }
 
 describe('RegisterFormComponent', () => {
@@ -91,5 +91,24 @@ describe('RegisterFormComponent', () => {
 
     expect(root.querySelectorAll('[role="meter"]')).toHaveLength(1);
     expect(root.querySelector<HTMLInputElement>('#reg-display-name')?.value).toBe('');
+  });
+
+  it('Given the 3-step wizard, When advancing from step 1 to 3 and back, Then currentStep updates', async () => {
+    const { fixture, root, fillAll } = await render();
+    fillAll(STRONG_PASSWORD);
+
+    const nextToIdentity = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Siguiente: Identidad'),
+    ) as HTMLButtonElement | undefined;
+    nextToIdentity?.click();
+    fixture.detectChanges();
+    expect(root.querySelector('app-badge')?.textContent?.trim()).toBe('Paso 2 de 3');
+
+    const nextToMedia = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Siguiente: Foto y bio'),
+    ) as HTMLButtonElement | undefined;
+    nextToMedia?.click();
+    fixture.detectChanges();
+    expect(root.querySelector('app-badge')?.textContent?.trim()).toBe('Paso 3 de 3');
   });
 });

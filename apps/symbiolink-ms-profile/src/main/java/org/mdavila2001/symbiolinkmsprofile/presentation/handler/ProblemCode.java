@@ -14,6 +14,7 @@ public enum ProblemCode {
     TEMPLATE_SELECTION_REJECTED(HttpStatus.FORBIDDEN, "Template Selection Rejected", "ERR_TEMPLATE_SELECTION_REJECTED_403"),
     PROFILE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "Profile Access Denied", "ERR_PROFILE_ACCESS_DENIED_403"),
     PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Profile Not Found", "ERR_PROFILE_NOT_FOUND_404"),
+    PROFILE_SUSPENDED(HttpStatus.GONE, "Profile Suspended", "ERR_PROFILE_SUSPENDED_410"),
     LINK_NOT_FOUND(HttpStatus.NOT_FOUND, "Link Not Found", "ERR_LINK_NOT_FOUND_404"),
     ENTITLEMENTS_NOT_READY(HttpStatus.CONFLICT, "Entitlements Not Ready", "ERR_ENTITLEMENTS_NOT_READY_409"),
     USERNAME_TAKEN(HttpStatus.CONFLICT, "Username Already Taken", "ERR_USERNAME_TAKEN_409"),

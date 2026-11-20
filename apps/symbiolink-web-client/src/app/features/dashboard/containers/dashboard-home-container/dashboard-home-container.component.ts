@@ -14,6 +14,7 @@ import {
   TemplateCategoryFilter,
   ThemeTemplate,
 } from '../../../../core/models/theme-template.model';
+import { isRfc9457ProblemError } from '../../../../core/models/problem-details.model';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
@@ -31,6 +32,11 @@ import {
 import { LinkCreateFormComponent } from '../../../link-editor/components/link-create-form/link-create-form.component';
 import { LinkItemCardComponent } from '../../../link-editor/components/link-item-card/link-item-card.component';
 import { LiveDevicePreviewComponent } from '../../../live-preview/components/live-device-preview/live-device-preview.component';
+import { ContentBlocksEditorComponent } from '../../../profiles/components/content-blocks-editor/content-blocks-editor.component';
+import {
+  CreateProfileModalComponent,
+  type CreateProfileSubmitEvent,
+} from '../../../profiles/components/create-profile-modal/create-profile-modal.component';
 import { ProfileDetailsFormComponent } from '../../../profiles/components/profile-details-form/profile-details-form.component';
 import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
@@ -53,6 +59,8 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     LinkCreateFormComponent,
     LinkItemCardComponent,
     LiveDevicePreviewComponent,
+    ContentBlocksEditorComponent,
+    CreateProfileModalComponent,
     ProfileDetailsFormComponent,
     SocialLinksEditorComponent,
     TemplateSelectorComponent,
@@ -80,6 +88,8 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
   protected readonly draggedNodeId = signal<LinkId | undefined>(undefined);
   protected readonly isLifecycleModalOpen = signal<boolean>(false);
+  protected readonly isCreateProfileModalOpen = signal<boolean>(false);
+  protected readonly createProfileError = signal<string | null>(null);
 
   protected readonly pageTitle = computed(
     () => `Estudio de presencia digital · ${this.facade.activeProfile().displayName}`,
@@ -119,6 +129,38 @@ export class DashboardHomeContainerComponent implements OnInit {
       void this.themeEngine.syncCatalog();
     } else if (tab === 'PROFILE') {
       void this.facade.loadSocialLinks(this.facade.activeProfileId());
+    } else if (tab === 'BLOCKS') {
+      void this.facade.loadBlocks(this.facade.activeProfileId());
+    }
+  }
+
+  protected openCreateProfileFlow(): void {
+    if (this.facade.requestSecondProfileCreation()) {
+      this.createProfileError.set(null);
+      this.isCreateProfileModalOpen.set(true);
+    }
+  }
+
+  protected closeCreateProfileModal(): void {
+    this.isCreateProfileModalOpen.set(false);
+    this.createProfileError.set(null);
+  }
+
+  protected async handleCreateProfileSubmit(event: CreateProfileSubmitEvent): Promise<void> {
+    this.createProfileError.set(null);
+    try {
+      await this.facade.createAdditionalProfile(event.displayName, event.username);
+      this.isCreateProfileModalOpen.set(false);
+    } catch (error) {
+      if (isRfc9457ProblemError(error) && error.problem.status === 403) {
+        this.isCreateProfileModalOpen.set(false);
+        this.facade.recordProblem(error);
+        return;
+      }
+      const message = isRfc9457ProblemError(error)
+        ? error.problem.detail
+        : 'No se pudo crear el perfil. Verifica los datos e inténtalo de nuevo.';
+      this.createProfileError.set(message);
     }
   }
 

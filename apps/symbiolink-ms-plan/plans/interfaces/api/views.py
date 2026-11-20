@@ -4,21 +4,27 @@ from datetime import UTC, datetime
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views import View
 
+from plans.application.dto.assign_account_plan_command import AssignAccountPlanCommand
 from plans.application.dto.cancel_subscription_command import CancelSubscriptionCommand
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
 from plans.application.dto.update_plan_limits_command import UpdatePlanLimitsCommand
+from plans.application.use_cases.assign_account_plan_use_case import AssignAccountPlanUseCase
 from plans.application.use_cases.cancel_subscription_use_case import CancelSubscriptionUseCase
 from plans.application.use_cases.change_plan_use_case import ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
+from plans.application.use_cases.list_plan_definitions_use_case import ListPlanDefinitionsUseCase
 from plans.application.use_cases.update_plan_limits_use_case import UpdatePlanLimitsUseCase
 from plans.container import (
+    build_assign_account_plan_use_case,
     build_cancel_subscription_use_case,
     build_change_plan_use_case,
     build_get_account_plan_use_case,
+    build_list_plan_definitions_use_case,
     build_update_plan_limits_use_case,
 )
 from plans.domain.exceptions import (
+    InvalidAccountIdentifierException,
     InvalidPlanTransitionException,
     InvalidQuotaLimitException,
     PlanDefinitionNotFoundException,
@@ -44,6 +50,7 @@ from plans.interfaces.api.security import (
 )
 from plans.interfaces.api.serializers import (
     serialize_account_plan,
+    serialize_plan_catalog,
     serialize_updated_plan_limits,
 )
 
@@ -175,17 +182,74 @@ class AdminPlanLimitsView(View):
         return JsonResponse(serialize_updated_plan_limits(view))
 
 
+class PlanCatalogView(View):
+    """GET /api/v1/plans: authenticated catalog of live plan tiers and limits."""
+
+    use_case: ListPlanDefinitionsUseCase = build_list_plan_definitions_use_case()
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        try:
+            authenticate(request)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        return JsonResponse(serialize_plan_catalog(self.use_case.execute()))
+
+
+class AdminAssignAccountPlanView(View):
+    """PATCH /api/v1/admin/plans/accounts/:account_id: ROLE_ADMIN assigns user tier."""
+
+    use_case: AssignAccountPlanUseCase = build_assign_account_plan_use_case()
+
+    def patch(self, request: HttpRequest, account_id: str) -> HttpResponse:
+        try:
+            admin = authenticate_admin(request)
+            tier = _parse_assign_plan_body(request.body)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        except ForbiddenRoleException as exc:
+            return to_problem_response(ProblemCode.FORBIDDEN, str(exc), request.path)
+        except _InvalidLimitsPayloadError as exc:
+            return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
+        return self._apply(request, admin, (account_id, tier))
+
+    def _apply(
+        self, request: HttpRequest, admin: AuthenticatedAccount, params: tuple[str, str]
+    ) -> HttpResponse:
+        target_account_id, raw_tier = params
+        command = AssignAccountPlanCommand(admin.account_id, target_account_id, raw_tier, datetime.now(UTC))
+        try:
+            view = self.use_case.execute(command)
+        except (InvalidAccountIdentifierException, UnknownPlanTierException) as exc:
+            return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
+        except PlanDefinitionNotFoundException as exc:
+            return to_problem_response(ProblemCode.NOT_FOUND, str(exc), request.path)
+        return JsonResponse(serialize_account_plan(view))
+
+
+def _parse_assign_plan_body(raw_body: bytes) -> str:
+    data = _parse_json_object(raw_body)
+    tier = data.get("tier")
+    if not isinstance(tier, str) or not tier.strip():
+        raise _InvalidLimitsPayloadError("Field 'tier' must be a non-empty string.")
+    return tier
+
+
 class _InvalidLimitsPayloadError(ValueError):
-    """Raised when the JSON body of AdminPlanLimitsView fails structural checks."""
+    """Raised when the JSON body of admin endpoints fails structural checks."""
 
 
-def _parse_limits_body(raw_body: bytes) -> tuple[int, int]:
+def _parse_json_object(raw_body: bytes) -> dict[str, object]:
     try:
         data = json.loads(raw_body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise _InvalidLimitsPayloadError("Request body must be valid JSON.") from exc
     if not isinstance(data, dict):
         raise _InvalidLimitsPayloadError("Request body must be a JSON object.")
+    return data
+
+
+def _parse_limits_body(raw_body: bytes) -> tuple[int, int]:
+    data = _parse_json_object(raw_body)
     return _require_strict_int(data, "maxProfiles"), _require_strict_int(
         data, "maxActiveLinks"
     )

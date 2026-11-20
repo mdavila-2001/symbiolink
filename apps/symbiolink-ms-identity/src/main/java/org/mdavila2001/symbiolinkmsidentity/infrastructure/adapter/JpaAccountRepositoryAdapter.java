@@ -1,11 +1,15 @@
 package org.mdavila2001.symbiolinkmsidentity.infrastructure.adapter;
 
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.mdavila2001.symbiolinkmsidentity.domain.exception.EmailAlreadyExistsException;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Account;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountPage;
+import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountSearchFilter;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Email;
 import org.mdavila2001.symbiolinkmsidentity.domain.port.AccountRepository;
 import org.mdavila2001.symbiolinkmsidentity.infrastructure.persistence.AccountJpaEntity;
@@ -16,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,12 +71,30 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public AccountPage findPage(int page, int size) {
+    public AccountPage findPage(int page, int size, AccountSearchFilter filter) {
         Sort stableOrder = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.ASC, "id"));
         Pageable pageable = PageRequest.of(page, size, stableOrder);
-        Page<AccountJpaEntity> result = repository.findAll(pageable);
+        Page<AccountJpaEntity> result = repository.findAll(toSpecification(filter), pageable);
         List<Account> items = result.getContent().stream().map(mapper::toDomain).toList();
         return new AccountPage(items, result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+    }
+
+    private static Specification<AccountJpaEntity> toSpecification(AccountSearchFilter filter) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            filter.status().ifPresent(status -> predicates.add(cb.equal(root.get("status"), status.name())));
+            filter.searchQuery().ifPresent(term -> {
+                String pattern = "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%";
+                Predicate byEmail = cb.like(cb.lower(root.get("email")), pattern, '\\');
+                Predicate byId = cb.like(cb.lower(root.get("id").as(String.class)), pattern, '\\');
+                predicates.add(cb.or(byEmail, byId));
+            });
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    private static String escapeLike(String raw) {
+        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private AccountJpaEntity entityFor(Account account) {

@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -272,6 +275,66 @@ class ProfileControllerTest extends IntegrationTestBase {
                                 .header(ACCOUNT_ID_HEADER, accountId.toString())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+    }
+
+    @Test
+    void managesCustomContentBlocksLifecycleAndRejectsUnsafeAvatarUrls() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        UUID strangerAccountId = UUID.randomUUID();
+        Profile owned = profileRepository.save(
+                Profile.createPending(new AccountId(accountId), DisplayName.defaultName()));
+        String blocksPath = PROFILES_PATH + "/" + owned.id().value() + "/blocks";
+
+        MvcResult headerRes = mockMvc.perform(post(blocksPath)
+                        .header(ACCOUNT_ID_HEADER, accountId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"HEADER\",\"sortOrder\":0,\"configuration\":\"{\\\"heading\\\":\\\"Intro\\\"}\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String headerId = JsonPath.read(headerRes.getResponse().getContentAsString(), "$.id");
+
+        MvcResult contactRes = mockMvc.perform(post(blocksPath)
+                        .header(ACCOUNT_ID_HEADER, accountId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"CONTACT\",\"sortOrder\":1,"
+                                + "\"configuration\":\"{\\\"label\\\":\\\"Email\\\",\\\"email\\\":\\\"a@symbiolink.io\\\"}\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String contactId = JsonPath.read(contactRes.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(get(blocksPath).header(ACCOUNT_ID_HEADER, accountId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(patch(blocksPath + "/" + headerId)
+                        .header(ACCOUNT_ID_HEADER, accountId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        mockMvc.perform(put(blocksPath + "/reorder")
+                        .header(ACCOUNT_ID_HEADER, accountId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"blockIds\":[\"" + contactId + "\",\"" + headerId + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(contactId))
+                .andExpect(jsonPath("$[0].sortOrder").value(0));
+
+        mockMvc.perform(delete(blocksPath + "/" + headerId)
+                        .header(ACCOUNT_ID_HEADER, strangerAccountId.toString()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete(blocksPath + "/" + headerId)
+                        .header(ACCOUNT_ID_HEADER, accountId.toString()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(patch(PROFILES_PATH + "/" + owned.id().value() + "/avatar")
+                        .header(ACCOUNT_ID_HEADER, accountId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"javascript:alert(1)\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
     }

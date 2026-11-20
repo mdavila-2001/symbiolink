@@ -145,4 +145,22 @@ class CreateContentBlockUseCaseTest {
         assertThat(view.type()).isEqualTo("HEADER");
         assertThat(view.configuration()).isEqualTo("{\"text\":\"Welcome\"}");
     }
+
+    @Test
+    void enforcesCustomContentBlockQuotaOfTwenty() {
+        java.util.List<org.mdavila2001.symbiolinkmsprofile.domain.composite.ContentBlock> full =
+                java.util.stream.IntStream.range(0, CreateContentBlockUseCase.MAX_CUSTOM_BLOCKS)
+                        .<org.mdavila2001.symbiolinkmsprofile.domain.composite.ContentBlock>mapToObj(i -> new LeafContentBlock(
+                                BlockId.newId(), profileId, Optional.empty(), BlockType.HEADER, i, true,
+                                "{\"heading\":\"H" + i + "\"}"))
+                        .toList();
+        when(blockRepository.findByProfileId(profileId)).thenReturn(full);
+
+        CreateBlockCommand cmd = new CreateBlockCommand(
+                accountIdRaw, profileIdRaw, Optional.empty(), "HEADER", 20, "{\"heading\":\"Overflow\"}");
+
+        assertThatThrownBy(() -> useCase.execute(cmd))
+                .isInstanceOf(InvalidBlockException.class);
+        verify(blockRepository, never()).save(any());
+    }
 }

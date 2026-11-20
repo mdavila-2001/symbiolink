@@ -4,16 +4,81 @@
       <h2 id="templates-heading" class="tab-title">Catálogo de Plantillas</h2>
       <p class="tab-description">Administra el ciclo de vida de los temas visuales del sistema (ms-template).</p>
     </div>
-    <app-button
-      variant="secondary"
-      size="sm"
-      (pressed)="refreshRequested.emit()"
-      [state]="loading() ? 'loading' : 'idle'"
-      loadingLabel="Actualizando..."
-    >
-      Actualizar catálogo
-    </app-button>
+    <div class="header-actions">
+      <app-button variant="primary" size="sm" (pressed)="openCreateForm()">
+        Nueva plantilla
+      </app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        (pressed)="refreshRequested.emit()"
+        [state]="loading() ? 'loading' : 'idle'"
+        loadingLabel="Actualizando..."
+      >
+        Actualizar catálogo
+      </app-button>
+    </div>
   </div>
+
+  @if (creating()) {
+    <form class="template-form-card" (submit)="submitCreate($event)" aria-label="Crear plantilla">
+      <h3 class="confirmation-title">Nueva plantilla visual</h3>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Código (slug)</span>
+          <input type="text" [value]="draft().id" (input)="updateDraftText('id', $event)" placeholder="ej. ocean-slate" required />
+        </label>
+        <label class="form-field">
+          <span>Nombre visible</span>
+          <input type="text" [value]="draft().name" (input)="updateDraftText('name', $event)" placeholder="Ocean Slate" required />
+        </label>
+        <label class="form-field">
+          <span>Alias estudio</span>
+          <input type="text" [value]="draft().studioAlias" (input)="updateDraftText('studioAlias', $event)" placeholder="Atlantic Mint" />
+        </label>
+        <label class="form-field">
+          <span>Categoría</span>
+          <select [value]="draft().category" (change)="updateDraftText('category', $event)">
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Descripción</span>
+          <input type="text" [value]="draft().description" (input)="updateDraftText('description', $event)" />
+        </label>
+        <label class="form-field">
+          <span>Fondo</span>
+          <input type="color" [value]="draft().backgroundColor" (input)="updateDraftText('backgroundColor', $event)" />
+        </label>
+        <label class="form-field">
+          <span>Texto</span>
+          <input type="color" [value]="draft().textColor" (input)="updateDraftText('textColor', $event)" />
+        </label>
+        <label class="form-field">
+          <span>Acento</span>
+          <input type="color" [value]="draft().accentColor" (input)="updateDraftText('accentColor', $event)" />
+        </label>
+        <label class="form-field">
+          <span>Fondo botón</span>
+          <input type="color" [value]="draft().buttonBackgroundColor" (input)="updateDraftText('buttonBackgroundColor', $event)" />
+        </label>
+        <label class="form-field">
+          <span>Texto botón</span>
+          <input type="color" [value]="draft().buttonTextColor" (input)="updateDraftText('buttonTextColor', $event)" />
+        </label>
+        <label class="form-check">
+          <input type="checkbox" [checked]="draft().isPremium" (change)="updateDraftPremium($event)" />
+          <span>Exclusiva PRO / Enterprise</span>
+        </label>
+      </div>
+      <div class="confirmation-actions">
+        <app-button variant="secondary" size="sm" (pressed)="closeEditorForm()">Cancelar</app-button>
+        <app-button type="submit" variant="primary" size="sm">Crear borrador</app-button>
+      </div>
+    </form>
+  }
 
   @if (pendingAction(); as pending) {
     <div
@@ -84,9 +149,61 @@
             </div>
           </header>
 
-          <p class="template-desc">{{ tmpl.description || 'Sin descripción detallada.' }}</p>
+          @if (editingId() === tmpl.id) {
+            <form class="inline-edit-form" (submit)="submitEdit($event, tmpl)">
+              <label class="form-field">
+                <span>Nombre</span>
+                <input type="text" [value]="draft().name" (input)="updateDraftText('name', $event)" required />
+              </label>
+              <label class="form-field">
+                <span>Descripción</span>
+                <input type="text" [value]="draft().description" (input)="updateDraftText('description', $event)" />
+              </label>
+              <label class="form-field">
+                <span>Categoría</span>
+                <select [value]="draft().category" (change)="updateDraftText('category', $event)">
+                  @for (cat of categories; track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </label>
+              <div class="color-row">
+                <label class="form-field">
+                  <span>Fondo</span>
+                  <input type="color" [value]="draft().backgroundColor" (input)="updateDraftText('backgroundColor', $event)" />
+                </label>
+                <label class="form-field">
+                  <span>Texto</span>
+                  <input type="color" [value]="draft().textColor" (input)="updateDraftText('textColor', $event)" />
+                </label>
+                <label class="form-field">
+                  <span>Botón</span>
+                  <input type="color" [value]="draft().buttonBackgroundColor" (input)="updateDraftText('buttonBackgroundColor', $event)" />
+                </label>
+              </div>
+              <label class="form-check">
+                <input type="checkbox" [checked]="draft().isPremium" (change)="updateDraftPremium($event)" />
+                <span>Plantilla PRO</span>
+              </label>
+              <div class="confirmation-actions">
+                <app-button variant="secondary" size="sm" (pressed)="closeEditorForm()">Cancelar</app-button>
+                <app-button type="submit" variant="primary" size="sm">Guardar cambios</app-button>
+              </div>
+            </form>
+          } @else {
+            <p class="template-desc">{{ tmpl.description || 'Sin descripción detallada.' }}</p>
+          }
 
           <footer class="card-actions">
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="buttonStateFor(tmpl.id)"
+              (pressed)="openEditForm(tmpl)"
+              [ariaLabel]="'Editar ' + tmpl.name"
+            >
+              Editar
+            </app-button>
             @if (tmpl.active) {
               <app-button
                 variant="danger"

@@ -70,6 +70,20 @@ class Subscription:
             return self._downgrade_to_basic(plan, event_time)
         return replace(self, plan=plan, last_event_occurred_at=event_time)
 
+    def assign_by_admin(self, plan: PlanDefinition, occurred_at: datetime) -> Subscription:
+        """Directly assigns any tier by ROLE_ADMIN, restoring ACTIVE status without payment."""
+        if plan.tier is PlanTier.BASICO:
+            return self._downgrade_to_basic(plan, occurred_at)
+        return replace(
+            self,
+            plan=plan,
+            status=SubscriptionStatus.ACTIVE,
+            period=BillingPeriod.monthly_from(occurred_at),
+            cancel_at_period_end=False,
+            past_due_since=NOT_PAST_DUE,
+            last_event_occurred_at=occurred_at,
+        )
+
     def _downgrade_to_basic(self, plan: PlanDefinition, event_time: datetime) -> Subscription:
         return replace(
             self,

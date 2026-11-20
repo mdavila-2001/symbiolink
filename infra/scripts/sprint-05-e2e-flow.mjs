@@ -64,13 +64,16 @@ export const MS_PER_DAY = 86_400_000;
 export const EXPECTED_TEMPLATE_CODES = Object.freeze([DEFAULT_FALLBACK_THEME_ID, "dark", PREMIUM_THEME_ID, "professional"]);
 export const SPRINT_05_FUNCTIONAL_QUEUES = Object.freeze([
   "analytics.profile-mapping.queue",
+  "analytics.visits.queue",
   "analytics.clicks.queue",
+  "analytics.plan-entitlements.queue",
   "profile.template-policy.queue",
   "profile.entitlements-changed.queue",
 ]);
 
 export const PROBLEM_VALIDATION = "ERR_VALIDATION_422";
 export const PROBLEM_PROFILE_ACCESS_DENIED = "ERR_PROFILE_ACCESS_DENIED_403";
+export const PROBLEM_ANALYTICS_PERIOD_RESTRICTED = "ERR_ANALYTICS_PERIOD_RESTRICTED_403";
 export const PROBLEM_IMAGE_REJECTED = "ERR_IMAGE_REJECTED_415";
 
 function formatUtcDate(date) {

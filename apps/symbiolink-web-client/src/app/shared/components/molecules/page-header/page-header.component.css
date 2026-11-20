@@ -8,7 +8,9 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sl-space-4);
-  margin-bottom: var(--sl-space-7);
+  padding-bottom: var(--sl-space-5);
+  margin-bottom: var(--sl-space-6);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border);
 }
 
 .page-header__title {
@@ -20,8 +22,10 @@
 }
 
 .page-header__subtitle {
+  max-width: 68ch;
   margin-top: var(--sl-space-1-5);
   font-size: var(--sl-text-base);
+  line-height: var(--sl-leading-relaxed);
   color: var(--sl-color-ink-secondary);
 }
 

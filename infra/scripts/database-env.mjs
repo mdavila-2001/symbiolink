@@ -61,7 +61,7 @@ export const SERVICES = [
     migration: "05_symbiolink_analytics_db.sql",
     tables: {
       analytics_raw: ["profile_visits", "link_clicks"],
-      analytics_cqrs: ["account_profile_mappings", "daily_profile_rollups", "daily_link_rollups"],
+      analytics_cqrs: ["account_profile_mappings", "daily_profile_rollups", "daily_link_rollups", "account_entitlements"],
       analytics_infra: INFRA_TABLES
     },
     probeInsert: outboxProbe("analytics_infra")

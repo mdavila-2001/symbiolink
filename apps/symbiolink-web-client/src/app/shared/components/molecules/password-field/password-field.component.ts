@@ -27,7 +27,6 @@ export class PasswordFieldComponent {
 
   protected readonly inputType = computed(() => (this.revealed() ? 'text' : 'password'));
   protected readonly toggleLabel = computed(() => (this.revealed() ? LABEL_HIDE : LABEL_SHOW));
-  protected readonly toggleText = computed(() => (this.revealed() ? 'Ocultar' : 'Mostrar'));
   protected readonly toggleState = computed(() => (this.disabled() ? 'disabled' : 'idle'));
 
   protected toggle(): void {

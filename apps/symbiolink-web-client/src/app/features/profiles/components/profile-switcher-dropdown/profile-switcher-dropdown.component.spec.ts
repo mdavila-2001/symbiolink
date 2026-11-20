@@ -78,14 +78,14 @@ describe('ProfileSwitcherDropdownComponent', () => {
     expect(root.querySelector('.switcher__quota strong')?.textContent?.trim()).toBe('1 / 1');
   });
 
-  it('Given the active profile, When rendered, Then its name, public label and Activo badge show', async () => {
+  it('Given the active profile, When rendered, Then its name and public label show without Activo badge', async () => {
     const { root } = await render([VALERIA]);
 
     expect(root.querySelector('.switcher__name')?.textContent?.trim()).toBe('Valeria Montes');
     expect(root.querySelector('.switcher__url')?.textContent?.trim()).toBe(
       'symbiolink.io/valeria.arch',
     );
-    expect(root.querySelector('app-badge')?.textContent?.trim()).toBe('Activo');
+    expect(root.querySelector('app-badge')).toBeNull();
   });
 
   it('Given the create button, When pressed, Then createProfileRequested emits', async () => {

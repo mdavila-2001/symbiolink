@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
 import {
   BioLinkNode,
   PublicProfileReadModel,
@@ -22,17 +23,20 @@ import {
 import { isRfc9457ProblemError } from '../../../../core/models/problem-details.model';
 import {
   EMPTY_REAL_PROFILE_BASE,
-  type PublicProfileApiResponse,
+  resolveTemplateId,
   toPublicProfileReadModel,
+  type PublicProfileApiResponse,
 } from '../../../../core/models/profile-api.model';
 import {
   DEFAULT_PUBLIC_USERNAME,
   publicProfileUrl,
 } from '../../../../core/models/public-site.model';
+import type { TemplateViewDto } from '../../../../core/models/template-api.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { ViewState } from '../../../../core/models/view-state.model';
 import { AnalyticsBeaconService } from '../../../../core/services/analytics-beacon.service';
 import { ProfileApiClient } from '../../../../core/services/profile-api.client';
+import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import {
@@ -49,9 +53,12 @@ import { buildProfileJsonLd, JSON_LD_SCRIPT_ID } from './profile-json-ld.model';
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
 
+type UnavailableKind = 'NONE' | 'NOT_FOUND' | 'SUSPENDED';
+
 interface PublicProfileTransferPayload {
-  readonly kind: 'FOUND' | 'NOT_FOUND';
+  readonly kind: 'FOUND' | 'NOT_FOUND' | 'SUSPENDED';
   readonly data?: PublicProfileApiResponse;
+  readonly template?: TemplateViewDto;
 }
 
 function transferKeyFor(username: string) {
@@ -101,6 +108,7 @@ function httpStatusOf(error: unknown): number | undefined {
 export class PublicProfilePageContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly profileApi = inject(ProfileApiClient);
+  private readonly templateApi = inject(TemplateApiClient);
   private readonly themeEngine = inject(ThemeEngineService);
   private readonly analyticsBeacon = inject(AnalyticsBeaconService);
   private readonly route = inject(ActivatedRoute);
@@ -112,6 +120,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   readonly state = signal<ViewState>('LOADING');
+  readonly unavailableKind = signal<UnavailableKind>('NONE');
   private readonly requestedUsername = signal<string>(DEFAULT_PUBLIC_USERNAME);
   protected readonly profileModel = signal<PublicProfileReadModel>(
     unavailableModel(DEFAULT_PUBLIC_USERNAME),
@@ -151,23 +160,53 @@ export class PublicProfilePageContainerComponent implements OnInit {
       return;
     }
     this.state.set('LOADING');
-    this.profileApi.getPublicProfile(username).subscribe({
-      next: (dto) => this.handleLoaded(username, dto),
-      error: (error: unknown) => this.handleLoadError(username, error),
-    });
+    this.profileApi
+      .getPublicProfile(username)
+      .pipe(switchMap((dto) => this.resolveServerTemplateIfNeeded(dto)))
+      .subscribe({
+        next: ({ dto, template }) => this.handleLoaded(username, dto, template),
+        error: (error: unknown) => this.handleLoadError(username, error),
+      });
+  }
+
+  private resolveServerTemplateIfNeeded(dto: PublicProfileApiResponse) {
+    const themeId = resolveTemplateId(dto.themeId);
+    if (!isPlatformServer(this.platformId) || this.themeEngine.hasTemplate(themeId)) {
+      return of({ dto, template: undefined as TemplateViewDto | undefined });
+    }
+    return this.templateApi.getTemplateByCode(themeId).pipe(
+      map((template) => ({ dto, template: template as TemplateViewDto | undefined })),
+      catchError(() => of({ dto, template: undefined as TemplateViewDto | undefined })),
+    );
   }
 
   private applyTransferPayload(username: string, payload: PublicProfileTransferPayload): void {
     if (payload.kind === 'FOUND' && payload.data) {
+      if (payload.template) {
+        this.themeEngine.registerRemoteTemplate(payload.template);
+      }
       this.applyFoundProfile(payload.data);
       return;
     }
-    this.applyNotFoundProfile(username, HTTP_NOT_FOUND);
+    const status = payload.kind === 'SUSPENDED' ? HTTP_GONE : HTTP_NOT_FOUND;
+    const kind: UnavailableKind = payload.kind === 'SUSPENDED' ? 'SUSPENDED' : 'NOT_FOUND';
+    this.applyUnavailableProfile(username, status, kind);
   }
 
-  private handleLoaded(username: string, dto: PublicProfileApiResponse): void {
+  private handleLoaded(
+    username: string,
+    dto: PublicProfileApiResponse,
+    template?: TemplateViewDto,
+  ): void {
+    if (template) {
+      this.themeEngine.registerRemoteTemplate(template);
+    }
     if (isPlatformServer(this.platformId)) {
-      this.transferState.set(transferKeyFor(username), { kind: 'FOUND', data: dto });
+      this.transferState.set(transferKeyFor(username), {
+        kind: 'FOUND',
+        data: dto,
+        ...(template ? { template } : {}),
+      });
     }
     this.applyFoundProfile(dto);
   }
@@ -177,45 +216,57 @@ export class PublicProfilePageContainerComponent implements OnInit {
     if (!this.themeEngine.hasTemplate(model.profile.activeTemplateId)) {
       void this.themeEngine.ensureTemplateLoaded(model.profile.activeTemplateId);
     }
+    this.unavailableKind.set('NONE');
     this.profileModel.set(model);
     this.state.set('LOADED');
     const sameAsUrls = model.nodes
       .map((node) => asSocialGroup(node))
       .filter((group) => group !== undefined)
       .flatMap((group) => group.channels.map((channel) => channel.redirectSlug));
-    this.configureSeoMetadata(model.profile, sameAsUrls);
+    this.configureSeoMetadata(model.profile, sameAsUrls, 'NONE');
     this.emitVisitBeaconIfActive(model.profile);
   }
 
   private handleLoadError(username: string, error: unknown): void {
     const status = httpStatusOf(error);
     if (status === HTTP_NOT_FOUND || status === HTTP_GONE) {
+      const kind: UnavailableKind = status === HTTP_GONE ? 'SUSPENDED' : 'NOT_FOUND';
       if (isPlatformServer(this.platformId)) {
-        this.transferState.set(transferKeyFor(username), { kind: 'NOT_FOUND' });
+        this.transferState.set(transferKeyFor(username), { kind });
       }
-      this.applyNotFoundProfile(username, status);
+      this.applyUnavailableProfile(username, status, kind);
       return;
     }
     this.facade.recordProblem(error);
     this.state.set('ERROR');
   }
 
-  private applyNotFoundProfile(username: string, status: number): void {
+  private applyUnavailableProfile(
+    username: string,
+    status: number,
+    kind: UnavailableKind,
+  ): void {
     if (this.responseInit) {
       this.responseInit.status = status;
     }
     const missing = unavailableModel(username);
+    this.unavailableKind.set(kind);
     this.profileModel.set(missing);
     this.state.set('LOADED');
-    this.configureSeoMetadata(missing.profile);
+    this.configureSeoMetadata(missing.profile, [], kind);
   }
 
   private configureSeoMetadata(
     profile: UserProfileSummary,
     socialUrls: readonly string[] = [],
+    unavailable: UnavailableKind = 'NONE',
   ): void {
-    if (profile.status === 'SUSPENDED') {
-      this.titleService.setTitle('Perfil no disponible · SymbioLink');
+    if (unavailable !== 'NONE' || profile.status === 'SUSPENDED') {
+      const unavailableTitle =
+        unavailable === 'NOT_FOUND'
+          ? 'Perfil no encontrado · SymbioLink'
+          : 'Perfil no disponible · SymbioLink';
+      this.titleService.setTitle(unavailableTitle);
       this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
       return;
     }
@@ -226,10 +277,11 @@ export class PublicProfilePageContainerComponent implements OnInit {
   }
 
   private applyOpenGraphTags(profile: UserProfileSummary): void {
-    this.metaService.updateTag({
-      property: 'og:title',
-      content: `${profile.displayName} · ${profile.roleTitle}`,
-    });
+    const ogTitle =
+      profile.roleTitle.trim().length > 0
+        ? `${profile.displayName} · ${profile.roleTitle}`
+        : profile.displayName;
+    this.metaService.updateTag({ property: 'og:title', content: ogTitle });
     this.metaService.updateTag({ property: 'og:description', content: profile.bio });
     this.metaService.updateTag({ property: 'og:image', content: profile.avatarUrl });
     this.metaService.updateTag({ property: 'og:url', content: publicProfileUrl(profile.username) });
