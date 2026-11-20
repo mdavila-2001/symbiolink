@@ -70,7 +70,10 @@ export const SERVICES = [
     name: "payments",
     envVar: "PAYMENTS_DATABASE_URL",
     migration: "07_symbiolink_payments_db.sql",
-    tables: { payments_core: ["payments"], payments_infra: ["outbox_messages", "webhook_events"] },
+    tables: {
+      payments_core: ["payments", "payment_error_logs", "blocked_cards"],
+      payments_infra: ["outbox_messages", "webhook_events"]
+    },
     probeInsert: outboxProbe("payments_infra")
   }
 ];

@@ -69,7 +69,7 @@ export class DashboardNavbarComponent {
     this.planChangeTarget() === 'PRO' ? 'Pasar al Plan Pro' : 'Volver al Plan Básico',
   );
 
-  protected readonly showEnterpriseOption = computed<boolean>(
-    () => this.quota().planCode !== 'ENTERPRISE',
+  protected readonly showUltraOption = computed<boolean>(
+    () => this.quota().planCode !== 'ULTRA',
   );
 }

@@ -39,7 +39,12 @@ public class MockPaymentOutcomeController {
                 paymentId,
                 account.accountId(),
                 request.outcome(),
-                request.failureReason());
+                request.failureReason(),
+                request.cardHolderName(),
+                request.cardNumber(),
+                request.expiryMonth(),
+                request.expiryYear(),
+                request.cvv());
         PaymentStatusResult result = simulateMockOutcomeUseCase.execute(command);
         return PaymentStatusResponse.from(result);
     }

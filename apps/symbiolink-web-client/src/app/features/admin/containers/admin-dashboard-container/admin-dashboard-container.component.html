@@ -28,43 +28,13 @@
     </div>
   </header>
 
-  <nav class="admin-tabs-nav" role="tablist" aria-label="Secciones del panel de administración">
-    <button
-      id="tab-templates"
-      role="tab"
-      type="button"
-      class="tab-btn"
-      [class.is-active]="activeTab() === 'TEMPLATES'"
-      [attr.aria-selected]="activeTab() === 'TEMPLATES'"
-      aria-controls="panel-templates"
-      (click)="setTab('TEMPLATES')"
-    >
-      Catálogo de Templates
-    </button>
-    <button
-      id="tab-accounts"
-      role="tab"
-      type="button"
-      class="tab-btn"
-      [class.is-active]="activeTab() === 'ACCOUNTS'"
-      [attr.aria-selected]="activeTab() === 'ACCOUNTS'"
-      aria-controls="panel-accounts"
-      (click)="setTab('ACCOUNTS')"
-    >
-      Moderación de Cuentas
-    </button>
-    <button
-      id="tab-tiers"
-      role="tab"
-      type="button"
-      class="tab-btn"
-      [class.is-active]="activeTab() === 'TIERS'"
-      [attr.aria-selected]="activeTab() === 'TIERS'"
-      aria-controls="panel-tiers"
-      (click)="setTab('TIERS')"
-    >
-      Límites de Niveles
-    </button>
+  <nav class="admin-tabs-nav" aria-label="Secciones del panel de administración">
+    <app-tab-list
+      [tabs]="adminTabs"
+      [activeId]="activeTab()"
+      ariaLabel="Secciones del panel de administración"
+      (tabSelected)="onTabSelected($event)"
+    />
   </nav>
 
   <main class="admin-content">
@@ -116,6 +86,28 @@
         [tiers]="tierConfigs()"
         [savingTier]="savingTier()"
         (limitsUpdated)="handleUpdateTierLimits($event)"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'PAYMENTS'" id="panel-payments" role="tabpanel" aria-labelledby="tab-payments">
+      <app-admin-payments-tab
+        [blockedCards]="blockedCards()"
+        [blockedCardsLoading]="blockedCardsLoading()"
+        [blockedCardsPage]="blockedCardsPage()"
+        [blockedCardsTotalPages]="blockedCardsTotalPages()"
+        [blockedCardsTotalElements]="blockedCardsTotalElements()"
+        [errorLogs]="errorLogs()"
+        [errorLogsLoading]="errorLogsLoading()"
+        [errorLogsPage]="errorLogsPage()"
+        [errorLogsTotalPages]="errorLogsTotalPages()"
+        [errorLogsTotalElements]="errorLogsTotalElements()"
+        [actionInProgressId]="paymentActionInProgressId()"
+        (blockedFilterChanged)="handleBlockedFilterChanged($event)"
+        (blockedPageChanged)="loadBlockedCards($event)"
+        (unblockRequested)="handleUnblockCard($event)"
+        (errorLogsFilterChanged)="handleErrorLogsFilterChanged($event)"
+        (errorLogsPageChanged)="loadPaymentErrorLogs($event)"
+        (refreshRequested)="loadPaymentsAudit()"
       />
     </div>
   </main>

@@ -1,25 +1,130 @@
 <main class="checkout">
   <app-page-header
     title="Pasarela de pago simulada (Checkout Mensual)"
-    subtitle="Confirma, rechaza o cancela el intento de suscripción sin salir de tu sesión autenticada."
+    subtitle="Entorno de prueba sin cobros reales. Nunca guardamos números de tarjeta ni códigos CVV."
   >
     <app-badge tone="accent" [label]="planCode() + ' · ' + paymentStatus()" />
   </app-page-header>
+
+  <section class="sim-banner" role="note" aria-label="Aviso de simulación de pagos">
+    <svg class="sim-banner__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+    </svg>
+    <div class="sim-banner__content">
+      <strong class="sim-banner__title">Modo simulacro activo — No ingreses tarjetas reales</strong>
+      <p class="sim-banner__text">
+        Esta pasarela es exclusivamente de prueba. Si una tarjeta simulada falla, quedará bloqueada globalmente para todas las cuentas hasta que un administrador la desbloquee.
+      </p>
+    </div>
+  </section>
 
   @if (problem(); as currentProblem) {
     <app-problem-details-banner [problem]="currentProblem" (retryRequested)="dismissProblem()" />
   }
 
   <app-panel
-    [title]="'Suscripción mensual Plan ' + planCode()"
+    [title]="'Suscripción mensual ' + planLabel()"
     [description]="'Referencia de pago: ' + (paymentId() || 'sin identificador')"
   >
     <app-badge slot="actions" [label]="amountLabel()" />
 
     <div class="checkout__details">
       <p>Facturación: <strong>Mensual (MONTHLY)</strong></p>
-      <p>Importe a cobrar: <strong>{{ amountLabel() }}</strong></p>
+      <p>Importe simulado: <strong class="sl-tabular">{{ amountLabel() }}</strong></p>
     </div>
+
+    <section class="test-cards" aria-label="Guía de tarjetas de prueba">
+      <div class="test-cards__head">
+        <h2 class="test-cards__title">Guía de tarjetas de prueba</h2>
+        <button type="button" class="test-cards__clear" (click)="clearCardForm()">Limpiar formulario</button>
+      </div>
+      <div class="test-cards__grid">
+        @for (preset of testCards; track preset.id) {
+          <div class="test-card" [class.test-card--danger]="preset.id === 'declined'">
+            <div class="test-card__meta">
+              <span class="test-card__label">{{ preset.label }}</span>
+              <code class="test-card__number sl-tabular">{{ preset.formattedNumber }}</code>
+              <span class="test-card__hint">{{ preset.outcomeHint }}</span>
+            </div>
+            <app-button
+              variant="secondary"
+              size="sm"
+              (pressed)="applyTestCardPreset(preset)"
+            >
+              Usar {{ preset.id === 'approved' ? 'aprobada' : 'rechazada' }}
+            </app-button>
+          </div>
+        }
+      </div>
+    </section>
+
+    <form class="card-form" [formGroup]="cardForm" novalidate aria-label="Formulario de tarjeta simulada">
+      <div class="card-form__header">
+        <h2 class="card-form__title">Datos de tarjeta simulada</h2>
+        <app-badge tone="neutral" [label]="detectedBrand()" />
+      </div>
+
+      @if (formValidationError(); as errMsg) {
+        <div class="card-form__alert" role="alert">{{ errMsg }}</div>
+      }
+
+      <div class="card-form__grid">
+        <label class="card-field card-field--wide" for="sim-card-holder">
+          <span class="card-field__label">Titular ficticio</span>
+          <input
+            id="sim-card-holder"
+            type="text"
+            class="card-field__input"
+            formControlName="cardHolderName"
+            placeholder="Ej. Demo SymbioLink"
+            autocomplete="off"
+          />
+        </label>
+
+        <label class="card-field card-field--wide" for="sim-card-number">
+          <span class="card-field__label">Número ficticio (13–19 dígitos)</span>
+          <input
+            id="sim-card-number"
+            type="text"
+            inputmode="numeric"
+            class="card-field__input sl-tabular"
+            formControlName="cardNumber"
+            (input)="onCardNumberInput($event)"
+            placeholder="4242 4242 4242 4242"
+            autocomplete="off"
+          />
+        </label>
+
+        <label class="card-field" for="sim-card-expiry">
+          <span class="card-field__label">Expiración (MM/AA)</span>
+          <input
+            id="sim-card-expiry"
+            type="text"
+            inputmode="numeric"
+            class="card-field__input sl-tabular"
+            formControlName="expiry"
+            (input)="onExpiryInput($event)"
+            placeholder="12/28"
+            maxlength="5"
+            autocomplete="off"
+          />
+        </label>
+
+        <label class="card-field" for="sim-card-cvv">
+          <span class="card-field__label">CVV ficticio</span>
+          <input
+            id="sim-card-cvv"
+            type="text"
+            inputmode="numeric"
+            class="card-field__input sl-tabular"
+            formControlName="cvv"
+            placeholder="424"
+            maxlength="4"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+    </form>
 
     <div class="checkout__actions">
       <app-button

@@ -43,17 +43,17 @@ class PaymentPersistenceIntegrationTest {
     void shouldInsertAndReadBack() {
         UUID account = UUID.randomUUID();
 
-        Payment saved = payments.save(newPayment(account, PlanCode.ENTERPRISE, BillingPeriod.ANNUAL, "k-ann"));
+        Payment saved = payments.save(newPayment(account, PlanCode.ULTRA, BillingPeriod.ANNUAL, "k-ann"));
         Payment loaded = payments.findByIdAndAccountId(saved.id(), account).orElseThrow();
 
         assertThat(loaded.billingPeriod()).isEqualTo(BillingPeriod.ANNUAL);
-        assertThat(loaded.planCode()).isEqualTo(PlanCode.ENTERPRISE);
+        assertThat(loaded.planCode()).isEqualTo(PlanCode.ULTRA);
         assertThat(loaded.money().amountMinor()).isEqualTo(29900L);
         assertThat(loaded.status()).isEqualTo(PaymentStatus.PENDING);
     }
 
     @Test
-    @DisplayName("Should keep a MONTHLY ENTERPRISE payment MONTHLY (the period is stored, not guessed from the amount)")
+    @DisplayName("Should keep a MONTHLY ULTRA payment MONTHLY (the period is stored, not guessed from the amount)")
     void shouldStoreThePeriodInsteadOfDerivingIt() {
         UUID account = UUID.randomUUID();
         Payment saved = payments.save(newPayment(account, PlanCode.PRO, BillingPeriod.ANNUAL, "k-1"));
@@ -93,7 +93,7 @@ class PaymentPersistenceIntegrationTest {
         UUID account = UUID.randomUUID();
         payments.save(newPayment(account, PlanCode.PRO, BillingPeriod.MONTHLY, "same"));
 
-        assertThatThrownBy(() -> payments.save(newPayment(account, PlanCode.ENTERPRISE, BillingPeriod.MONTHLY, "same")))
+        assertThatThrownBy(() -> payments.save(newPayment(account, PlanCode.ULTRA, BillingPeriod.MONTHLY, "same")))
                 .isInstanceOf(IdempotencyKeyConflictException.class);
     }
 

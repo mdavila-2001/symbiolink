@@ -20,13 +20,13 @@ class MockPaymentGatewayAdapterTest {
     @Test
     @DisplayName("Should include session_id and payment_id in generated mock checkout URL")
     void shouldIncludePaymentIdInCheckoutUrl() {
-        Payment payment = Payment.create(UUID.randomUUID(), PlanCode.ENTERPRISE, BillingPeriod.MONTHLY, "mock", "k1");
+        Payment payment = Payment.create(UUID.randomUUID(), PlanCode.ULTRA, BillingPeriod.MONTHLY, "mock", "k1");
 
         PaymentGateway.CheckoutSessionResult result = adapter.createCheckoutSession(payment);
 
         assertTrue(result.checkoutUrl().contains("session_id=" + result.sessionId()));
         assertTrue(result.checkoutUrl().contains("payment_id=" + payment.id()));
-        assertTrue(result.checkoutUrl().contains("plan=ENTERPRISE"));
+        assertTrue(result.checkoutUrl().contains("plan=ULTRA"));
     }
 
     @Test

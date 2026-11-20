@@ -7,7 +7,7 @@ import org.mdavila2001.symbiolinkmspayment.domain.model.BillingPeriod;
 import org.mdavila2001.symbiolinkmspayment.domain.model.PlanCode;
 
 public record CreateCheckoutSessionRequest(
-        @NotNull(message = "planCode is required (PRO, ENTERPRISE)")
+        @NotNull(message = "planCode is required (PRO, ULTRA)")
         PlanCode planCode,
 
         @NotNull(message = "billingPeriod is required (MONTHLY)")

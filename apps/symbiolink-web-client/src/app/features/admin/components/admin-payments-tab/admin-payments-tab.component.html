@@ -1,0 +1,259 @@
+<section class="payments-tab" aria-label="Gestión de pagos simulados y tarjetas bloqueadas">
+  <header class="payments-header">
+    <div>
+      <h2 class="tab-title">Pagos Simulados y Control de Tarjetas</h2>
+      <p class="tab-description">
+        Audita errores de pasarela, inspecciona tarjetas bloqueadas entre cuentas y habilítalas dejando motivo registrado.
+      </p>
+    </div>
+    <app-button variant="secondary" size="sm" (pressed)="refreshRequested.emit()">
+      Actualizar datos
+    </app-button>
+  </header>
+
+  <app-tab-list
+    [tabs]="subTabs"
+    [activeId]="activeSubTab()"
+    ariaLabel="Vistas de pagos y errores"
+    (tabSelected)="onSubTabSelected($event)"
+  />
+
+  @if (activeSubTab() === 'BLOCKED') {
+    <div class="filters-row">
+      <div class="filter-item">
+        <app-select
+          fieldId="payments-status-filter"
+          label="Estado de tarjeta"
+          [options]="statusOptions"
+          [(value)]="statusFilter"
+        />
+      </div>
+      <div class="filter-item">
+        <app-text-input
+          fieldId="payments-last4-filter"
+          label="Últimos 4 dígitos"
+          placeholder="Ej. 0002"
+          [maxLength]="4"
+          [(value)]="last4Filter"
+        />
+      </div>
+      <div class="filter-action">
+        <app-button variant="secondary" size="sm" (pressed)="applyBlockedFilters()">
+          Filtrar tarjetas
+        </app-button>
+      </div>
+    </div>
+
+    @if (pendingUnblockCard(); as card) {
+      <div class="unblock-dialog" role="alertdialog" aria-modal="false" aria-labelledby="unblock-dialog-title">
+        <div class="unblock-dialog__body">
+          <h3 id="unblock-dialog-title" class="unblock-dialog__title">
+            Desbloquear tarjeta {{ card.cardBrand }} •••• {{ card.cardLast4 }}
+          </h3>
+          <p class="unblock-dialog__text">
+            Esta acción cambia el estado de <code>BLOCKED</code> a <code>UNBLOCKED</code> sin borrar el historial auditable.
+          </p>
+          <app-text-input
+            fieldId="unblock-reason-input"
+            label="Motivo del desbloqueo"
+            placeholder="Ej. Verificación de identidad con soporte"
+            [required]="true"
+            [error]="unblockReasonError()"
+            [(value)]="unblockReason"
+          />
+        </div>
+        <div class="unblock-dialog__actions">
+          <app-button variant="secondary" size="sm" (pressed)="cancelUnblock()">Cancelar</app-button>
+          <app-button variant="primary" size="sm" (pressed)="confirmUnblock()">Confirmar desbloqueo</app-button>
+        </div>
+      </div>
+    }
+
+    @if (blockedCardsLoading()) {
+      <app-skeleton-loader [rows]="4" />
+    } @else if (blockedCards().length === 0) {
+      <app-empty-state-card
+        title="Sin tarjetas registradas"
+        description="No hay tarjetas bloqueadas o desbloqueadas que coincidan con el filtro."
+        actionLabel="Actualizar datos"
+        (actionTriggered)="refreshRequested.emit()"
+      />
+    } @else {
+      <div class="table-container">
+        <table class="payments-table" aria-label="Tarjetas bloqueadas por fallos de pago">
+          <thead>
+            <tr>
+              <th>Tarjeta</th>
+              <th>Estado</th>
+              <th>Intentos</th>
+              <th>Último error</th>
+              <th>Auditoría</th>
+              <th class="actions-col">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (card of blockedCards(); track card.id) {
+              <tr>
+                <td>
+                  <div class="card-cell">
+                    <strong>{{ card.cardBrand }}</strong>
+                    <span class="sl-tabular">•••• {{ card.cardLast4 }}</span>
+                  </div>
+                </td>
+                <td>
+                  <app-badge
+                    [tone]="card.status === 'BLOCKED' ? 'danger' : 'success'"
+                    [label]="card.status"
+                  />
+                </td>
+                <td class="sl-tabular">{{ card.failedAttempts }}</td>
+                <td>
+                  <div class="error-cell">
+                    <code>{{ card.reasonCode }}</code>
+                    <span class="muted-text">{{ card.reasonMessage }}</span>
+                  </div>
+                </td>
+                <td>
+                  @if (card.status === 'UNBLOCKED' && card.unblockReason) {
+                    <span class="muted-text">Desbloqueada: {{ card.unblockReason }}</span>
+                  } @else {
+                    <span class="muted-text">{{ card.blockedAt.slice(0, 16).replace('T', ' ') }} UTC</span>
+                  }
+                </td>
+                <td class="actions-col">
+                  @if (card.status === 'BLOCKED') {
+                    <app-button
+                      variant="primary"
+                      size="sm"
+                      [state]="actionInProgressId() === card.id ? 'loading' : 'idle'"
+                      (pressed)="openUnblockDialog(card)"
+                    >
+                      Desbloquear
+                    </app-button>
+                  } @else {
+                    <span class="muted-text">Habilitada</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (blockedCardsTotalPages() > 1) {
+        <div class="pagination-bar">
+          <span class="pagination-summary">
+            Mostrando {{ blockedCards().length }} de {{ blockedCardsTotalElements() }} tarjetas
+          </span>
+          <div class="pagination-controls">
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="blockedCardsPage() <= 0 ? 'disabled' : 'idle'"
+              (pressed)="blockedPageChanged.emit(blockedCardsPage() - 1)"
+            >
+              Anterior
+            </app-button>
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="blockedCardsPage() + 1 >= blockedCardsTotalPages() ? 'disabled' : 'idle'"
+              (pressed)="blockedPageChanged.emit(blockedCardsPage() + 1)"
+            >
+              Siguiente
+            </app-button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <div class="filters-row">
+      <div class="filter-item">
+        <app-text-input
+          fieldId="logs-last4-filter"
+          label="Últimos 4 dígitos"
+          placeholder="Ej. 0002"
+          [maxLength]="4"
+          [(value)]="logLast4Filter"
+        />
+      </div>
+      <div class="filter-item">
+        <app-text-input
+          fieldId="logs-code-filter"
+          label="Código de error"
+          placeholder="Ej. ERR_PAYMENT_CARD_BLOCKED"
+          [(value)]="logErrorCodeFilter"
+        />
+      </div>
+      <div class="filter-action">
+        <app-button variant="secondary" size="sm" (pressed)="applyLogFilters()">
+          Filtrar historial
+        </app-button>
+      </div>
+    </div>
+
+    @if (errorLogsLoading()) {
+      <app-skeleton-loader [rows]="4" />
+    } @else if (errorLogs().length === 0) {
+      <app-empty-state-card
+        title="Sin errores registrados"
+        description="Aún no se han registrado intentos de pago fallidos o bloqueados."
+        actionLabel="Actualizar datos"
+        (actionTriggered)="refreshRequested.emit()"
+      />
+    } @else {
+      <div class="table-container">
+        <table class="payments-table" aria-label="Historial de errores de pago">
+          <thead>
+            <tr>
+              <th>Fecha (UTC)</th>
+              <th>Tarjeta</th>
+              <th>Código</th>
+              <th>Detalle</th>
+              <th>Cuenta / Pago</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of errorLogs(); track log.id) {
+              <tr>
+                <td class="sl-tabular">{{ log.createdAt.slice(0, 19).replace('T', ' ') }}</td>
+                <td class="sl-tabular">{{ log.cardBrand }} •••• {{ log.cardLast4 }}</td>
+                <td><code>{{ log.errorCode }}</code></td>
+                <td class="muted-text">{{ log.errorMessage }}</td>
+                <td class="mono-cell">
+                  {{ shortId(log.accountId) }} / {{ shortId(log.paymentId) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (errorLogsTotalPages() > 1) {
+        <div class="pagination-bar">
+          <span class="pagination-summary">
+            Mostrando {{ errorLogs().length }} de {{ errorLogsTotalElements() }} eventos
+          </span>
+          <div class="pagination-controls">
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="errorLogsPage() <= 0 ? 'disabled' : 'idle'"
+              (pressed)="errorLogsPageChanged.emit(errorLogsPage() - 1)"
+            >
+              Anterior
+            </app-button>
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="errorLogsPage() + 1 >= errorLogsTotalPages() ? 'disabled' : 'idle'"
+              (pressed)="errorLogsPageChanged.emit(errorLogsPage() + 1)"
+            >
+              Siguiente
+            </app-button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>

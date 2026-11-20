@@ -27,7 +27,7 @@ interface AccountConfirmation {
   readonly action: AccountModerationAction;
 }
 
-const PLAN_OPTIONS: readonly PlanCode[] = ['BASICO', 'PRO', 'ENTERPRISE'];
+const PLAN_OPTIONS: readonly PlanCode[] = ['BASICO', 'PRO', 'ULTRA'];
 
 @Component({
   selector: 'app-admin-accounts-tab',

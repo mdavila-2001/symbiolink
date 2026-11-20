@@ -3,14 +3,17 @@
   <div class="quota">
     <p class="quota__usage">Uso registrado: {{ quotaContext().currentUsageLabel }}</p>
     <p class="quota__benefit">{{ quotaContext().proBenefitLabel }}</p>
+    <p class="quota__sim-notice" role="note">
+      <strong>Entorno de simulación:</strong> el checkout funciona solo con tarjetas ficticias de prueba. No ingreses datos de tarjetas reales.
+    </p>
   </div>
   <app-button slot="footer" (pressed)="requestUpgrade('PRO')"
     >Actualizar a Plan Pro ({{ proPrice }})</app-button
   >
-  <app-button slot="footer" variant="secondary" (pressed)="requestUpgrade('ENTERPRISE')"
-    >Actualizar a Enterprise ({{ enterprisePrice }})</app-button
+  <app-button slot="footer" variant="secondary" (pressed)="requestUpgrade('ULTRA')"
+    >Actualizar a Plan Ultra ({{ ultraPrice }})</app-button
   >
-  <app-button slot="footer" variant="secondary" (pressed)="dismissed.emit()"
-    >Continuar con Plan Básico</app-button
-  >
+  <app-button slot="footer" variant="secondary" (pressed)="dismissed.emit()">{{
+    dismissLabel()
+  }}</app-button>
 </app-panel>

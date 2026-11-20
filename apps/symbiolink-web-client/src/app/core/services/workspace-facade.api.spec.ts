@@ -215,7 +215,7 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(facade.viewState()).toBe('LOADED');
   });
 
-  it.each(['PRO', 'ENTERPRISE'] as const)(
+  it.each(['PRO', 'ULTRA'] as const)(
     'Given an upgrade request to %s, When changing plan, Then POST /payments/checkout-sessions starts checkout',
     async (target) => {
       const { facade, auth, controller } = setup();

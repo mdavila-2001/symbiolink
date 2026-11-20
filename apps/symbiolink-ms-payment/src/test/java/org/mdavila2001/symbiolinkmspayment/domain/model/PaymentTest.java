@@ -48,22 +48,22 @@ class PaymentTest {
     }
 
     @Test
-    @DisplayName("Should create payment with correct price for ENTERPRISE monthly and annual")
-    void shouldCreatePaymentEnterprise() {
+    @DisplayName("Should create payment with correct price for ULTRA monthly and annual")
+    void shouldCreatePaymentUltra() {
         Payment monthly = Payment.create(
                 UUID.randomUUID(),
-                PlanCode.ENTERPRISE,
+                PlanCode.ULTRA,
                 BillingPeriod.MONTHLY,
                 "mock",
-                "idemp-ent-m");
+                "idemp-ultra-m");
         assertEquals(2999L, monthly.money().amountMinor());
 
         Payment annual = Payment.create(
                 UUID.randomUUID(),
-                PlanCode.ENTERPRISE,
+                PlanCode.ULTRA,
                 BillingPeriod.ANNUAL,
                 "mock",
-                "idemp-ent-a");
+                "idemp-ultra-a");
         assertEquals(29900L, annual.money().amountMinor());
     }
 

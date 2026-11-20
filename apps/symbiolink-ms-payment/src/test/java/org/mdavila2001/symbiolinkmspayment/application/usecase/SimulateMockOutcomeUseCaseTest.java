@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,13 +17,19 @@ import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmspayment.application.dto.MockOutcomeType;
 import org.mdavila2001.symbiolinkmspayment.application.dto.PaymentStatusResult;
 import org.mdavila2001.symbiolinkmspayment.application.dto.SimulateMockOutcomeCommand;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.CardBlockedException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidPaymentStateException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidSimulatedCardException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.PaymentNotFoundException;
+import org.mdavila2001.symbiolinkmspayment.domain.model.BlockedCardStatus;
 import org.mdavila2001.symbiolinkmspayment.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.model.PaymentStatus;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
+import org.mdavila2001.symbiolinkmspayment.infrastructure.adapter.HmacCardFingerprintHasher;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.messaging.JacksonPaymentEventSerializer;
+import org.mdavila2001.symbiolinkmspayment.support.InMemoryBlockedCardRepository;
+import org.mdavila2001.symbiolinkmspayment.support.InMemoryPaymentErrorLogRepository;
 import org.mdavila2001.symbiolinkmspayment.support.InMemoryPaymentRepository;
 import org.mdavila2001.symbiolinkmspayment.support.PaymentFixtures;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,16 +38,28 @@ class SimulateMockOutcomeUseCaseTest {
 
     private InMemoryPaymentRepository paymentRepository;
     private RecordingOutboxRepository outboxRepository;
+    private InMemoryBlockedCardRepository blockedCardRepository;
+    private InMemoryPaymentErrorLogRepository errorLogRepository;
+    private Clock clock;
     private SimulateMockOutcomeUseCase useCase;
 
     @BeforeEach
     void setUp() {
         paymentRepository = new InMemoryPaymentRepository();
         outboxRepository = new RecordingOutboxRepository();
+        blockedCardRepository = new InMemoryBlockedCardRepository();
+        errorLogRepository = new InMemoryPaymentErrorLogRepository();
+        clock = Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC);
         JacksonPaymentEventSerializer serializer =
                 new JacksonPaymentEventSerializer(JsonMapper.builder().build());
-        PaymentOutcomeRecorder recorder = new PaymentOutcomeRecorder(outboxRepository, serializer);
-        useCase = new SimulateMockOutcomeUseCase(paymentRepository, recorder);
+        PaymentOutcomeRecorder recorder = new PaymentOutcomeRecorder(outboxRepository, serializer, clock);
+        useCase = new SimulateMockOutcomeUseCase(
+                paymentRepository,
+                recorder,
+                blockedCardRepository,
+                errorLogRepository,
+                new HmacCardFingerprintHasher("unit-test-card-secret-32-chars!!"),
+                clock);
     }
 
     @Test
@@ -140,6 +160,56 @@ class SimulateMockOutcomeUseCaseTest {
                 new SimulateMockOutcomeCommand(payment.id(), accountId, MockOutcomeType.FAILED, "LATE");
 
         assertThrows(InvalidPaymentStateException.class, () -> useCase.execute(second));
+    }
+
+    @Test
+    @DisplayName("Should block failed card globally across different accounts and unlock via admin")
+    void shouldBlockFailedCardAcrossAccountsAndAllowAfterAdminUnblock() {
+        UUID accountA = UUID.randomUUID();
+        UUID accountB = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        Payment paymentA = paymentRepository.save(PaymentFixtures.pending(accountA, "block-a"));
+        Payment paymentB = paymentRepository.save(PaymentFixtures.pending(accountB, "block-b"));
+
+        PaymentStatusResult failedA = useCase.execute(new SimulateMockOutcomeCommand(
+                paymentA.id(), accountA, MockOutcomeType.SUCCEEDED, null,
+                "Ada Lovelace", "4000 0000 0000 0002", "12", "28", "123"));
+
+        assertEquals(PaymentStatus.FAILED, failedA.status());
+        assertEquals(1, blockedCardRepository.all().size());
+        assertEquals(BlockedCardStatus.BLOCKED, blockedCardRepository.all().getFirst().status());
+        assertEquals("0002", blockedCardRepository.all().getFirst().cardLast4());
+        assertEquals(1, errorLogRepository.all().size());
+
+        CardBlockedException blockedEx = assertThrows(CardBlockedException.class, () -> useCase.execute(
+                new SimulateMockOutcomeCommand(
+                        paymentB.id(), accountB, MockOutcomeType.SUCCEEDED, null,
+                        "Grace Hopper", "4000000000000002", "12", "28", "999")));
+        assertEquals("0002", blockedEx.cardLast4());
+        assertEquals(PaymentStatus.PENDING, paymentRepository.findById(paymentB.id()).orElseThrow().status());
+        assertEquals(2, blockedCardRepository.all().getFirst().failedAttempts());
+        assertEquals(2, errorLogRepository.all().size());
+
+        UnblockCardUseCase unblockUseCase = new UnblockCardUseCase(blockedCardRepository, clock);
+        unblockUseCase.execute(blockedCardRepository.all().getFirst().id(), adminId, "Verified by support");
+        assertEquals(BlockedCardStatus.UNBLOCKED, blockedCardRepository.all().getFirst().status());
+
+        PaymentStatusResult retryOk = useCase.execute(new SimulateMockOutcomeCommand(
+                paymentB.id(), accountB, MockOutcomeType.SUCCEEDED, null,
+                "Grace Hopper", "4242 4242 4242 4242", "12", "28", "999"));
+        assertEquals(PaymentStatus.SUCCEEDED, retryOk.status());
+    }
+
+    @Test
+    @DisplayName("Should reject malformed simulated card payload")
+    void shouldRejectInvalidCardPayload() {
+        UUID accountId = UUID.randomUUID();
+        Payment payment = paymentRepository.save(PaymentFixtures.pending(accountId, "bad-card"));
+        SimulateMockOutcomeCommand command = new SimulateMockOutcomeCommand(
+                payment.id(), accountId, MockOutcomeType.SUCCEEDED, null,
+                "Ada", "1234", "13", "28", "12");
+
+        assertThrows(InvalidSimulatedCardException.class, () -> useCase.execute(command));
     }
 
     private static final class RecordingOutboxRepository implements OutboxRepository {

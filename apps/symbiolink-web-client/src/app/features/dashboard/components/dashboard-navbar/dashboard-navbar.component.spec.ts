@@ -109,12 +109,12 @@ describe('DashboardNavbarComponent', () => {
     expect(plans).toEqual(['BASICO']);
   });
 
-  it('Given a non-Enterprise plan, When Pasar a Enterprise is pressed, Then planChangeRequested emits ENTERPRISE', async () => {
+  it('Given a non-Ultra plan, When Pasar a Plan Ultra is pressed, Then planChangeRequested emits ULTRA', async () => {
     const { root, plans } = await render('LINKS', QUOTA);
 
-    footerButton(root, 'Pasar a Enterprise').click();
+    footerButton(root, 'Pasar a Plan Ultra').click();
 
-    expect(plans).toEqual(['ENTERPRISE']);
+    expect(plans).toEqual(['ULTRA']);
   });
 
   it('Given the footer, When "Ciclo de vida y reembolsos" is pressed, Then manageSubscriptionRequested emits', async () => {

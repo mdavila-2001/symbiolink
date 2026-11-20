@@ -40,12 +40,12 @@ import {
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
 import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
 import {
-  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   ProblemDetails,
   QuotaLockContext,
   QuotaLockReason,
+  ULTRA_MONTHLY_PRICE_LABEL,
   ViewState,
 } from '../models/view-state.model';
 import { AuthStateService } from './auth-state.service';
@@ -364,7 +364,7 @@ export class WorkspaceFacadeService {
         'El bloqueo de cuota de ms-profile impide crear más perfiles bajo tu suscripción actual.',
       currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles activos en esta cuenta`,
       proBenefitLabel:
-        'Actualiza al Plan Pro o Enterprise para gestionar múltiples perfiles y marcas bajo una sola cuenta.',
+        'Actualiza al Plan Pro o Plan Ultra para gestionar múltiples perfiles y marcas bajo una sola cuenta.',
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
     return false;
@@ -635,7 +635,7 @@ export class WorkspaceFacadeService {
   /** PAST_DUE: paga el mes siguiente del plan actual con el checkout normal; en BASICO no hay nada que renovar. */
   async renewCurrentPlan(): Promise<void> {
     const tier = this.accountPlan()?.tier;
-    if (tier === 'PRO' || tier === 'ENTERPRISE') {
+    if (tier === 'PRO' || tier === 'ULTRA') {
       await this.startCheckout(tier);
     }
   }
@@ -1009,10 +1009,10 @@ export class WorkspaceFacadeService {
     this.quotaLockContext.set({
       reason: 'REMOVE_BRANDING_REQUIRED',
       currentPlan: this.quota().planCode,
-      title: 'Ocultar la marca requiere Plan Pro o Enterprise',
-      detail: 'Solo las cuentas con suscripción PRO o ENTERPRISE pueden ocultar el pie de SymbioLink.',
-      currentUsageLabel: `Suscripción activa: Plan Básico · Enterprise desde ${ENTERPRISE_MONTHLY_PRICE_LABEL}`,
-      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) en checkout mensual.`,
+      title: 'Ocultar la marca requiere Plan Pro o Plan Ultra',
+      detail: 'Solo las cuentas con suscripción PRO o ULTRA pueden ocultar el pie de SymbioLink.',
+      currentUsageLabel: `Suscripción activa: Plan Básico · Plan Ultra desde ${ULTRA_MONTHLY_PRICE_LABEL}`,
+      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) en checkout mensual.`,
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
   }

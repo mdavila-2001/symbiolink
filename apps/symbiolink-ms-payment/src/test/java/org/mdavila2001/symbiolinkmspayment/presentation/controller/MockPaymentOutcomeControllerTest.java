@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -16,9 +17,12 @@ import org.mdavila2001.symbiolinkmspayment.application.usecase.SimulateMockOutco
 import org.mdavila2001.symbiolinkmspayment.domain.model.OutboxMessage;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
+import org.mdavila2001.symbiolinkmspayment.infrastructure.adapter.HmacCardFingerprintHasher;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.messaging.JacksonPaymentEventSerializer;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.security.GatewayIdentityFilter;
 import org.mdavila2001.symbiolinkmspayment.presentation.handler.GlobalExceptionHandler;
+import org.mdavila2001.symbiolinkmspayment.support.InMemoryBlockedCardRepository;
+import org.mdavila2001.symbiolinkmspayment.support.InMemoryPaymentErrorLogRepository;
 import org.mdavila2001.symbiolinkmspayment.support.InMemoryPaymentRepository;
 import org.mdavila2001.symbiolinkmspayment.support.PaymentFixtures;
 import org.springframework.http.MediaType;
@@ -39,8 +43,14 @@ class MockPaymentOutcomeControllerTest {
         PaymentOutcomeRecorder recorder = new PaymentOutcomeRecorder(
                 new NoOpOutboxRepository(),
                 new JacksonPaymentEventSerializer(JsonMapper.builder().build()));
-        MockPaymentOutcomeController controller =
-                new MockPaymentOutcomeController(new SimulateMockOutcomeUseCase(paymentRepository, recorder));
+        MockPaymentOutcomeController controller = new MockPaymentOutcomeController(
+                new SimulateMockOutcomeUseCase(
+                        paymentRepository,
+                        recorder,
+                        new InMemoryBlockedCardRepository(),
+                        new InMemoryPaymentErrorLogRepository(),
+                        new HmacCardFingerprintHasher("unit-test-card-secret-32-chars!!"),
+                        Clock.systemUTC()));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addFilters(new GatewayIdentityFilter())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())

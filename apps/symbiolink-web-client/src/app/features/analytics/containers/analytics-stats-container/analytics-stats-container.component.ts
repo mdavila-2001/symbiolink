@@ -14,8 +14,8 @@ import {
 } from '../../../../core/models/analytics-api.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
 import {
-  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PRO_MONTHLY_PRICE_LABEL,
+  ULTRA_MONTHLY_PRICE_LABEL,
   type PlanCode,
   type ProblemDetails,
   type QuotaLockContext,
@@ -126,9 +126,9 @@ export class AnalyticsStatsContainerComponent implements OnInit {
         currentPlan: this.facade.quota().planCode,
         title: 'Analíticas históricas de 30–90 días requieren Plan Pro',
         detail:
-          'Tu Plan Básico incluye los últimos 7 días UTC. Actualiza a Pro o Enterprise para inspeccionar series de hasta 90 días.',
+          'Tu Plan Básico incluye los últimos 7 días UTC. Actualiza a Pro o Plan Ultra para inspeccionar series de hasta 90 días.',
         currentUsageLabel: `Límite actual: ${BASICO_ANALYTICS_MAX_DAYS} días UTC`,
-        proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) para habilitar reportes históricos ampliados.`,
+        proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) para habilitar reportes históricos ampliados.`,
       },
   );
 

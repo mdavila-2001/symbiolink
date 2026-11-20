@@ -18,7 +18,7 @@ describe('AdminPlansTabComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Plan Básico');
     expect(text).toContain('Plan Pro');
-    expect(text).toContain('Plan Enterprise');
+    expect(text).toContain('Plan Ultra');
 
     const inputs = Array.from(
       fixture.nativeElement.querySelectorAll('input.limit-input'),

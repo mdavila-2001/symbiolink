@@ -53,8 +53,8 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     advancedAnalytics: true,
   },
   {
-    code: 'ENTERPRISE',
-    name: 'Plan Enterprise',
+    code: 'ULTRA',
+    name: 'Plan Ultra',
     priceLabel: '$29.99 / mes',
     maxProfiles: 20,
     maxActiveLinks: UNLIMITED_MARKER,
