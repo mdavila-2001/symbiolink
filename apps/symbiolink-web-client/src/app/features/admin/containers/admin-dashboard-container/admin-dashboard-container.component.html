@@ -110,5 +110,16 @@
         (refreshRequested)="loadPaymentsAudit()"
       />
     </div>
+
+    <div [hidden]="activeTab() !== 'LINK_SOURCES'" id="panel-link-sources" role="tabpanel" aria-labelledby="tab-link-sources">
+      <app-admin-link-sources-tab
+        [sources]="linkSources()"
+        [loading]="linkSourcesLoading()"
+        [actionInProgressId]="linkSourceActionInProgressId()"
+        (createRequested)="handleCreateLinkSource($event)"
+        (updateRequested)="handleUpdateLinkSource($event)"
+        (refreshRequested)="loadAdminLinkSources()"
+      />
+    </div>
   </main>
 </div>

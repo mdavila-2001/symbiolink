@@ -15,6 +15,10 @@ import type {
 import type { PlanCatalogItemDto } from '../../../../core/models/plan.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
 import type {
+  CreateLinkSourceRequest,
+  LinkSourceDto,
+} from '../../../../core/models/profile-api.model';
+import type {
   CreateTemplateCommand,
   TemplateViewDto,
   UpdateTemplateCommand,
@@ -22,6 +26,7 @@ import type {
 import type { ProblemDetails, PlanCode } from '../../../../core/models/view-state.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { LinkSourceApiClient } from '../../../../core/services/link-source-api.client';
 import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
@@ -38,6 +43,10 @@ import {
   type AccountStatusChoice,
 } from '../../components/admin-accounts-tab/admin-accounts-tab.component';
 import {
+  AdminLinkSourcesTabComponent,
+  type AdminLinkSourceUpdateEvent,
+} from '../../components/admin-link-sources-tab/admin-link-sources-tab.component';
+import {
   AdminPaymentsTabComponent,
   type BlockedCardsFilterEvent,
   type BlockedStatusChoice,
@@ -52,13 +61,14 @@ import {
 } from '../../components/admin-plans-tab/admin-plans-tab.component';
 import { AdminTemplatesTabComponent } from '../../components/admin-templates-tab/admin-templates-tab.component';
 
-export type AdminTab = 'TEMPLATES' | 'ACCOUNTS' | 'TIERS' | 'PAYMENTS';
+export type AdminTab = 'TEMPLATES' | 'ACCOUNTS' | 'TIERS' | 'PAYMENTS' | 'LINK_SOURCES';
 
 const ADMIN_TABS: readonly TabItem[] = [
   { id: 'TEMPLATES', label: 'Catálogo de Templates' },
   { id: 'ACCOUNTS', label: 'Moderación de Cuentas' },
   { id: 'TIERS', label: 'Límites de Niveles' },
   { id: 'PAYMENTS', label: 'Pagos y Tarjetas' },
+  { id: 'LINK_SOURCES', label: 'Fuentes de Enlaces' },
 ];
 
 const PAGE_TITLE = 'Panel de Administración | SymbioLink';
@@ -93,6 +103,7 @@ function toTierConfig(item: PlanCatalogItemDto): PlanTierConfig {
     AdminAccountsTabComponent,
     AdminPlansTabComponent,
     AdminPaymentsTabComponent,
+    AdminLinkSourcesTabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-dashboard-container.component.html',
@@ -102,6 +113,7 @@ export class AdminDashboardContainerComponent implements OnInit {
   private readonly auth = inject(AuthStateService);
   private readonly templateApi = inject(TemplateApiClient);
   private readonly accountAdminApi = inject(AccountAdminApiClient);
+  private readonly linkSourceApi = inject(LinkSourceApiClient);
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly planApi = inject(PlanApiClient);
   private readonly router = inject(Router);
@@ -143,6 +155,10 @@ export class AdminDashboardContainerComponent implements OnInit {
   readonly logErrorCodeFilter = signal<string>('');
   readonly paymentActionInProgressId = signal<string | null>(null);
 
+  readonly linkSources = signal<readonly LinkSourceDto[]>([]);
+  readonly linkSourcesLoading = signal<boolean>(false);
+  readonly linkSourceActionInProgressId = signal<string | null>(null);
+
   readonly problem = signal<ProblemDetails | null>(null);
   readonly successNotice = signal<string | null>(null);
   readonly adminEmail = this.auth.email;
@@ -150,6 +166,7 @@ export class AdminDashboardContainerComponent implements OnInit {
   private accountsLoaded = false;
   private tiersLoaded = false;
   private paymentsLoaded = false;
+  private linkSourcesLoaded = false;
 
   ngOnInit(): void {
     this.titleService.setTitle(PAGE_TITLE);
@@ -158,7 +175,13 @@ export class AdminDashboardContainerComponent implements OnInit {
   }
 
   onTabSelected(tabId: string): void {
-    if (tabId === 'TEMPLATES' || tabId === 'ACCOUNTS' || tabId === 'TIERS' || tabId === 'PAYMENTS') {
+    if (
+      tabId === 'TEMPLATES' ||
+      tabId === 'ACCOUNTS' ||
+      tabId === 'TIERS' ||
+      tabId === 'PAYMENTS' ||
+      tabId === 'LINK_SOURCES'
+    ) {
       this.setTab(tabId);
     }
   }
@@ -173,6 +196,8 @@ export class AdminDashboardContainerComponent implements OnInit {
       void this.loadPlanCatalog();
     } else if (tab === 'PAYMENTS' && !this.paymentsLoaded) {
       void this.loadPaymentsAudit();
+    } else if (tab === 'LINK_SOURCES' && !this.linkSourcesLoaded) {
+      void this.loadAdminLinkSources();
     }
   }
 
@@ -459,6 +484,56 @@ export class AdminDashboardContainerComponent implements OnInit {
     }
   }
 
+  async loadAdminLinkSources(): Promise<void> {
+    this.linkSourcesLoading.set(true);
+    this.problem.set(null);
+    try {
+      const items = await firstValueFrom(this.linkSourceApi.listAdminLinkSources());
+      this.linkSources.set(items);
+      this.linkSourcesLoaded = true;
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.linkSourcesLoading.set(false);
+    }
+  }
+
+  async handleCreateLinkSource(request: CreateLinkSourceRequest): Promise<void> {
+    if (this.linkSourceActionInProgressId() !== null) {
+      return;
+    }
+    this.linkSourceActionInProgressId.set(request.code);
+    this.problem.set(null);
+    try {
+      const created = await firstValueFrom(this.linkSourceApi.createLinkSource(request));
+      this.successNotice.set(`Fuente ${created.name} agregada al catálogo.`);
+      await this.loadAdminLinkSources();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.linkSourceActionInProgressId.set(null);
+    }
+  }
+
+  async handleUpdateLinkSource(event: AdminLinkSourceUpdateEvent): Promise<void> {
+    if (this.linkSourceActionInProgressId() !== null) {
+      return;
+    }
+    this.linkSourceActionInProgressId.set(event.id);
+    this.problem.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.linkSourceApi.updateLinkSource(event.id, event.request),
+      );
+      this.successNotice.set(`Fuente ${updated.name} actualizada correctamente.`);
+      await this.loadAdminLinkSources();
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.linkSourceActionInProgressId.set(null);
+    }
+  }
+
   retryActiveTab(): void {
     const tab = this.activeTab();
     if (tab === 'ACCOUNTS') {
@@ -471,6 +546,10 @@ export class AdminDashboardContainerComponent implements OnInit {
     }
     if (tab === 'PAYMENTS') {
       void this.loadPaymentsAudit();
+      return;
+    }
+    if (tab === 'LINK_SOURCES') {
+      void this.loadAdminLinkSources();
       return;
     }
     void this.loadTemplates();

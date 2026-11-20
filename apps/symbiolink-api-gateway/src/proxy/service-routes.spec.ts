@@ -6,6 +6,8 @@ describe('resolveService', () => {
     ['/api/v1/admin/users/42/suspend', 'identity'],
     ['/api/v1/profiles', 'profile'],
     ['/api/v1/profiles/7/links/reorder', 'profile'],
+    ['/api/v1/link-sources', 'profile'],
+    ['/api/v1/admin/link-sources', 'profile'],
     ['/api/v1/public/profiles/mario', 'profile'],
     ['/api/v1/plans/upgrade', 'plan'],
     ['/api/v1/admin/plans/PRO/limits', 'plan'],

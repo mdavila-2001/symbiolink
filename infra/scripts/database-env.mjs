@@ -35,7 +35,7 @@ export const SERVICES = [
     envVar: "PROFILE_DATABASE_URL",
     migration: "02_symbiolink_profile_db.sql",
     tables: {
-      profile_core: ["profiles", "links", "content_blocks", "entitlements_projections"],
+      profile_core: ["profiles", "links", "content_blocks", "entitlements_projections", "template_policies", "link_sources"],
       profile_infra: INFRA_TABLES
     },
     probeInsert: `INSERT INTO profile_core.profiles (account_id)

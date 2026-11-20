@@ -55,6 +55,9 @@ export interface StandardLinkNode {
   readonly scheduleLabel: string | undefined;
   readonly scheduleStart?: string | null;
   readonly scheduleEnd?: string | null;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
+  readonly iconUrl?: string | null;
 }
 
 export interface MediaEmbedNode {
@@ -87,6 +90,10 @@ export interface SocialChannelItem {
   readonly platformName: string;
   readonly handleLabel: string;
   readonly redirectSlug: string;
+  readonly sourceCode?: string;
+  readonly iconKey?: string;
+  readonly iconUrl?: string;
+  readonly brandColor?: string;
 }
 
 export interface SocialGroupNode {
@@ -128,6 +135,8 @@ export interface CreateLinkCommand {
   readonly title: string;
   readonly subtitle: string;
   readonly targetUrl: string;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
 }
 
 export interface UpdateLinkCommand {
@@ -135,6 +144,8 @@ export interface UpdateLinkCommand {
   readonly title: string;
   readonly subtitle: string;
   readonly targetUrl: string;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
 }
 
 export interface ScheduleLinkCommand {

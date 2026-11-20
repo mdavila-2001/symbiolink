@@ -3,21 +3,30 @@ package org.mdavila2001.symbiolinkmsprofile.domain.model;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
 
-public record SocialLink(SocialPlatform platform, String url) {
+public record SocialLink(LinkSourceCode sourceCode, String url) {
 
     public static final int MAX_SOCIAL_LINKS = 8;
     private static final int MAX_URL_LENGTH = 512;
     private static final String REQUIRED_SCHEME = "https";
 
     public SocialLink {
-        Objects.requireNonNull(platform, "Social platform must not be null");
+        Objects.requireNonNull(sourceCode, "Social platform source code must not be null");
         url = validateHttpsUrl(url);
     }
 
     public static SocialLink of(String rawPlatform, String rawUrl) {
-        return new SocialLink(SocialPlatform.fromRaw(rawPlatform), rawUrl);
+        try {
+            return new SocialLink(LinkSourceCode.of(rawPlatform), rawUrl);
+        } catch (InvalidLinkSourceException ex) {
+            throw new InvalidSocialLinkException(ex.getMessage());
+        }
+    }
+
+    public LinkSourceCode platform() {
+        return sourceCode;
     }
 
     public static List<SocialLink> validateCollection(List<SocialLink> links) {

@@ -8,16 +8,19 @@ import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileU
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.DuplicateLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidAvatarUrlException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidStateTransitionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidTemplateSelectionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidUsernameException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkSourceNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileDomainException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileLimitReachedException;
@@ -86,9 +89,24 @@ public class GlobalExceptionHandler {
         return buildAndWrap(ProblemCode.LINK_NOT_FOUND, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(LinkSourceNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleLinkSourceNotFound(
+            LinkSourceNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_SOURCE_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(DuplicateLinkSourceException.class)
+    public ResponseEntity<ProblemDetail> handleDuplicateLinkSource(
+            DuplicateLinkSourceException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.LINK_SOURCE_CONFLICT, ex.getMessage(), request);
+    }
+
     @ExceptionHandler({
         InvalidAvatarUrlException.class,
         InvalidLinkException.class,
+        InvalidLinkSourceException.class,
         InvalidBlockException.class,
         InvalidTemplateSelectionException.class,
         InvalidSocialLinkException.class

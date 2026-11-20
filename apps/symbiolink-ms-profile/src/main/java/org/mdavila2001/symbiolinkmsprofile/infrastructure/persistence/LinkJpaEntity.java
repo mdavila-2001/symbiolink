@@ -30,6 +30,12 @@ public class LinkJpaEntity {
     @Column(name = "icon_url", length = 1024)
     private String iconUrl;
 
+    @Column(name = "source_code", length = 64)
+    private String sourceCode;
+
+    @Column(name = "icon_key", length = 64)
+    private String iconKey;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
@@ -94,6 +100,22 @@ public class LinkJpaEntity {
 
     public void setIconUrl(String iconUrl) {
         this.iconUrl = iconUrl;
+    }
+
+    public String getSourceCode() {
+        return sourceCode;
+    }
+
+    public void setSourceCode(String sourceCode) {
+        this.sourceCode = sourceCode;
+    }
+
+    public String getIconKey() {
+        return iconKey;
+    }
+
+    public void setIconKey(String iconKey) {
+        this.iconKey = iconKey;
     }
 
     public int getSortOrder() {

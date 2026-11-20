@@ -7,7 +7,13 @@ import java.util.Optional;
 public record CreateLinkRequest(
         @NotBlank String title,
         Optional<String> subtitle,
-        @JsonAlias({"url", "targetUrl"}) String targetUrl) {
+        @JsonAlias({"url", "targetUrl"}) String targetUrl,
+        Optional<String> sourceCode,
+        Optional<String> iconKey) {
+
+    public CreateLinkRequest(String title, Optional<String> subtitle, String targetUrl) {
+        this(title, subtitle, targetUrl, Optional.empty(), Optional.empty());
+    }
 
     public String resolvedUrl() {
         return targetUrl != null ? targetUrl.trim() : "";

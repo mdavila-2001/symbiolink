@@ -6,6 +6,7 @@ const PUBLIC_POST_PATHS: readonly string[] = [
   '/analytics/visits',
 ];
 const PUBLIC_GET_PREFIX = '/public/profiles/';
+const PUBLIC_GET_EXACT: readonly string[] = ['/link-sources'];
 const AUTH_ENTRY_POINTS: readonly string[] = ['/auth/register', '/auth/login', '/auth/refresh'];
 
 /** Ruta relativa a la API (`/plans/me`) o `undefined` si la URL no pertenece al gateway. */
@@ -21,7 +22,10 @@ export function isPublicApiRequest(method: string, path: string): boolean {
   if (method === 'POST') {
     return PUBLIC_POST_PATHS.includes(path);
   }
-  return method === 'GET' && path.startsWith(PUBLIC_GET_PREFIX);
+  return (
+    method === 'GET' &&
+    (path.startsWith(PUBLIC_GET_PREFIX) || PUBLIC_GET_EXACT.includes(path))
+  );
 }
 
 /** Un 401 aquí significa credenciales o token de refresco inválidos, no una sesión caducada. */

@@ -192,10 +192,14 @@ function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLin
 
 function toCreateLinkRequest(command: CreateLinkCommand) {
   const subtitle = command.subtitle.trim();
+  const sourceCode = command.sourceCode?.trim();
+  const iconKey = command.iconKey?.trim();
   return {
     title: command.title,
     targetUrl: command.targetUrl,
     ...(subtitle.length > 0 ? { subtitle } : {}),
+    ...(sourceCode && sourceCode.length > 0 ? { sourceCode } : {}),
+    ...(iconKey && iconKey.length > 0 ? { iconKey } : {}),
   };
 }
 
@@ -208,6 +212,8 @@ function applyLocalLinkUpdate(item: BioLinkNode, command: UpdateLinkCommand): Bi
     title: command.title,
     subtitle: command.subtitle,
     targetUrl: command.targetUrl,
+    ...(command.sourceCode !== undefined ? { sourceCode: command.sourceCode } : {}),
+    ...(command.iconKey !== undefined ? { iconKey: command.iconKey } : {}),
   };
 }
 
@@ -420,6 +426,8 @@ export class WorkspaceFacadeService {
           title: command.title,
           subtitle: command.subtitle,
           targetUrl: command.targetUrl,
+          ...(command.sourceCode !== undefined ? { sourceCode: command.sourceCode ?? '' } : {}),
+          ...(command.iconKey !== undefined ? { iconKey: command.iconKey ?? '' } : {}),
         }),
       );
       const mapped = toBioLinkNode(updated);

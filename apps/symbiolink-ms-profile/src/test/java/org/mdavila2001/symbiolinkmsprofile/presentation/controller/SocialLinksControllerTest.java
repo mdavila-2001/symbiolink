@@ -80,14 +80,16 @@ class SocialLinksControllerTest extends IntegrationTestBase {
                                 {
                                   "socialLinks": [
                                     { "platform": "github", "url": "https://github.com/alice" },
-                                    { "platform": "x", "url": "https://x.com/alice" }
+                                    { "platform": "snapchat", "url": "https://snapchat.com/add/alice" }
                                   ]
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.socialLinks.length()").value(2))
                 .andExpect(jsonPath("$.socialLinks[0].platform").value("github"))
-                .andExpect(jsonPath("$.socialLinks[1].platform").value("x"));
+                .andExpect(jsonPath("$.socialLinks[0].iconKey").value("github"))
+                .andExpect(jsonPath("$.socialLinks[1].platform").value("snapchat"))
+                .andExpect(jsonPath("$.socialLinks[1].iconKey").value("snapchat"));
 
         assertThat(contentBlockRepository.findByProfileIdAndType(profile.id(), BlockType.SOCIALS_GROUP))
                 .hasSize(1);
@@ -101,7 +103,7 @@ class SocialLinksControllerTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.socialLinks.length()").value(2))
                 .andExpect(jsonPath("$.socialLinks[0].platform").value("github"))
-                .andExpect(jsonPath("$.socialLinks[1].platform").value("x"));
+                .andExpect(jsonPath("$.socialLinks[1].platform").value("snapchat"));
 
         mockMvc.perform(put("/api/v1/profiles/" + profile.id().value() + "/social-links")
                         .header(ACCOUNT_ID_HEADER, owner.value().toString())
@@ -159,7 +161,7 @@ class SocialLinksControllerTest extends IntegrationTestBase {
         mockMvc.perform(put(path)
                         .header(ACCOUNT_ID_HEADER, owner.value().toString())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"socialLinks\":[{\"platform\":\"snapchat\",\"url\":\"https://snapchat.com/bob\"}]}"))
+                        .content("{\"socialLinks\":[{\"platform\":\"unknown_source\",\"url\":\"https://example.com/bob\"}]}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
 

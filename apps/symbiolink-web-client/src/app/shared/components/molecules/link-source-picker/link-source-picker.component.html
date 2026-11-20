@@ -1,0 +1,55 @@
+<div class="picker" [class.picker--disabled]="disabled()">
+  <app-text-input
+    [fieldId]="fieldId()"
+    [label]="label()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [value]="searchQuery()"
+    (valueChange)="onSearchInput($event)"
+  />
+
+  <div class="picker__categories" role="group" aria-label="Filtrar fuentes por categoría">
+    @for (cat of filterOptions; track cat.value) {
+      <button
+        type="button"
+        class="picker__pill"
+        [class.picker__pill--active]="activeCategory() === cat.value"
+        [attr.aria-pressed]="activeCategory() === cat.value"
+        [disabled]="disabled()"
+        (click)="selectCategory(cat.value)"
+      >
+        {{ cat.label }}
+      </button>
+    }
+  </div>
+
+  @if (filteredSources().length === 0) {
+    <p class="picker__empty">No se encontraron fuentes con esa búsqueda.</p>
+  } @else {
+    <div class="picker__grid" role="listbox" aria-label="Fuentes disponibles">
+      @for (source of filteredSources(); track source.code) {
+        <button
+          type="button"
+          class="picker__card"
+          role="option"
+          [attr.aria-selected]="selectedCode().toLowerCase() === source.code"
+          [class.picker__card--selected]="selectedCode().toLowerCase() === source.code"
+          [disabled]="disabled()"
+          [title]="source.name + ' · ' + source.baseUrl"
+          (click)="chooseSource(source)"
+        >
+          <app-source-icon
+            [iconKey]="source.iconKey"
+            [iconUrl]="source.iconUrl"
+            [brandColor]="source.brandColor"
+            size="sm"
+          />
+          <span class="picker__card-text">
+            <span class="picker__card-name">{{ source.name }}</span>
+            <span class="picker__card-prefix">{{ source.baseUrl }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  }
+</div>

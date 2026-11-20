@@ -33,7 +33,7 @@ async function render(remaining = 3) {
   const submit = (): void => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
   };
-  return { root, fillAll, submit, created };
+  return { fixture, root, fillAll, submit, created };
 }
 
 describe('LinkCreateFormComponent', () => {
@@ -73,5 +73,38 @@ describe('LinkCreateFormComponent', () => {
     );
 
     expect(values).toEqual(['', '', '']);
+  });
+
+  it('Given source catalog picker toggled, When Portafolio selected, Then title, baseUrl, sourceCode and iconKey prefill', async () => {
+    const { fixture, root, submit, created } = await render();
+    const toggleBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Elegir ícono'),
+    );
+    toggleBtn?.click();
+    fixture.detectChanges();
+
+    const search = root.querySelector('#create-link-source-search') as HTMLInputElement;
+    expect(search).toBeTruthy();
+    search.value = 'Portafolio';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const card = root.querySelector('button.picker__card') as HTMLButtonElement;
+    card.click();
+    fixture.detectChanges();
+
+    fill(root, '#new-link-url', 'https://mi-portafolio.dev');
+    fixture.detectChanges();
+    submit();
+
+    expect(created).toEqual([
+      {
+        title: 'Portafolio',
+        subtitle: '',
+        targetUrl: 'https://mi-portafolio.dev',
+        sourceCode: 'portfolio',
+        iconKey: 'briefcase',
+      },
+    ]);
   });
 });

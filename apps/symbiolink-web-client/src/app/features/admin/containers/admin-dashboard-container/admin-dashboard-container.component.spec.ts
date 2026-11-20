@@ -11,6 +11,7 @@ import { localProblem } from '../../../../core/models/problem-details.model';
 import type { TemplateViewDto } from '../../../../core/models/template-api.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { LinkSourceApiClient } from '../../../../core/services/link-source-api.client';
 import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
@@ -376,5 +377,45 @@ describe('AdminDashboardContainerComponent', () => {
     await component.handleUnblockCard({ cardId: 'card-1', reason: 'Verified' });
     expect(unblockSpy).toHaveBeenCalledWith('card-1', 'Verified');
     expect(component.successNotice()).toContain('0002');
+  });
+
+  it('Given LINK_SOURCES tab, When selected and source created/updated, Then LinkSourceApiClient runs', async () => {
+    const linkSourceApi = TestBed.inject(LinkSourceApiClient);
+    const sample = {
+      id: 'src-1',
+      code: 'portfolio',
+      name: 'Portafolio',
+      category: 'PORTFOLIO' as const,
+      iconKey: 'briefcase',
+      baseUrl: 'https://',
+      urlPlaceholder: 'https://mi-portafolio.dev',
+      brandColor: '#0F766E',
+      active: true,
+      sortOrder: 30,
+    };
+    const listSpy = vi.spyOn(linkSourceApi, 'listAdminLinkSources').mockReturnValue(of([sample]));
+    const createSpy = vi.spyOn(linkSourceApi, 'createLinkSource').mockReturnValue(of(sample));
+    const updateSpy = vi
+      .spyOn(linkSourceApi, 'updateLinkSource')
+      .mockReturnValue(of({ ...sample, active: false }));
+
+    fixture.detectChanges();
+    component.setTab('LINK_SOURCES');
+    await fixture.whenStable();
+    expect(listSpy).toHaveBeenCalled();
+
+    await component.handleCreateLinkSource({
+      code: 'portfolio',
+      name: 'Portafolio',
+      category: 'PORTFOLIO',
+      iconKey: 'briefcase',
+      baseUrl: 'https://',
+      urlPlaceholder: 'https://mi-portafolio.dev',
+      sortOrder: 30,
+    });
+    expect(createSpy).toHaveBeenCalled();
+
+    await component.handleUpdateLinkSource({ id: 'src-1', request: { active: false } });
+    expect(updateSpy).toHaveBeenCalledWith('src-1', { active: false });
   });
 });

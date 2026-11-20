@@ -11,6 +11,8 @@ const ROUTES: ReadonlyArray<readonly [readonly string[], ServiceName]> = [
   [['admin', 'plans'], 'plan'],
   [['admin', 'templates'], 'template'],
   [['admin', 'payments'], 'payment'],
+  [['admin', 'link-sources'], 'profile'],
+  [['link-sources'], 'profile'],
   [['profiles'], 'profile'],
   [['public', 'profiles'], 'profile'],
   [['go'], 'profile'],

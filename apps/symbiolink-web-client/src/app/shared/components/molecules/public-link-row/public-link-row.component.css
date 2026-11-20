@@ -26,6 +26,13 @@
   padding: var(--sl-space-2-5) var(--sl-space-3-5);
 }
 
+.row__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-3);
+  min-width: 0;
+}
+
 .row__text {
   display: flex;
   flex-direction: column;

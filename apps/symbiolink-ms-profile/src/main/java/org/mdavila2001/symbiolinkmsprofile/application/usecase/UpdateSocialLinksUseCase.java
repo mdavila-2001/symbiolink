@@ -1,6 +1,8 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,11 +16,15 @@ import org.mdavila2001.symbiolinkmsprofile.domain.composite.LeafContentBlock;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSource;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSourceCode;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.SocialLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkSourceRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,15 +36,20 @@ public class UpdateSocialLinksUseCase {
     private final ProfileRepository profileRepository;
     private final ContentBlockRepository contentBlockRepository;
     private final SocialLinksCodec socialLinksCodec;
+    private final LinkSourceRepository linkSourceRepository;
 
+    @Autowired
     public UpdateSocialLinksUseCase(
             ProfileRepository profileRepository,
             ContentBlockRepository contentBlockRepository,
-            SocialLinksCodec socialLinksCodec) {
+            SocialLinksCodec socialLinksCodec,
+            LinkSourceRepository linkSourceRepository) {
         this.profileRepository = Objects.requireNonNull(profileRepository, "profileRepository must not be null");
         this.contentBlockRepository = Objects.requireNonNull(
                 contentBlockRepository, "contentBlockRepository must not be null");
         this.socialLinksCodec = Objects.requireNonNull(socialLinksCodec, "socialLinksCodec must not be null");
+        this.linkSourceRepository = Objects.requireNonNull(
+                linkSourceRepository, "linkSourceRepository must not be null");
     }
 
     @Transactional
@@ -48,10 +59,29 @@ public class UpdateSocialLinksUseCase {
                         new ProfileId(profileIdRaw), new AccountId(accountIdRaw))
                 .orElseThrow(ProfileAccessDeniedException::new);
         List<SocialLink> validated = parseAndValidate(command);
+        Map<String, LinkSource> resolvedSources = validateActiveCatalogSources(validated);
         List<ContentBlock> existing = contentBlockRepository.findByProfileIdAndType(
                 profile.id(), BlockType.SOCIALS_GROUP);
         replaceSocialGroupBlock(profile.id(), existing, validated);
-        return validated.stream().map(SocialLinkView::fromDomain).toList();
+        return validated.stream()
+                .map(link -> SocialLinkView.fromDomain(link, resolvedSources.get(link.sourceCode().value())))
+                .toList();
+    }
+
+    private Map<String, LinkSource> validateActiveCatalogSources(List<SocialLink> links) {
+        Map<String, LinkSource> resolved = new HashMap<>();
+        for (SocialLink link : links) {
+            LinkSourceCode code = link.sourceCode();
+            resolved.computeIfAbsent(code.value(), unused -> requireActiveSource(code));
+        }
+        return resolved;
+    }
+
+    private LinkSource requireActiveSource(LinkSourceCode code) {
+        return linkSourceRepository.findByCode(code)
+                .filter(LinkSource::active)
+                .orElseThrow(() -> new InvalidSocialLinkException(
+                        "Unsupported or inactive link source: " + code.value()));
     }
 
     private static List<SocialLink> parseAndValidate(UpdateSocialLinksCommand command) {

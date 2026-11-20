@@ -15,6 +15,8 @@ public final class ProfileLink {
     private Optional<String> subtitle;
     private LinkUrl url;
     private Optional<String> iconUrl;
+    private Optional<String> sourceCode;
+    private Optional<String> iconKey;
     private int sortOrder;
     private boolean active;
     private Optional<Instant> scheduleStart;
@@ -53,12 +55,42 @@ public final class ProfileLink {
             boolean active,
             Optional<Instant> scheduleStart,
             Optional<Instant> scheduleEnd) {
+        this(
+                id,
+                profileId,
+                title,
+                subtitle,
+                url,
+                iconUrl,
+                Optional.empty(),
+                Optional.empty(),
+                sortOrder,
+                active,
+                scheduleStart,
+                scheduleEnd);
+    }
+
+    public ProfileLink(
+            LinkId id,
+            ProfileId profileId,
+            LinkTitle title,
+            Optional<String> subtitle,
+            LinkUrl url,
+            Optional<String> iconUrl,
+            Optional<String> sourceCode,
+            Optional<String> iconKey,
+            int sortOrder,
+            boolean active,
+            Optional<Instant> scheduleStart,
+            Optional<Instant> scheduleEnd) {
         this.id = Objects.requireNonNull(id, "LinkId must not be null");
         this.profileId = Objects.requireNonNull(profileId, "ProfileId must not be null");
         this.title = Objects.requireNonNull(title, "LinkTitle must not be null");
         this.subtitle = normalizeSubtitle(Objects.requireNonNull(subtitle, "subtitle must not be null"));
         this.url = Objects.requireNonNull(url, "LinkUrl must not be null");
         this.iconUrl = Objects.requireNonNull(iconUrl, "iconUrl must not be null");
+        this.sourceCode = normalizeMetadataCode(Objects.requireNonNull(sourceCode, "sourceCode must not be null"));
+        this.iconKey = normalizeMetadataCode(Objects.requireNonNull(iconKey, "iconKey must not be null"));
         this.sortOrder = sortOrder;
         this.active = active;
         validateScheduleRange(
@@ -74,21 +106,54 @@ public final class ProfileLink {
             Optional<String> subtitle,
             LinkUrl url,
             int sortOrder) {
+        return create(profileId, title, subtitle, url, Optional.empty(), Optional.empty(), Optional.empty(), sortOrder);
+    }
+
+    public static ProfileLink create(
+            ProfileId profileId,
+            LinkTitle title,
+            Optional<String> subtitle,
+            LinkUrl url,
+            Optional<String> iconUrl,
+            Optional<String> sourceCode,
+            Optional<String> iconKey,
+            int sortOrder) {
         return new ProfileLink(
                 LinkId.newId(),
                 profileId,
                 title,
                 subtitle,
                 url,
-                Optional.empty(),
+                iconUrl,
+                sourceCode,
+                iconKey,
                 sortOrder,
-                true);
+                true,
+                Optional.empty(),
+                Optional.empty());
     }
 
     public void update(LinkTitle newTitle, Optional<String> newSubtitle, LinkUrl newUrl) {
         this.title = Objects.requireNonNull(newTitle, "newTitle must not be null");
         this.subtitle = normalizeSubtitle(Objects.requireNonNull(newSubtitle, "newSubtitle must not be null"));
         this.url = Objects.requireNonNull(newUrl, "newUrl must not be null");
+    }
+
+    public void updateSourceMetadata(
+            Optional<String> newSourceCode,
+            Optional<String> newIconKey,
+            Optional<String> newIconUrl) {
+        this.sourceCode = normalizeMetadataCode(Objects.requireNonNull(newSourceCode, "newSourceCode must not be null"));
+        this.iconKey = normalizeMetadataCode(Objects.requireNonNull(newIconKey, "newIconKey must not be null"));
+        this.iconUrl = Objects.requireNonNull(newIconUrl, "newIconUrl must not be null");
+    }
+
+    private static Optional<String> normalizeMetadataCode(Optional<String> raw) {
+        if (raw.isEmpty()) {
+            return Optional.empty();
+        }
+        String trimmed = raw.get().trim().toLowerCase(java.util.Locale.ROOT);
+        return trimmed.isEmpty() ? Optional.empty() : Optional.of(trimmed);
     }
 
     private static Optional<String> normalizeSubtitle(Optional<String> rawSubtitle) {
@@ -172,6 +237,14 @@ public final class ProfileLink {
 
     public Optional<String> iconUrl() {
         return iconUrl;
+    }
+
+    public Optional<String> sourceCode() {
+        return sourceCode;
+    }
+
+    public Optional<String> iconKey() {
+        return iconKey;
     }
 
     public int sortOrder() {

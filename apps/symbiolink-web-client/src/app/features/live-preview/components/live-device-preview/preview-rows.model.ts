@@ -12,6 +12,9 @@ export interface PreviewLinkRow {
   readonly href: string;
   readonly title: string;
   readonly actionLabel: string;
+  readonly iconKey?: string | null;
+  readonly iconUrl?: string | null;
+  readonly brandColor?: string | null;
 }
 
 export type PreviewRow = PreviewHeadingRow | PreviewLinkRow;
@@ -23,7 +26,8 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
   switch (node.kind) {
     case 'SECTION':
       return [{ kind: 'heading', id: node.id, title: node.title }];
-    case 'LINK':
+    case 'LINK': {
+      const iconKey = node.iconKey ?? node.sourceCode;
       return [
         {
           kind: 'link',
@@ -31,8 +35,11 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
           href: node.redirectSlug,
           title: node.title,
           actionLabel: node.actionLabel,
+          ...(iconKey ? { iconKey } : {}),
+          ...(node.iconUrl ? { iconUrl: node.iconUrl } : {}),
         },
       ];
+    }
     case 'MEDIA_EMBED':
       return [
         {
@@ -46,13 +53,19 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
     case 'CONTACT':
       return [{ kind: 'heading', id: node.id, title: node.title }];
     case 'SOCIAL_GROUP':
-      return node.channels.map((channel, index) => ({
-        kind: 'link',
-        id: `${node.id}-${index}`,
-        href: channel.redirectSlug,
-        title: channel.platformName,
-        actionLabel: CHANNEL_ACTION_LABEL,
-      }));
+      return node.channels.map((channel, index) => {
+        const iconKey = channel.iconKey ?? channel.sourceCode;
+        return {
+          kind: 'link',
+          id: `${node.id}-${index}`,
+          href: channel.redirectSlug,
+          title: channel.platformName,
+          actionLabel: CHANNEL_ACTION_LABEL,
+          ...(iconKey ? { iconKey } : {}),
+          ...(channel.iconUrl ? { iconUrl: channel.iconUrl } : {}),
+          ...(channel.brandColor ? { brandColor: channel.brandColor } : {}),
+        };
+      });
   }
 }
 

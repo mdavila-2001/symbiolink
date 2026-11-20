@@ -82,6 +82,8 @@ CREATE INDEX IF NOT EXISTS idx_links_active_schedule ON profile_core.links(profi
 
 -- Bases ya creadas: CREATE TABLE IF NOT EXISTS no agrega columnas, asi que se declara aqui (idempotente).
 ALTER TABLE profile_core.links ADD COLUMN IF NOT EXISTS subtitle VARCHAR(160) NULL;
+ALTER TABLE profile_core.links ADD COLUMN IF NOT EXISTS source_code VARCHAR(64) NULL;
+ALTER TABLE profile_core.links ADD COLUMN IF NOT EXISTS icon_key VARCHAR(64) NULL;
 
 -- Árbol de bloques de contenido (Patrón Composite GoF)
 CREATE TABLE IF NOT EXISTS profile_core.content_blocks (
@@ -130,6 +132,11 @@ ALTER TABLE profile_core.entitlements_projections DROP CONSTRAINT IF EXISTS ck_e
 ALTER TABLE profile_core.entitlements_projections
     ADD CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1);
 
+-- Migración idempotente de código de plan ENTERPRISE -> ULTRA (Opción B)
+UPDATE profile_core.entitlements_projections
+SET tier = 'ULTRA'
+WHERE tier = 'ENTERPRISE';
+
 -- Proyección local de políticas de templates (T-05.2)
 CREATE TABLE IF NOT EXISTS profile_core.template_policies (
     theme_id VARCHAR(64) PRIMARY KEY,
@@ -148,6 +155,53 @@ INSERT INTO profile_core.template_policies (theme_id, is_premium, active, versio
 ('creator', TRUE, TRUE, 1),
 ('professional', TRUE, TRUE, 1)
 ON CONFLICT (theme_id) DO NOTHING;
+
+-- Catálogo persistente de fuentes y plataformas de enlaces (reemplaza enums/listas hardcodeadas)
+CREATE TABLE IF NOT EXISTS profile_core.link_sources (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    code VARCHAR(64) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    category VARCHAR(32) NOT NULL,
+    icon_key VARCHAR(64) NOT NULL,
+    icon_url VARCHAR(1024) NULL,
+    base_url VARCHAR(512) NOT NULL DEFAULT 'https://',
+    url_placeholder VARCHAR(512) NOT NULL,
+    brand_color VARCHAR(16) NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_link_sources_code UNIQUE (code),
+    CONSTRAINT ck_link_sources_code CHECK (code ~ '^[a-z0-9][a-z0-9_-]{0,63}$'),
+    CONSTRAINT ck_link_sources_category CHECK (
+        category IN ('SOCIAL', 'PORTFOLIO', 'DEV', 'MUSIC', 'DESIGN', 'VIDEO', 'MESSAGING', 'OTHER')
+    )
+);
+
+CREATE INDEX IF NOT EXISTS idx_link_sources_active_order
+    ON profile_core.link_sources (active, sort_order ASC, name ASC);
+
+INSERT INTO profile_core.link_sources (
+    code, name, category, icon_key, icon_url, base_url, url_placeholder, brand_color, active, sort_order
+) VALUES
+('facebook', 'Facebook', 'SOCIAL', 'facebook', NULL, 'https://facebook.com/', 'https://facebook.com/tu-pagina', '#1877F2', TRUE, 10),
+('github', 'GitHub', 'DEV', 'github', NULL, 'https://github.com/', 'https://github.com/tu-usuario', '#181717', TRUE, 20),
+('portfolio', 'Portafolio', 'PORTFOLIO', 'briefcase', NULL, 'https://', 'https://tu-portafolio.dev', '#0F766E', TRUE, 30),
+('spotify', 'Spotify', 'MUSIC', 'spotify', NULL, 'https://open.spotify.com/', 'https://open.spotify.com/artist/tu-id', '#1DB954', TRUE, 40),
+('behance', 'Behance', 'DESIGN', 'behance', NULL, 'https://www.behance.net/', 'https://www.behance.net/tu-perfil', '#1769FF', TRUE, 50),
+('youtube', 'YouTube', 'VIDEO', 'youtube', NULL, 'https://youtube.com/', 'https://youtube.com/@tu-canal', '#FF0000', TRUE, 60),
+('snapchat', 'Snapchat', 'SOCIAL', 'snapchat', NULL, 'https://snapchat.com/add/', 'https://snapchat.com/add/tu-usuario', '#FFFC00', TRUE, 70),
+('x', 'X (Twitter)', 'SOCIAL', 'x', NULL, 'https://x.com/', 'https://x.com/tu-usuario', '#111827', TRUE, 80),
+('instagram', 'Instagram', 'SOCIAL', 'instagram', NULL, 'https://instagram.com/', 'https://instagram.com/tu-usuario', '#E4405F', TRUE, 90),
+('tiktok', 'TikTok', 'VIDEO', 'tiktok', NULL, 'https://www.tiktok.com/@', 'https://www.tiktok.com/@tu-usuario', '#111827', TRUE, 100),
+('linkedin', 'LinkedIn', 'PORTFOLIO', 'linkedin', NULL, 'https://www.linkedin.com/in/', 'https://www.linkedin.com/in/tu-perfil', '#0A66C2', TRUE, 110),
+('twitch', 'Twitch', 'VIDEO', 'twitch', NULL, 'https://twitch.tv/', 'https://twitch.tv/tu-canal', '#9146FF', TRUE, 120),
+('whatsapp', 'WhatsApp', 'MESSAGING', 'whatsapp', NULL, 'https://wa.me/', 'https://wa.me/59170000000', '#25D366', TRUE, 130),
+('discord', 'Discord', 'MESSAGING', 'discord', NULL, 'https://discord.gg/', 'https://discord.gg/tu-servidor', '#5865F2', TRUE, 140),
+('dribbble', 'Dribbble', 'DESIGN', 'dribbble', NULL, 'https://dribbble.com/', 'https://dribbble.com/tu-usuario', '#EA4C89', TRUE, 150),
+('website', 'Sitio Web', 'OTHER', 'globe', NULL, 'https://', 'https://tu-sitio.com', '#2563EB', TRUE, 160)
+ON CONFLICT (code) DO NOTHING;
 
 -- 3. TABLAS DE INFRAESTRUCTURA (profile_infra)
 

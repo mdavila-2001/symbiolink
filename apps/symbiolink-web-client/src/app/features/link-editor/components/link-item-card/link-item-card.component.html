@@ -10,6 +10,15 @@
   <span class="card__drag-handle" aria-hidden="true" title="Arrastrar para reordenar">⋮⋮</span>
   <div class="card__main">
     <div class="card__heading">
+      @if (standardLink(); as link) {
+        @if (link.iconKey || link.sourceCode) {
+          <app-source-icon
+            [iconKey]="link.iconKey ?? link.sourceCode"
+            [iconUrl]="link.iconUrl"
+            size="sm"
+          />
+        }
+      }
       <h3 class="card__title">{{ node().title }}</h3>
       @if (node().isActive) {
         <app-badge tone="success" label="Visible" />

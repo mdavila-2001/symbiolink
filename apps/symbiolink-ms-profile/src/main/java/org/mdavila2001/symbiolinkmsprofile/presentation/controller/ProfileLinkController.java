@@ -65,7 +65,9 @@ public class ProfileLinkController {
                 profileId,
                 request.title(),
                 request.subtitle(),
-                request.resolvedUrl());
+                request.resolvedUrl(),
+                request.sourceCode(),
+                request.iconKey());
         LinkView view = createLinkUseCase.execute(cmd);
         URI location = URI.create("/api/v1/profiles/" + profileId + "/links/" + view.id());
         return ResponseEntity.created(location).body(view);
@@ -83,7 +85,9 @@ public class ProfileLinkController {
                 UuidPathParser.parseOrDeny(rawLinkId),
                 request.title(),
                 request.subtitle(),
-                request.targetUrl());
+                request.targetUrl(),
+                request.sourceCode(),
+                request.iconKey());
         return ResponseEntity.ok(updateLinkUseCase.execute(cmd));
     }
 
