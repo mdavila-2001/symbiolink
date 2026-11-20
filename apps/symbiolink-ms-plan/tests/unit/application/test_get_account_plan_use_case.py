@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -74,15 +75,15 @@ def test_given_past_due_and_cancel_marked_when_execute_then_view_carries_lifecyc
     subscription = (
         Subscription.provision(account, PRO_PLAN, STARTED_AT)
         .settle_payment(STARTED_AT)
+        .fail_payment(datetime(2026, 12, 2, 9, 0, tzinfo=UTC))
         .mark_cancel_at_period_end()
-        .fail_payment(STARTED_AT)
     )
 
     view = build(subscription).execute(GetAccountPlanQuery(account))
 
     assert view.status == "PAST_DUE"
     assert view.cancel_at_period_end is True
-    assert view.past_due_since == "2026-11-01T12:00:00Z"
+    assert view.past_due_since == "2026-12-01T12:00:00Z"
     assert view.current_period_end == "2026-12-01T12:00:00Z"
 
 

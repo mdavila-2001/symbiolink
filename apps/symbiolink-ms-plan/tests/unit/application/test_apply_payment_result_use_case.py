@@ -14,6 +14,7 @@ from plans.application.use_cases.apply_payment_result_use_case import (
 )
 from plans.application.use_cases.change_plan_use_case import ChangePlanPorts, ChangePlanUseCase
 from plans.domain.exceptions import InvalidPlanTransitionException, SubscriptionNotReadyException
+from plans.domain.models.billing_period import add_one_calendar_month
 from plans.domain.models.identifiers import AccountId, EventId, PaymentId
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.subscription import (
@@ -35,6 +36,8 @@ from tests.fakes.repositories import (
 )
 
 NOW = datetime(2026, 11, 11, 15, 0, tzinfo=UTC)
+# A payment at NOW pays one calendar month: it falls due on 2026-12-11 15:00.
+DUE = add_one_calendar_month(NOW)
 
 
 class Harness:
@@ -540,12 +543,12 @@ def test_given_legacy_event_without_occurred_at_when_executed_then_subscription_
     assert harness.outbox.messages == []
 
 
-def test_given_p1_succeeded_at_1000_and_p2_failed_at_1100_when_p3_succeeded_at_1030_then_remains_past_due() -> None:
+def test_given_p1_paid_and_p2_failed_after_due_when_older_p3_succeeded_arrives_late_then_remains_past_due() -> None:
     harness = Harness()
     account = harness.account_on(subscription(PlanTier.BASICO))
     t_1000 = NOW
-    t_1030 = NOW + timedelta(minutes=30)
-    t_1100 = NOW + timedelta(hours=1)
+    t_1030 = DUE + timedelta(minutes=30)
+    t_1100 = DUE + timedelta(hours=1)
     p1, p2, p3 = PaymentId(uuid4()), PaymentId(uuid4()), PaymentId(uuid4())
 
     harness.use_case.execute(
@@ -560,17 +563,17 @@ def test_given_p1_succeeded_at_1000_and_p2_failed_at_1100_when_p3_succeeded_at_1
 
     stored = harness.subscription_of(account)
     assert stored.status is SubscriptionStatus.PAST_DUE
-    assert stored.past_due_since == t_1100
+    assert stored.past_due_since == DUE
     assert stored.last_payment_id == p1
     assert stored.last_event_occurred_at == t_1100
 
 
-def test_given_p1_succeeded_at_1000_and_p2_failed_at_1100_when_p3_succeeded_at_1130_then_settles_active() -> None:
+def test_given_p1_paid_and_p2_failed_after_due_when_newer_p3_succeeded_then_settles_active() -> None:
     harness = Harness()
     account = harness.account_on(subscription(PlanTier.BASICO))
     t_1000 = NOW
-    t_1100 = NOW + timedelta(hours=1)
-    t_1130 = NOW + timedelta(hours=1, minutes=30)
+    t_1100 = DUE + timedelta(hours=1)
+    t_1130 = DUE + timedelta(hours=1, minutes=30)
     p1, p2, p3 = PaymentId(uuid4()), PaymentId(uuid4()), PaymentId(uuid4())
 
     harness.use_case.execute(
@@ -589,6 +592,45 @@ def test_given_p1_succeeded_at_1000_and_p2_failed_at_1100_when_p3_succeeded_at_1
     assert stored.last_payment_id == p3
     assert stored.last_payment_occurred_at == t_1130
     assert stored.last_event_occurred_at == t_1130
+
+
+def test_given_paid_month_running_when_payment_fails_then_subscription_stays_active() -> None:
+    harness = Harness()
+    account = harness.account_on(subscription(PlanTier.BASICO))
+    harness.use_case.execute(command(account, PaymentOutcome.SUCCEEDED, PlanTier.PRO, occurred_at=NOW))
+    paid = harness.subscription_of(account)
+
+    harness.use_case.execute(
+        command(account, PaymentOutcome.FAILED, PlanTier.PRO, occurred_at=NOW + timedelta(days=5))
+    )
+
+    stored = harness.subscription_of(account)
+    assert stored.status is SubscriptionStatus.ACTIVE
+    assert stored.past_due_since == NOT_PAST_DUE
+    assert stored.period == paid.period
+
+
+def test_given_settled_payment_when_its_success_is_delivered_again_later_then_period_is_not_restarted() -> None:
+    harness = Harness()
+    account = harness.account_on(subscription(PlanTier.BASICO))
+    p1 = PaymentId(uuid4())
+    harness.use_case.execute(
+        command(account, PaymentOutcome.SUCCEEDED, PlanTier.PRO, payment_id=p1, occurred_at=NOW)
+    )
+
+    harness.use_case.execute(
+        command(
+            account,
+            PaymentOutcome.SUCCEEDED,
+            PlanTier.PRO,
+            payment_id=p1,
+            occurred_at=NOW + timedelta(days=20),
+        )
+    )
+
+    stored = harness.subscription_of(account)
+    assert (stored.period.start, stored.period.end) == (NOW, DUE)
+    assert len(harness.outbox.messages) == 1
 
 
 def test_given_p1_succeeded_then_refunded_when_late_p1_succeeded_arrives_then_blocked() -> None:

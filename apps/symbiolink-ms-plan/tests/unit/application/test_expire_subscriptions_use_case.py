@@ -108,3 +108,55 @@ def test_given_canceled_subscription_after_period_end_when_expire_runs_then_down
     assert stored.cancel_at_period_end is False
     assert stored.period.is_open_ended is True
     assert len(harness.outbox.messages) == 1
+
+
+def test_given_paid_month_ended_unpaid_when_expire_runs_then_past_due_keeping_the_paid_plan() -> None:
+    harness = Harness()
+    account = harness.add(
+        Subscription.provision(AccountId(uuid4()), PRO_PLAN, STARTED_AT).settle_payment(STARTED_AT)
+    )
+    due = STARTED_AT + timedelta(days=30)
+
+    still_paid = harness.use_case.execute(lambda: due - timedelta(minutes=1))
+    assert (still_paid, harness.subscription_of(account).status) == (0, SubscriptionStatus.ACTIVE)
+
+    expired = harness.use_case.execute(lambda: due + timedelta(hours=1))
+
+    stored = harness.subscription_of(account)
+    assert expired == 0
+    assert (stored.plan.tier, stored.status, stored.past_due_since) == (
+        PlanTier.PRO,
+        SubscriptionStatus.PAST_DUE,
+        due,
+    )
+    assert harness.outbox.messages == []
+
+
+def test_given_unpaid_month_when_grace_runs_out_then_downgrades_to_basico_once() -> None:
+    harness = Harness()
+    account = harness.add(
+        Subscription.provision(AccountId(uuid4()), PRO_PLAN, STARTED_AT).settle_payment(STARTED_AT)
+    )
+    due = STARTED_AT + timedelta(days=30)
+    harness.use_case.execute(lambda: due)
+
+    within_grace = harness.use_case.execute(lambda: due + timedelta(days=6))
+    grace_over = harness.use_case.execute(lambda: due + timedelta(days=7))
+    again = harness.use_case.execute(lambda: due + timedelta(days=8))
+
+    assert (within_grace, grace_over, again) == (0, 1, 0)
+    stored = harness.subscription_of(account)
+    assert (stored.plan.tier, stored.status) == (PlanTier.BASICO, SubscriptionStatus.ACTIVE)
+    assert len(harness.outbox.messages) == 1
+
+
+def test_given_unpaid_month_never_marked_when_worker_first_runs_after_grace_then_downgrades() -> None:
+    harness = Harness()
+    account = harness.add(
+        Subscription.provision(AccountId(uuid4()), PRO_PLAN, STARTED_AT).settle_payment(STARTED_AT)
+    )
+
+    expired = harness.use_case.execute(lambda: STARTED_AT + timedelta(days=40))
+
+    assert expired == 1
+    assert harness.subscription_of(account).plan.tier is PlanTier.BASICO
