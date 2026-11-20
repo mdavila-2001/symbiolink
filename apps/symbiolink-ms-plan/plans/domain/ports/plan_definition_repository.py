@@ -14,6 +14,10 @@ from plans.domain.models.plan_tier_limits import (
 
 class PlanDefinitionRepository(ABC):
     @abstractmethod
+    def list_all(self) -> tuple[PlanDefinition, ...]:
+        """Return every persisted plan definition ordered by monthly price ascending."""
+
+    @abstractmethod
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         """Raise PlanDefinitionNotFoundException when the tier has no row."""
 
@@ -35,6 +39,9 @@ class PlanDefinitionRepository(ABC):
 
 class StrategyDefaultPlanDefinitionRepository(PlanDefinitionRepository):
     """Special Case reader when no persisted plan definition store is supplied."""
+
+    def list_all(self) -> tuple[PlanDefinition, ...]:
+        return ()
 
     def get_by_tier(self, tier: PlanTier) -> PlanDefinition:
         raise PlanDefinitionNotFoundException(tier)

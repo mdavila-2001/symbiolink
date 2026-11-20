@@ -1,6 +1,7 @@
 import { AnalyticsValidationException } from '../exceptions/analytics-domain.exception.js';
 
 export const DEFAULT_RANGE_DAYS = 7;
+export const BASIC_MAX_RANGE_DAYS = 7;
 export const MAX_RANGE_DAYS = 90;
 export const MAX_REFERRER_LENGTH = 512;
 export const MAX_USERNAME_LENGTH = 64;
@@ -44,6 +45,26 @@ export interface PeriodMetrics {
   readonly period: PeriodSummary;
   readonly dailySeries: readonly DailySeriesPoint[];
   readonly topLinks: readonly TopLinkMetric[];
+}
+
+export interface ProfileVisitRecord {
+  readonly profileId: string;
+  readonly referrer?: string;
+}
+
+export interface ProfileVisitedEvent {
+  readonly eventId: string;
+  readonly profileId: string;
+  readonly username?: string;
+  readonly referrer?: string;
+  readonly occurredAt: string;
+}
+
+export interface AccountAnalyticsEntitlements {
+  readonly accountId: string;
+  readonly planCode: string;
+  readonly advancedAnalytics: boolean;
+  readonly version: number;
 }
 
 export function assertValidUuid(raw: unknown, fieldName = 'profileId'): string {
@@ -99,6 +120,16 @@ export class UtcDateRange {
   public days(): readonly string[] {
     const span = diffDaysInclusive(this.from, this.to);
     return Array.from({ length: span }, (_, index) => addUtcDays(this.from, index));
+  }
+
+  public spanDays(): number {
+    return diffDaysInclusive(this.from, this.to);
+  }
+
+  public isAllowedForBasicPlan(now: Date = new Date()): boolean {
+    const today = formatUtcDate(now);
+    const earliestAllowed = addUtcDays(today, -(BASIC_MAX_RANGE_DAYS - 1));
+    return this.spanDays() <= BASIC_MAX_RANGE_DAYS && this.from >= earliestAllowed;
   }
 }
 

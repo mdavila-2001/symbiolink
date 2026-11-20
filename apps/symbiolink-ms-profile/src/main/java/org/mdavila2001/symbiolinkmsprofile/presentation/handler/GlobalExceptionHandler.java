@@ -9,6 +9,7 @@ import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileU
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidAvatarUrlException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
@@ -71,8 +72,8 @@ public class GlobalExceptionHandler {
             ProfileSuspendedException ex,
             HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
-                ProblemCode.PROFILE_NOT_FOUND, ex.getMessage(), request);
-        return ResponseEntity.status(ProblemCode.PROFILE_NOT_FOUND.status())
+                ProblemCode.PROFILE_SUSPENDED, ex.getMessage(), request);
+        return ResponseEntity.status(ProblemCode.PROFILE_SUSPENDED.status())
                 .header(X_ROBOTS_TAG_HEADER, NOINDEX_NOFOLLOW)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
@@ -86,6 +87,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
+        InvalidAvatarUrlException.class,
         InvalidLinkException.class,
         InvalidBlockException.class,
         InvalidTemplateSelectionException.class,

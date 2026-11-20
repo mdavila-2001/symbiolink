@@ -74,6 +74,9 @@ export class LinkItemCardComponent {
   }
 
   protected startSchedule(): void {
+    const link = this.standardLink();
+    this.scheduleStartInput.set(toLocalDateTimeValue(link?.scheduleStart));
+    this.scheduleEndInput.set(toLocalDateTimeValue(link?.scheduleEnd));
     this.editing.set(false);
     this.scheduling.set(true);
   }
@@ -152,4 +155,16 @@ function toIsoInstant(value: string): string | null {
   }
   const date = new Date(trimmed);
   return Number.isNaN(date.getTime()) ? trimmed : date.toISOString();
+}
+
+function toLocalDateTimeValue(iso?: string | null): string {
+  if (!iso) {
+    return '';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

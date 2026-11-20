@@ -11,7 +11,7 @@ aliases:
   - "Guía Desarrollo Local Equipo"
   - "Paridad Local y Producción"
 date: 2026-11-17
-updated: 2026-11-17
+updated: 2026-11-19
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-001-Perimetro-Docker-Zero-Trust-y-Storage-S3]]"
@@ -74,9 +74,9 @@ El archivo base [`docker-compose.yml`](file:///infra/docker/docker-compose.yml) 
 | :--- | :--- | :--- | :--- |
 | **9 microservicios** | Multi-stage Dockerfiles no-root | Exactamente los mismos 9 Dockerfiles | **100 % idénticos** |
 | **Perímetro de red** | Solo `3000` (Gateway) y `4200` (Web) | Solo `3000` y `4200` (`ports:`), resto `expose:` | **100 % idéntico** |
-| **5 PostgreSQL** | NeonDB (schemas `*_core` / `*_infra`, rol DML) | `e2e-pg` (`postgres:16-alpine`) con `01..05, 07` y roles DML | Mismo esquema, permisos e índices |
+| **6 PostgreSQL** | NeonDB (schemas `*_core` / `*_infra`, rol DML) | `e2e-pg` (`postgres:16-alpine`) con `01..05, 07` y roles DML | Mismo esquema, permisos e índices |
 | **MongoDB** | Atlas Replica Set + `$jsonSchema` | `e2e-mongo` (`mongo:7 --replSet rs0`) + script `06` | Transacciones multi-documento reales |
-| **Almacenamiento S3** | Neon Storage S3 (bucket privado, SigV4) | MinIO local (`e2e-minio-init`) + URLs prefirmadas 900s | Presigned URLs + fallback proxy local `/media-local` |
+| **Almacenamiento S3** | Neon Storage S3 (bucket privado, SigV4) | MinIO local (`e2e-minio-init`) + ruta estable `/api/v1/media/files/...` + descarga firmada 900s | Persistencia estable vía proxy `ms-media` sin caducidad en perfil |
 | **Redis y RabbitMQ** | Layerbase Redis + RabbitMQ gestionado | `redis:7.4-alpine` + `rabbitmq:3.13` con `definitions.json` | Misma blacklist JTI, rate limit y bindings |
 
 ---

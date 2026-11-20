@@ -64,6 +64,20 @@ export interface DeactivateTemplateOutcome {
   readonly deactivatedEvent?: OutboxEvent;
 }
 
+export interface UpdateTemplateProps {
+  readonly name?: string;
+  readonly description?: string;
+  readonly category?: TemplateCategory;
+  readonly isPremium?: boolean;
+  readonly previewImageUrl?: string;
+  readonly tokens?: DesignTokens;
+}
+
+export interface UpdateTemplateOutcome {
+  readonly template: Template;
+  readonly policyChangedEvent?: OutboxEvent;
+}
+
 interface ValidatedTemplateState {
   readonly id: TemplateId;
   readonly name: string;
@@ -214,6 +228,51 @@ export class Template {
       now,
     );
     return { template: updated, deactivatedEvent };
+  }
+
+  public updateDetails(props: UpdateTemplateProps): UpdateTemplateOutcome {
+    const now = new Date();
+    const nextIsPremium = props.isPremium ?? this.isPremium;
+    const updated = this.buildUpdatedTemplate(props, nextIsPremium, now);
+    if (!this.active || nextIsPremium === this.isPremium) {
+      return { template: updated };
+    }
+    const policyChangedEvent = OutboxEvent.createPolicyChanged(
+      {
+        templateId: updated.id.value,
+        isPremium: updated.isPremium,
+        active: updated.active,
+        version: updated.version,
+      },
+      now,
+    );
+    return { template: updated, policyChangedEvent };
+  }
+
+  private buildUpdatedTemplate(
+    props: UpdateTemplateProps,
+    nextIsPremium: boolean,
+    now: Date,
+  ): Template {
+    return new Template({
+      ...this.toState(),
+      name: props.name !== undefined ? Template.validateName(props.name) : this.name,
+      description:
+        props.description !== undefined
+          ? Template.validateDescription(props.description)
+          : this.description,
+      category:
+        props.category !== undefined ? Template.validateCategory(props.category) : this.category,
+      isPremium: nextIsPremium,
+      previewImageUrl:
+        props.previewImageUrl !== undefined
+          ? Template.validatePreviewUrl(props.previewImageUrl)
+          : this.previewImageUrl,
+      tokens:
+        props.tokens !== undefined ? DesignTokensBuilder.from(props.tokens).build() : this.tokens,
+      version: this.version + 1,
+      updatedAt: now,
+    });
   }
 
   private toState(): ValidatedTemplateState {

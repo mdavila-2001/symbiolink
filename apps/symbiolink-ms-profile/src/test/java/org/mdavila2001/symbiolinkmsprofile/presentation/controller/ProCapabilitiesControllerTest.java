@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ClaimUsernameUseCase;
-import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateContentBlockUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateLinkUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateProfileUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ListLinksUseCase;
@@ -55,8 +54,7 @@ class ProCapabilitiesControllerTest {
                 mock(CreateProfileUseCase.class),
                 mock(ClaimUsernameUseCase.class),
                 mock(ListProfilesUseCase.class),
-                updateProfileCustomizationUseCase,
-                mock(CreateContentBlockUseCase.class));
+                updateProfileCustomizationUseCase);
 
         ProfileLinkController linkController = new ProfileLinkController(
                 mock(ListLinksUseCase.class),

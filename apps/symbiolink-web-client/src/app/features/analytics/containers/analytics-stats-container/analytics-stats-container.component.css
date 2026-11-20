@@ -76,21 +76,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-1-5);
-  padding: var(--sl-space-4);
+  padding: var(--sl-space-5);
   background: var(--sl-color-surface);
   border: var(--sl-border-width) solid var(--sl-color-border);
   border-radius: var(--sl-radius-lg);
+  box-shadow: var(--sl-shadow-card);
 }
 
 .kpi-card__label {
-  font-size: var(--sl-text-xs);
+  font-size: var(--sl-text-sm);
   font-weight: var(--sl-weight-medium);
   color: var(--sl-color-ink-secondary);
 }
 
 .kpi-card__value {
-  font-size: var(--sl-text-2xl);
+  font-size: var(--sl-text-3xl);
   font-weight: var(--sl-weight-bold);
+  letter-spacing: var(--sl-tracking-tight);
   color: var(--sl-color-ink);
 }
 

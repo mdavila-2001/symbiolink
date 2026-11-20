@@ -197,6 +197,12 @@ test.describe('Sprint 04 · subscription lifecycle, refund recovery and admin gu
       timeout: 10_000,
     });
 
+    const suspendedResponse = await victimPage.goto(`/${victim.username}`);
+    expect(suspendedResponse?.status()).toBe(410);
+    await expect(
+      victimPage.getByRole('heading', { level: 1, name: 'Este perfil digital ya no se encuentra disponible' }),
+    ).toBeVisible();
+
     await page.getByRole('tab', { name: 'Límites de Niveles' }).click();
     await expect(page.getByRole('heading', { name: 'Configuración de Niveles y Cuotas' })).toBeVisible();
 

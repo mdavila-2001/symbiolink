@@ -5,20 +5,15 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.mdavila2001.symbiolinkmsprofile.application.dto.BlockView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ClaimUsernameCommand;
-import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateBlockCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateProfileCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ClaimUsernameUseCase;
-import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateContentBlockUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateProfileUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ListProfilesUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.UpdateProfileCustomizationUseCase;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.config.AuthenticatedAccount;
-import org.mdavila2001.symbiolinkmsprofile.presentation.dto.BlockResponse;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ClaimUsernameRequest;
-import org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateBlockRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateProfileRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ProfileResponse;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.SelectTemplateRequest;
@@ -40,26 +35,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfileController {
 
     public static final String PROFILES_BASE_PATH = "/api/v1/profiles";
-    private static final String BLOCKS_SEGMENT = "/blocks/";
-    private static final String EMPTY_CONFIG = "{}";
 
     private final CreateProfileUseCase createProfileUseCase;
     private final ClaimUsernameUseCase claimUsernameUseCase;
     private final ListProfilesUseCase listProfilesUseCase;
     private final UpdateProfileCustomizationUseCase updateProfileCustomizationUseCase;
-    private final CreateContentBlockUseCase createContentBlockUseCase;
 
     public ProfileController(
             CreateProfileUseCase createProfileUseCase,
             ClaimUsernameUseCase claimUsernameUseCase,
             ListProfilesUseCase listProfilesUseCase,
-            UpdateProfileCustomizationUseCase updateProfileCustomizationUseCase,
-            CreateContentBlockUseCase createContentBlockUseCase) {
+            UpdateProfileCustomizationUseCase updateProfileCustomizationUseCase) {
         this.createProfileUseCase = createProfileUseCase;
         this.claimUsernameUseCase = claimUsernameUseCase;
         this.listProfilesUseCase = listProfilesUseCase;
         this.updateProfileCustomizationUseCase = updateProfileCustomizationUseCase;
-        this.createContentBlockUseCase = createContentBlockUseCase;
     }
 
     @GetMapping
@@ -111,7 +101,7 @@ public class ProfileController {
     public ResponseEntity<ProfileResponse> updateAvatar(
             @AuthenticationPrincipal AuthenticatedAccount principal,
             @PathVariable("id") String rawProfileId,
-            @RequestBody UpdateAvatarRequest request) {
+            @Valid @RequestBody UpdateAvatarRequest request) {
         UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
         ProfileView view = updateProfileCustomizationUseCase.updateAvatar(
                 principal.accountId(), profileId, request.avatarUrl());
@@ -138,24 +128,5 @@ public class ProfileController {
         ProfileView view = updateProfileCustomizationUseCase.updateHideBranding(
                 principal.accountId(), profileId, request.hideBranding());
         return ResponseEntity.ok(ProfileResponse.from(view));
-    }
-
-    @PostMapping("/{id}/blocks")
-    public ResponseEntity<BlockResponse> createBlock(
-            @AuthenticationPrincipal AuthenticatedAccount principal,
-            @PathVariable("id") String rawProfileId,
-            @Valid @RequestBody CreateBlockRequest request) {
-        UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
-        String config = request.configuration() != null ? request.configuration() : EMPTY_CONFIG;
-        CreateBlockCommand command = new CreateBlockCommand(
-                principal.accountId(),
-                profileId,
-                request.parentBlockId(),
-                request.type(),
-                request.sortOrder(),
-                config);
-        BlockView view = createContentBlockUseCase.execute(command);
-        URI location = URI.create(PROFILES_BASE_PATH + "/" + profileId + BLOCKS_SEGMENT + view.id());
-        return ResponseEntity.created(location).body(BlockResponse.from(view));
     }
 }

@@ -56,5 +56,8 @@ export class LinkCreateFormComponent {
       subtitle: this.subtitle().trim(),
       targetUrl: this.targetUrl().trim(),
     });
+    this.title.set('');
+    this.subtitle.set('');
+    this.targetUrl.set('');
   }
 }

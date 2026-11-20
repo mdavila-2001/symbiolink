@@ -159,7 +159,7 @@ async function uploadAndDeduplicateAvatar(ctx) {
     rawBody: flow.buildUploadForm({ bytes: Buffer.from("not-an-image"), filename: "bad.png", category: "avatar", profileId: ctx.flowA.profileId }),
   });
   flow.assertProblem(invalid, 415, flow.PROBLEM_IMAGE_REJECTED, "magic numbers invalidos");
-  return first.body.url;
+  return first.body.publicUrl;
 }
 
 async function stepFlowACustomizationAndSocials(ctx) {
@@ -210,6 +210,54 @@ async function stepFlowACustomizationAndSocials(ctx) {
     200,
     "vincular avatarUrl",
   );
+  flow.assertProblem(
+    await call(ctx.api, `/profiles/${ctx.flowA.profileId}/avatar`, {
+      method: "PATCH", token: ctx.flowA.accessToken, body: { avatarUrl: "javascript:alert(1)" },
+    }),
+    422,
+    flow.PROBLEM_VALIDATION,
+    "rechazar avatarUrl esquema javascript:",
+  );
+
+  const bHeader = await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks`, {
+    method: "POST", token: ctx.flowA.accessToken,
+    body: { type: "HEADER", sortOrder: 0, configuration: JSON.stringify({ heading: "Servicios", body: "Consultoria" }) },
+  });
+  flow.expectStatus(bHeader, 201, "crear bloque HEADER");
+  const bMedia = await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks`, {
+    method: "POST", token: ctx.flowA.accessToken,
+    body: { type: "MEDIA_EMBED", sortOrder: 1, configuration: JSON.stringify({ caption: "Showcase", imageUrl: avatarUrl }) },
+  });
+  flow.expectStatus(bMedia, 201, "crear bloque MEDIA_EMBED");
+  const bContact = await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks`, {
+    method: "POST", token: ctx.flowA.accessToken,
+    body: { type: "CONTACT", sortOrder: 2, configuration: JSON.stringify({ label: "Contacto", email: "hola@symbiolink.io" }) },
+  });
+  flow.expectStatus(bContact, 201, "crear bloque CONTACT");
+
+  flow.expectStatus(
+    await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks/${bMedia.body.id}`, {
+      method: "PATCH", token: ctx.flowA.accessToken,
+      body: { configuration: JSON.stringify({ caption: "Showcase Editado", imageUrl: avatarUrl }) },
+    }),
+    200,
+    "editar bloque MEDIA_EMBED",
+  );
+  flow.expectStatus(
+    await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks/reorder`, {
+      method: "PUT", token: ctx.flowA.accessToken,
+      body: { blockIds: [bContact.body.id, bMedia.body.id, bHeader.body.id] },
+    }),
+    200,
+    "reordenar bloques compuestos",
+  );
+  flow.expectStatus(
+    await call(ctx.api, `/profiles/${ctx.flowA.profileId}/blocks/${bHeader.body.id}`, {
+      method: "DELETE", token: ctx.flowA.accessToken,
+    }),
+    204,
+    "eliminar bloque HEADER",
+  );
 
   const socials = [
     { platform: "github", url: "https://github.com/symbiolink-e2e" },
@@ -241,7 +289,8 @@ async function stepFlowACustomizationAndSocials(ctx) {
     requireAvatar: true,
     socialLinks: socials,
   });
-  return `perfil @${ctx.identityA.username} personalizado (WebP dedup + detalles + 2 redes HTTPS + anti-IDOR 403)`;
+  flow.expectEqual(pub.body?.blocks?.length, 2, "bloques activos expuestos en perfil publico");
+  return `perfil @${ctx.identityA.username} personalizado (WebP dedup + detalles + 2 redes + 2 bloques + anti-IDOR 403)`;
 }
 
 async function stepFlowBDynamicTemplatesOutbox(ctx) {
@@ -345,13 +394,33 @@ async function stepFlowCAnalyticsCqrs(ctx) {
   });
 
   const customRange = flow.buildUtcDateRange(flow.CUSTOM_ANALYTICS_DAYS);
-  const customDash = await call(
+  const restrictedRes = await call(
     ctx.api,
     `/analytics/profiles/${ctx.flowA.profileId}/dashboard?from=${customRange.from}&to=${customRange.to}`,
     { token: ctx.flowA.accessToken },
   );
-  flow.expectStatus(customDash, 200, "dashboard 14d explicito");
-  flow.expectEqual(customDash.body?.dailySeries?.length, flow.CUSTOM_ANALYTICS_DAYS, "14 dias UTC");
+  flow.assertProblem(restrictedRes, 403, flow.PROBLEM_ANALYTICS_PERIOD_RESTRICTED, "BASICO restringido a 7d en servidor");
+
+  const upgradedRes = await call(ctx.api, `/admin/plans/accounts/${ctx.flowA.accountId}`, {
+    method: "PATCH", token: ctx.adminToken, body: { tier: flow.PRO_PLAN_CODE },
+  });
+  flow.expectStatus(upgradedRes, 200, "asignar plan PRO desde /admin/plans/accounts/:id");
+
+  const customDash = await pollUntil(
+    () => call(ctx.api, `/analytics/profiles/${ctx.flowA.profileId}/dashboard?from=${customRange.from}&to=${customRange.to}`, {
+      token: ctx.flowA.accessToken,
+    }),
+    (r) => r.status === 200,
+    "sincronizacion plan.entitlements.changed (PRO) -> ms-analytics 14d",
+  );
+  flow.expectEqual(customDash.body?.dailySeries?.length, flow.CUSTOM_ANALYTICS_DAYS, "14 dias UTC tras PRO");
+
+  const secondProfileRes = await pollUntil(
+    () => call(ctx.api, "/profiles", { method: "POST", token: ctx.flowA.accessToken, body: { displayName: "Segundo Perfil PRO" } }),
+    (r) => r.status === 201,
+    "creacion 2do perfil 1:N en PRO",
+  );
+  flow.assertUuid(secondProfileRes.body?.id, "segundo profileId");
 
   const overRange = flow.buildUtcDateRange(flow.OVERSIZED_ANALYTICS_DAYS);
   const overRes = await call(
@@ -367,8 +436,29 @@ async function stepFlowCAnalyticsCqrs(ctx) {
 }
 
 async function stepFlowDAdminTierLimits(ctx) {
+  const plansRes = await call(ctx.api, "/plans");
+  flow.expectStatus(plansRes, 200, "GET /plans catalogo publico");
+  if (!Array.isArray(plansRes.body) || plansRes.body.length < 3) {
+    throw new Error(`catalogo /plans incompleto: ${JSON.stringify(plansRes.body)}`);
+  }
+
+  const adminTemplates = await call(ctx.api, "/admin/templates", { token: ctx.adminToken });
+  flow.expectStatus(adminTemplates, 200, "GET /admin/templates");
+  const patchedDark = await call(ctx.api, "/admin/templates/dark", {
+    method: "PATCH", token: ctx.adminToken, body: { name: "Dark Mode" },
+  });
+  flow.expectStatus(patchedDark, 200, "PATCH /admin/templates/dark");
+
+  const filteredUsers = await call(
+    ctx.api,
+    `/admin/users?q=${encodeURIComponent(ctx.identityB.email)}&status=ACTIVE`,
+    { token: ctx.adminToken },
+  );
+  flow.expectStatus(filteredUsers, 200, "GET /admin/users con filtro q + status");
+  flow.expectEqual(filteredUsers.body?.totalElements >= 1, true, "admin users filtro encuentra identityB");
+
   const nonAdmin = await call(ctx.api, `/admin/plans/${flow.BASIC_TIER_CODE}/limits`, {
-    method: "PATCH", token: ctx.flowA.accessToken, body: { maxProfiles: 1, maxActiveLinks: 7 },
+    method: "PATCH", token: ctx.flowB.accessToken, body: { maxProfiles: 1, maxActiveLinks: 7 },
   });
   flow.expectStatus(nonAdmin, 403, "usuario no-admin bloqueado en tier limits");
   if (nonAdmin.body?.code !== undefined) {
@@ -388,7 +478,7 @@ async function stepFlowDAdminTierLimits(ctx) {
     flow.assertAdminTierLimitsUpdated(edited.body, { tier: flow.BASIC_TIER_CODE, maxProfiles: 1, maxActiveLinks: 7 });
 
     await pollUntil(
-      () => call(ctx.api, "/plans/me", { token: ctx.flowA.accessToken }),
+      () => call(ctx.api, "/plans/me", { token: ctx.flowB.accessToken }),
       (r) => r.status === 200 && r.body?.entitlements?.maxActiveLinks === 7,
       "propagacion nuevo limite maxActiveLinks=7",
     );

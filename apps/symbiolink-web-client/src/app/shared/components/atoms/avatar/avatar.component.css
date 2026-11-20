@@ -18,3 +18,12 @@
   width: var(--sl-avatar-size-lg);
   height: var(--sl-avatar-size-lg);
 }
+
+.avatar--fallback {
+  display: inline-grid;
+  place-items: center;
+  background: var(--theme-card-bg, #f3f4f6);
+  color: var(--theme-text-color, #111827);
+  font-weight: 700;
+  font-size: 1.25rem;
+}

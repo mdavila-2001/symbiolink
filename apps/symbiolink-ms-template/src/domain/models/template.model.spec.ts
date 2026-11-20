@@ -161,4 +161,37 @@ describe('Template Aggregate Root & Value Objects', () => {
       DefaultTemplateDeactivationException,
     );
   });
+
+  it('updates draft without policy outbox event and emits template.policy.changed when active template changes isPremium', () => {
+    const draft = createValidDraft({ id: 'editable_theme', isPremium: false });
+    const draftUpdate = draft.updateDetails({
+      name: 'Editable Updated',
+      description: 'New description',
+      isPremium: true,
+    });
+    expect(draftUpdate.template.name).toBe('Editable Updated');
+    expect(draftUpdate.template.isPremium).toBe(true);
+    expect(draftUpdate.template.version).toBe(2);
+    expect(draftUpdate.policyChangedEvent).toBeUndefined();
+
+    const active = draftUpdate.template.publish().template;
+    const samePolicyUpdate = active.updateDetails({ name: 'Renamed Active' });
+    expect(samePolicyUpdate.template.name).toBe('Renamed Active');
+    expect(samePolicyUpdate.template.version).toBe(4);
+    expect(samePolicyUpdate.policyChangedEvent).toBeUndefined();
+
+    const policyUpdate = samePolicyUpdate.template.updateDetails({
+      isPremium: false,
+      category: 'MINIMAL',
+    });
+    expect(policyUpdate.template.isPremium).toBe(false);
+    expect(policyUpdate.template.category).toBe('MINIMAL');
+    expect(policyUpdate.template.version).toBe(5);
+    expect(policyUpdate.policyChangedEvent?.payload).toEqual({
+      templateId: 'editable_theme',
+      isPremium: false,
+      active: true,
+      version: 5,
+    });
+  });
 });

@@ -1,7 +1,7 @@
 from urllib.parse import parse_qs, urlparse
 
 import boto3
-from botocore.client import Config
+from botocore.client import BaseClient, Config
 from botocore.stub import Stubber
 
 from media_assets.infrastructure.adapters.s3_object_storage import (
@@ -13,7 +13,7 @@ BUCKET = "symbiolink-media"
 KEY = "acc/prof/hash.webp"
 
 
-def _client() -> object:
+def _client() -> BaseClient:
     return boto3.client(
         "s3",
         endpoint_url="https://s3.example.test",

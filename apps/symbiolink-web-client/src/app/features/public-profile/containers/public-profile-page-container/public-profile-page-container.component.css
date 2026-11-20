@@ -33,6 +33,7 @@
   gap: var(--sl-space-4);
   margin-top: var(--sl-space-30);
   padding-top: var(--sl-space-6);
+  border-top: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border-subtle));
   font-size: var(--sl-text-md);
   color: var(--theme-ink);
 }

@@ -9,6 +9,7 @@ import { Template } from '../../domain/models/template.model.js';
 import type { EventPublisher } from '../../domain/ports/event-publisher.port.js';
 import type { OutboxRepository } from '../../domain/ports/outbox-repository.port.js';
 import type {
+  TemplateAdminFilter,
   TemplateCatalogFilter,
   TemplateRepository,
 } from '../../domain/ports/template-repository.port.js';
@@ -16,9 +17,11 @@ import type { TemplateUnitOfWork } from '../../domain/ports/template-unit-of-wor
 import { CreateTemplateUseCase } from './create-template.use-case.js';
 import { DeactivateTemplateUseCase } from './deactivate-template.use-case.js';
 import { GetTemplateByCodeUseCase } from './get-template-by-code.use-case.js';
+import { ListAdminTemplatesUseCase } from './list-admin-templates.use-case.js';
 import { ListTemplatesUseCase } from './list-templates.use-case.js';
 import { PublishTemplateUseCase } from './publish-template.use-case.js';
 import { RelayOutboxEventsUseCase } from './relay-outbox-events.use-case.js';
+import { UpdateTemplateUseCase } from './update-template.use-case.js';
 
 class InMemoryTemplateStore implements TemplateRepository, OutboxRepository {
   public readonly templates = new Map<string, Template>();
@@ -27,8 +30,14 @@ class InMemoryTemplateStore implements TemplateRepository, OutboxRepository {
   public async findActiveCatalog(
     filter: TemplateCatalogFilter,
   ): Promise<readonly Template[]> {
+    return this.findAllForAdmin({ ...filter, active: true });
+  }
+
+  public async findAllForAdmin(
+    filter: TemplateAdminFilter = {},
+  ): Promise<readonly Template[]> {
     return [...this.templates.values()].filter((t) => {
-      if (!t.active) return false;
+      if (filter.active !== undefined && t.active !== filter.active) return false;
       if (filter.category && t.category !== filter.category) return false;
       if (filter.isPremium !== undefined && t.isPremium !== filter.isPremium) {
         return false;
@@ -290,5 +299,51 @@ describe('Template Application Use Cases', () => {
     expect(relayedCount).toBe(3);
     expect(publishedEvents).toHaveLength(3);
     expect(await store.findPending(10)).toHaveLength(0);
+  });
+
+  it('lists all templates for admin including drafts/inactive and updates metadata transactionally', async () => {
+    const { store, unitOfWork } = buildTestHarness();
+    const createUseCase = new CreateTemplateUseCase(store);
+    const publishUseCase = new PublishTemplateUseCase(unitOfWork);
+    const deactivateUseCase = new DeactivateTemplateUseCase(unitOfWork);
+    const listAdminUseCase = new ListAdminTemplatesUseCase(store);
+    const updateUseCase = new UpdateTemplateUseCase(unitOfWork);
+    const tokens = DesignTokensBuilder.createDefaultMinimal().build();
+
+    await createUseCase.execute({
+      id: 'draft_admin',
+      name: 'Draft Admin',
+      category: 'CREATOR',
+      isPremium: false,
+      tokens,
+    });
+    await createUseCase.execute({
+      id: 'active_admin',
+      name: 'Active Admin',
+      category: 'DARK',
+      isPremium: true,
+      tokens,
+    });
+    await publishUseCase.execute({ id: 'active_admin' });
+    await deactivateUseCase.execute('active_admin');
+
+    const all = await listAdminUseCase.execute();
+    expect(all.map((item) => item.id)).toEqual(['draft_admin', 'active_admin']);
+    const inactiveOnly = await listAdminUseCase.execute({ active: false });
+    expect(inactiveOnly).toHaveLength(2);
+
+    await publishUseCase.execute({ id: 'active_admin' });
+    const updated = await updateUseCase.execute({
+      id: 'active_admin',
+      name: 'Active Admin V2',
+      isPremium: false,
+    });
+    expect(updated.name).toBe('Active Admin V2');
+    expect(updated.isPremium).toBe(false);
+    expect(store.outbox.at(-1)?.eventType).toBe('template.policy.changed');
+
+    await expect(
+      updateUseCase.execute({ id: 'missing_slug', name: 'Missing' }),
+    ).rejects.toThrow(TemplateNotFoundException);
   });
 });

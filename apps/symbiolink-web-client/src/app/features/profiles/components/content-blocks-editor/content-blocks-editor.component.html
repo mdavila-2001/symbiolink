@@ -1,0 +1,188 @@
+<app-panel
+  title="Bloques compuestos de contenido"
+  description="Añade encabezados de texto, imágenes destacadas y tarjetas de contacto al árbol público de tu perfil."
+>
+  <div class="block-type-pills" role="group" aria-label="Tipo de bloque a crear">
+    <app-button
+      [variant]="selectedType() === 'HEADER' ? 'primary' : 'secondary'"
+      size="sm"
+      (pressed)="selectCreateType('HEADER')"
+    >
+      Encabezado de sección
+    </app-button>
+    <app-button
+      [variant]="selectedType() === 'MEDIA_EMBED' ? 'primary' : 'secondary'"
+      size="sm"
+      (pressed)="selectCreateType('MEDIA_EMBED')"
+    >
+      Imagen destacada
+    </app-button>
+    <app-button
+      [variant]="selectedType() === 'CONTACT' ? 'primary' : 'secondary'"
+      size="sm"
+      (pressed)="selectCreateType('CONTACT')"
+    >
+      Tarjeta de contacto
+    </app-button>
+  </div>
+
+  <form class="block-form" (submit)="submitForm($event)">
+    @switch (selectedType()) {
+      @case ('HEADER') {
+        <label class="block-field">
+          <span>Título del encabezado</span>
+          <input
+            type="text"
+            [value]="draft().heading"
+            (input)="updateField('heading', $event)"
+            placeholder="Ej. Servicios y consultoría"
+            required
+          />
+        </label>
+        <label class="block-field">
+          <span>Descripción opcional</span>
+          <textarea
+            rows="2"
+            [value]="draft().body"
+            (input)="updateField('body', $event)"
+            placeholder="Texto introductorio sin HTML"
+          ></textarea>
+        </label>
+      }
+      @case ('MEDIA_EMBED') {
+        <label class="block-field">
+          <span>Título o pie de imagen</span>
+          <input
+            type="text"
+            [value]="draft().caption"
+            (input)="updateField('caption', $event)"
+            placeholder="Ej. Arquitectura en producción"
+            required
+          />
+        </label>
+        <app-file-input
+          fieldId="block-media-upload"
+          label="Subir imagen a MinIO (PNG, JPEG o WebP)"
+          [accept]="imageAccept"
+          [maxSizeBytes]="maxImageBytes"
+          [disabled]="uploadingImage()"
+          buttonLabel="Subir imagen de bloque"
+          (fileSelected)="handleFileSelected($event)"
+        />
+        <label class="block-field">
+          <span>URL de imagen (WebP o HTTPS)</span>
+          <input
+            type="text"
+            [value]="draft().imageUrl"
+            (input)="updateField('imageUrl', $event)"
+            placeholder="/api/v1/media/files/... o https://..."
+            required
+          />
+        </label>
+        <label class="block-field">
+          <span>Texto alternativo (altText)</span>
+          <input
+            type="text"
+            [value]="draft().altText"
+            (input)="updateField('altText', $event)"
+            placeholder="Descripción accesible"
+          />
+        </label>
+        <label class="block-field">
+          <span>Enlace opcional (HTTPS)</span>
+          <input
+            type="text"
+            [value]="draft().linkUrl"
+            (input)="updateField('linkUrl', $event)"
+            placeholder="https://..."
+          />
+        </label>
+      }
+      @case ('CONTACT') {
+        <label class="block-field">
+          <span>Título de contacto</span>
+          <input
+            type="text"
+            [value]="draft().label"
+            (input)="updateField('label', $event)"
+            placeholder="Ej. Agenda una llamada"
+            required
+          />
+        </label>
+        <div class="block-contact-grid">
+          <label class="block-field">
+            <span>Correo</span>
+            <input type="text" [value]="draft().email" (input)="updateField('email', $event)" placeholder="hola@ejemplo.com" />
+          </label>
+          <label class="block-field">
+            <span>Teléfono</span>
+            <input type="text" [value]="draft().phone" (input)="updateField('phone', $event)" placeholder="+591 70000000" />
+          </label>
+          <label class="block-field">
+            <span>Ubicación</span>
+            <input type="text" [value]="draft().location" (input)="updateField('location', $event)" placeholder="La Paz, Bolivia" />
+          </label>
+          <label class="block-field">
+            <span>Sitio web (HTTPS)</span>
+            <input type="text" [value]="draft().website" (input)="updateField('website', $event)" placeholder="https://ejemplo.com" />
+          </label>
+        </div>
+      }
+    }
+
+    @if (validationError(); as err) {
+      <p class="block-error" role="alert">{{ err }}</p>
+    }
+
+    <div class="block-form__actions">
+      @if (editingBlockId()) {
+        <app-button variant="secondary" size="sm" (pressed)="cancelEdit()">Cancelar edición</app-button>
+      }
+      <app-button
+        type="submit"
+        variant="primary"
+        size="sm"
+        [state]="saving() ? 'loading' : 'idle'"
+        loadingLabel="Guardando..."
+      >
+        {{ editingBlockId() ? 'Guardar cambios' : 'Agregar bloque' }}
+      </app-button>
+    </div>
+  </form>
+</app-panel>
+
+<app-panel title="Bloques configurados" description="Ordena, oculta o elimina los bloques compuestos del perfil.">
+  <app-badge slot="actions" [label]="blocks().length + ' bloques'" />
+  @if (blocks().length === 0) {
+    <p class="blocks-empty">Aún no agregaste bloques de sección, imagen o contacto en este perfil.</p>
+  } @else {
+    <ul class="blocks-list">
+      @for (block of blocks(); track block.id; let idx = $index; let count = $count) {
+        <li class="block-item">
+          <div class="block-item__meta">
+            <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="block.type" />
+            <strong>{{ summarizeBlock(block) }}</strong>
+            <span class="block-item__status">{{ block.active ? 'Visible' : 'Oculto' }}</span>
+          </div>
+          <div class="block-item__actions">
+            <app-button variant="secondary" size="sm" [state]="idx === 0 || saving() ? 'disabled' : 'idle'" (pressed)="moveBlock(idx, -1)">
+              Subir
+            </app-button>
+            <app-button variant="secondary" size="sm" [state]="idx === count - 1 || saving() ? 'disabled' : 'idle'" (pressed)="moveBlock(idx, 1)">
+              Bajar
+            </app-button>
+            <app-button variant="secondary" size="sm" [state]="saving() ? 'disabled' : 'idle'" (pressed)="startEdit(block)">
+              Editar
+            </app-button>
+            <app-button variant="secondary" size="sm" [state]="saving() ? 'disabled' : 'idle'" (pressed)="toggleBlockActive(block)">
+              {{ block.active ? 'Ocultar' : 'Mostrar' }}
+            </app-button>
+            <app-button variant="danger" size="sm" [state]="saving() ? 'disabled' : 'idle'" (pressed)="blockDeleted.emit(block.id)">
+              Eliminar
+            </app-button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</app-panel>

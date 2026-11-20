@@ -13,6 +13,7 @@ import org.mdavila2001.symbiolinkmspayment.domain.state.SucceededState;
 public class Payment {
 
     public static final long BILLING_CYCLE_DAYS = 30L;
+    public static final long ANNUAL_CYCLE_DAYS = 365L;
 
     private final UUID id;
     private final UUID accountId;
@@ -194,13 +195,14 @@ public class Payment {
     }
 
     private Money calculateProratedRefund(long usedDays) {
-        if (usedDays >= BILLING_CYCLE_DAYS) {
+        long cycleDays = this.billingPeriod == BillingPeriod.ANNUAL ? ANNUAL_CYCLE_DAYS : BILLING_CYCLE_DAYS;
+        if (usedDays >= cycleDays) {
             throw new InvalidPaymentStateException(status(), "requestRefund");
         }
-        long remainingDays = BILLING_CYCLE_DAYS - usedDays;
+        long remainingDays = cycleDays - usedDays;
         long amount = this.money.amountMinor();
-        long refundedMinor = (amount / BILLING_CYCLE_DAYS) * remainingDays
-                + ((amount % BILLING_CYCLE_DAYS) * remainingDays) / BILLING_CYCLE_DAYS;
+        long refundedMinor = (amount / cycleDays) * remainingDays
+                + ((amount % cycleDays) * remainingDays) / cycleDays;
         if (refundedMinor <= 0) {
             throw new InvalidPaymentStateException(status(), "requestRefund");
         }

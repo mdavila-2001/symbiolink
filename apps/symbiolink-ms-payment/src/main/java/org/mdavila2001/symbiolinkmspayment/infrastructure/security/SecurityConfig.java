@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -15,6 +17,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 @EnableWebSecurity
@@ -22,13 +25,11 @@ public class SecurityConfig {
 
     private static final String HEALTH_ENDPOINT = "/actuator/**";
     private static final String WEBHOOK_ENDPOINT = "/api/v1/payments/webhooks/**";
-    private static final String UNAUTHENTICATED_PROBLEM_TEMPLATE = """
-            {"type":"https://errors.symbiolink.io/v1/unauthenticated",\
-            "title":"Unauthenticated",\
-            "status":401,\
-            "detail":"Missing or invalid X-Account-Id gateway header.",\
-            "instance":"%s",\
-            "code":"ERR_UNAUTHENTICATED_401"}""";
+    private static final String PROBLEM_TYPE = "https://errors.symbiolink.io/v1/unauthenticated";
+    private static final String PROBLEM_TITLE = "Unauthenticated";
+    private static final String PROBLEM_DETAIL = "Missing or invalid X-Account-Id gateway header.";
+    private static final String PROBLEM_CODE = "ERR_UNAUTHENTICATED_401";
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     // S4502 (CSRF disabled) is a justified exception to rule 06 s2.1: this is a stateless resource server
     // (SessionCreationPolicy.STATELESS, form login and HTTP Basic disabled, no authentication cookies), so there is
@@ -54,12 +55,21 @@ public class SecurityConfig {
         return (request, response, authException) -> writeUnauthorizedProblem(request, response);
     }
 
+    static String serializeUnauthorizedProblem(String requestUri) {
+        Map<String, Object> problem = new LinkedHashMap<>();
+        problem.put("type", PROBLEM_TYPE);
+        problem.put("title", PROBLEM_TITLE);
+        problem.put("status", HttpStatus.UNAUTHORIZED.value());
+        problem.put("detail", PROBLEM_DETAIL);
+        problem.put("instance", requestUri);
+        problem.put("code", PROBLEM_CODE);
+        return JSON_MAPPER.writeValueAsString(problem);
+    }
+
     private void writeUnauthorizedProblem(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        String body = UNAUTHENTICATED_PROBLEM_TEMPLATE.formatted(request.getRequestURI());
-        response.getWriter().write(body);
+        response.getWriter().write(serializeUnauthorizedProblem(request.getRequestURI()));
     }
 }
-

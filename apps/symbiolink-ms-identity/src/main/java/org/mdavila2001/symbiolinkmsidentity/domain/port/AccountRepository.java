@@ -4,6 +4,7 @@ import java.util.Optional;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Account;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountPage;
+import org.mdavila2001.symbiolinkmsidentity.domain.model.AccountSearchFilter;
 import org.mdavila2001.symbiolinkmsidentity.domain.model.Email;
 
 public interface AccountRepository {
@@ -22,5 +23,10 @@ public interface AccountRepository {
     Optional<Account> findByIdForUpdate(AccountId id);
 
     /** Returns a deterministic page ordered by creation timestamp descending, then id ascending. */
-    AccountPage findPage(int page, int size);
+    default AccountPage findPage(int page, int size) {
+        return findPage(page, size, AccountSearchFilter.none());
+    }
+
+    /** Returns a filtered deterministic page ordered by creation timestamp descending, then id ascending. */
+    AccountPage findPage(int page, int size, AccountSearchFilter filter);
 }

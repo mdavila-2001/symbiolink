@@ -5,15 +5,9 @@ import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 
-public final class LeafContentBlock implements ContentBlock {
+public final class LeafContentBlock extends BaseContentBlock {
 
-    private final BlockId id;
-    private final ProfileId profileId;
-    private final Optional<BlockId> parentBlockId;
     private final BlockType type;
-    private int sortOrder;
-    private boolean active;
-    private String configuration;
 
     public LeafContentBlock(
             BlockId id,
@@ -23,51 +17,16 @@ public final class LeafContentBlock implements ContentBlock {
             int sortOrder,
             boolean active,
             String configuration) {
-        this.id = Objects.requireNonNull(id, "BlockId must not be null");
-        this.profileId = Objects.requireNonNull(profileId, "ProfileId must not be null");
-        this.parentBlockId = Objects.requireNonNull(parentBlockId, "parentBlockId must not be null");
+        super(new Identity(id, profileId, parentBlockId), new State(sortOrder, active, configuration));
         this.type = Objects.requireNonNull(type, "BlockType must not be null");
         if (type == BlockType.CONTAINER) {
             throw new InvalidBlockException("LeafContentBlock cannot be of CONTAINER type");
         }
-        this.sortOrder = sortOrder;
-        this.active = active;
-        this.configuration = Objects.requireNonNull(configuration, "configuration must not be null");
-    }
-
-    @Override
-    public BlockId id() {
-        return id;
-    }
-
-    @Override
-    public ProfileId profileId() {
-        return profileId;
-    }
-
-    @Override
-    public Optional<BlockId> parentBlockId() {
-        return parentBlockId;
     }
 
     @Override
     public BlockType type() {
         return type;
-    }
-
-    @Override
-    public int sortOrder() {
-        return sortOrder;
-    }
-
-    @Override
-    public boolean isActive() {
-        return active;
-    }
-
-    @Override
-    public String configuration() {
-        return configuration;
     }
 
     @Override

@@ -15,6 +15,7 @@ export interface TemplatePolicyChangedPayload {
 export interface TemplateDeactivatedPayload {
   readonly templateId: string;
   readonly fallbackThemeId: string;
+  readonly version: number;
 }
 
 export type TemplateOutboxPayload =

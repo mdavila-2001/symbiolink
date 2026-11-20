@@ -11,7 +11,7 @@ aliases:
   - "DDL Specification"
   - "Esquemas de Base de Datos"
 date: 2026-10-16
-updated: 2026-11-16
+updated: 2026-11-19
 related:
   - "[[MOC-SymbioLink]]"
   - "[[05-persistencia-seguridad-db]]"
@@ -60,7 +60,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
   - `profile_core.profiles`: Estado (`PENDING`, `ACTIVE`, `SUSPENDED`), versionado optimista `@Version BIGINT`, bandera `hide_branding`.
   - Índice parcial `idx_profiles_theme_active` para soportar degradación en <2 ms ante eventos `TemplateDeactivated`.
   - `profile_core.links`: Enlaces con ventana de activación (`schedule_start`, `schedule_end`) y ordenamiento.
-  - `profile_core.content_blocks`: Implementación del patrón Composite GoF para contenedores y widgets (incluye tipo `SOCIALS_GROUP` para redes sociales de `US-15c`).
+  - `profile_core.content_blocks`: Implementación del patrón Composite GoF para contenedores y widgets (`LINK`, `HEADER`, `SOCIALS_GROUP`, `MEDIA_EMBED`, `CONTAINER`, `CONTACT`).
   - `profile_core.entitlements_projections`: Proyección local para bloqueo pesimista `SELECT ... FOR UPDATE` al validar cuotas de creación de perfil.
   - `profile_core.template_policies`: Proyección local de políticas de templates (`theme_id PK`, `is_premium`, `active`, `version`, `updated_at`), sembrada idempotente con los 4 temas fundacionales (`minimal`, `dark`, `creator`, `professional`, `ON CONFLICT DO NOTHING`) y mantenida por eventos `template.policy.changed` / `template.deactivated` respetando el orden causal por `version` (Sprint 05, `T-05.2`). `"minimal"` funciona además como respaldo permanente en dominio si la tabla aún estuviera vacía.
 
@@ -83,6 +83,7 @@ Este documento centraliza la topología de persistencia, reglas de aislamiento m
 ### 5. `05_symbiolink_analytics_db.sql`
 - **Arquitectura CQRS & Ingesta Asíncrona:**
   - `analytics_cqrs.account_profile_mappings`: Resuelve la relación 1:N para validar acceso a analíticas.
+  - `analytics_cqrs.account_entitlements`: Proyección de `advanced_analytics` y `plan_code` sincronizada por `plan.entitlements.changed` (`T-05.S2`).
   - `analytics_raw.profile_visits` y `analytics_raw.link_clicks`: Tablas de append-only para ingesta no bloqueante `202 Accepted`.
   - `analytics_cqrs.daily_profile_rollups` y `analytics_cqrs.daily_link_rollups`: Rollup precalculado diario en **UTC** (`(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`) para lecturas rápidas por fecha (`T-05.1`) sin tocar las tablas crudas.
 

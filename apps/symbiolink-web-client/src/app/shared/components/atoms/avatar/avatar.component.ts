@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type AvatarSize = 'sm' | 'lg';
 
@@ -14,4 +14,11 @@ export class AvatarComponent {
   readonly src = input.required<string>();
   readonly alt = input.required<string>();
   readonly size = input<AvatarSize>('lg');
+  readonly name = input<string>('');
+
+  protected readonly hasImage = computed<boolean>(() => this.src().trim().length > 0);
+  protected readonly initials = computed<string>(() => {
+    const candidate = this.name().trim() || this.alt().trim();
+    return candidate.length > 0 ? candidate[0].toUpperCase() : 'S';
+  });
 }

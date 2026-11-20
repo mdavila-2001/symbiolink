@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   BASICO_ANALYTICS_MAX_DAYS,
@@ -73,6 +73,7 @@ export class AnalyticsStatsContainerComponent implements OnInit {
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly auth = inject(AuthStateService);
   private readonly analyticsApi = inject(AnalyticsApiClient);
+  private readonly router = inject(Router);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
 
@@ -194,8 +195,17 @@ export class AnalyticsStatsContainerComponent implements OnInit {
     await this.loadDashboard(from, to);
   }
 
-  protected async retryLoad(): Promise<void> {
-    await this.loadDashboard(this.customFrom(), this.customTo());
+  protected retryLoad(): Promise<void> {
+    return this.loadDashboard(this.customFrom(), this.customTo());
+  }
+
+  protected goToStudio(): void {
+    void this.router.navigateByUrl('/dashboard');
+  }
+
+  protected async handleLogout(): Promise<void> {
+    await this.facade.signOut();
+    await this.router.navigateByUrl('/auth');
   }
 
   protected async handleUpgradeRequested(plan: PlanCode): Promise<void> {
@@ -236,6 +246,10 @@ export class AnalyticsStatsContainerComponent implements OnInit {
   }
 
   private handleError(error: unknown): void {
+    if (isRfc9457ProblemError(error) && error.problem.code === 'ERR_ANALYTICS_PERIOD_RESTRICTED_403') {
+      this.openAnalyticsQuotaLock();
+      return;
+    }
     const resolved = isRfc9457ProblemError(error)
       ? error.problem
       : localProblem(500, 'ERR_ANALYTICS_UNAVAILABLE', String(error)).problem;

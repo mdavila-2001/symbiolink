@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { makeStateKey, RESPONSE_INIT, TransferState } from '@angular/core';
+import { makeStateKey, PLATFORM_ID, RESPONSE_INIT, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -283,5 +283,80 @@ describe('PublicProfilePageContainerComponent', () => {
     expect(jsonLd?.textContent).toContain('https://github.com/custom');
     const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;
     expect(stage.style.getPropertyValue('--theme-bg')).toBe('#022C22');
+  });
+
+  it('Given a 404 profile error, When rendered, Then Perfil no encontrado shows', () => {
+    const response404: { status?: number } = {};
+    const missing = setup({ username: 'missing-u', responseInit: response404 });
+    missing.controller.expectOne('/api/v1/public/profiles/missing-u').flush(
+      { code: 'ERR_PROFILE_NOT_FOUND_404', status: 404, title: 'Not Found', detail: 'Missing' },
+      statusOf(404),
+    );
+    missing.fixture.detectChanges();
+    expect(response404.status).toBe(404);
+    expect((missing.fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Perfil no encontrado');
+  });
+
+  it('Given a 410 profile error, When rendered, Then suspended copy shows', () => {
+    const response410: { status?: number } = {};
+    const suspended = setup({ username: 'banned-u', responseInit: response410 });
+    suspended.controller.expectOne('/api/v1/public/profiles/banned-u').flush(
+      { code: 'ERR_PROFILE_SUSPENDED_410', status: 410, title: 'Gone', detail: 'Suspended' },
+      statusOf(410),
+    );
+    suspended.fixture.detectChanges();
+    expect(response410.status).toBe(410);
+    expect((suspended.fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain(
+      'Este perfil digital ya no se encuentra disponible',
+    );
+  });
+
+  it('Given SSR platform with custom template, When rendered, Then TransferState stores template and SSR HTML applies theme tokens', () => {
+    TestBed.configureTestingModule({
+      imports: [PublicProfilePageContainerComponent],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ username: 'ssr-creator' }) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(PublicProfilePageContainerComponent);
+    const controller = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    controller.expectOne('/api/v1/public/profiles/ssr-creator').flush({
+      ...VALERIA_DTO,
+      username: 'ssr-creator',
+      themeId: 'aurora-ssr',
+    });
+    controller.expectOne('/api/v1/templates/aurora-ssr').flush({
+      id: 'aurora-ssr',
+      studioAlias: 'Aurora',
+      name: 'Aurora SSR',
+      description: 'Custom SSR',
+      category: 'DARK',
+      isPremium: true,
+      active: true,
+      version: 1,
+      previewImageUrl: 'https://assets.symbiolink.io/a.webp',
+      tokens: {
+        global: { fontFamily: 'Inter', backgroundColor: '#1E1B4B', textColor: '#EEF2FF', accentColor: '#818CF8' },
+        card: { backgroundColor: '#312E81', textColor: '#EEF2FF', borderWidth: '1px', borderColor: '#4338CA', borderRadius: '12px', shadow: 'none' },
+        button: { variant: 'SOLID', backgroundColor: '#818CF8', textColor: '#1E1B4B', borderColor: '#818CF8', borderWidth: '1px', borderRadius: '8px', hoverBackgroundColor: '#6366F1', hoverTextColor: '#FFFFFF', hoverBorderColor: '#6366F1', hoverScale: 1 },
+        avatar: { borderRadius: '9999px', borderWidth: '2px', borderColor: '#818CF8' },
+        animation: { enabled: false, type: 'NONE', durationMs: 0 },
+        backgroundMedia: null,
+        customCssVariables: {},
+      },
+    });
+    fixture.detectChanges();
+
+    const transferState = TestBed.inject(TransferState);
+    const key = makeStateKey<{ kind: string; template?: { id: string } }>('symbiolink.public-profile.ssr-creator');
+    expect(transferState.get(key, { kind: '' }).template?.id).toBe('aurora-ssr');
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;
+    expect(stage.style.getPropertyValue('--theme-bg')).toBe('#1E1B4B');
   });
 });

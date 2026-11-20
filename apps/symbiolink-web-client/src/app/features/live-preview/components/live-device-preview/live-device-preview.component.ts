@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BioLinkNode, UserProfileSummary } from '../../../../core/models/bio-link.model';
+import { toPublicBlockNode, type ContentBlockDto } from '../../../../core/models/blocks-api.model';
 import { toSocialChannelItem, type SocialLinkDto } from '../../../../core/models/profile-api.model';
 import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
@@ -29,24 +30,29 @@ import { toPreviewRows } from './preview-rows.model';
 export class LiveDevicePreviewComponent {
   readonly profile = input.required<UserProfileSummary>();
   readonly nodes = input.required<readonly BioLinkNode[]>();
+  readonly blocks = input<readonly ContentBlockDto[]>([]);
   readonly socialLinks = input<readonly SocialLinkDto[]>([]);
   readonly theme = input.required<ThemeTemplate>();
   readonly themeVariables = input.required<Readonly<Record<string, string>>>();
 
   protected readonly effectiveNodes = computed<readonly BioLinkNode[]>(() => {
-    const base = this.nodes();
+    const customNodes = this.blocks()
+      .filter((b) => b.active)
+      .map((b) => toPublicBlockNode(b))
+      .filter((node): node is BioLinkNode => node !== undefined);
+    const combined = [...customNodes, ...this.nodes()];
     const socials = this.socialLinks();
     if (socials.length === 0) {
-      return base;
+      return combined;
     }
     return [
-      ...base,
+      ...combined,
       {
         id: 'soc-live-preview',
         kind: 'SOCIAL_GROUP',
         title: 'Redes sociales',
         channels: socials.map(toSocialChannelItem),
-        position: base.length + 1,
+        position: combined.length + 1,
         isActive: true,
       },
     ];

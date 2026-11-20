@@ -9,11 +9,16 @@
   gap: var(--sl-space-4);
   min-height: var(--sl-public-row-height);
   padding: var(--sl-space-4) var(--sl-space-5);
+  border: var(--sl-border-width) solid var(--theme-card-border, transparent);
   border-radius: var(--theme-card-radius);
   background-color: var(--theme-card-bg);
   color: var(--theme-card-ink);
+  box-shadow: var(--theme-card-shadow, none);
   text-decoration: none;
-  transition: transform var(--sl-duration-base) var(--sl-ease-standard);
+  transition:
+    transform var(--sl-duration-base) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-base) var(--sl-ease-standard),
+    border-color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 .row--compact {
@@ -53,6 +58,7 @@
   justify-content: center;
   min-height: var(--sl-control-sm);
   padding: var(--sl-space-1-5) var(--sl-space-3-5);
+  border: var(--sl-border-width) solid var(--theme-btn-border, transparent);
   border-radius: var(--theme-btn-radius);
   background-color: var(--theme-btn-bg);
   color: var(--theme-btn-ink);
@@ -70,6 +76,7 @@
 @media (hover: hover) {
   .row:hover {
     transform: translateY(calc(var(--sl-space-0-5) * -1));
+    border-color: var(--theme-accent);
   }
 
   .row:hover .row__cta {

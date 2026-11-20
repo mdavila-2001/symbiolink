@@ -5,12 +5,15 @@
       <app-link-button variant="secondary" size="sm" routerLink="/dashboard">
         Volver al estudio
       </app-link-button>
+      <app-button variant="tertiary" size="sm" (pressed)="handleLogout()">
+        Cerrar sesión
+      </app-button>
     </div>
   </header>
 
   <app-page-header
     title="Analíticas de visitas y clics"
-    subtitle="Consultas CQRS agregadas por día calendario UTC desde ms-analytics."
+    subtitle="Monitorea el rendimiento de tu perfil, visitas diarias y enlaces con mayor interacción."
   >
     <app-badge tone="accent" [label]="planBadgeLabel()" />
   </app-page-header>
@@ -89,7 +92,7 @@
         title="Sin perfil disponible para consultar métricas"
         description="Crea y activa un perfil público para registrar visitas y clics en sus enlaces."
         actionLabel="Ir al estudio"
-        (actionTriggered)="retryLoad()"
+        (actionTriggered)="goToStudio()"
       />
     }
     @case ('QUOTA_LOCKED_403') {

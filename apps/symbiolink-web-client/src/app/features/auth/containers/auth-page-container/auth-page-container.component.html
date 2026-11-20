@@ -1,11 +1,11 @@
 <main class="auth">
-  <app-brand class="auth__brand" [showLogo]="true" />
-  <app-page-header
-    title="Onboarding y reclamo de identificador público"
-    subtitle="Registra tu cuenta con Argon2id y activa tu fachada pública en menos de un minuto."
-  >
-    <app-link-button variant="secondary" routerLink="/dashboard">Ir al estudio</app-link-button>
-  </app-page-header>
+  <section class="auth__hero">
+    <app-brand class="auth__brand" [showLogo]="true" />
+    <app-page-header
+      title="Crear tu perfil o iniciar sesión"
+      subtitle="Reclama tu enlace único y publica tu página personal en menos de un minuto."
+    />
+  </section>
 
   @switch (state()) {
     @case ('LOADING') {
@@ -51,8 +51,8 @@
         </div>
 
         <app-panel
-          title="Aprovisionamiento transaccional"
-          description="Al confirmar el alta, tres microservicios coordinan tus derechos iniciales:"
+          title="Tu presencia digital en 3 pasos"
+          description="Todo lo que incluye tu cuenta desde el primer momento:"
           data-ui="auth-pipeline-preview"
         >
           <ol class="auth__steps">

@@ -61,5 +61,7 @@ export function toBioLinkNode(dto: LinkApiResponse): StandardLinkNode {
     isQuotaLocked: false,
     clicksCount: dto.clicksCount ?? 0,
     scheduleLabel: formatScheduleLabel(dto.scheduleStart, dto.scheduleEnd),
+    scheduleStart: dto.scheduleStart ?? null,
+    scheduleEnd: dto.scheduleEnd ?? null,
   };
 }

@@ -8,6 +8,7 @@ import {
 } from '../../domain/exceptions/template-domain.exception.js';
 import type { Template } from '../../domain/models/template.model.js';
 import type {
+  TemplateAdminFilter,
   TemplateCatalogFilter,
   TemplateRepository,
 } from '../../domain/ports/template-repository.port.js';
@@ -33,20 +34,39 @@ export class MongoTemplateRepositoryAdapter implements TemplateRepository {
   public async findActiveCatalog(
     filter: TemplateCatalogFilter,
   ): Promise<readonly Template[]> {
-    const query: Record<string, unknown> = { active: true };
-    if (filter.category !== undefined) {
-      query.category = filter.category;
-    }
-    if (filter.isPremium !== undefined) {
-      query.isPremium = filter.isPremium;
-    }
-
+    const query = this.buildFilterQuery({ ...filter, active: true });
     const docs = await this.model
       .find(query, undefined, this.sessionOptions())
       .lean()
       .sort({ _id: 1 })
       .exec();
     return docs.map((doc) => TemplatePersistenceMapper.toDomain(doc));
+  }
+
+  public async findAllForAdmin(
+    filter: TemplateAdminFilter = {},
+  ): Promise<readonly Template[]> {
+    const query = this.buildFilterQuery(filter);
+    const docs = await this.model
+      .find(query, undefined, this.sessionOptions())
+      .lean()
+      .sort({ active: -1, _id: 1 })
+      .exec();
+    return docs.map((doc) => TemplatePersistenceMapper.toDomain(doc));
+  }
+
+  private buildFilterQuery(filter: TemplateAdminFilter): Record<string, unknown> {
+    const query: Record<string, unknown> = {};
+    if (filter.active !== undefined) {
+      query.active = filter.active;
+    }
+    if (filter.category !== undefined) {
+      query.category = filter.category;
+    }
+    if (filter.isPremium !== undefined) {
+      query.isPremium = filter.isPremium;
+    }
+    return query;
   }
 
   public async findActiveById(id: string): Promise<Template | undefined> {

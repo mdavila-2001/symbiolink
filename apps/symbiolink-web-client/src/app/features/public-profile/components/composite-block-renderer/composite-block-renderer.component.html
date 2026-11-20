@@ -1,8 +1,13 @@
 @switch (node().kind) {
   @case ('SECTION') {
-    <section class="block">
-      <h2 class="block__heading">{{ node().title }}</h2>
-    </section>
+    @if (sectionDivider(); as section) {
+      <section class="block">
+        <h2 class="block__heading">{{ section.title }}</h2>
+        @if (section.body) {
+          <p class="block__body">{{ section.body }}</p>
+        }
+      </section>
+    }
   }
   @case ('LINK') {
     @if (standardLink(); as link) {
@@ -18,13 +23,56 @@
   @case ('MEDIA_EMBED') {
     @if (mediaEmbed(); as media) {
       <section class="block">
-        <h2 class="block__heading">{{ media.title }}</h2>
-        <app-public-link-row
-          [href]="media.redirectSlug"
-          [title]="media.episodeLabel"
-          [subtitle]="media.durationLabel"
-          [actionLabel]="mediaActionLabel"
-        />
+        @if (media.imageUrl) {
+          <figure class="block__media">
+            <img [src]="media.imageUrl" [alt]="media.altText || media.title" loading="lazy" />
+            <figcaption class="block__caption">{{ media.title }}</figcaption>
+          </figure>
+          @if (media.linkUrl) {
+            <a class="block__media-link" [href]="media.linkUrl" target="_blank" rel="noopener noreferrer">
+              {{ channelActionLabel }}
+            </a>
+          }
+        } @else {
+          <h2 class="block__heading">{{ media.title }}</h2>
+          <app-public-link-row
+            [href]="media.redirectSlug"
+            [title]="media.episodeLabel"
+            [subtitle]="media.durationLabel"
+            [actionLabel]="mediaActionLabel"
+          />
+        }
+      </section>
+    }
+  }
+  @case ('CONTACT') {
+    @if (contactBlock(); as contact) {
+      <section class="block block--contact">
+        <h2 class="block__heading">{{ contact.title }}</h2>
+        <ul class="contact-list">
+          @if (contact.email) {
+            <li>
+              <a class="contact-item" [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+            </li>
+          }
+          @if (contact.phone) {
+            <li>
+              <a class="contact-item" [href]="'tel:' + contact.phone">{{ contact.phone }}</a>
+            </li>
+          }
+          @if (contact.location) {
+            <li>
+              <span class="contact-item">{{ contact.location }}</span>
+            </li>
+          }
+          @if (contact.website) {
+            <li>
+              <a class="contact-item" [href]="contact.website" target="_blank" rel="noopener noreferrer">
+                {{ contact.website }}
+              </a>
+            </li>
+          }
+        </ul>
       </section>
     }
   }

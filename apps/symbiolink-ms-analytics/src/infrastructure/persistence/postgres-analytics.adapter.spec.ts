@@ -22,13 +22,33 @@ describe('PostgresAnalyticsAdapter', () => {
   });
 
   it('persists visit in UTC rollup without writing unimplemented unique_visitors column', async () => {
-    await adapter.persistVisit(PROFILE_ID, 'https://example.com');
+    await adapter.persistVisit({ profileId: PROFILE_ID, referrer: 'https://example.com' });
 
     const rollupCall = mockClient.query.mock.calls.find(
       (call) => typeof call[0] === 'string' && call[0].includes('daily_profile_rollups'),
     );
     expect(rollupCall?.[0]).toContain("CURRENT_TIMESTAMP AT TIME ZONE 'UTC'");
     expect(rollupCall?.[0]).not.toContain('unique_visitors');
+  });
+
+  it('upserts and reads account_entitlements with version guard', async () => {
+    const accountId = '22222222-2222-4222-8222-222222222222';
+    await adapter.upsertAccountEntitlements({
+      accountId,
+      planCode: 'PRO',
+      advancedAnalytics: true,
+      version: 2,
+    });
+    expect(mockPool.query).toHaveBeenCalledWith(
+      expect.stringContaining('analytics_cqrs.account_entitlements'),
+      [accountId, 'PRO', true, 2],
+    );
+
+    mockPool.query.mockResolvedValueOnce({ rows: [{ advanced_analytics: true }] });
+    expect(await adapter.hasAdvancedAnalytics(accountId)).toBe(true);
+
+    mockPool.query.mockResolvedValueOnce({ rows: [] });
+    expect(await adapter.hasAdvancedAnalytics(accountId)).toBe(false);
   });
 
   describe('runIdempotently (transactional inbox)', () => {

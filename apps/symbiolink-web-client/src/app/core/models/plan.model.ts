@@ -38,6 +38,14 @@ export interface PlanEntitlementsDto {
   readonly advancedAnalytics: boolean;
 }
 
+export interface PlanCatalogItemDto {
+  readonly code: PlanTier;
+  readonly name: string;
+  readonly price: number;
+  readonly currency: string;
+  readonly entitlements: PlanEntitlementsDto;
+}
+
 /** Respuesta de `GET /plans/me` y `POST /plans/downgrade` (ms-plan). */
 export interface AccountPlanDto {
   readonly subscriptionId: string;

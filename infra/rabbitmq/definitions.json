@@ -152,6 +152,16 @@
       }
     },
     {
+      "name": "analytics.plan-entitlements.queue",
+      "vhost": "/symbiolink",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "symbiolink.events.dlx"
+      }
+    },
+    {
       "name": "symbiolink.dead-letter.queue",
       "vhost": "/symbiolink",
       "durable": true,
@@ -264,6 +274,14 @@
       "destination": "analytics.clicks.queue",
       "destination_type": "queue",
       "routing_key": "analytics.link.clicked",
+      "arguments": {}
+    },
+    {
+      "source": "symbiolink.events.topic",
+      "vhost": "/symbiolink",
+      "destination": "analytics.plan-entitlements.queue",
+      "destination_type": "queue",
+      "routing_key": "plan.entitlements.changed",
       "arguments": {}
     },
     {

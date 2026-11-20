@@ -3,6 +3,7 @@ from plans.application.dto.account_plan_view import (
     AccountPlanView,
     EntitlementsView,
 )
+from plans.application.dto.plan_catalog_item_view import PlanCatalogItemView
 from plans.application.dto.update_plan_limits_command import UpdatedPlanLimitsView
 
 
@@ -42,6 +43,22 @@ def serialize_updated_plan_limits(view: UpdatedPlanLimitsView) -> dict[str, obje
         "maxActiveLinks": view.max_active_links,
         "updatedAccounts": view.updated_accounts,
         "outboxEventsQueued": view.outbox_events_queued,
+    }
+
+
+def serialize_plan_catalog(items: tuple[PlanCatalogItemView, ...]) -> dict[str, object]:
+    return {"items": [_serialize_catalog_item(item) for item in items]}
+
+
+def _serialize_catalog_item(item: PlanCatalogItemView) -> dict[str, object]:
+    return {
+        "tier": item.tier,
+        "name": item.name,
+        "priceMonthlyUsd": item.price_monthly_usd,
+        "currency": item.currency,
+        "maxProfiles": item.max_profiles,
+        "maxActiveLinks": item.max_active_links,
+        "entitlements": _serialize_entitlements(item.entitlements),
     }
 
 

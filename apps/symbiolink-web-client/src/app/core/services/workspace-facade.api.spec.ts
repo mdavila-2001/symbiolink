@@ -49,6 +49,17 @@ function next(controller: HttpTestingController, url: string): Promise<TestReque
   return vi.waitFor(() => controller.expectOne(url));
 }
 
+async function flushProfileExtras(
+  controller: HttpTestingController,
+  profileId = 'prf-real-1',
+): Promise<void> {
+  (await next(controller, `/api/v1/profiles/${profileId}/social-links`)).flush({
+    profileId,
+    socialLinks: [],
+  });
+  (await next(controller, `/api/v1/profiles/${profileId}/blocks`)).flush([]);
+}
+
 describe('WorkspaceFacadeService · recordProblem', () => {
   beforeEach(() => sessionStorage.clear());
 
@@ -298,6 +309,7 @@ describe('WorkspaceFacadeService · account flows', () => {
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
     await done;
 
     expect(facade.quota().planCode).toBe('PRO');
@@ -324,6 +336,7 @@ describe('WorkspaceFacadeService · account flows', () => {
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
     (await next(controller, '/api/v1/plans/me')).flush(PRO_PLAN);
     await done;
 
@@ -443,6 +456,7 @@ describe('WorkspaceFacadeService · account flows', () => {
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
     await synced;
 
     expect(facade.activeProfile().username).toBe('ana_dev');
@@ -619,6 +633,7 @@ describe('WorkspaceFacadeService · account flows', () => {
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: false, activeTemplateId: 'minimal' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
     await done;
 
     expect(facade.quota().planCode).toBe('BASICO');
@@ -676,12 +691,14 @@ describe('WorkspaceFacadeService · account flows', () => {
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: true, activeTemplateId: 'creator' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
 
     await vi.advanceTimersByTimeAsync(1000);
     (await next(controller, '/api/v1/profiles')).flush([
       { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE', hideBranding: false, activeTemplateId: 'minimal' },
     ]);
     (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([]);
+    await flushProfileExtras(controller);
     await done;
 
     expect(facade.activeProfile().hideBranding).toBe(false);
@@ -761,6 +778,86 @@ describe('WorkspaceFacadeService · account flows', () => {
     expect(facade.socialLinks()).toEqual([
       { platform: 'github', url: 'https://github.com/anadev' },
     ]);
+    controller.verify();
+  });
+
+  it('Given a PRO session, When creating an additional profile and managing blocks, Then profiles and blocks update cleanly', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.quota.set({
+      planCode: 'PRO',
+      usedProfiles: 1,
+      maxProfiles: 10,
+      usedActiveLinks: 0,
+      maxActiveLinks: Number.POSITIVE_INFINITY,
+      monthlyPriceLabel: '$9.99 / mes',
+    });
+    expect(facade.requestSecondProfileCreation()).toBe(true);
+
+    const createProfilePromise = facade.createAdditionalProfile('Marca Studio', 'marcastudio');
+    const createReq = await next(controller, '/api/v1/profiles');
+    expect(createReq.request.method).toBe('POST');
+    createReq.flush({ id: 'prf-2', username: null, displayName: 'Marca Studio', status: 'PENDING' });
+    const claimReq = await next(controller, '/api/v1/profiles/prf-2/claim-username');
+    claimReq.flush({ id: 'prf-2', username: 'marcastudio', displayName: 'Marca Studio', status: 'ACTIVE' });
+    (await next(controller, '/api/v1/profiles/prf-2/links')).flush([]);
+    await flushProfileExtras(controller, 'prf-2');
+    await createProfilePromise;
+    expect(facade.activeProfileId()).toBe('prf-2');
+
+    const blockCreate = facade.createContentBlock({
+      type: 'HEADER',
+      sortOrder: 0,
+      configuration: '{"heading":"Servicios"}',
+    });
+    (await next(controller, '/api/v1/profiles/prf-2/blocks')).flush({
+      id: 'blk-1',
+      profileId: 'prf-2',
+      parentBlockId: null,
+      type: 'HEADER',
+      sortOrder: 0,
+      active: true,
+      configuration: '{"heading":"Servicios"}',
+    });
+    await blockCreate;
+    expect(facade.blocks()).toHaveLength(1);
+
+    const blockUpdate = facade.updateContentBlock('blk-1', { active: false });
+    (await next(controller, '/api/v1/profiles/prf-2/blocks/blk-1')).flush({
+      id: 'blk-1',
+      profileId: 'prf-2',
+      parentBlockId: null,
+      type: 'HEADER',
+      sortOrder: 0,
+      active: false,
+      configuration: '{"heading":"Servicios"}',
+    });
+    await blockUpdate;
+    expect(facade.blocks()[0].active).toBe(false);
+
+    const reorderPromise = facade.reorderContentBlocks(['blk-1']);
+    (await next(controller, '/api/v1/profiles/prf-2/blocks/reorder')).flush([facade.blocks()[0]]);
+    await reorderPromise;
+
+    const uploadImg = facade.uploadBlockImage(new File(['img'], 'b.png', { type: 'image/png' }));
+    (await next(controller, '/api/v1/media/upload')).flush({
+      assetId: 'ast-2',
+      profileId: 'prf-2',
+      path: '/media/b.webp',
+      url: 'https://cdn.local/b.webp',
+      urlExpiresInSeconds: 900,
+      publicUrl: '/api/v1/media/files/acc/prf-2/b.webp',
+      mimeType: 'image/webp',
+      sizeBytes: 256,
+      deduplicated: false,
+    });
+    await uploadImg;
+    expect(facade.lastUploadedBlockImageUrl()).toBe('/api/v1/media/files/acc/prf-2/b.webp');
+
+    const blockDelete = facade.deleteContentBlock('blk-1');
+    (await next(controller, '/api/v1/profiles/prf-2/blocks/blk-1')).flush(null);
+    await blockDelete;
+    expect(facade.blocks()).toHaveLength(0);
     controller.verify();
   });
 });

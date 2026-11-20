@@ -26,8 +26,11 @@
         />
       }
       @case ('LOADED') {
-        @if (profileModel().profile.status === 'SUSPENDED') {
-          <app-suspended-profile-notice [username]="profileModel().profile.username" />
+        @if (unavailableKind() !== 'NONE' || profileModel().profile.status === 'SUSPENDED') {
+          <app-suspended-profile-notice
+            [username]="profileModel().profile.username"
+            [reason]="unavailableKind() === 'NOT_FOUND' ? 'NOT_FOUND' : 'SUSPENDED'"
+          />
         } @else {
           <app-public-profile-header [profile]="profileModel().profile" />
           <div class="stage__blocks">
@@ -39,16 +42,18 @@
       }
     }
 
-    <footer class="stage__footer">
-      <span>
-        {{ profileModel().profile.displayName }}
+    @if (unavailableKind() === 'NONE') {
+      <footer class="stage__footer">
+        <span>
+          {{ profileModel().profile.displayName }}
+          @if (!profileModel().profile.hideBranding) {
+            · Presencia verificada en SymbioLink
+          }
+        </span>
         @if (!profileModel().profile.hideBranding) {
-          · Presencia verificada en SymbioLink
+          <a class="stage__claim" routerLink="/auth">Reclamar mi perfil</a>
         }
-      </span>
-      @if (!profileModel().profile.hideBranding) {
-        <a class="stage__claim" routerLink="/auth">Reclamar mi perfil</a>
-      }
-    </footer>
+      </footer>
+    }
   </div>
 </main>

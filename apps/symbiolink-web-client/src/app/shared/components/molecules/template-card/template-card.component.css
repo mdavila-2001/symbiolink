@@ -9,12 +9,28 @@
   gap: var(--sl-space-3);
   height: 100%;
   padding: var(--sl-space-4);
-  border-radius: var(--sl-radius-md);
-  background-color: var(--sl-color-surface-subtle);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-lg);
+  background-color: var(--sl-color-surface);
+  box-shadow: var(--sl-shadow-card);
+  transition:
+    border-color var(--sl-duration-base) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-base) var(--sl-ease-standard),
+    transform var(--sl-duration-slow) var(--sl-ease-standard);
+}
+
+@media (hover: hover) {
+  .template-card:hover {
+    transform: translateY(calc(var(--sl-space-0-5) * -1));
+    border-color: var(--sl-color-border-hover);
+    box-shadow: var(--sl-shadow-card-hover);
+  }
 }
 
 .template-card--active {
   background-color: var(--sl-color-primary-subtle);
+  border-color: var(--sl-color-primary);
+  box-shadow: 0 0 0 var(--sl-border-width) var(--sl-color-primary);
 }
 
 .template-card__header {
@@ -40,11 +56,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sl-space-2-5) var(--sl-space-3);
-  border-radius: var(--sl-radius-sm);
+  min-height: 64px;
+  padding: var(--sl-space-3) var(--sl-space-3-5);
+  border: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border));
+  border-radius: var(--sl-radius-md);
   background-color: var(--theme-bg);
   color: var(--theme-ink);
   font-family: var(--theme-font);
+  box-shadow: var(--theme-card-shadow, none);
 }
 
 .template-card__preview-label {

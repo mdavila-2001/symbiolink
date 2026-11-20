@@ -39,6 +39,17 @@ describe('UtcDateRange and buildPeriodMetrics', () => {
     expect(range.days()).toHaveLength(90);
   });
 
+  it('allows only last 7 UTC days on basic plan', () => {
+    const now = new Date('2026-11-19T12:00:00.000Z');
+    const recentSeven = UtcDateRange.resolve('2026-11-13', '2026-11-19', now);
+    const eightDays = UtcDateRange.resolve('2026-11-12', '2026-11-19', now);
+    const historicalThree = UtcDateRange.resolve('2026-11-01', '2026-11-03', now);
+
+    expect(recentSeven.isAllowedForBasicPlan(now)).toBe(true);
+    expect(eightDays.isAllowedForBasicPlan(now)).toBe(false);
+    expect(historicalThree.isAllowedForBasicPlan(now)).toBe(false);
+  });
+
   it('fills zero gaps across non-consecutive days and orders topLinks descending', () => {
     const range = UtcDateRange.resolve('2026-11-10', '2026-11-13');
     const result = buildPeriodMetrics(

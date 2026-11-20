@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../../../core/config/api-config.token';
@@ -134,5 +134,34 @@ describe('AnalyticsStatsContainerComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-problem-details-banner')).not.toBeNull();
+  });
+
+  it('Given ERR_ANALYTICS_PERIOD_RESTRICTED_403 from server, When analytics fail, Then quota upgrade modal opens', async () => {
+    vi.spyOn(analyticsApi, 'getDashboard').mockReturnValue(
+      throwError(() => localProblem(403, 'ERR_ANALYTICS_PERIOD_RESTRICTED_403', 'Periodo restringido')),
+    );
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-quota-upgrade-modal')).not.toBeNull();
+  });
+
+  it('Given EMPTY analytics state, When Ir al estudio is clicked, Then router navigates to /dashboard', async () => {
+    facade.activeProfileId.set('');
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const goBtn = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Ir al estudio')) as HTMLButtonElement;
+    goBtn.click();
+
+    expect(navSpy).toHaveBeenCalledWith('/dashboard');
   });
 });

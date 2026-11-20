@@ -41,6 +41,7 @@ export class DashboardNavbarComponent {
   readonly activeTab = input.required<StudioSectionTab>();
   readonly catalogSize = input.required<number>();
   readonly socialLinksCount = input<number>(0);
+  readonly blocksCount = input<number>(0);
   readonly isAdmin = input<boolean>(false);
 
   readonly tabSelected = output<StudioSectionTab>();
@@ -53,6 +54,7 @@ export class DashboardNavbarComponent {
   protected readonly navItems = computed<readonly NavItem[]>(() => {
     const details: Readonly<Record<StudioSectionTab, string>> = {
       LINKS: `${this.quota().usedActiveLinks}/${quotaLimitLabel(this.quota().maxActiveLinks)}`,
+      BLOCKS: String(this.blocksCount()),
       THEMES: String(this.catalogSize()),
       PROFILE: `${this.socialLinksCount()}/8`,
     };
