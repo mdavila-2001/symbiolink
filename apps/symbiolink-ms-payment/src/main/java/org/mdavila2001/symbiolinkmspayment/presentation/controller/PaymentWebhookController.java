@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  * (the checkout page itself triggers the confirmation), so this endpoint must not be reachable with any other.
  */
 @RestController
-@ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
 @RequestMapping("/api/v1/payments/webhooks")
 public class PaymentWebhookController {
 

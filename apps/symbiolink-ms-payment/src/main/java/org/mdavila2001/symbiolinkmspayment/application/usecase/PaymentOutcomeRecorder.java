@@ -43,17 +43,28 @@ public class PaymentOutcomeRecorder {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
+    /**
+     * The event is emitted only on the PENDING -> SUCCEEDED transition. A repeated confirmation (two gateway
+     * events for one payment, or a retried mock-outcome) would otherwise publish a new payment.succeeded with a
+     * new eventId and occurredAt, which ms-plan cannot tell apart from a new payment.
+     */
     public void recordSucceeded(Payment payment, String providerPaymentId) {
+        boolean firstConfirmation = payment.status() != PaymentStatus.SUCCEEDED;
         payment.markSucceeded(providerPaymentId);
-        saveOutboxEvent(payment, EVENT_SUCCEEDED, clock.instant());
+        if (firstConfirmation) {
+            saveOutboxEvent(payment, EVENT_SUCCEEDED, clock.instant());
+        }
     }
 
     public void recordFailed(Payment payment, String failureReason) {
         String reason = (failureReason != null && !failureReason.isBlank())
                 ? failureReason
                 : DEFAULT_FAILURE_REASON;
+        boolean firstFailure = payment.status() != PaymentStatus.FAILED;
         payment.markFailed(reason);
-        saveOutboxEvent(payment, EVENT_FAILED, clock.instant());
+        if (firstFailure) {
+            saveOutboxEvent(payment, EVENT_FAILED, clock.instant());
+        }
     }
 
     public void recordRefunded(Payment payment, Instant now, Duration fullRefundWindow) {

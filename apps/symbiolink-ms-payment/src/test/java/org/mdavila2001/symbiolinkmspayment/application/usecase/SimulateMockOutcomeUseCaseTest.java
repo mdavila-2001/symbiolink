@@ -101,6 +101,35 @@ class SimulateMockOutcomeUseCaseTest {
     }
 
     @Test
+    @DisplayName("Repeating SUCCEEDED on a paid payment emits no second payment.succeeded")
+    void repeatedSuccessEmitsTheEventOnlyOnce() {
+        UUID accountId = UUID.randomUUID();
+        Payment payment = paymentRepository.save(PaymentFixtures.pending(accountId, "mock-twice-ok"));
+        SimulateMockOutcomeCommand succeed =
+                new SimulateMockOutcomeCommand(payment.id(), accountId, MockOutcomeType.SUCCEEDED, null);
+
+        useCase.execute(succeed);
+        PaymentStatusResult second = useCase.execute(succeed);
+
+        assertEquals(PaymentStatus.SUCCEEDED, second.status());
+        assertEquals(1, outboxRepository.saved.size());
+    }
+
+    @Test
+    @DisplayName("Repeating FAILED on a failed payment emits no second payment.failed")
+    void repeatedFailureEmitsTheEventOnlyOnce() {
+        UUID accountId = UUID.randomUUID();
+        Payment payment = paymentRepository.save(PaymentFixtures.pending(accountId, "mock-twice-fail"));
+        SimulateMockOutcomeCommand fail =
+                new SimulateMockOutcomeCommand(payment.id(), accountId, MockOutcomeType.FAILED, "DECLINED");
+
+        useCase.execute(fail);
+        useCase.execute(fail);
+
+        assertEquals(1, outboxRepository.saved.size());
+    }
+
+    @Test
     @DisplayName("Should reject repeated transition on already settled payment")
     void shouldRejectRepeatedTransition() {
         UUID accountId = UUID.randomUUID();
