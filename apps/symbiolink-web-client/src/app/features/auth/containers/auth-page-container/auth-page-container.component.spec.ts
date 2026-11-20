@@ -16,23 +16,23 @@ async function render() {
 }
 
 describe('AuthPageContainerComponent', () => {
-  it('Given the page, When rendered, Then it has one h1 and the register form first', async () => {
+  it('Given the page, When rendered, Then it has one h1 and the login form first', async () => {
     const fixture = await render();
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelectorAll('h1')).toHaveLength(1);
-    expect(root.querySelector('app-register-form')).toBeTruthy();
-    expect(root.querySelector('app-login-form')).toBeNull();
+    expect(root.querySelector('app-login-form')).toBeTruthy();
+    expect(root.querySelector('app-register-form')).toBeNull();
   });
 
-  it('Given the register form, When it asks for login, Then the login form replaces it', async () => {
+  it('Given the login form, When it asks for register, Then the register form replaces it', async () => {
     const fixture = await render();
-    fixture.componentInstance.mode.set('LOGIN');
+    fixture.componentInstance.mode.set('REGISTER');
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 
-    expect(root.querySelector('app-login-form')).toBeTruthy();
-    expect(root.querySelector('app-register-form')).toBeNull();
+    expect(root.querySelector('app-register-form')).toBeTruthy();
+    expect(root.querySelector('app-login-form')).toBeNull();
   });
 
   it.each([

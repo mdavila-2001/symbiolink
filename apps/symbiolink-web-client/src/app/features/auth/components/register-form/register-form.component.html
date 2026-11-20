@@ -1,50 +1,122 @@
 <form (submit)="submitRegistration($event)" novalidate>
   <app-panel
     title="Crear cuenta y reclamar identificador"
-    description="Configura tu perfil principal y comienza con el Plan Básico gratuito."
+    description="Configura tu cuenta paso a paso y publica tu perfil en SymbioLink."
   >
-    <app-badge slot="actions" tone="accent" label="Paso 1 de 1" />
-    <div class="fields">
-      <app-text-input
-        [(value)]="displayName"
-        fieldId="reg-display-name"
-        label="Nombre público del perfil"
-        hint="Aparecerá como titular principal en tu página pública."
-        autocomplete="name"
-        [required]="true"
-      />
-      <app-text-input
-        [(value)]="username"
-        fieldId="reg-username"
-        label="Identificador único en URL"
-        [hint]="usernameHint()"
-        autocomplete="username"
-        [required]="true"
-      />
-      <app-text-input
-        [(value)]="email"
-        fieldId="reg-email"
-        label="Correo electrónico corporativo o personal"
-        hint="Lo usarás para iniciar sesión y administrar tu cuenta."
-        type="email"
-        autocomplete="email"
-        [required]="true"
-      />
-      <app-password-field
-        [(value)]="password"
-        fieldId="reg-password"
-        label="Contraseña maestra"
-        [hint]="passwordHint()"
-        autocomplete="new-password"
-        [required]="true"
-      />
-      <app-password-strength-meter [password]="password()" />
-    </div>
-    <app-form-actions align="between">
-      <app-button type="submit" [state]="submitState()">{{ submitLabel() }}</app-button>
-      <app-button variant="secondary" (pressed)="switchToLoginRequested.emit()"
-        >Ya tengo una cuenta</app-button
+    <app-badge slot="actions" tone="accent" [label]="stepBadgeLabel()" />
+
+    <ol class="reg-stepper" aria-label="Progreso del registro">
+      <li
+        class="reg-stepper__item"
+        [class.reg-stepper__item--active]="currentStep() === 1"
+        [class.reg-stepper__item--done]="currentStep() > 1"
       >
-    </app-form-actions>
+        <span class="reg-stepper__num">1</span>
+        <span>Acceso</span>
+      </li>
+      <li
+        class="reg-stepper__item"
+        [class.reg-stepper__item--active]="currentStep() === 2"
+        [class.reg-stepper__item--done]="currentStep() > 2"
+      >
+        <span class="reg-stepper__num">2</span>
+        <span>Identidad</span>
+      </li>
+      <li class="reg-stepper__item" [class.reg-stepper__item--active]="currentStep() === 3">
+        <span class="reg-stepper__num">3</span>
+        <span>Foto y bio</span>
+      </li>
+    </ol>
+
+    <div class="reg-step" [hidden]="currentStep() !== 1">
+      <div class="fields">
+        <app-text-input
+          [(value)]="email"
+          fieldId="reg-email"
+          label="Correo electrónico corporativo o personal"
+          hint="Lo usarás para iniciar sesión y administrar tu cuenta."
+          type="email"
+          autocomplete="email"
+          [required]="true"
+        />
+        <app-password-field
+          [(value)]="password"
+          fieldId="reg-password"
+          label="Contraseña maestra"
+          [hint]="passwordHint()"
+          autocomplete="new-password"
+          [required]="true"
+        />
+        <app-password-strength-meter [password]="password()" />
+      </div>
+      <app-form-actions align="between">
+        <app-button
+          variant="primary"
+          [state]="isStepOneValid() ? 'idle' : 'disabled'"
+          (pressed)="goToStep(2)"
+          >Siguiente: Identidad</app-button
+        >
+        <app-button variant="secondary" (pressed)="switchToLoginRequested.emit()"
+          >Ya tengo una cuenta</app-button
+        >
+      </app-form-actions>
+    </div>
+
+    <div class="reg-step" [hidden]="currentStep() !== 2">
+      <div class="fields">
+        <app-text-input
+          [(value)]="displayName"
+          fieldId="reg-display-name"
+          label="Nombre público del perfil"
+          hint="Aparecerá como titular principal en tu página pública."
+          autocomplete="name"
+          [required]="true"
+        />
+        <app-text-input
+          [(value)]="username"
+          fieldId="reg-username"
+          label="Nombre de usuario"
+          [hint]="usernameHint()"
+          autocomplete="username"
+          [required]="true"
+        />
+      </div>
+      <app-form-actions align="between">
+        <app-button variant="secondary" (pressed)="goToStep(1)">Atrás</app-button>
+        <app-button
+          variant="primary"
+          [state]="isStepTwoValid() ? 'idle' : 'disabled'"
+          (pressed)="goToStep(3)"
+          >Siguiente: Foto y bio</app-button
+        >
+      </app-form-actions>
+    </div>
+
+    <div class="reg-step" [hidden]="currentStep() !== 3">
+      <div class="fields">
+        <app-textarea
+          [(value)]="bio"
+          fieldId="reg-bio"
+          label="Biografía breve (opcional)"
+          hint="Cuéntale a tus visitantes quién eres o qué haces."
+          placeholder="Ej. Diseñador de producto y creador digital"
+          [rows]="2"
+          [maxLength]="maxBioLength"
+        />
+        <app-file-input
+          fieldId="reg-avatar"
+          label="Foto de perfil (opcional)"
+          hint="Formatos PNG, JPEG o WebP (máx. 5 MB)."
+          [accept]="avatarAccept"
+          [maxSizeBytes]="maxAvatarBytes"
+          buttonLabel="Seleccionar foto"
+          (fileSelected)="avatarFile.set($event)"
+        />
+      </div>
+      <app-form-actions align="between">
+        <app-button variant="secondary" (pressed)="goToStep(2)">Atrás</app-button>
+        <app-button type="submit" [state]="submitState()">{{ submitLabel() }}</app-button>
+      </app-form-actions>
+    </div>
   </app-panel>
 </form>

@@ -7,7 +7,19 @@
   width: 100%;
   max-width: var(--sl-content-max-width);
   margin: 0 auto;
-  padding: var(--sl-space-12) var(--sl-space-10) var(--sl-space-16);
+  padding: var(--sl-space-8) var(--sl-space-10) var(--sl-space-16);
+}
+
+.auth__hero {
+  --sl-color-ink: var(--sl-color-venom-ink);
+  --sl-color-ink-secondary: var(--sl-color-venom-muted);
+  --sl-color-border: var(--sl-color-obsidian-border);
+  padding: var(--sl-space-6) var(--sl-space-8) var(--sl-space-2);
+  margin-bottom: var(--sl-space-7);
+  border-radius: var(--sl-radius-xl);
+  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  background: linear-gradient(135deg, var(--sl-color-obsidian-deep) 0%, var(--sl-color-obsidian) 65%, #0a1633 100%);
+  box-shadow: var(--sl-shadow-venom);
 }
 
 .auth__brand {
@@ -19,6 +31,15 @@
   grid-template-columns: minmax(0, 1fr) var(--sl-aside-width);
   gap: var(--sl-space-7);
   align-items: start;
+}
+
+[data-ui='auth-pipeline-preview'] {
+  --sl-color-surface: var(--sl-color-obsidian);
+  --sl-color-border: var(--sl-color-obsidian-border);
+  --sl-color-border-subtle: var(--sl-color-obsidian-border);
+  --sl-color-ink: var(--sl-color-venom-ink);
+  --sl-color-ink-secondary: var(--sl-color-venom-muted);
+  --sl-shadow-card: var(--sl-shadow-venom);
 }
 
 .auth__steps {
@@ -35,20 +56,20 @@
   flex-direction: column;
   gap: var(--sl-space-1);
   padding: var(--sl-space-3-5) var(--sl-space-4);
-  border: var(--sl-border-width) solid var(--sl-color-border-subtle);
-  border-left: var(--sl-border-width-strong) solid var(--sl-color-primary);
+  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  border-left: var(--sl-border-width-strong) solid var(--sl-color-venom-cyan);
   border-radius: var(--sl-radius-md);
-  background-color: var(--sl-color-surface-subtle);
+  background-color: var(--sl-color-obsidian-surface);
 }
 
 .auth__step-title {
   font-size: var(--sl-text-md);
-  color: var(--sl-color-ink);
+  color: var(--sl-color-venom-ink);
 }
 
 .auth__step-detail {
   font-size: var(--sl-text-sm);
-  color: var(--sl-color-ink-secondary);
+  color: var(--sl-color-venom-muted);
 }
 
 @media (max-width: 1024px) {

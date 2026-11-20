@@ -9,7 +9,8 @@
   padding: var(--sl-space-3-5);
   border: var(--sl-border-width) solid var(--sl-color-border);
   border-radius: var(--sl-radius-md);
-  background-color: var(--sl-color-surface-subtle);
+  background-color: var(--sl-color-surface);
+  color: var(--sl-color-ink);
 }
 
 .switcher__identity {

@@ -532,6 +532,13 @@ export class WorkspaceFacadeService {
     this.profiles.set([toUserProfileSummary(profile, accountId, EMPTY_REAL_PROFILE_BASE)]);
     this.activeProfileId.set(profile.id);
     this.nodes.set([]);
+    const trimmedBio = command.bio?.trim();
+    if (trimmedBio) {
+      await this.updateProfileDetails({ displayName: command.displayName, bio: trimmedBio });
+    }
+    if (command.avatarFile) {
+      await this.uploadAndApplyAvatar(command.avatarFile);
+    }
     await this.loadAccountPlan();
     this.viewState.set('LOADED');
   }

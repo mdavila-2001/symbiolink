@@ -142,6 +142,8 @@ describe('AuthPageContainerComponent · real flows', () => {
 
   it('Given an email already registered, When registering, Then the 409 is shown and the form can be reopened', async () => {
     const { fixture, controller } = await render();
+    fixture.componentInstance.mode.set('REGISTER');
+    fixture.detectChanges();
     const register = fixture.debugElement.query(By.directive(RegisterFormComponent)).componentInstance;
     register.registerSubmitted.emit({ ...LOGIN, username: 'ana_dev', displayName: 'Ana' });
     fixture.detectChanges();

@@ -21,6 +21,19 @@
         hint="Ingresa la contraseña de tu cuenta de SymbioLink."
         [required]="true"
       />
+      <app-select
+        fieldId="login-destination"
+        label="Abrir al iniciar sesión"
+        hint="Elige la sección a la que quieres ir al entrar."
+        [options]="destinationOptions"
+        [(value)]="targetDestination"
+      />
+      <app-checkbox
+        fieldId="login-remember"
+        label="Mantener sesión activa en este navegador"
+        [checked]="rememberSession()"
+        (toggleRequested)="toggleRememberSession()"
+      />
     </div>
     <app-form-actions align="between">
       <app-button type="submit" [state]="submitState()">Entrar al panel de creador</app-button>

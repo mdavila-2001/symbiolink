@@ -115,6 +115,8 @@ export interface RegisterCredentialsCommand {
   readonly password: string;
   readonly username: string;
   readonly displayName: string;
+  readonly bio?: string;
+  readonly avatarFile?: File;
 }
 
 export interface LoginCredentialsCommand {

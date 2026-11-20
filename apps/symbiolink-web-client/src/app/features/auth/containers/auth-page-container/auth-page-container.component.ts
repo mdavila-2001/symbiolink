@@ -66,8 +66,9 @@ export class AuthPageContainerComponent implements OnInit {
   private readonly metaService = inject(Meta);
 
   readonly state = signal<ViewState>('LOADED');
-  readonly mode = signal<AuthMode>('REGISTER');
+  readonly mode = signal<AuthMode>('LOGIN');
   protected readonly submitting = signal<boolean>(false);
+  protected readonly preferredDestination = signal<string>(DASHBOARD_ROUTE);
 
   protected readonly pipelineSteps = PIPELINE_STEPS;
 
@@ -103,6 +104,6 @@ export class AuthPageContainerComponent implements OnInit {
   private destinationAfterSignIn(): string {
     const requested = this.route.snapshot.queryParamMap.get('returnUrl');
     const isInternal = requested !== null && requested.startsWith('/') && !requested.startsWith('//');
-    return isInternal ? requested : DASHBOARD_ROUTE;
+    return isInternal ? requested : this.preferredDestination();
   }
 }

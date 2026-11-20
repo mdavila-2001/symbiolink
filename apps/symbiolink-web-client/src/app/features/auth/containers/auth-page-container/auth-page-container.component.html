@@ -1,9 +1,11 @@
 <main class="auth">
-  <app-brand class="auth__brand" [showLogo]="true" />
-  <app-page-header
-    title="Crear tu perfil o iniciar sesión"
-    subtitle="Reclama tu enlace único y publica tu página personal en menos de un minuto."
-  />
+  <section class="auth__hero">
+    <app-brand class="auth__brand" [showLogo]="true" />
+    <app-page-header
+      title="Crear tu perfil o iniciar sesión"
+      subtitle="Reclama tu enlace único y publica tu página personal en menos de un minuto."
+    />
+  </section>
 
   @switch (state()) {
     @case ('LOADING') {
@@ -43,6 +45,7 @@
             <app-login-form
               [submitting]="submitting()"
               (loginSubmitted)="handleLogin($event)"
+              (destinationSelected)="preferredDestination.set($event)"
               (switchToRegisterRequested)="mode.set('REGISTER')"
             />
           }
