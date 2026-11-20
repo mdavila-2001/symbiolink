@@ -11,7 +11,7 @@ tags:
 aliases:
   - "ADR-016"
 date: 2026-11-09
-updated: 2026-11-15
+updated: 2026-11-20
 related:
   - "[[MOC-SymbioLink]]"
   - "[[ADR-007-ms-plan-Dominio-Inmutable-Strategy-e-Inbox-Idempotente]]"
@@ -79,6 +79,26 @@ Los planes tienen precio (`PRO` $9.99, `ENTERPRISE` $29.99), pero hoy el cambio 
 - **Cancelación voluntaria vs. solicitud de devolución (reembolso `REFUNDED`):**
   - **Cancelación de suscripción sin devolución:** el usuario cancela su suscripción para no renovar, no recibe reembolso económico y **mantiene sus beneficios pagados hasta el fin del período ya pagado**, pasando entonces a `BASICO` con cascada de downgrade. *(El soporte de cancelación diferida a fin de ciclo entra junto con `US-12` en Sprint 04.)*
   - **Solicitud de devolución / reembolso (`REFUNDED`):** si se solicita dentro de una ventana configurable de máximo **2 días** desde el pago, se devuelve el **100 %**; si ya superó los 2 días, se descuenta de forma **prorrateada** el tiempo transcurrido desde la fecha de pago hasta la fecha de solicitud y la cuenta regresa a `BASICO`. *(El flujo de reembolsos entra como historia dedicada `US-17` en el Product Backlog para Sprint 04.)*
+
+## Decisiones del Product Owner (2026-11-20): ciclo de pago mensual
+Tras revisar la lógica de cobro se cerraron estas reglas (rama `fix/payment-subscription-lifecycle`):
+
+- **El período pagado es un mes calendario**, sea cual sea su largo: pagar el 15 de enero cubre hasta el 15 de febrero; pagar el 31 de enero, hasta el 28 (o 29) de febrero. Reemplaza los 30 días fijos (`BillingPeriod.monthly_from` en `ms-plan`).
+- **El fin del período es la fecha de vencimiento.** Si llega sin un pago nuevo, la cuenta pasa a `PAST_DUE` con `past_due_since` igual al fin del período y conserva sus derechos. Lo marca el worker de expiración (`ExpireSubscriptionsUseCase`); no hace falta un `payment.failed`.
+- **Pasados los 7 días de gracia sin pago, baja a `BASICO`** con la cascada de downgrade de siempre.
+- **Un cobro fallido mientras el mes pagado sigue vigente no cambia nada:** la cuenta ya pagó ese mes. Un fallo posterior al vencimiento deja `PAST_DUE` desde el fin del período, no desde la fecha del fallo.
+- **Renovar durante la gracia** es un checkout normal del mismo plan: el pago vuelve la cuenta a `ACTIVE` con un mes nuevo desde la fecha de pago. El banner `PAST_DUE` del dashboard ofrece el botón *Renovar*.
+- **Un pago paga un solo mes.** Si su `payment.succeeded` vuelve a llegar (mismo `paymentId`, otro `eventId`), `ms-plan` lo ignora y no reinicia el período. `ms-payment` además emite cada `payment.succeeded`/`payment.failed` una sola vez: confirmar dos veces el mismo pago no escribe un segundo evento en el outbox.
+- **Solo se vende `MONTHLY`.** `POST /api/v1/payments/checkout-sessions` responde `422 ERR_VALIDATION_422` a `ANNUAL`, que cobraba un año y entregaba un mes. `ANNUAL` se conserva en el dominio y el DDL solo por filas históricas.
+- **La pasarela simulada se activa solo de forma explícita.** `payment.gateway.provider` ya no tiene valor por defecto: sin `PAYMENT_GATEWAY_PROVIDER` el servicio no arranca, y `mock-outcome` y el webhook simulado existen solo con `mock`. Antes se activaban por omisión y permitían confirmar pagos sin cobrar.
+
+> [!WARNING] Pendientes conocidos
+> - Un pago que llega tarde sobre un pago ya `EXPIRED`/`CANCELED` en la pasarela real no tiene camino de conciliación (no aplica al `mock`).
+> - La clave de idempotencia del checkout se genera por clic en el web client; no protege contra dos pestañas.
+> - No hay job de reconciliación de pagos `SUCCEEDED` sin plan aplicado (ver *Costos y riesgos*).
+> - El reembolso no limita cuántas veces se puede repetir pagar → reembolsar.
+> - El prorrateo del reembolso sigue usando 30 días (`Payment.BILLING_CYCLE_DAYS`), no el largo real del mes.
+> - Una renovación anticipada del mismo plan con el mes aún vigente reinicia el período desde la fecha de pago (la UI no la ofrece).
 
 ---
 [[MOC-SymbioLink]] · [[Guia-Crear-ms-payments-Spring-Boot]] · [[Fase-4-Planes-y-Cuotas-Multi-Perfil]] · [[Seguridad-Zero-Trust-y-Anti-IDOR]]

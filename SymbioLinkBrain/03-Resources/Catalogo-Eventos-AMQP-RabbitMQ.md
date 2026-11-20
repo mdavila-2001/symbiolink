@@ -10,7 +10,7 @@ aliases:
   - "AMQP Events Catalog"
   - "RabbitMQ Topology"
 date: 2026-10-16
-updated: 2026-11-17
+updated: 2026-11-20
 related:
   - "[[MOC-SymbioLink]]"
   - "[[Mensajeria-Event-Driven-RabbitMQ]]"
@@ -116,14 +116,14 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
   "paymentId": "94779f12-de8c-4010-9c36-aaea6d566132",
   "accountId": "7a1f2c3d-0000-4000-8000-00000000abcd",
   "planCode": "ENTERPRISE",
-  "billingPeriod": "ANNUAL",
-  "amountMinor": 29900,
+  "billingPeriod": "MONTHLY",
+  "amountMinor": 2999,
   "currency": "USD",
   "status": "SUCCEEDED",
   "occurredAt": "2026-11-16T20:15:00Z"
 }
 ```
-`eventType` también puede ser `payment.failed` o `payment.refunded`. `ms-plan` deduplica por `eventId` en su inbox (el relay es *at-least-once*).
+`eventType` también puede ser `payment.failed` o `payment.refunded`. `ms-plan` deduplica por `eventId` en su inbox (el relay es *at-least-once*). `ms-payment` escribe `payment.succeeded` y `payment.failed` **una sola vez por pago**, en la transición desde `PENDING`: una confirmación repetida no genera otro evento (ADR-016, decisiones del 2026-11-20). `billingPeriod` es siempre `MONTHLY`.
 
 ```json
 {
@@ -142,8 +142,9 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
 ```
 
 **Efecto en `ms-plan`**:
-- `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`) y fija `current_period_end` (+1 mes); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE` y limpia `past_due_since`. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
-- `payment.failed`: una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE`, registra `past_due_since` (si aún no lo tenía) y **conserva sus derechos** durante el periodo de gracia de 7 días. Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se empeoran.
+- `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`) y fija el período en **un mes calendario** desde la fecha de pago (`current_period_end`); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE` y limpia `past_due_since`. Un `payment.succeeded` del pago ya aplicado (mismo `paymentId`) se ignora: no reinicia el período. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
+- `payment.failed`: mientras el mes pagado sigue vigente **no cambia nada** (la cuenta ya pagó ese mes). Si el mes ya terminó, una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE` con `past_due_since` = fin del período y **conserva sus derechos** durante la gracia de 7 días. Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se empeoran.
+- **Sin evento:** al llegar el fin del mes pagado sin un pago nuevo, el worker de expiración de `ms-plan` deja la suscripción `PAST_DUE` desde esa fecha, y a los 7 días la baja a `BASICO` (`plan.entitlements.changed`).
 - `payment.refunded` (Sprint 04, `US-17`): si la cuenta está en un plan de pago (`PRO` o `ENTERPRISE`), `ms-plan` baja la suscripción a `BASICO` mediante `ChangePlanUseCase` (que escribe `plan.entitlements.changed` en el Outbox y dispara la cascada en `ms-profile`). Si la cuenta ya estaba en `BASICO` (p. ej. por vencimiento previo), es no-op idempotente y confirma el mensaje.
 
 ---
