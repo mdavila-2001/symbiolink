@@ -99,6 +99,31 @@ export function assertPastDueRetainsTier(planBody, expectedTier) {
   base.expectEqual(planBody?.tier, expectedTier, "tier conservado en PAST_DUE");
 }
 
+/** Un cobro fallido mientras el mes pagado sigue vigente no cambia nada: la cuenta ya pago ese mes. */
+export function assertPaidMonthUntouched(planBody, expectedTier) {
+  base.expectEqual(planBody?.status, "ACTIVE", "estado con el mes pagado vigente");
+  base.expectEqual(planBody?.tier, expectedTier, "tier con el mes pagado vigente");
+  base.expectEqual(planBody?.pastDueSince ?? null, null, "pastDueSince con el mes pagado vigente");
+}
+
+/** Al terminar el mes pagado sin un pago nuevo, la deuda corre desde el fin del periodo (fecha de vencimiento). */
+export function assertPastDueFromPeriodEnd(planBody, expectedTier) {
+  assertPastDueRetainsTier(planBody, expectedTier);
+  const since = Date.parse(planBody?.pastDueSince ?? "");
+  const due = Date.parse(planBody?.currentPeriodEnd ?? "");
+  if (Number.isNaN(since) || since !== due) {
+    throw new Error(`pastDueSince (${planBody?.pastDueSince}) debe ser el fin del periodo (${planBody?.currentPeriodEnd})`);
+  }
+}
+
+/** Renovar durante la gracia vuelve a ACTIVE con un mes nuevo y sin deuda. */
+export function assertRenewedMonth(planBody, expectedTier, previousPeriodEnd) {
+  assertPaidMonthUntouched(planBody, expectedTier);
+  if (!(Date.parse(planBody?.currentPeriodEnd ?? "") > Date.parse(previousPeriodEnd))) {
+    throw new Error(`el periodo renovado (${planBody?.currentPeriodEnd}) debe terminar despues de ${previousPeriodEnd}`);
+  }
+}
+
 export function assertPaymentQueuesDrained(queues) {
   const queue = queues.get(PAYMENT_RESULT_QUEUE);
   if (queue === undefined) throw new Error(`la cola ${PAYMENT_RESULT_QUEUE} no existe`);

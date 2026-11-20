@@ -150,9 +150,13 @@ public class Payment {
         }
     }
 
+    /** Idempotent: a repeated confirmation keeps the original provider payment id. */
     public void markSucceeded(String providerPaymentId) {
-        this.providerPaymentId = providerPaymentId;
+        if (status() == PaymentStatus.SUCCEEDED) {
+            return;
+        }
         this.state.markSucceeded(this);
+        this.providerPaymentId = providerPaymentId;
     }
 
     public void markFailed(String reason) {

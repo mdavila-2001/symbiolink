@@ -122,7 +122,7 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
             sub.account_id
             for sub in self.by_account.values()
             if sub.plan.tier is not PlanTier.BASICO
-            and sub.is_expired_at(now, grace_period_days)
+            and (sub.is_expired_at(now, grace_period_days) or sub.is_due_at(now))
         ]
 
     def list_pending_limits_broadcast(

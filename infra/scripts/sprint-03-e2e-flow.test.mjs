@@ -75,6 +75,27 @@ test("assertPastDueRetainsTier checks PAST_DUE status preserving paid tier", () 
   assert.throws(() => flow.assertPastDueRetainsTier({ status: "PAST_DUE", tier: "BASICO" }, "PRO"));
 });
 
+test("assertPaidMonthUntouched requires ACTIVE, the paid tier and no debt", () => {
+  assert.doesNotThrow(() => flow.assertPaidMonthUntouched({ status: "ACTIVE", tier: "PRO", pastDueSince: null }, "PRO"));
+  assert.doesNotThrow(() => flow.assertPaidMonthUntouched({ status: "ACTIVE", tier: "PRO" }, "PRO"));
+  assert.throws(() => flow.assertPaidMonthUntouched({ status: "PAST_DUE", tier: "PRO" }, "PRO"));
+  assert.throws(() => flow.assertPaidMonthUntouched({ status: "ACTIVE", tier: "PRO", pastDueSince: "2026-12-01T00:00:00Z" }, "PRO"));
+});
+
+test("assertPastDueFromPeriodEnd requires the debt to start at the period end", () => {
+  const due = { status: "PAST_DUE", tier: "PRO", currentPeriodEnd: "2026-12-01T10:00:00Z" };
+  assert.doesNotThrow(() => flow.assertPastDueFromPeriodEnd({ ...due, pastDueSince: "2026-12-01T10:00:00.000Z" }, "PRO"));
+  assert.throws(() => flow.assertPastDueFromPeriodEnd({ ...due, pastDueSince: "2026-12-03T10:00:00Z" }, "PRO"));
+  assert.throws(() => flow.assertPastDueFromPeriodEnd({ ...due, pastDueSince: null }, "PRO"));
+});
+
+test("assertRenewedMonth requires ACTIVE and a later period end", () => {
+  const renewed = { status: "ACTIVE", tier: "PRO", pastDueSince: null, currentPeriodEnd: "2027-01-02T10:00:00Z" };
+  assert.doesNotThrow(() => flow.assertRenewedMonth(renewed, "PRO", "2026-12-01T10:00:00Z"));
+  assert.throws(() => flow.assertRenewedMonth(renewed, "PRO", "2027-01-02T10:00:00Z"));
+  assert.throws(() => flow.assertRenewedMonth({ ...renewed, status: "PAST_DUE" }, "PRO", "2026-12-01T10:00:00Z"));
+});
+
 test("assertPaymentQueuesDrained checks payment consumer queue and DLQ", () => {
   const okQueues = new Map([
     [flow.PAYMENT_RESULT_QUEUE, { messages: 0, consumers: 1 }],

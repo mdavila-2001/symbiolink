@@ -40,7 +40,8 @@ class PaymentResultPorts:
 
 class ApplyPaymentResultUseCase:
     """Reacts to ms-payment: a confirmed payment moves the account to the paid plan,
-    a failed one leaves its paid subscription PAST_DUE. The inbox row, the status and
+    a failed one leaves its paid subscription PAST_DUE once the paid month has ended (a failure
+    while that month is still running changes nothing). The inbox row, the status and
     (through ChangePlanUseCase) the plan and its outbox event share one transaction."""
 
     def __init__(self, ports: PaymentResultPorts, change_plan: ChangePlanUseCase) -> None:
@@ -101,6 +102,10 @@ class ApplyPaymentResultUseCase:
     def _should_ignore_confirm(
         self, subscription: Subscription, command: ApplyPaymentResultCommand
     ) -> bool:
+        if subscription.has_last_payment_id and subscription.last_payment_id == command.payment_id:
+            # A payment pays for one month once: re-confirming it must never restart the period.
+            LOGGER.info("Ignoring repeated payment.succeeded for already settled payment %s", command.payment_id)
+            return True
         if self._has_payment_event(command, REFUNDED_PAYMENT_EVENTS):
             LOGGER.info("Ignoring late payment.succeeded for already refunded payment %s", command.payment_id)
             return True

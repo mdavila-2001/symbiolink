@@ -22,6 +22,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { runSafeE2eSql as runDisposableSql } from "./e2e-disposable-sql.mjs";
 import * as flow from "./sprint-04-e2e-flow.mjs";
 
 const ROOT_DIR = fileURLToPath(new URL("../../", import.meta.url));
@@ -106,32 +107,7 @@ function composeExec(options, service, command) {
 }
 
 function runSafeE2eSql(options, dbName, sqlStatement) {
-  const targetService = flow.EXPECTED_E2E_PG_SERVICE;
-  flow.assertSafeDisposableEnvironment(options, targetService);
-  flow.assertSafeSqlDatabase(dbName);
-
-  const identityRow = composeExec(options, targetService, [
-    "psql",
-    "-U",
-    "postgres",
-    "-d",
-    dbName,
-    "-tAc",
-    "SELECT current_database() || '|' || COALESCE(host(inet_server_addr()), 'local') || '|' || pg_is_in_recovery();",
-  ]);
-  flow.assertDisposablePostgresIdentity(identityRow, dbName);
-
-  return composeExec(options, targetService, [
-    "psql",
-    "-U",
-    "postgres",
-    "-d",
-    dbName,
-    "-v",
-    "ON_ERROR_STOP=1",
-    "-c",
-    sqlStatement,
-  ]);
+  return runDisposableSql(options, composeExec, dbName, sqlStatement);
 }
 
 async function registerAndLogin(api, identity) {

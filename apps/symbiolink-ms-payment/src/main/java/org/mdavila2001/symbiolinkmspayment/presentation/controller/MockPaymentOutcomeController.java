@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Authenticated mock outcome endpoint for browser-driven checkout without exposing a weak public webhook.
  */
 @RestController
-@ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
 @RequestMapping("/api/v1/payments")
 public class MockPaymentOutcomeController {
 

@@ -42,7 +42,8 @@ class SubscriptionRepository(ABC):
         now: datetime = NOT_PAST_DUE,
         grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS,
     ) -> list[AccountId]:
-        """Account ids of paid subscriptions that have reached their expiry threshold at `now`."""
+        """Account ids of paid subscriptions that must change at `now`: an unpaid month that ended, a PAST_DUE
+        grace that ran out, or a canceled cycle that reached its end."""
 
     @abstractmethod
     def list_pending_limits_broadcast(

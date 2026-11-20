@@ -63,6 +63,31 @@ describe('SubscriptionAlertBannerComponent', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it('Given a PAST_DUE subscription, When "Renovar" is pressed, Then renewRequested emits and management stays available', () => {
+    fixture.componentRef.setInput('isPastDue', true);
+    fixture.detectChanges();
+    const renew = vi.fn();
+    const manage = vi.fn();
+    component.renewRequested.subscribe(renew);
+    component.manageSubscriptionRequested.subscribe(manage);
+
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Renovar', 'Gestionar suscripción']);
+    buttons[0].click();
+
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(manage).not.toHaveBeenCalled();
+  });
+
+  it('Given only a cancellation at period end, When rendered, Then there is nothing to renew', () => {
+    fixture.componentRef.setInput('isPastDue', false);
+    fixture.componentRef.setInput('isCancelAtPeriodEnd', true);
+    fixture.detectChanges();
+
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('button'), (button: Element) => button.textContent?.trim());
+    expect(labels).toEqual(['Gestionar suscripción']);
+  });
+
   it('Given both PAST_DUE and cancelAtPeriodEnd with ISO datetime, When rendered, Then both alerts appear and date is formatted to YYYY-MM-DD', () => {
     fixture.componentRef.setInput('isPastDue', true);
     fixture.componentRef.setInput('pastDueDaysRemaining', 3);

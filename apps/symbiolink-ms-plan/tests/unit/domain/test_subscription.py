@@ -14,6 +14,8 @@ from plans.domain.models.subscription import NOT_PAST_DUE, Subscription
 from plans.domain.models.subscription_status import SubscriptionStatus
 
 STARTED_AT = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
+# A payment at STARTED_AT pays November: the next month is owed from 2026-12-01 12:00.
+DUE = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 BASICO_PLAN = PlanDefinition(
     id=PlanDefinitionId(UUID("11111111-1111-1111-1111-111111111111")),
     tier=PlanTier.BASICO,
@@ -106,7 +108,7 @@ def test_given_active_paid_when_fail_payment_twice_then_past_due_since_is_not_re
     assert overdue_twice.past_due_since == first_failure
 
 
-def test_given_past_due_when_settle_payment_with_paid_at_then_period_is_30_days_and_past_due_cleared() -> None:
+def test_given_past_due_when_settle_payment_with_paid_at_then_one_month_is_paid_and_past_due_cleared() -> None:
     paid_at = STARTED_AT + timedelta(days=3)
     overdue = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).fail_payment(
         STARTED_AT + timedelta(days=1)
@@ -145,32 +147,92 @@ def test_given_past_due_or_canceled_subscription_when_is_expired_at_checked_then
     assert canceled.is_expired_at(STARTED_AT + timedelta(days=30)) is True
 
 
-def test_given_combined_past_due_and_cancel_at_period_end_when_evaluated_then_expires_on_whichever_hits_first() -> None:
-    # Case A: period ends on day 30, payment failed on day 28 (only 2 days in PAST_DUE when period ends)
-    failed_near_end = (
+def test_given_canceled_paid_month_when_a_charge_fails_midway_then_it_still_ends_at_period_end() -> None:
+    canceled = (
         Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
         .settle_payment(STARTED_AT)
         .mark_cancel_at_period_end()
-        .fail_payment(STARTED_AT + timedelta(days=28))
     )
-    assert failed_near_end.is_expired_at(STARTED_AT + timedelta(days=29, hours=23, minutes=59)) is False
-    assert failed_near_end.is_expired_at(STARTED_AT + timedelta(days=30)) is True
 
-    # Case B: period ends on day 30, payment failed on day 5 (7-day grace expires on day 12, before period end)
-    failed_early = (
+    failed_midway = canceled.fail_payment(STARTED_AT + timedelta(days=5))
+
+    assert failed_midway == canceled
+    assert failed_midway.is_expired_at(DUE - timedelta(minutes=1)) is False
+    assert failed_midway.is_expired_at(DUE) is True
+
+
+def test_given_paid_month_running_when_payment_fails_then_nothing_changes() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(STARTED_AT)
+
+    failed = paid.fail_payment(STARTED_AT + timedelta(days=5))
+
+    assert failed == paid
+    assert failed.is_expired_at(STARTED_AT + timedelta(days=12)) is False
+
+
+def test_given_paid_month_ended_when_payment_fails_then_past_due_since_the_due_date() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(STARTED_AT)
+    failed_at = DUE + timedelta(days=2)
+
+    overdue = paid.fail_payment(failed_at)
+
+    assert overdue.status is SubscriptionStatus.PAST_DUE
+    assert overdue.past_due_since == DUE
+    assert overdue.last_event_occurred_at == failed_at
+    assert overdue.is_expired_at(DUE + timedelta(days=7) - timedelta(minutes=1)) is False
+    assert overdue.is_expired_at(DUE + timedelta(days=7)) is True
+
+
+def test_given_paid_month_when_is_due_at_checked_then_due_only_from_period_end() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(STARTED_AT)
+
+    assert paid.is_due_at(DUE - timedelta(minutes=1)) is False
+    assert paid.is_due_at(DUE) is True
+    assert paid.mark_cancel_at_period_end().is_due_at(DUE) is False
+    assert Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).is_due_at(DUE) is False
+    assert Subscription.provision(AccountId(uuid4()), BASICO_PLAN, STARTED_AT).is_due_at(DUE) is False
+
+
+def test_given_unpaid_month_when_fall_due_then_past_due_since_period_end_and_event_time_untouched() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(
+        STARTED_AT, occurred_at=STARTED_AT
+    )
+
+    overdue = paid.fall_due(DUE + timedelta(hours=3))
+
+    assert overdue.status is SubscriptionStatus.PAST_DUE
+    assert overdue.past_due_since == DUE
+    assert overdue.last_event_occurred_at == STARTED_AT
+    assert paid.fall_due(DUE - timedelta(minutes=1)) == paid
+
+
+def test_given_unpaid_month_never_marked_past_due_when_grace_runs_out_then_it_expires() -> None:
+    paid = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT).settle_payment(STARTED_AT)
+
+    assert paid.is_expired_at(DUE + timedelta(days=7) - timedelta(minutes=1)) is False
+    assert paid.is_expired_at(DUE + timedelta(days=7)) is True
+
+
+def test_given_past_due_month_when_paid_during_grace_then_active_for_one_more_month() -> None:
+    renewed_at = DUE + timedelta(days=3)
+    overdue = (
         Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
         .settle_payment(STARTED_AT)
-        .mark_cancel_at_period_end()
-        .fail_payment(STARTED_AT + timedelta(days=5))
+        .fall_due(DUE)
     )
-    assert failed_early.is_expired_at(STARTED_AT + timedelta(days=11, hours=23, minutes=59)) is False
-    assert failed_early.is_expired_at(STARTED_AT + timedelta(days=12)) is True
+
+    renewed = overdue.settle_payment(renewed_at)
+
+    assert renewed.status is SubscriptionStatus.ACTIVE
+    assert renewed.past_due_since == NOT_PAST_DUE
+    assert renewed.period == BillingPeriod.monthly_from(renewed_at)
+    assert renewed.is_due_at(DUE + timedelta(days=8)) is False
 
 
 def test_given_payment_events_when_settled_failed_and_downgraded_then_advances_last_event_occurred_at() -> None:
     t1 = STARTED_AT
-    t2 = STARTED_AT + timedelta(days=1)
-    t3 = STARTED_AT + timedelta(days=2)
+    t2 = DUE + timedelta(days=1)
+    t3 = DUE + timedelta(days=2)
 
     sub = Subscription.provision(AccountId(uuid4()), PRO_FOR_STATUS, STARTED_AT)
     assert sub.has_last_event_occurred_at is False

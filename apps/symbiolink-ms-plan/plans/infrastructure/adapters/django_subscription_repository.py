@@ -143,9 +143,15 @@ class DjangoSubscriptionRepository(SubscriptionRepository):
             current_period_end__isnull=False,
             current_period_end__lte=now,
         )
+        due_unpaid = Q(
+            status="ACTIVE",
+            cancel_at_period_end=False,
+            current_period_end__isnull=False,
+            current_period_end__lte=now,
+        )
         account_ids = (
             SubscriptionModel.objects.exclude(plan_definition__code="BASICO")
-            .filter(due_past_due | due_canceled)
+            .filter(due_past_due | due_canceled | due_unpaid)
             .values_list("account_id", flat=True)
         )
         return [AccountId(account_id) for account_id in account_ids]

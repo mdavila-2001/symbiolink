@@ -140,6 +140,15 @@ def test_given_pro_when_payment_fails_then_past_due_and_plan_kept_then_next_succ
     assert (settled.status, settled.plan_definition.code) == ("ACTIVE", "PRO")
 
 
+def test_given_paid_month_running_when_payment_fails_then_account_stays_active_pro() -> None:
+    account = provision(PlanTier.PRO, PaymentId(uuid4()))
+
+    handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(account, "payment.failed")))
+
+    row = subscription_row(account)
+    assert (row.status, row.plan_definition.code, row.past_due_since) == ("ACTIVE", "PRO", None)
+
+
 def test_given_the_same_event_twice_when_handled_then_a_single_plan_event() -> None:
     account = provision()
     message = InboundMessage(TAG, payment_body(account, event_id=uuid4()))
@@ -259,11 +268,11 @@ def test_given_p2_active_when_older_p1_failed_or_succeeded_arrives_then_p2_prese
 def test_given_p1_succeeded_and_p2_failed_when_older_p3_succeeded_arrives_then_remains_past_due() -> None:
     account = provision(PlanTier.BASICO)
     p1, p2, p3 = uuid4(), uuid4(), uuid4()
-    t1, t2, t3 = "2026-11-16T10:00:00Z", "2026-11-16T11:00:00Z", "2026-11-16T10:30:00Z"
+    t1, t2, t3 = "2026-11-16T10:00:00Z", "2026-12-16T11:00:00Z", "2026-12-16T10:30:00Z"
 
-    # 1. P1 succeeded at 10:00
+    # 1. P1 succeeded on 16 Nov 10:00: November is paid until 16 Dec 10:00
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(account, "payment.succeeded", payment_id=p1, occurred_at=t1)))
-    # 2. P2 failed at 11:00 -> PAST_DUE
+    # 2. P2 failed on 16 Dec 11:00, after the paid month ended -> PAST_DUE
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(account, "payment.failed", payment_id=p2, occurred_at=t2)))
     assert subscription_row(account).status == "PAST_DUE"
 
@@ -275,7 +284,7 @@ def test_given_p1_succeeded_and_p2_failed_when_older_p3_succeeded_arrives_then_r
 
     # 4. P4 succeeded at 11:30 (newer than P2 failure) -> must settle to ACTIVE
     p4 = uuid4()
-    t4 = "2026-11-16T11:30:00Z"
+    t4 = "2026-12-16T11:30:00Z"
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(account, "payment.succeeded", payment_id=p4, occurred_at=t4)))
     row_after = subscription_row(account)
     assert row_after.status == "ACTIVE"
@@ -426,7 +435,11 @@ def test_given_both_payment_events_on_the_real_exchange_when_consumed_then_plan_
         provision(PlanTier.PRO, refund_pid),
     )
     publish(clean_payment_queues, "payment.succeeded", payment_body(upgraded))
-    publish(clean_payment_queues, "payment.failed", payment_body(overdue, "payment.failed"))
+    publish(
+        clean_payment_queues,
+        "payment.failed",
+        payment_body(overdue, "payment.failed", occurred_at="2026-12-02T09:00:00Z"),
+    )
     publish(
         clean_payment_queues,
         "payment.refunded",

@@ -107,7 +107,8 @@ def test_given_paid_subscription_when_replace_status_then_period_and_lifecycle_c
     sub = Subscription.provision(account, pro, STARTED_AT)
     repository.add_if_absent(sub)
 
-    settled = sub.settle_payment(STARTED_AT).mark_cancel_at_period_end().fail_payment(STARTED_AT)
+    paid = sub.settle_payment(STARTED_AT)
+    settled = paid.fail_payment(paid.period.end + timedelta(days=1)).mark_cancel_at_period_end()
     repository.replace_status(settled)
 
     found = repository.find_by_account(account)
@@ -115,7 +116,7 @@ def test_given_paid_subscription_when_replace_status_then_period_and_lifecycle_c
     assert found.status == settled.status
     assert found.period == settled.period
     assert found.cancel_at_period_end is True
-    assert found.past_due_since == STARTED_AT
+    assert found.past_due_since == paid.period.end
 
 
 def test_given_future_and_due_subscriptions_when_list_expiry_candidates_then_only_due_are_selected() -> None:
@@ -145,7 +146,7 @@ def test_given_future_and_due_subscriptions_when_list_expiry_candidates_then_onl
     ).fail_payment(STARTED_AT + timedelta(days=2))
     repository.add_if_absent(expired_past_due)
 
-    # 4. Combined PAST_DUE (only 2 days) + canceled period ended at day 30 -> SELECTED at day 30
+    # 4. Canceled with a charge failed on day 28 (ignored: November is paid) -> SELECTED at day 30
     combined_account = AccountId(uuid4())
     combined = (
         Subscription.provision(combined_account, pro, STARTED_AT)
@@ -154,6 +155,12 @@ def test_given_future_and_due_subscriptions_when_list_expiry_candidates_then_onl
         .fail_payment(STARTED_AT + timedelta(days=28))
     )
     repository.add_if_absent(combined)
+
+    # 5. Paid month ends at day 30 without a new payment -> SELECTED at day 30 (it must fall PAST_DUE)
+    unpaid_account = AccountId(uuid4())
+    repository.add_if_absent(
+        Subscription.provision(unpaid_account, pro, STARTED_AT).settle_payment(STARTED_AT)
+    )
 
     at_day_10 = repository.list_expiry_candidates(STARTED_AT + timedelta(days=10), grace_period_days=7)
     assert at_day_10 == [expired_past_due_account]
@@ -166,4 +173,5 @@ def test_given_future_and_due_subscriptions_when_list_expiry_candidates_then_onl
         recent_past_due_account,
         expired_past_due_account,
         combined_account,
+        unpaid_account,
     }

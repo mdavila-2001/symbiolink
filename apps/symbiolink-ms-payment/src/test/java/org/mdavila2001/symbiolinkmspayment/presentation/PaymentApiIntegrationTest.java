@@ -96,14 +96,14 @@ class PaymentApiIntegrationTest {
     void shouldRunTheWholeFlow() throws Exception {
         UUID account = UUID.randomUUID();
 
-        String body = checkout(account, "PRO", "ANNUAL", "flow-1").andExpect(status().isCreated())
+        String body = checkout(account, "PRO", "MONTHLY", "flow-1").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.amountMinor").value(9900))
+                .andExpect(jsonPath("$.amountMinor").value(999))
                 .andReturn().getResponse().getContentAsString();
         String paymentId = JsonPath.read(body, "$.paymentId");
         String sessionId = JsonPath.read(body, "$.providerSessionId");
 
-        checkout(account, "PRO", "ANNUAL", "flow-1").andExpect(status().isCreated())
+        checkout(account, "PRO", "MONTHLY", "flow-1").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.paymentId").value(paymentId));
 
         mvc.perform(asAccount(get("/api/v1/payments/" + paymentId), account))
@@ -116,7 +116,7 @@ class PaymentApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCEEDED"))
                 .andExpect(jsonPath("$.paidAt").isNotEmpty())
-                .andExpect(jsonPath("$.billingPeriod").value("ANNUAL"));
+                .andExpect(jsonPath("$.billingPeriod").value("MONTHLY"));
 
         String event = jdbc.queryForObject(
                 "SELECT payload ->> 'eventType' FROM payments_infra.outbox_messages WHERE aggregate_id = ?",
@@ -158,6 +158,19 @@ class PaymentApiIntegrationTest {
         mvc.perform(asAccount(post(CHECKOUT), account).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+    }
+
+    @Test
+    @DisplayName("Should answer 422 to an ANNUAL checkout: only one calendar month is sold per payment")
+    void shouldRejectAnnualCheckout() throws Exception {
+        UUID account = UUID.randomUUID();
+
+        checkout(account, "PRO", "ANNUAL", "annual-1").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_422"));
+
+        Integer payments = jdbc.queryForObject(
+                "SELECT count(*) FROM payments_core.payments WHERE account_id = ?", Integer.class, account);
+        assertThat(payments).isZero();
     }
 
     @Test

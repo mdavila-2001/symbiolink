@@ -245,6 +245,34 @@ describe('WorkspaceFacadeService · account flows', () => {
     },
   );
 
+  it('Given a PAST_DUE PRO plan, When renewing, Then a MONTHLY checkout for PRO starts', async () => {
+    const { facade, auth, controller } = setup();
+    const navSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+    facade.accountPlan.set({ ...PRO_PLAN, status: 'PAST_DUE' });
+
+    const done = facade.renewCurrentPlan();
+    const req = await next(controller, '/api/v1/payments/checkout-sessions');
+    expect(req.request.body).toMatchObject({ planCode: 'PRO', billingPeriod: 'MONTHLY' });
+    req.flush({
+      paymentId: 'pay-renew', planCode: 'PRO', billingPeriod: 'MONTHLY', amountMinor: 999, currency: 'USD',
+      status: 'PENDING', checkoutUrl: 'http://localhost:4200/dashboard/payments/mock-checkout?payment_id=pay-renew&plan=PRO',
+      providerSessionId: 'mock_sess_renew',
+    });
+    await done;
+
+    expect(navSpy).toHaveBeenCalledWith('/dashboard/payments/mock-checkout?payment_id=pay-renew&plan=PRO');
+  });
+
+  it('Given a BASICO plan, When renewing, Then no checkout is started', async () => {
+    const { facade, controller } = setup();
+    facade.accountPlan.set(BASIC_PLAN);
+
+    await facade.renewCurrentPlan();
+
+    controller.expectNone('/api/v1/payments/checkout-sessions');
+  });
+
   it('Given a duplicate pending payment 409, When starting checkout, Then ERROR state surfaces cleanly', async () => {
     const { facade, auth, controller } = setup();
     auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);

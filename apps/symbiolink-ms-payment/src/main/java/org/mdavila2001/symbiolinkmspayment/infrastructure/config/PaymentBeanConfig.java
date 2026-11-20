@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Configuration;
 public class PaymentBeanConfig {
 
     @Bean
-    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
+    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
     public PaymentGateway paymentGateway(
             @Value("${payment.mock.checkout-base-url:http://localhost:4200/dashboard/payments/mock-checkout}") String checkoutUrl,
             @Value("${payment.webhook.secret:mock-webhook-secret-32-bytes-minimum}") String webhookSecret) {
@@ -39,7 +39,7 @@ public class PaymentBeanConfig {
     public CreateCheckoutSessionUseCase createCheckoutSessionUseCase(
             PaymentRepository paymentRepository,
             PaymentGateway paymentGateway,
-            @Value("${payment.gateway.provider:mock}") String defaultProvider) {
+            @Value("${payment.gateway.provider}") String defaultProvider) {
         return new CreateCheckoutSessionUseCase(paymentRepository, paymentGateway, defaultProvider);
     }
 
@@ -62,7 +62,7 @@ public class PaymentBeanConfig {
     }
 
     @Bean
-    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock", matchIfMissing = true)
+    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
     public SimulateMockOutcomeUseCase simulateMockOutcomeUseCase(
             PaymentRepository paymentRepository,
             PaymentOutcomeRecorder outcomeRecorder) {

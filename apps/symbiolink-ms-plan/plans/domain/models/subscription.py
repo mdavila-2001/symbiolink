@@ -103,25 +103,50 @@ class Subscription:
         return replace(self, cancel_at_period_end=True)
 
     def fail_payment(self, occurred_at: datetime = NOT_PAST_DUE) -> Subscription:
-        """A charge failed: an ACTIVE paid subscription falls to PAST_DUE and records past_due_since.
-
-        If already PAST_DUE, the original past_due_since date is preserved (never reset),
-        while advancing last_event_occurred_at.
-        A free BASICO account owes nothing, and CANCELED/EXPIRED are not worsened.
+        """A charge failed. While the paid month is still running nothing changes: the account already
+        paid for it. Once that month has ended an ACTIVE paid subscription falls PAST_DUE from the end of
+        the paid month (its due date), which starts the grace period. PAST_DUE keeps its original
+        past_due_since and only advances last_event_occurred_at. BASICO, CANCELED and EXPIRED owe nothing.
         """
-        if self.status is SubscriptionStatus.ACTIVE and self.plan.tier is not PlanTier.BASICO:
-            since = _resolve_timestamp(occurred_at, self.period.start, NOT_PAST_DUE)
-            return replace(
-                self,
-                status=SubscriptionStatus.PAST_DUE,
-                past_due_since=since,
-                last_event_occurred_at=_resolve_timestamp(
-                    occurred_at, self.last_event_occurred_at, NOT_PAST_DUE
-                ),
-            )
         if self.status is SubscriptionStatus.PAST_DUE and occurred_at != NOT_PAST_DUE:
             return self._advance_past_due_event_time(occurred_at)
-        return self
+        if not self._is_active_paid() or self._still_paid_at(occurred_at):
+            return self
+        return replace(
+            self,
+            status=SubscriptionStatus.PAST_DUE,
+            past_due_since=self._due_since(occurred_at),
+            last_event_occurred_at=_resolve_timestamp(
+                occurred_at, self.last_event_occurred_at, NOT_PAST_DUE
+            ),
+        )
+
+    def is_due_at(self, now: datetime) -> bool:
+        """The paid month ended and no new payment arrived: the next month is owed."""
+        return (
+            self._is_active_paid()
+            and not self.cancel_at_period_end
+            and not self.period.is_open_ended
+            and now >= self.period.end
+        )
+
+    def fall_due(self, now: datetime) -> Subscription:
+        """At the end of an unpaid month the subscription becomes PAST_DUE from that date. It is not a
+        payment event, so last_event_occurred_at is left alone and a late payment still applies."""
+        if not self.is_due_at(now):
+            return self
+        return replace(self, status=SubscriptionStatus.PAST_DUE, past_due_since=self.period.end)
+
+    def _is_active_paid(self) -> bool:
+        return self.status is SubscriptionStatus.ACTIVE and self.plan.tier is not PlanTier.BASICO
+
+    def _still_paid_at(self, moment: datetime) -> bool:
+        return not self.period.is_open_ended and moment != NOT_PAST_DUE and moment < self.period.end
+
+    def _due_since(self, occurred_at: datetime) -> datetime:
+        if not self.period.is_open_ended:
+            return self.period.end
+        return _resolve_timestamp(occurred_at, self.period.start, NOT_PAST_DUE)
 
     def _advance_past_due_event_time(self, occurred_at: datetime) -> Subscription:
         should_advance = (
@@ -136,7 +161,7 @@ class Subscription:
         payment_id: PaymentId = NO_PAYMENT_ID,
         occurred_at: datetime = NO_PAYMENT_OCCURRED_AT,
     ) -> Subscription:
-        """A charge succeeded: sets a 30-day billing period, restores ACTIVE and clears past_due_since."""
+        """A charge succeeded: pays one calendar month from paid_at, restores ACTIVE and clears past_due_since."""
         next_payment_id = payment_id if payment_id != NO_PAYMENT_ID else self.last_payment_id
         next_occurred_at = _resolve_timestamp(
             occurred_at, self.last_payment_occurred_at, NO_PAYMENT_OCCURRED_AT
@@ -164,18 +189,24 @@ class Subscription:
     def is_expired_at(
         self, now: datetime, grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS
     ) -> bool:
-        """True when PAST_DUE exceeded the grace period or a canceled cycle reached period end."""
-        past_due_expired = (
+        """True when PAST_DUE exceeded the grace period, a canceled cycle reached its end, or an unpaid
+        month stayed unpaid for the whole grace period (even if nothing marked it PAST_DUE meanwhile)."""
+        grace = timedelta(days=grace_period_days)
+        return (
+            self._past_due_grace_over(now, grace)
+            or self._canceled_cycle_over(now)
+            or (self.is_due_at(now) and now >= self.period.end + grace)
+        )
+
+    def _past_due_grace_over(self, now: datetime, grace: timedelta) -> bool:
+        return (
             self.status is SubscriptionStatus.PAST_DUE
             and self.has_past_due_since
-            and now >= self.past_due_since + timedelta(days=grace_period_days)
+            and now >= self.past_due_since + grace
         )
-        canceled_period_expired = (
-            self.cancel_at_period_end
-            and not self.period.is_open_ended
-            and now >= self.period.end
-        )
-        return past_due_expired or canceled_period_expired
+
+    def _canceled_cycle_over(self, now: datetime) -> bool:
+        return self.cancel_at_period_end and not self.period.is_open_ended and now >= self.period.end
 
 
 @dataclass(frozen=True)
