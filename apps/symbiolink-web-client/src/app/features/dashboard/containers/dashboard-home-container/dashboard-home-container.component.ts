@@ -126,6 +126,10 @@ export class DashboardHomeContainerComponent implements OnInit {
     return this.guarded(() => this.facade.changePlan(target));
   }
 
+  protected renewSubscription(): Promise<void> {
+    return this.guarded(() => this.facade.renewCurrentPlan());
+  }
+
   protected handleUpdateLink(command: UpdateLinkCommand): void {
     this.facade.updateLinkNode(command);
   }

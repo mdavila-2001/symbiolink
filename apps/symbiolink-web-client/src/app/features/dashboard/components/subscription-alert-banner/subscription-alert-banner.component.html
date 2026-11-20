@@ -2,6 +2,11 @@
   <section class="subscription-alert" role="status" aria-live="polite">
     <app-panel [tone]="panelTone()" [title]="alertTitle()" [description]="alertDescription()">
       <app-badge slot="actions" [tone]="badgeTone()" [label]="badgeLabel()" />
+      @if (isPastDue()) {
+        <app-button slot="footer" variant="primary" size="sm" (pressed)="renewRequested.emit()">
+          Renovar
+        </app-button>
+      }
       <app-button
         slot="footer"
         variant="secondary"

@@ -9,7 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../../app.routes';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { DashboardHomeContainerComponent } from './dashboard-home-container.component';
@@ -34,6 +34,12 @@ async function render() {
   const fixture = TestBed.createComponent(DashboardHomeContainerComponent);
   fixture.detectChanges();
   return { fixture, facade: TestBed.inject(WorkspaceFacadeService) };
+}
+
+function bannerButton(banner: Element | null, label: string): HTMLButtonElement | undefined {
+  return Array.from(banner?.querySelectorAll('button') ?? []).find(
+    (button) => button.textContent?.trim() === label,
+  );
 }
 
 describe('DashboardHomeContainerComponent', () => {
@@ -161,12 +167,41 @@ describe('DashboardHomeContainerComponent', () => {
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain('Suscripción en periodo de gracia por impago');
 
-    const manageBtn = banner?.querySelector('button') as HTMLButtonElement | null;
-    manageBtn?.click();
+    bannerButton(banner, 'Gestionar suscripción')?.click();
     fixture.detectChanges();
 
     const modal = root.querySelector('app-subscription-lifecycle-modal [role="dialog"]');
     expect(modal).not.toBeNull();
+  });
+
+  it('Given a PAST_DUE plan, When "Renovar" is pressed in the banner, Then the facade renews the current plan', async () => {
+    const { fixture, facade } = await render();
+    const renew = vi.spyOn(facade, 'renewCurrentPlan').mockResolvedValue();
+    facade.accountPlan.set({
+      subscriptionId: 'sub-1',
+      accountId: 'acc-1',
+      tier: 'PRO',
+      name: 'Plan Profesional',
+      status: 'PAST_DUE',
+      price: 9.99,
+      currency: 'USD',
+      currentPeriodStart: '2026-11-01T10:00:00Z',
+      currentPeriodEnd: '2026-12-01T10:00:00Z',
+      entitlements: {
+        maxProfiles: 10,
+        maxActiveLinks: -1,
+        premiumTemplates: true,
+        removeBranding: true,
+        scheduledLinks: true,
+        advancedAnalytics: true,
+      },
+    });
+    fixture.detectChanges();
+
+    const banner = (fixture.nativeElement as HTMLElement).querySelector('app-subscription-alert-banner [role="status"]');
+    bannerButton(banner, 'Renovar')?.click();
+
+    expect(renew).toHaveBeenCalledTimes(1);
   });
 
   it('Given the Profile tab button, When clicked, Then profile details form and social links editor render', async () => {

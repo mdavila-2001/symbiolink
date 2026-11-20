@@ -586,6 +586,14 @@ export class WorkspaceFacadeService {
     await this.startCheckout(target);
   }
 
+  /** PAST_DUE: paga el mes siguiente del plan actual con el checkout normal; en BASICO no hay nada que renovar. */
+  async renewCurrentPlan(): Promise<void> {
+    const tier = this.accountPlan()?.tier;
+    if (tier === 'PRO' || tier === 'ENTERPRISE') {
+      await this.startCheckout(tier);
+    }
+  }
+
   async startCheckout(planCode: PaidPlanCode): Promise<void> {
     const checkout = await firstValueFrom(
       this.paymentApi.createCheckoutSession({

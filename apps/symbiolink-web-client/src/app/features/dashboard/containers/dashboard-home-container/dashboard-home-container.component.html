@@ -35,6 +35,7 @@
       [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
       [currentPeriodEnd]="facade.currentPeriodEnd()"
       (manageSubscriptionRequested)="openLifecycleModal()"
+      (renewRequested)="renewSubscription()"
     />
 
     @if (facade.downgradeCascadeNotice(); as notice) {

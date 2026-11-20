@@ -24,6 +24,8 @@ export class SubscriptionAlertBannerComponent {
   readonly currentPeriodEnd = input<string | undefined>(undefined);
 
   readonly manageSubscriptionRequested = output<void>();
+  /** Solo en PAST_DUE: paga el mes siguiente del plan actual durante la gracia. */
+  readonly renewRequested = output<void>();
 
   protected readonly isVisible = computed<boolean>(
     () => this.isPastDue() || this.isCancelAtPeriodEnd(),
@@ -62,7 +64,7 @@ export class SubscriptionAlertBannerComponent {
     if (daysRemaining !== undefined) {
       return `Te quedan ${daysRemaining} días de gracia antes de que tu cuenta vuelva al Plan Básico con ajuste de beneficios.`;
     }
-    return 'El último cobro falló. Conservas tus beneficios temporalmente durante el periodo de gracia de 7 días.';
+    return 'Tu mes pagado terminó sin un nuevo pago. Conservas tus beneficios durante el periodo de gracia de 7 días; renueva para no volver al Plan Básico.';
   }
 
   private buildCancelAtPeriodEndMessage(periodEnd: string | undefined): string {
