@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { querySafeE2eValue, runSafeE2eSql } from "./e2e-disposable-sql.mjs";
 import * as flow from "./sprint-03-e2e-flow.mjs";
 
 const ROOT_DIR = fileURLToPath(new URL("../../", import.meta.url));
@@ -15,6 +16,12 @@ const EVENTUAL_ATTEMPTS = 15;
 const TRANSIENT_ATTEMPTS = 5;
 const INITIAL_RETRY_MS = 2000;
 const MS_PER_SECOND = 1000;
+const PLAN_DB = "symbiolink_plan_db";
+// Sin acceso a Docker no se puede leer el inbox de ms-plan: se le da este margen para consumir el evento.
+const CONSUME_GRACE_MS = 5000;
+const EXPIRE_ONCE = "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); "
+  + "django.setup(); from plans.container import build_subscription_expiry_worker; "
+  + "print(build_subscription_expiry_worker()._expire_once())";
 
 function parseBody(text) {
   try {
@@ -169,16 +176,49 @@ async function proCapabilitiesActiveStep(ctx) {
   return "marca oculta, template premium y filtro de ventana horaria verificados";
 }
 
-async function failedPaymentSetsPastDueStep(ctx) {
+async function waitUntilPlanConsumed(ctx, paymentId) {
+  if (!ctx.options.dockerEvidence) {
+    await sleep(CONSUME_GRACE_MS);
+    return;
+  }
+  const inboxRows = `SELECT count(*) FROM plan_infra.inbox_events WHERE payment_id = '${flow.assertUuid(paymentId, "paymentId")}';`;
+  await pollUntil(async () => querySafeE2eValue(ctx.options, composeExec, PLAN_DB, inboxRows), (rows) => rows === "1", "ms-plan consume payment.failed");
+}
+
+async function failedPaymentWithinPaidMonthStep(ctx) {
   const payload = flow.buildCheckoutPayload({ planCode: flow.PRO_PLAN_CODE, idempotencyKey: randomUUID() });
   const failedPaymentId = flow.assertCheckoutCreated(await call(ctx.api, "/payments/checkout-sessions", { method: "POST", ...authed(ctx), body: payload }), flow.PRO_PLAN_CODE);
   const outcome = await call(ctx.api, `/payments/${failedPaymentId}/mock-outcome`, {
     method: "POST", ...authed(ctx), body: { outcome: "FAILED", failureReason: "mock_declined" },
   });
   flow.expectStatus(outcome, 200, "mock-outcome FAILED");
+  await waitUntilPlanConsumed(ctx, failedPaymentId);
+  const plan = await call(ctx.api, "/plans/me", authed(ctx));
+  flow.expectStatus(plan, 200, "plan tras payment.failed");
+  flow.assertPaidMonthUntouched(plan.body, flow.PRO_PLAN_CODE);
+  return "cobro fallido con el mes pagado vigente: sigue ACTIVE PRO sin deuda";
+}
+
+async function unpaidMonthFallsPastDueStep(ctx) {
+  if (!ctx.options.dockerEvidence) return { skip: "--skip-docker-evidence (requiere SQL en e2e-pg)" };
+  const accountId = flow.assertUuid(ctx.accountId, "accountId");
+  runSafeE2eSql(ctx.options, composeExec, PLAN_DB,
+    `UPDATE plan_core.subscriptions SET current_period_start = NOW() - INTERVAL '1 month', current_period_end = NOW() - INTERVAL '1 minute' WHERE account_id = '${accountId}';`);
+  composeExec(ctx.options, "ms-plan", ["python", "-c", EXPIRE_ONCE]);
   const pastDue = await pollUntil(() => call(ctx.api, "/plans/me", authed(ctx)), (r) => r.status === 200 && r.body?.status === "PAST_DUE", "estado PAST_DUE");
-  flow.assertPastDueRetainsTier(pastDue.body, flow.PRO_PLAN_CODE);
-  return "cobro fallido deja PAST_DUE conservando derechos PRO";
+  flow.assertPastDueFromPeriodEnd(pastDue.body, flow.PRO_PLAN_CODE);
+  ctx.overduePeriodEnd = pastDue.body.currentPeriodEnd;
+  return `mes pagado vencido sin pago: PAST_DUE desde ${ctx.overduePeriodEnd} conservando PRO`;
+}
+
+async function renewDuringGraceStep(ctx) {
+  if (ctx.overduePeriodEnd === undefined) return { skip: "sin PAST_DUE previo (--skip-docker-evidence)" };
+  const payload = flow.buildCheckoutPayload({ planCode: flow.PRO_PLAN_CODE, idempotencyKey: randomUUID() });
+  const renewalId = flow.assertCheckoutCreated(await call(ctx.api, "/payments/checkout-sessions", { method: "POST", ...authed(ctx), body: payload }), flow.PRO_PLAN_CODE);
+  flow.expectStatus(await call(ctx.api, `/payments/${renewalId}/mock-outcome`, { method: "POST", ...authed(ctx), body: { outcome: "SUCCEEDED" } }), 200, "mock-outcome renovacion");
+  const renewed = await pollUntil(() => call(ctx.api, "/plans/me", authed(ctx)), (r) => r.status === 200 && r.body?.status === "ACTIVE", "renovacion ACTIVE");
+  flow.assertRenewedMonth(renewed.body, flow.PRO_PLAN_CODE, ctx.overduePeriodEnd);
+  return `renovado durante la gracia: ACTIVE PRO hasta ${renewed.body.currentPeriodEnd}`;
 }
 
 function rabbitQueueEvidenceStep(ctx) {
@@ -195,7 +235,9 @@ const STEPS = [
   ["T-03.3/T-03.5: upgrade directo 403 y webhook bloqueado", directUpgradeAndWebhookBlockedStep],
   ["US-10: checkout mensual PRO SUCCEEDED + idempotencia + anti-IDOR", checkoutProSucceededStep],
   ["US-11: ocultar marca, template premium y ventana horaria", proCapabilitiesActiveStep],
-  ["US-10: pago fallido deja PAST_DUE conservando tier PRO", failedPaymentSetsPastDueStep],
+  ["US-10: pago fallido con el mes pagado vigente no cambia la suscripcion", failedPaymentWithinPaidMonthStep],
+  ["US-10: mes pagado vencido sin pago deja PAST_DUE desde su fin conservando PRO", unpaidMonthFallsPastDueStep],
+  ["US-10: renovar durante la gracia vuelve a ACTIVE con un mes nuevo", renewDuringGraceStep],
   ["RabbitMQ: plan.payment-result.queue drenada y DLQ en 0", rabbitQueueEvidenceStep],
 ];
 
