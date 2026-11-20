@@ -7,7 +7,6 @@ import {
 import { quotaLimitLabel } from '../../../../core/models/plan.model';
 import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { SelectOption } from '../../../../shared/components/atoms/atoms.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
 
@@ -15,7 +14,7 @@ import { SelectComponent } from '../../../../shared/components/atoms/select/sele
 @Component({
   selector: 'app-profile-switcher-dropdown',
   standalone: true,
-  imports: [BadgeComponent, SelectComponent, ButtonComponent],
+  imports: [SelectComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-switcher-dropdown.component.html',
   styleUrl: './profile-switcher-dropdown.component.css',

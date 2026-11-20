@@ -1,5 +1,6 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
 .sidebar {
@@ -9,11 +10,13 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--sl-space-6);
+  min-width: 0;
   height: 100%;
   padding: var(--sl-space-6) var(--sl-space-4);
   background: linear-gradient(180deg, var(--sl-color-obsidian-deep) 0%, var(--sl-color-obsidian) 100%);
   border-right: var(--sl-border-width) solid var(--sl-color-obsidian-border);
   color: var(--sl-color-venom-ink);
+  overflow-x: hidden;
 }
 
 .sidebar__top,
@@ -21,6 +24,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-4);
+  min-width: 0;
 }
 
 .sidebar__footer {

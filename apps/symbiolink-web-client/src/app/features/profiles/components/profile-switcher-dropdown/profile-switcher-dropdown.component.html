@@ -1,10 +1,7 @@
 <section class="switcher">
   <div class="switcher__identity">
-    <div>
-      <p class="switcher__name">{{ activeProfile().displayName }}</p>
-      <p class="switcher__url">{{ publicLabel() }}</p>
-    </div>
-    <app-badge tone="success" label="Activo" />
+    <p class="switcher__name" [title]="activeProfile().displayName">{{ activeProfile().displayName }}</p>
+    <p class="switcher__url" [title]="publicLabel()">{{ publicLabel() }}</p>
   </div>
 
   <p class="switcher__quota">

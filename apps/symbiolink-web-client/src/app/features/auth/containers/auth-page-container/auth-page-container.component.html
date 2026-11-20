@@ -45,7 +45,6 @@
             <app-login-form
               [submitting]="submitting()"
               (loginSubmitted)="handleLogin($event)"
-              (destinationSelected)="preferredDestination.set($event)"
               (switchToRegisterRequested)="mode.set('REGISTER')"
             />
           }
