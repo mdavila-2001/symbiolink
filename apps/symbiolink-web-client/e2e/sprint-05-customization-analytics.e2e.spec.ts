@@ -74,8 +74,13 @@ async function registerCreator(page: Page, identity: Identity): Promise<void> {
   await expect(page.getByText(PLAN_BASIC)).toBeVisible();
 }
 
-async function addSocialLink(page: Page, platform: string, url: string): Promise<void> {
-  await page.locator('#social-platform-select').selectOption(platform);
+async function addSocialLink(page: Page, sourceName: string, url: string): Promise<void> {
+  await page.locator('#social-source-search').fill(sourceName);
+  await page
+    .getByRole('listbox', { name: 'Fuentes disponibles' })
+    .getByRole('option', { name: sourceName })
+    .first()
+    .click();
   await page.locator('#social-url-input').fill(url);
   await page.getByRole('button', { name: 'Añadir red' }).click();
 }
@@ -91,7 +96,8 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     const linkedinUrl = `https://www.linkedin.com/in/${identity.username}`;
 
     await registerCreator(page, identity);
-    await page.getByRole('button', { name: /Perfil y redes/ }).click();
+    // La tarjeta "+ Perfil y redes" del inspector también coincide con el texto: se apunta a la pestaña del navbar.
+    await page.locator('button.nav__item', { hasText: 'Perfil y redes' }).click();
 
     await page.locator('#profile-display-name').fill(updatedName);
     await page.locator('#profile-bio-input').fill(updatedBio);
@@ -110,8 +116,8 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
       timeout: 15_000,
     });
 
-    await addSocialLink(page, 'github', githubUrl);
-    await addSocialLink(page, 'linkedin', linkedinUrl);
+    await addSocialLink(page, 'GitHub', githubUrl);
+    await addSocialLink(page, 'LinkedIn', linkedinUrl);
     await page.getByRole('button', { name: 'Subir LinkedIn' }).click();
     // `2/8` es solo el contador del borrador local: se espera la respuesta real del PUT antes de navegar.
     const socialLinksSaved = page.waitForResponse(
