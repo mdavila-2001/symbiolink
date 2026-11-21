@@ -1,8 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import type { AnalyticsDashboardDto } from '../models/analytics-api.model';
 import {
   AccountQuotaSummary,
+  asStandardLink,
   BioLinkNode,
   CreateLinkCommand,
   LinkId,
@@ -14,6 +16,11 @@ import {
   UpdateLinkCommand,
   UserProfileSummary,
 } from '../models/bio-link.model';
+import {
+  mergeCustomTokensOverBase,
+  type CustomTemplateDto,
+  type SaveCustomTemplateRequest,
+} from '../models/custom-template-api.model';
 import { toBioLinkNode } from '../models/links-api.model';
 import type {
   ContentBlockDto,
@@ -38,18 +45,20 @@ import {
   type SocialLinkDto,
 } from '../models/profile-api.model';
 import { DEFAULT_PUBLIC_USERNAME } from '../models/public-site.model';
-import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate } from '../models/theme-template.model';
+import { DEFAULT_TEMPLATE_ID, TemplateId, ThemeTemplate, type TemplateTokens } from '../models/theme-template.model';
 import {
-  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   ProblemDetails,
   QuotaLockContext,
   QuotaLockReason,
+  ULTRA_MONTHLY_PRICE_LABEL,
   ViewState,
 } from '../models/view-state.model';
+import { AnalyticsApiClient } from './analytics-api.client';
 import { AuthStateService } from './auth-state.service';
 import { BlocksApiClient } from './blocks-api.client';
+import { CustomTemplateApiClient } from './custom-template-api.client';
 import { LinksApiClient } from './links-api.client';
 import { MediaApiClient } from './media-api.client';
 import { retryWhileNotReady } from './not-ready-retry';
@@ -66,6 +75,7 @@ const QUOTA_REASON_BY_CODE: Readonly<Record<string, QuotaLockReason>> = {
   ERR_LINK_QUOTA_403: 'LINK_LIMIT_REACHED',
   ERR_TEMPLATE_QUOTA_403: 'PREMIUM_THEME_REQUIRED',
   ERR_TEMPLATE_SELECTION_REJECTED_403: 'PREMIUM_THEME_REQUIRED',
+  ERR_CUSTOM_TEMPLATE_QUOTA_403: 'PREMIUM_THEME_REQUIRED',
   ERR_LINK_SCHEDULE_REJECTED_403: 'SCHEDULED_LINKS_REQUIRED',
   ERR_BRANDING_HIDE_REJECTED_403: 'REMOVE_BRANDING_REQUIRED',
 };
@@ -192,10 +202,14 @@ function withSequentialPositions(nodes: readonly BioLinkNode[]): readonly BioLin
 
 function toCreateLinkRequest(command: CreateLinkCommand) {
   const subtitle = command.subtitle.trim();
+  const sourceCode = command.sourceCode?.trim();
+  const iconKey = command.iconKey?.trim();
   return {
     title: command.title,
     targetUrl: command.targetUrl,
     ...(subtitle.length > 0 ? { subtitle } : {}),
+    ...(sourceCode && sourceCode.length > 0 ? { sourceCode } : {}),
+    ...(iconKey && iconKey.length > 0 ? { iconKey } : {}),
   };
 }
 
@@ -208,6 +222,8 @@ function applyLocalLinkUpdate(item: BioLinkNode, command: UpdateLinkCommand): Bi
     title: command.title,
     subtitle: command.subtitle,
     targetUrl: command.targetUrl,
+    ...(command.sourceCode !== undefined ? { sourceCode: command.sourceCode } : {}),
+    ...(command.iconKey !== undefined ? { iconKey: command.iconKey } : {}),
   };
 }
 
@@ -217,9 +233,11 @@ export class WorkspaceFacadeService {
   private readonly auth = inject(AuthStateService);
   private readonly planApi = inject(PlanApiClient);
   private readonly profileApi = inject(ProfileApiClient);
+  private readonly analyticsApi = inject(AnalyticsApiClient, { optional: true });
   private readonly mediaApi = inject(MediaApiClient);
   private readonly linksApi = inject(LinksApiClient);
   private readonly blocksApi = inject(BlocksApiClient);
+  private readonly customTemplateApi = inject(CustomTemplateApiClient);
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly router = inject(Router, { optional: true });
   private linkSequence = 0;
@@ -276,6 +294,11 @@ export class WorkspaceFacadeService {
   readonly downgradeCascadeNotice = signal<string | undefined>(undefined);
   readonly socialLinks = signal<readonly SocialLinkDto[]>([]);
   readonly blocks = signal<readonly ContentBlockDto[]>([]);
+  readonly customTemplates = signal<readonly CustomTemplateDto[]>([]);
+  readonly customTemplatesLoaded = signal<boolean>(false);
+  readonly savingCustomTemplate = signal<boolean>(false);
+  readonly customTemplateDraftTokens = signal<TemplateTokens | null>(null);
+  readonly analyticsDashboard = signal<AnalyticsDashboardDto | undefined>(undefined);
   readonly savingProfileDetails = signal<boolean>(false);
   readonly uploadingAvatar = signal<boolean>(false);
   readonly avatarNotice = signal<string | null>(null);
@@ -284,6 +307,100 @@ export class WorkspaceFacadeService {
   readonly uploadingBlockImage = signal<boolean>(false);
   readonly lastUploadedBlockImageUrl = signal<string | null>(null);
   readonly creatingProfile = signal<boolean>(false);
+
+  readonly clicksByTargetId = computed<Readonly<Record<string, number>>>(() => {
+    const map: Record<string, number> = {};
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      for (const item of dashboard.links) {
+        map[item.linkId] = item.totalClicks;
+      }
+      return map;
+    }
+    for (const node of this.nodes()) {
+      const link = asStandardLink(node);
+      if (link) {
+        map[link.id] = link.clicksCount;
+      }
+    }
+    return map;
+  });
+
+  readonly totalRecordedClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      return dashboard.totalClicks;
+    }
+    return Object.values(this.clicksByTargetId()).reduce((sum, count) => sum + count, 0);
+  });
+
+  readonly standardLinkClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      return (
+        dashboard.standardLinkClicks ??
+        dashboard.links
+          .filter((item) => item.targetType !== 'SOCIAL')
+          .reduce((sum, item) => sum + item.totalClicks, 0)
+      );
+    }
+    return Object.values(this.clicksByTargetId()).reduce((sum, count) => sum + count, 0);
+  });
+
+  readonly socialLinkClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (!dashboard) {
+      return 0;
+    }
+    return (
+      dashboard.socialLinkClicks ??
+      dashboard.links
+        .filter((item) => item.targetType === 'SOCIAL')
+        .reduce((sum, item) => sum + item.totalClicks, 0)
+    );
+  });
+
+  readonly topTargetId = computed<string | null>(() => {
+    let bestId: string | null = null;
+    let bestClicks = 0;
+    for (const [id, clicks] of Object.entries(this.clicksByTargetId())) {
+      if (clicks > bestClicks) {
+        bestClicks = clicks;
+        bestId = id;
+      }
+    }
+    return bestId;
+  });
+
+  readonly maxCustomTemplatesQuota = computed<number>(() => {
+    const quota = this.quota();
+    if (quota.maxCustomTemplates !== undefined) {
+      return quota.maxCustomTemplates;
+    }
+    if (quota.planCode === 'ULTRA') {
+      return 5;
+    }
+    return quota.planCode === 'PRO' ? 1 : 0;
+  });
+
+  readonly activeCustomTemplate = computed<CustomTemplateDto | undefined>(() => {
+    const customId = this.activeProfile().customTemplateId;
+    return customId ? this.customTemplates().find((item) => item.id === customId) : undefined;
+  });
+
+  readonly effectiveThemeTokens = computed<TemplateTokens>(() => {
+    const draft = this.customTemplateDraftTokens();
+    if (draft) {
+      return draft;
+    }
+    const baseTokens = this.activeTheme().tokens;
+    const activeCustom = this.activeCustomTemplate();
+    if (activeCustom) {
+      return mergeCustomTokensOverBase(baseTokens, activeCustom.tokens);
+    }
+    const profileTokens = this.activeProfile().customTokens;
+    return profileTokens ? mergeCustomTokensOverBase(baseTokens, profileTokens) : baseTokens;
+  });
 
   readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
   readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
@@ -364,7 +481,7 @@ export class WorkspaceFacadeService {
         'El bloqueo de cuota de ms-profile impide crear más perfiles bajo tu suscripción actual.',
       currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles activos en esta cuenta`,
       proBenefitLabel:
-        'Actualiza al Plan Pro o Enterprise para gestionar múltiples perfiles y marcas bajo una sola cuenta.',
+        'Actualiza al Plan Pro o Plan Ultra para gestionar múltiples perfiles y marcas bajo una sola cuenta.',
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
     return false;
@@ -420,6 +537,8 @@ export class WorkspaceFacadeService {
           title: command.title,
           subtitle: command.subtitle,
           targetUrl: command.targetUrl,
+          ...(command.sourceCode !== undefined ? { sourceCode: command.sourceCode ?? '' } : {}),
+          ...(command.iconKey !== undefined ? { iconKey: command.iconKey ?? '' } : {}),
         }),
       );
       const mapped = toBioLinkNode(updated);
@@ -494,6 +613,8 @@ export class WorkspaceFacadeService {
   }
 
   selectProfile(profileId: ProfileId): void {
+    // An unsaved design draft belongs to the profile it was made on: never carry it (or its selection) over.
+    this.customTemplateDraftTokens.set(null);
     this.activeProfileId.set(profileId);
     if (this.auth.isAuthenticated()) {
       void this.runApiMutation(() => this.loadProfileLinks(profileId));
@@ -635,7 +756,7 @@ export class WorkspaceFacadeService {
   /** PAST_DUE: paga el mes siguiente del plan actual con el checkout normal; en BASICO no hay nada que renovar. */
   async renewCurrentPlan(): Promise<void> {
     const tier = this.accountPlan()?.tier;
-    if (tier === 'PRO' || tier === 'ENTERPRISE') {
+    if (tier === 'PRO' || tier === 'ULTRA') {
       await this.startCheckout(tier);
     }
   }
@@ -677,6 +798,10 @@ export class WorkspaceFacadeService {
     this.downgradeCascadeNotice.set(undefined);
     this.socialLinks.set([]);
     this.blocks.set([]);
+    this.customTemplates.set([]);
+    this.customTemplatesLoaded.set(false);
+    this.customTemplateDraftTokens.set(null);
+    this.analyticsDashboard.set(undefined);
     this.lastUploadedBlockImageUrl.set(null);
     this.avatarNotice.set(null);
     this.profiles.set([INITIAL_PROFILE]);
@@ -885,6 +1010,111 @@ export class WorkspaceFacadeService {
     }
   }
 
+  async ensureCustomTemplatesLoaded(): Promise<void> {
+    if (!this.auth.isAuthenticated() || this.customTemplatesLoaded()) {
+      return;
+    }
+    await this.loadCustomTemplatesSilently();
+  }
+
+  previewCustomTokens(tokens: TemplateTokens | null): void {
+    this.customTemplateDraftTokens.set(tokens);
+  }
+
+  async saveAndApplyCustomTemplate(input: {
+    readonly id?: string;
+    readonly name: string;
+    readonly baseTemplateId: string;
+    readonly tokens: TemplateTokens;
+  }): Promise<CustomTemplateDto | undefined> {
+    const quotaLimit = this.maxCustomTemplatesQuota();
+    if (quotaLimit === 0) {
+      this.openQuotaLockForCustomTemplates();
+      return undefined;
+    }
+    const request: SaveCustomTemplateRequest = {
+      name: input.name.trim(),
+      baseTemplateId: input.baseTemplateId,
+      tokens: input.tokens,
+    };
+    if (!this.auth.isAuthenticated()) {
+      this.applyLocalCustomTemplate(input.id, request);
+      return this.activeCustomTemplate();
+    }
+    return this.persistAndAssignCustomTemplate(input.id, request);
+  }
+
+  async applyCustomTemplate(customTemplateId: string): Promise<void> {
+    const found = this.customTemplates().find((item) => item.id === customTemplateId);
+    if (!this.auth.isAuthenticated()) {
+      this.profiles.update((list) =>
+        list.map((p) =>
+          p.id === this.activeProfileId()
+            ? { ...p, customTemplateId, customTokens: found?.tokens ?? p.customTokens ?? null }
+            : p,
+        ),
+      );
+      this.customTemplateDraftTokens.set(null);
+      return;
+    }
+    await this.runApiMutation(async () => {
+      const updated = await firstValueFrom(
+        this.profileApi.assignCustomTemplate(this.activeProfileId(), customTemplateId),
+      );
+      this.customTemplateDraftTokens.set(null);
+      this.mergeUpdatedProfileDto(updated);
+      this.attachCustomTokensLocally(updated.id, found?.tokens ?? null);
+    });
+  }
+
+  async resetToBaseTemplate(): Promise<void> {
+    this.customTemplateDraftTokens.set(null);
+    if (!this.auth.isAuthenticated()) {
+      this.attachCustomTokensLocally(this.activeProfileId(), null, null);
+      return;
+    }
+    await this.runApiMutation(async () => {
+      const updated = await firstValueFrom(
+        this.profileApi.assignCustomTemplate(this.activeProfileId(), null),
+      );
+      this.mergeUpdatedProfileDto(updated);
+      this.attachCustomTokensLocally(updated.id, null, null);
+    });
+  }
+
+  async deleteCustomTemplate(customTemplateId: string): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      this.customTemplates.update((items) => items.filter((item) => item.id !== customTemplateId));
+      this.clearDetachedCustomTemplate(customTemplateId);
+      return;
+    }
+    this.savingCustomTemplate.set(true);
+    try {
+      await firstValueFrom(this.customTemplateApi.delete(customTemplateId));
+      this.customTemplates.update((items) => items.filter((item) => item.id !== customTemplateId));
+      this.clearDetachedCustomTemplate(customTemplateId);
+    } catch (error) {
+      this.recordProblem(error);
+    } finally {
+      this.savingCustomTemplate.set(false);
+    }
+  }
+
+  duplicateLinkNode(nodeId: LinkId): void {
+    const target = this.nodes().find((item) => item.id === nodeId);
+    const link = target ? asStandardLink(target) : undefined;
+    if (!link) {
+      return;
+    }
+    this.addLinkNode({
+      title: `${link.title} (copia)`,
+      subtitle: link.subtitle,
+      targetUrl: link.targetUrl,
+      ...(link.sourceCode !== undefined ? { sourceCode: link.sourceCode } : {}),
+      ...(link.iconKey !== undefined ? { iconKey: link.iconKey } : {}),
+    });
+  }
+
   private mergeUpdatedProfileDto(dto: ProfileDto): void {
     const accountId = this.auth.accountId() ?? EMPTY_REAL_PROFILE_BASE.accountId;
     this.profiles.update((list) =>
@@ -918,13 +1148,17 @@ export class WorkspaceFacadeService {
 
   private quotaContextFor(reason: QuotaLockReason, problem: ProblemDetails): QuotaLockContext {
     const quota = this.quota();
+    const proBenefitLabel =
+      quota.planCode === 'PRO'
+        ? `El Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) habilita hasta 5 diseños personalizables tipo Canva y plantillas premium ilimitadas.`
+        : `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`;
     return {
       reason,
       currentPlan: quota.planCode,
       title: problem.title,
       detail: problem.detail,
       currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles · ${quota.usedActiveLinks} de ${quotaLimitLabel(quota.maxActiveLinks)} enlaces activos`,
-      proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`,
+      proBenefitLabel,
     };
   }
 
@@ -947,9 +1181,12 @@ export class WorkspaceFacadeService {
   }
 
   private applyTemplateId(templateId: TemplateId): void {
+    this.customTemplateDraftTokens.set(null);
     this.profiles.update((list) =>
       list.map((item) =>
-        item.id === this.activeProfileId() ? { ...item, activeTemplateId: templateId } : item,
+        item.id === this.activeProfileId()
+          ? { ...item, activeTemplateId: templateId, customTemplateId: null, customTokens: null }
+          : item,
       ),
     );
     this.viewState.set('LOADED');
@@ -1009,10 +1246,10 @@ export class WorkspaceFacadeService {
     this.quotaLockContext.set({
       reason: 'REMOVE_BRANDING_REQUIRED',
       currentPlan: this.quota().planCode,
-      title: 'Ocultar la marca requiere Plan Pro o Enterprise',
-      detail: 'Solo las cuentas con suscripción PRO o ENTERPRISE pueden ocultar el pie de SymbioLink.',
-      currentUsageLabel: `Suscripción activa: Plan Básico · Enterprise desde ${ENTERPRISE_MONTHLY_PRICE_LABEL}`,
-      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) en checkout mensual.`,
+      title: 'Ocultar la marca requiere Plan Pro o Plan Ultra',
+      detail: 'Solo las cuentas con suscripción PRO o ULTRA pueden ocultar el pie de SymbioLink.',
+      currentUsageLabel: `Suscripción activa: Plan Básico · Plan Ultra desde ${ULTRA_MONTHLY_PRICE_LABEL}`,
+      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) en checkout mensual.`,
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
   }
@@ -1101,6 +1338,114 @@ export class WorkspaceFacadeService {
     this.activeProfileId.set(target);
     this.quota.update((q) => ({ ...q, usedProfiles: mapped.length }));
     await this.loadProfileLinks(target);
+    if (this.activeProfile().customTemplateId) {
+      await this.loadCustomTemplatesSilently();
+    }
+  }
+
+  private async loadCustomTemplatesSilently(): Promise<void> {
+    try {
+      const list = await firstValueFrom(this.customTemplateApi.listOwned());
+      this.customTemplates.set(list);
+      this.customTemplatesLoaded.set(true);
+    } catch {
+      this.customTemplates.set([]);
+    }
+  }
+
+  private async persistAndAssignCustomTemplate(
+    existingId: string | undefined,
+    request: SaveCustomTemplateRequest,
+  ): Promise<CustomTemplateDto | undefined> {
+    this.savingCustomTemplate.set(true);
+    try {
+      const saved = existingId
+        ? await firstValueFrom(this.customTemplateApi.update(existingId, request))
+        : await firstValueFrom(this.customTemplateApi.create(request));
+      this.upsertCustomTemplateLocal(saved);
+      const updated = await firstValueFrom(
+        this.profileApi.assignCustomTemplate(this.activeProfileId(), saved.id),
+      );
+      this.customTemplateDraftTokens.set(null);
+      this.mergeUpdatedProfileDto(updated);
+      this.attachCustomTokensLocally(updated.id, saved.tokens, saved.id);
+      return saved;
+    } catch (error) {
+      this.recordProblem(error);
+      return undefined;
+    } finally {
+      this.savingCustomTemplate.set(false);
+    }
+  }
+
+  private applyLocalCustomTemplate(
+    existingId: string | undefined,
+    request: SaveCustomTemplateRequest,
+  ): void {
+    const id = existingId ?? `custom-local-${this.customTemplates().length + 1}`;
+    const now = new Date().toISOString();
+    const dto: CustomTemplateDto = {
+      id,
+      accountId: this.activeProfile().accountId,
+      name: request.name,
+      baseTemplateId: request.baseTemplateId,
+      tokens: request.tokens,
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.upsertCustomTemplateLocal(dto);
+    this.customTemplateDraftTokens.set(null);
+    this.attachCustomTokensLocally(this.activeProfileId(), dto.tokens, dto.id);
+  }
+
+  private upsertCustomTemplateLocal(dto: CustomTemplateDto): void {
+    this.customTemplates.update((items) => {
+      const exists = items.some((item) => item.id === dto.id);
+      return exists ? items.map((item) => (item.id === dto.id ? dto : item)) : [dto, ...items];
+    });
+    this.customTemplatesLoaded.set(true);
+  }
+
+  private attachCustomTokensLocally(
+    profileId: string,
+    tokens: TemplateTokens | null,
+    customTemplateId?: string | null,
+  ): void {
+    this.profiles.update((list) =>
+      list.map((p) =>
+        p.id === profileId
+          ? {
+              ...p,
+              ...(customTemplateId !== undefined ? { customTemplateId } : {}),
+              customTokens: tokens,
+            }
+          : p,
+      ),
+    );
+  }
+
+  private clearDetachedCustomTemplate(customTemplateId: string): void {
+    this.profiles.update((list) =>
+      list.map((p) =>
+        p.customTemplateId === customTemplateId
+          ? { ...p, customTemplateId: null, customTokens: null }
+          : p,
+      ),
+    );
+  }
+
+  private openQuotaLockForCustomTemplates(): void {
+    this.quotaLockContext.set({
+      reason: 'PREMIUM_THEME_REQUIRED',
+      currentPlan: this.quota().planCode,
+      title: 'El Estudio de Diseño Personalizado requiere Plan Pro o Plan Ultra',
+      detail:
+        'Guardar diseños personalizados en la nube permite 1 plantilla en Plan Pro y 5 plantillas en Plan Ultra.',
+      currentUsageLabel: `Límite actual: ${this.maxCustomTemplatesQuota()} diseños personalizados`,
+      proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}).`,
+    });
+    this.viewState.set(QUOTA_LOCKED_STATE);
   }
 
   private async loadProfileLinks(profileId: ProfileId): Promise<void> {
@@ -1110,7 +1455,28 @@ export class WorkspaceFacadeService {
     await Promise.all([
       this.loadSocialLinksSilently(profileId),
       this.loadBlocksSilently(profileId),
+      this.loadProfileAnalyticsSilently(profileId),
     ]);
+  }
+
+  private async loadProfileAnalyticsSilently(profileId: ProfileId): Promise<void> {
+    if (!this.analyticsApi) {
+      return;
+    }
+    try {
+      const dashboard = await firstValueFrom(this.analyticsApi.getDashboard(profileId));
+      this.analyticsDashboard.set(dashboard);
+      const clicksById = new Map(dashboard.links.map((item) => [item.linkId, item.totalClicks]));
+      this.nodes.update((items) =>
+        items.map((item) =>
+          item.kind === 'LINK'
+            ? { ...item, clicksCount: clicksById.get(item.id) ?? item.clicksCount }
+            : item,
+        ),
+      );
+    } catch {
+      this.analyticsDashboard.set(undefined);
+    }
   }
 
   private async loadSocialLinksSilently(profileId: ProfileId): Promise<void> {

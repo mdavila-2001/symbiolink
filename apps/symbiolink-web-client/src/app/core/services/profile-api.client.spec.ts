@@ -109,4 +109,20 @@ describe('ProfileApiClient', () => {
     });
     expect((await putPromise).socialLinks[0].platform).toBe('x');
   });
+
+  it('Given assignCustomTemplate, When invoked, Then it patches /profiles/:id/custom-template', async () => {
+    const promise = firstValueFrom(client.assignCustomTemplate(PROFILE_ID, 'ct-1'));
+    const req = httpMock.expectOne(`${BASE_URL}/profiles/${PROFILE_ID}/custom-template`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ customTemplateId: 'ct-1' });
+    req.flush({
+      id: PROFILE_ID,
+      username: 'ana_dev',
+      displayName: 'Ana Dev',
+      status: 'ACTIVE',
+      themeId: 'minimal',
+      customTemplateId: 'ct-1',
+    });
+    expect((await promise).customTemplateId).toBe('ct-1');
+  });
 });

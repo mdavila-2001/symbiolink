@@ -14,7 +14,7 @@ import { TemplateId } from './template-id.model.js';
 const MIN_NAME_LENGTH = 3;
 const MAX_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 255;
-const HTTP_URL_PATTERN = /^https?:\/\/.+/;
+const SAFE_PREVIEW_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)$/;
 
 export interface CreateTemplateDraftProps {
   readonly id: string;
@@ -337,9 +337,9 @@ export class Template {
     if (trimmed.length === 0) {
       return undefined;
     }
-    if (!HTTP_URL_PATTERN.test(trimmed)) {
+    if (!SAFE_PREVIEW_URL_PATTERN.test(trimmed)) {
       throw new InvalidTemplateDataException(
-        'previewImageUrl must start with http:// or https://.',
+        'previewImageUrl must start with http://, https:// or /api/v1/media/files/.',
       );
     }
     return trimmed;

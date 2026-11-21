@@ -59,22 +59,29 @@ describe('DashboardNavbarComponent', () => {
   it('Given activeTab LINKS, When rendered, Then only that nav button has aria-current page', async () => {
     const { navItems } = await render('LINKS');
 
-    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual([
+      'page',
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('Given the themes and blocks nav buttons, When clicked, Then tabSelected emits the corresponding tab', async () => {
     const { navItems, tabs } = await render();
     (navItems[1] as HTMLButtonElement).click();
     (navItems[2] as HTMLButtonElement).click();
+    (navItems[3] as HTMLButtonElement).click();
 
-    expect(tabs).toEqual(['BLOCKS', 'THEMES']);
+    expect(tabs).toEqual(['BLOCKS', 'THEMES', 'DESIGN']);
   });
 
-  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5", "0", "4", and "0/8"', async () => {
+  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5", "0", "4", "PRO", and "0/8"', async () => {
     const { navItems } = await render();
     const details = navItems.map((item) => item.querySelector('app-badge')?.textContent?.trim());
 
-    expect(details).toEqual(['4/5', '0', '4', '0/8']);
+    expect(details).toEqual(['4/5', '0', '4', 'PRO', '0/8']);
   });
 
   it('Given the unlimited Pro quota, When rendered, Then the links badge shows the infinity sign', async () => {
@@ -109,12 +116,12 @@ describe('DashboardNavbarComponent', () => {
     expect(plans).toEqual(['BASICO']);
   });
 
-  it('Given a non-Enterprise plan, When Pasar a Enterprise is pressed, Then planChangeRequested emits ENTERPRISE', async () => {
+  it('Given a non-Ultra plan, When Pasar a Plan Ultra is pressed, Then planChangeRequested emits ULTRA', async () => {
     const { root, plans } = await render('LINKS', QUOTA);
 
-    footerButton(root, 'Pasar a Enterprise').click();
+    footerButton(root, 'Pasar a Plan Ultra').click();
 
-    expect(plans).toEqual(['ENTERPRISE']);
+    expect(plans).toEqual(['ULTRA']);
   });
 
   it('Given the footer, When "Ciclo de vida y reembolsos" is pressed, Then manageSubscriptionRequested emits', async () => {

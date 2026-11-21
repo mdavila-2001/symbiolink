@@ -24,6 +24,13 @@
     >
       Tarjeta de contacto
     </app-button>
+    <app-button
+      [variant]="selectedType() === 'DIVIDER' ? 'primary' : 'secondary'"
+      size="sm"
+      (pressed)="selectCreateType('DIVIDER')"
+    >
+      Separador / Espacio
+    </app-button>
   </div>
 
   <form class="block-form" (submit)="submitForm($event)">
@@ -127,6 +134,37 @@
             <input type="text" [value]="draft().website" (input)="updateField('website', $event)" placeholder="https://ejemplo.com" />
           </label>
         </div>
+      }
+      @case ('DIVIDER') {
+        <div class="block-contact-grid">
+          <label class="block-field">
+            <span>Estilo de separador</span>
+            <select [value]="draft().dividerStyle" (change)="updateField('dividerStyle', $event)">
+              <option value="SOLID">Línea sólida</option>
+              <option value="DASHED">Línea punteada</option>
+              <option value="SPACE">Espaciador limpio</option>
+            </select>
+          </label>
+          <label class="block-field">
+            <span>Espacio vertical (px)</span>
+            <input
+              type="number"
+              min="4"
+              max="64"
+              [value]="draft().dividerSpacingPx"
+              (input)="updateField('dividerSpacingPx', $event)"
+            />
+          </label>
+        </div>
+        <label class="block-field">
+          <span>Etiqueta opcional</span>
+          <input
+            type="text"
+            [value]="draft().dividerLabel"
+            (input)="updateField('dividerLabel', $event)"
+            placeholder="Ej. Recursos destacados"
+          />
+        </label>
       }
     }
 

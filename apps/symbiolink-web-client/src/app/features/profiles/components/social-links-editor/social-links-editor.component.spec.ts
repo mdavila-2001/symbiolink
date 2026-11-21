@@ -18,32 +18,39 @@ describe('SocialLinksEditorComponent', () => {
     fixture.detectChanges();
   });
 
-  it('Given valid HTTPS URL, When Añadir red and Guardar redes sociales run, Then socialLinksSaved emits ordered items', () => {
+  it('Given searchable source picker and valid HTTPS URL, When Snapchat chosen and Añadir red clicked, Then socialLinksSaved emits ordered items', () => {
     const emitSpy = vi.spyOn(fixture.componentInstance.socialLinksSaved, 'emit');
+    const root = fixture.nativeElement as HTMLElement;
 
-    const urlInput = fixture.nativeElement.querySelector('#social-url-input') as HTMLInputElement;
-    urlInput.value = 'https://youtube.com/@alice';
-    urlInput.dispatchEvent(new Event('input'));
-    const platformSelect = fixture.nativeElement.querySelector('#social-platform-select') as HTMLSelectElement;
-    platformSelect.value = 'youtube';
-    platformSelect.dispatchEvent(new Event('change'));
+    const searchInput = root.querySelector('#social-source-search') as HTMLInputElement;
+    searchInput.value = 'Snapchat';
+    searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const addBtn = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((b) => b.textContent?.includes('Añadir red')) as HTMLButtonElement;
+    const snapBtn = root.querySelector('button.picker__card') as HTMLButtonElement;
+    snapBtn.click();
+    fixture.detectChanges();
+
+    const urlInput = root.querySelector('#social-url-input') as HTMLInputElement;
+    urlInput.value = 'https://snapchat.com/add/alice';
+    urlInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const addBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Añadir red'),
+    ) as HTMLButtonElement;
     addBtn.click();
     fixture.detectChanges();
 
-    const saveBtn = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((b) => b.textContent?.includes('Guardar redes sociales')) as HTMLButtonElement;
+    const saveBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Guardar redes sociales'),
+    ) as HTMLButtonElement;
     saveBtn.click();
 
     expect(emitSpy).toHaveBeenCalledWith([
-      { platform: 'github', url: 'https://github.com/alice' },
-      { platform: 'x', url: 'https://x.com/alice' },
-      { platform: 'youtube', url: 'https://youtube.com/@alice' },
+      { platform: 'github', sourceCode: 'github', url: 'https://github.com/alice' },
+      { platform: 'x', sourceCode: 'x', url: 'https://x.com/alice' },
+      { platform: 'snapchat', sourceCode: 'snapchat', url: 'https://snapchat.com/add/alice' },
     ]);
   });
 

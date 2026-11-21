@@ -29,7 +29,7 @@ def test_given_real_ddl_when_get_plans_and_admin_assign_then_persisted_and_outbo
     catalog_res = Client().get("/api/v1/plans", headers={"X-Account-Id": str(account_id)})
     assert catalog_res.status_code == HTTPStatus.OK
     tiers = [item["tier"] for item in json.loads(catalog_res.content)["items"]]
-    assert tiers == ["BASICO", "PRO", "ENTERPRISE"]
+    assert tiers == ["BASICO", "PRO", "ULTRA"]
 
     assign_res = Client().patch(
         f"/api/v1/admin/plans/accounts/{account_id}",

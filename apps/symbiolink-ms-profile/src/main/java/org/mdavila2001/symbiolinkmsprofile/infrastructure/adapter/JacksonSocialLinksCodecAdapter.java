@@ -6,8 +6,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.port.SocialLinksCodec;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSourceCode;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.SocialLink;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +17,9 @@ import org.springframework.stereotype.Component;
 public class JacksonSocialLinksCodecAdapter implements SocialLinksCodec {
 
     private static final String SOCIAL_LINKS_FIELD = "socialLinks";
+    private static final String ID_FIELD = "id";
     private static final String PLATFORM_FIELD = "platform";
+    private static final String SOURCE_CODE_FIELD = "sourceCode";
     private static final String URL_FIELD = "url";
 
     private final ObjectMapper objectMapper;
@@ -28,7 +32,11 @@ public class JacksonSocialLinksCodecAdapter implements SocialLinksCodec {
     public String serialize(List<SocialLink> links) {
         Objects.requireNonNull(links, "links must not be null");
         List<StoredItem> items = links.stream()
-                .map(link -> new StoredItem(link.platform().code(), link.url()))
+                .map(link -> new StoredItem(
+                        link.id().toString(),
+                        link.sourceCode().code(),
+                        link.sourceCode().code(),
+                        link.url()))
                 .toList();
         try {
             return objectMapper.writeValueAsString(new StoredGroup(items));
@@ -68,16 +76,29 @@ public class JacksonSocialLinksCodecAdapter implements SocialLinksCodec {
     private static List<SocialLink> parseItems(JsonNode arrayNode) {
         List<SocialLink> result = new ArrayList<>();
         for (JsonNode entry : arrayNode) {
-            String platform = entry.path(PLATFORM_FIELD).asText("");
+            String sourceCode = entry.path(SOURCE_CODE_FIELD).asText("");
+            String code = !sourceCode.isBlank() ? sourceCode : entry.path(PLATFORM_FIELD).asText("");
             String url = entry.path(URL_FIELD).asText("");
-            result.add(SocialLink.of(platform, url));
+            UUID resolvedId = resolveItemId(entry.path(ID_FIELD).asText(""), code, url);
+            result.add(SocialLink.of(resolvedId, code, url));
         }
         return SocialLink.validateCollection(result);
+    }
+
+    private static UUID resolveItemId(String rawId, String code, String url) {
+        if (rawId != null && !rawId.isBlank()) {
+            try {
+                return UUID.fromString(rawId.trim());
+            } catch (IllegalArgumentException ignored) {
+                // Fallback determinista para registros heredados con id no estándar.
+            }
+        }
+        return SocialLink.deterministicLegacyId(LinkSourceCode.of(code), url);
     }
 
     private record StoredGroup(List<StoredItem> socialLinks) {
     }
 
-    private record StoredItem(String platform, String url) {
+    private record StoredItem(String id, String platform, String sourceCode, String url) {
     }
 }

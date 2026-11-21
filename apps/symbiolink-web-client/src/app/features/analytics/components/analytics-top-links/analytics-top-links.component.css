@@ -31,19 +31,31 @@
 
 .top-links__row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sl-space-3);
+  flex-direction: column;
+  gap: var(--sl-space-2);
   padding: var(--sl-space-3) var(--sl-space-4);
   background: var(--sl-color-surface-subtle);
   border: var(--sl-border-width) solid var(--sl-color-border-subtle);
   border-radius: var(--sl-radius-sm);
 }
 
+.top-links__row--winner {
+  border-color: var(--sl-color-primary);
+}
+
+.top-links__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sl-space-3);
+  flex-wrap: wrap;
+}
+
 .top-links__meta {
   display: flex;
   align-items: center;
-  gap: var(--sl-space-2-5);
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
   min-width: 0;
 }
 
@@ -81,4 +93,18 @@
 .top-links__share {
   font-size: var(--sl-text-xs);
   color: var(--sl-color-ink-secondary);
+}
+
+.top-links__bar {
+  width: 100%;
+  height: var(--sl-space-1);
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-color-surface-muted);
+  overflow: hidden;
+}
+
+.top-links__bar-fill {
+  height: 100%;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-color-primary);
 }

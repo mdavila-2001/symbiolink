@@ -35,6 +35,7 @@
 
 .template-card__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sl-space-2);
@@ -54,8 +55,10 @@
 
 .template-card__preview {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--sl-space-2);
   min-height: 64px;
   padding: var(--sl-space-3) var(--sl-space-3-5);
   border: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border));

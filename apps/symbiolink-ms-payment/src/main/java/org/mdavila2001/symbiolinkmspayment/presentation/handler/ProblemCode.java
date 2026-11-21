@@ -24,6 +24,26 @@ public enum ProblemCode {
             "Invalid Webhook Signature",
             "ERR_INVALID_WEBHOOK_SIGNATURE_401",
             "https://errors.symbiolink.io/v1/invalid-webhook-signature"),
+    FORBIDDEN(
+            HttpStatus.FORBIDDEN,
+            "Forbidden",
+            "ERR_FORBIDDEN_403",
+            "https://errors.symbiolink.io/v1/forbidden"),
+    PAYMENT_CARD_BLOCKED(
+            HttpStatus.UNPROCESSABLE_CONTENT,
+            "Payment Card Blocked",
+            "ERR_PAYMENT_CARD_BLOCKED",
+            "https://errors.symbiolink.io/v1/payment-card-blocked"),
+    BLOCKED_CARD_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "Blocked Card Not Found",
+            "ERR_BLOCKED_CARD_NOT_FOUND_404",
+            "https://errors.symbiolink.io/v1/blocked-card-not-found"),
+    INVALID_CARD_STATE(
+            HttpStatus.CONFLICT,
+            "Invalid Card Block State",
+            "ERR_INVALID_CARD_STATE_409",
+            "https://errors.symbiolink.io/v1/invalid-card-state"),
     VALIDATION_FAILED(
             HttpStatus.UNPROCESSABLE_CONTENT,
             "Validation Failed",

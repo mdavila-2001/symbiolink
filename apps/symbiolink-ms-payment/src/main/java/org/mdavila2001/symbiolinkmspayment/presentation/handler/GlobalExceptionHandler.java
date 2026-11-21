@@ -4,8 +4,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.BlockedCardNotFoundException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.CardBlockedException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.DuplicatePendingPaymentException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidCardBlockStateException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidPaymentStateException;
+import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidSimulatedCardException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.InvalidWebhookSignatureException;
 import org.mdavila2001.symbiolinkmspayment.domain.exception.PaymentNotFoundException;
 import org.slf4j.Logger;
@@ -15,6 +19,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -65,6 +70,53 @@ public class GlobalExceptionHandler {
             InvalidWebhookSignatureException ex,
             HttpServletRequest request) {
         return buildAndWrap(ProblemCode.INVALID_WEBHOOK_SIGNATURE, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(CardBlockedException.class)
+    public ResponseEntity<ProblemDetail> handleCardBlocked(
+            CardBlockedException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                ProblemCode.PAYMENT_CARD_BLOCKED.status(), ex.getMessage());
+        problem.setTitle(ProblemCode.PAYMENT_CARD_BLOCKED.title());
+        problem.setType(ProblemCode.PAYMENT_CARD_BLOCKED.type());
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty(CODE_PROPERTY, ProblemCode.PAYMENT_CARD_BLOCKED.code());
+        problem.setProperty(TIMESTAMP_PROPERTY, Instant.now());
+        problem.setProperty("cardLast4", ex.cardLast4());
+        problem.setProperty("cardBrand", ex.cardBrand().name());
+        problem.setProperty("blockedCardId", ex.blockedCardId().toString());
+        return ResponseEntity.status(ProblemCode.PAYMENT_CARD_BLOCKED.status())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(BlockedCardNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleBlockedCardNotFound(
+            BlockedCardNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.BLOCKED_CARD_NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCardBlockStateException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidCardState(
+            InvalidCardBlockStateException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.INVALID_CARD_STATE, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidSimulatedCardException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidSimulatedCard(
+            InvalidSimulatedCardException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.VALIDATION_FAILED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.FORBIDDEN, "Admin role required.", request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

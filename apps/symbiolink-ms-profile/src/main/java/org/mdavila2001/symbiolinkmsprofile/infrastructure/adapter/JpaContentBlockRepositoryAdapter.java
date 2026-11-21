@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.ContainerContentBlock;
@@ -58,6 +59,15 @@ public class JpaContentBlockRepositoryAdapter implements ContentBlockRepository 
     @Override
     public List<ContentBlock> findByProfileIdAndType(ProfileId profileId, BlockType type) {
         return repository.findByProfileIdAndTypeOrderBySortOrderAsc(profileId.value(), type.name())
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<ContentBlock> findSocialGroupsContaining(UUID socialId) {
+        String probe = "{\"socialLinks\":[{\"id\":\"" + socialId + "\"}]}";
+        return repository.findSocialGroupsByProbe(probe)
                 .stream()
                 .map(this::toDomain)
                 .toList();

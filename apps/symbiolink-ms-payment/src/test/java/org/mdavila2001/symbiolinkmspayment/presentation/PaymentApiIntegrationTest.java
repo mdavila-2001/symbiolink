@@ -271,7 +271,7 @@ class PaymentApiIntegrationTest {
         UUID account = UUID.randomUUID();
         String succeededId = createSucceededMonthlyProPayment(account, "latest-ok");
 
-        String failedBody = checkout(account, "ENTERPRISE", "MONTHLY", "latest-fail")
+        String failedBody = checkout(account, "ULTRA", "MONTHLY", "latest-fail")
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String failedId = JsonPath.read(failedBody, "$.paymentId");

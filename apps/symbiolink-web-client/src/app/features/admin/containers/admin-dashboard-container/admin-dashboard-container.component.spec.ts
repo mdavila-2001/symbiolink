@@ -11,6 +11,8 @@ import { localProblem } from '../../../../core/models/problem-details.model';
 import type { TemplateViewDto } from '../../../../core/models/template-api.model';
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
+import { LinkSourceApiClient } from '../../../../core/services/link-source-api.client';
+import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { AdminDashboardContainerComponent } from './admin-dashboard-container.component';
@@ -122,12 +124,12 @@ describe('AdminDashboardContainerComponent', () => {
     expect(component.templates()).toHaveLength(1);
   });
 
-  it('Given tabs navigation, When clicking Accounts or Tiers, Then activeTab switches', () => {
+  it('Given tabs navigation, When clicking Accounts, Tiers or Payments, Then activeTab switches', () => {
     fixture.detectChanges();
 
     expect(component.activeTab()).toBe('TEMPLATES');
 
-    const buttons = fixture.nativeElement.querySelectorAll('.tab-btn');
+    const buttons = fixture.nativeElement.querySelectorAll('[role="tab"]');
     buttons[1].click();
     fixture.detectChanges();
     expect(component.activeTab()).toBe('ACCOUNTS');
@@ -135,6 +137,10 @@ describe('AdminDashboardContainerComponent', () => {
     buttons[2].click();
     fixture.detectChanges();
     expect(component.activeTab()).toBe('TIERS');
+
+    buttons[3].click();
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('PAYMENTS');
   });
 
   it('Given publish request from tab, When handlePublishTemplate succeeds, Then publishTemplate is called and list reloaded', async () => {
@@ -248,17 +254,28 @@ describe('AdminDashboardContainerComponent', () => {
         name: 'Plan Básico',
         maxProfiles: 2,
         maxActiveLinks: 10,
+        maxCustomTemplates: 1,
         updatedAccounts: 4,
         outboxEventsQueued: 4,
       }),
     );
 
     fixture.detectChanges();
-    await component.handleUpdateTierLimits({ tier: 'BASICO', maxProfiles: 2, maxActiveLinks: 10 });
+    await component.handleUpdateTierLimits({
+      tier: 'BASICO',
+      maxProfiles: 2,
+      maxActiveLinks: 10,
+      maxCustomTemplates: 1,
+    });
 
-    expect(updateSpy).toHaveBeenCalledWith('BASICO', { maxProfiles: 2, maxActiveLinks: 10 });
+    expect(updateSpy).toHaveBeenCalledWith('BASICO', {
+      maxProfiles: 2,
+      maxActiveLinks: 10,
+      maxCustomTemplates: 1,
+    });
     expect(component.tierConfigs()[0].maxProfiles).toBe(2);
     expect(component.tierConfigs()[0].maxActiveLinks).toBe(10);
+    expect(component.tierConfigs()[0].maxCustomTemplates).toBe(1);
     expect(component.successNotice()).toContain('4 cuentas');
   });
 
@@ -334,5 +351,82 @@ describe('AdminDashboardContainerComponent', () => {
     await component.handleLogout();
     expect(logoutSpy).toHaveBeenCalled();
     expect(navSpy).toHaveBeenCalledWith('/auth');
+  });
+
+  it('Given PAYMENTS tab and unblock request, When invoked, Then PaymentApiClient lists and unblocks card', async () => {
+    const paymentApi = TestBed.inject(PaymentApiClient);
+    const card = {
+      id: 'card-1',
+      cardLast4: '0002',
+      cardBrand: 'VISA' as const,
+      status: 'BLOCKED' as const,
+      reasonCode: 'TEST_CARD_DECLINED',
+      reasonMessage: 'Rejected',
+      failedAttempts: 1,
+      blockedAt: '2026-11-20T18:00:00Z',
+      unblockedAt: null,
+      unblockedByAdminId: null,
+      unblockReason: null,
+      updatedAt: '2026-11-20T18:00:00Z',
+    };
+    const listCardsSpy = vi.spyOn(paymentApi, 'listBlockedCards').mockReturnValue(
+      of({ items: [card], page: 0, size: 20, totalElements: 1, totalPages: 1 }),
+    );
+    const listLogsSpy = vi.spyOn(paymentApi, 'listPaymentErrorLogs').mockReturnValue(
+      of({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+    );
+    const unblockSpy = vi.spyOn(paymentApi, 'unblockCard').mockReturnValue(
+      of({ ...card, status: 'UNBLOCKED', unblockReason: 'Verified' }),
+    );
+
+    fixture.detectChanges();
+    component.setTab('PAYMENTS');
+    await fixture.whenStable();
+    expect(listCardsSpy).toHaveBeenCalled();
+    expect(listLogsSpy).toHaveBeenCalled();
+
+    await component.handleUnblockCard({ cardId: 'card-1', reason: 'Verified' });
+    expect(unblockSpy).toHaveBeenCalledWith('card-1', 'Verified');
+    expect(component.successNotice()).toContain('0002');
+  });
+
+  it('Given LINK_SOURCES tab, When selected and source created/updated, Then LinkSourceApiClient runs', async () => {
+    const linkSourceApi = TestBed.inject(LinkSourceApiClient);
+    const sample = {
+      id: 'src-1',
+      code: 'portfolio',
+      name: 'Portafolio',
+      category: 'PORTFOLIO' as const,
+      iconKey: 'briefcase',
+      baseUrl: 'https://',
+      urlPlaceholder: 'https://mi-portafolio.dev',
+      brandColor: '#0F766E',
+      active: true,
+      sortOrder: 30,
+    };
+    const listSpy = vi.spyOn(linkSourceApi, 'listAdminLinkSources').mockReturnValue(of([sample]));
+    const createSpy = vi.spyOn(linkSourceApi, 'createLinkSource').mockReturnValue(of(sample));
+    const updateSpy = vi
+      .spyOn(linkSourceApi, 'updateLinkSource')
+      .mockReturnValue(of({ ...sample, active: false }));
+
+    fixture.detectChanges();
+    component.setTab('LINK_SOURCES');
+    await fixture.whenStable();
+    expect(listSpy).toHaveBeenCalled();
+
+    await component.handleCreateLinkSource({
+      code: 'portfolio',
+      name: 'Portafolio',
+      category: 'PORTFOLIO',
+      iconKey: 'briefcase',
+      baseUrl: 'https://',
+      urlPlaceholder: 'https://mi-portafolio.dev',
+      sortOrder: 30,
+    });
+    expect(createSpy).toHaveBeenCalled();
+
+    await component.handleUpdateLinkSource({ id: 'src-1', request: { active: false } });
+    expect(updateSpy).toHaveBeenCalledWith('src-1', { active: false });
   });
 });

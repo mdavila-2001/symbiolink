@@ -1,5 +1,6 @@
 import type {
   AccountAnalyticsEntitlements,
+  ClickTargetType,
   DailyLinkClickRow,
   DailyVisitRow,
   ProfileVisitRecord,
@@ -16,6 +17,7 @@ export interface TransactionSession {
 export interface LinkClickRecord {
   readonly linkId: string;
   readonly profileId: string;
+  readonly targetType?: ClickTargetType;
   readonly referrer?: string;
 }
 
@@ -32,6 +34,7 @@ export interface ProfileTotalMetrics {
 
 export interface LinkTotalMetric {
   readonly linkId: string;
+  readonly targetType: ClickTargetType;
   readonly todayClicks: number;
   readonly totalClicks: number;
 }
@@ -39,6 +42,8 @@ export interface LinkTotalMetric {
 export interface LinkMetricsSummary {
   readonly todayClicks: number;
   readonly totalClicks: number;
+  readonly standardLinkClicks?: number;
+  readonly socialLinkClicks?: number;
   readonly links: readonly LinkTotalMetric[];
 }
 

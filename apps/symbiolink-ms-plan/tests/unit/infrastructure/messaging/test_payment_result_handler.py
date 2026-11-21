@@ -16,9 +16,9 @@ from tests.fakes.messaging import FlakyProcessedEventRepository, RecordingChanne
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
-    ENTERPRISE_PLAN,
     PRO_PLAN,
     STARTED_AT,
+    ULTRA_PLAN,
     InMemoryPlanDefinitionRepository,
     InMemoryProcessedEventRepository,
     InMemorySubscriptionRepository,
@@ -38,7 +38,7 @@ class Harness:
         change_plan = ChangePlanUseCase(
             ChangePlanPorts(
                 self.subscriptions,
-                InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN),
+                InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ULTRA_PLAN),
                 InMemoryOutboxRepository(),
                 unit_of_work,
             )

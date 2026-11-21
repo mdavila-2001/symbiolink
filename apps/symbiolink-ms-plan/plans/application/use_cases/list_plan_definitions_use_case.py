@@ -34,4 +34,5 @@ class ListPlanDefinitionsUseCase:
             max_profiles=entitlements_view.max_profiles,
             max_active_links=entitlements_view.max_active_links,
             entitlements=entitlements_view,
+            max_custom_templates=entitlements_view.max_custom_templates,
         )

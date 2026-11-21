@@ -154,24 +154,24 @@ class AdminPlanLimitsView(View):
     def patch(self, request: HttpRequest, tier: str) -> HttpResponse:
         try:
             account = authenticate_admin(request)
-            max_profiles, max_active_links = _parse_limits_body(request.body)
+            max_profiles, max_active_links, max_custom_templates = _parse_limits_body(request.body)
         except UnauthenticatedAccountException as exc:
             return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
         except ForbiddenRoleException as exc:
             return to_problem_response(ProblemCode.FORBIDDEN, str(exc), request.path)
         except _InvalidLimitsPayloadError as exc:
             return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
-        return self._apply(request, account, (tier, max_profiles, max_active_links))
+        return self._apply(request, account, (tier, max_profiles, max_active_links, max_custom_templates))
 
     def _apply(
         self,
         request: HttpRequest,
         account: AuthenticatedAccount,
-        params: tuple[str, int, int],
+        params: tuple[str, int, int, int | None],
     ) -> HttpResponse:
-        tier, max_profiles, max_active_links = params
+        tier, max_profiles, max_active_links, max_custom_templates = params
         command = UpdatePlanLimitsCommand(
-            account.account_id, tier, max_profiles, max_active_links, datetime.now(UTC)
+            account.account_id, tier, max_profiles, max_active_links, datetime.now(UTC), max_custom_templates
         )
         try:
             view = self.use_case.execute(command)
@@ -248,10 +248,17 @@ def _parse_json_object(raw_body: bytes) -> dict[str, object]:
     return data
 
 
-def _parse_limits_body(raw_body: bytes) -> tuple[int, int]:
+def _parse_limits_body(raw_body: bytes) -> tuple[int, int, int | None]:
     data = _parse_json_object(raw_body)
-    return _require_strict_int(data, "maxProfiles"), _require_strict_int(
-        data, "maxActiveLinks"
+    custom = (
+        _require_strict_int(data, "maxCustomTemplates")
+        if "maxCustomTemplates" in data
+        else None
+    )
+    return (
+        _require_strict_int(data, "maxProfiles"),
+        _require_strict_int(data, "maxActiveLinks"),
+        custom,
     )
 
 

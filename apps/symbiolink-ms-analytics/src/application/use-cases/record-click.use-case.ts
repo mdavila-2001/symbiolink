@@ -1,3 +1,4 @@
+import { normalizeTargetType } from '../../domain/models/analytics.model.js';
 import type {
   AnalyticsRepository,
   TransactionSession,
@@ -8,6 +9,9 @@ export class RecordClickUseCase {
   public constructor(private readonly repository: AnalyticsRepository) {}
 
   public async execute(input: LinkClickInput, session?: TransactionSession): Promise<void> {
-    await this.repository.persistClick(input, session);
+    await this.repository.persistClick(
+      { ...input, targetType: normalizeTargetType(input.targetType) },
+      session,
+    );
   }
 }

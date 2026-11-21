@@ -12,6 +12,7 @@ public final class ProfileResponse {
     private final String bio;
     private final String avatarUrl;
     private final String themeId;
+    private final UUID customTemplateId;
     private final boolean hideBranding;
     private final String status;
 
@@ -22,6 +23,7 @@ public final class ProfileResponse {
         this.bio = view.bio().orElse(null);
         this.avatarUrl = view.avatarUrl().orElse(null);
         this.themeId = view.themeId();
+        this.customTemplateId = view.customTemplateId().orElse(null);
         this.hideBranding = view.hideBranding();
         this.status = view.status();
     }
@@ -53,6 +55,10 @@ public final class ProfileResponse {
 
     public String getThemeId() {
         return themeId;
+    }
+
+    public UUID getCustomTemplateId() {
+        return customTemplateId;
     }
 
     public boolean isHideBranding() {

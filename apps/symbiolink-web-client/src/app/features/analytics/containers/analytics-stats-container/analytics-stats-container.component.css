@@ -16,6 +16,7 @@
 
 .stats-topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sl-space-4);
@@ -68,19 +69,37 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: var(--sl-space-4);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sl-space-3);
+}
+
+@media (max-width: 639px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-card:last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .kpi-card {
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-1-5);
-  padding: var(--sl-space-5);
+  padding: var(--sl-space-4);
+  min-width: 0;
   background: var(--sl-color-surface);
   border: var(--sl-border-width) solid var(--sl-color-border);
   border-radius: var(--sl-radius-lg);
   box-shadow: var(--sl-shadow-card);
+  transition: border-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+@media (hover: hover) {
+  .kpi-card:hover {
+    border-color: var(--sl-color-border-strong);
+  }
 }
 
 .kpi-card__label {

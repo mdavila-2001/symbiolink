@@ -28,6 +28,16 @@ export class GetDashboardUseCase {
       this.repository.fetchDailyLinkClicks(profileId, range),
     ]);
     const periodMetrics = buildPeriodMetrics(range, dailyVisits, dailyClicks);
+    const standardLinkClicks =
+      linkSummary.standardLinkClicks ??
+      linkSummary.links
+        .filter((item) => item.targetType !== 'SOCIAL')
+        .reduce((sum, item) => sum + item.totalClicks, 0);
+    const socialLinkClicks =
+      linkSummary.socialLinkClicks ??
+      linkSummary.links
+        .filter((item) => item.targetType === 'SOCIAL')
+        .reduce((sum, item) => sum + item.totalClicks, 0);
 
     return {
       profileId,
@@ -35,6 +45,8 @@ export class GetDashboardUseCase {
       totalVisits: profileTotals.totalVisits,
       todayClicks: linkSummary.todayClicks,
       totalClicks: linkSummary.totalClicks,
+      standardLinkClicks,
+      socialLinkClicks,
       links: linkSummary.links,
       period: periodMetrics.period,
       dailySeries: periodMetrics.dailySeries,

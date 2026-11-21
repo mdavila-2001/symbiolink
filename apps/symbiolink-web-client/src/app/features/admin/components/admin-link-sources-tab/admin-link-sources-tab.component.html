@@ -1,0 +1,158 @@
+<section class="sources-tab" aria-label="Catálogo persistente de fuentes y plataformas">
+  <header class="sources-header">
+    <div>
+      <h2 class="tab-title">Catálogo de Fuentes e Íconos en Base de Datos</h2>
+      <p class="tab-description">
+        Gestiona plataformas sociales, portafolios y enlaces preconfigurados sin redespliegue.
+      </p>
+    </div>
+    <div class="header-actions">
+      <app-button variant="secondary" size="sm" (pressed)="refreshRequested.emit()">
+        Actualizar catálogo
+      </app-button>
+      <app-button variant="primary" size="sm" (pressed)="toggleCreateForm()">
+        {{ showCreateForm() ? 'Cerrar formulario' : 'Nueva fuente' }}
+      </app-button>
+    </div>
+  </header>
+
+  @if (showCreateForm()) {
+    <form class="create-panel" (submit)="submitCreate($event)" novalidate>
+      <div class="create-grid">
+        <app-text-input
+          fieldId="admin-source-code"
+          label="Código slug único"
+          placeholder="ej. substack"
+          [required]="true"
+          [(value)]="codeInput"
+        />
+        <app-text-input
+          fieldId="admin-source-name"
+          label="Nombre visible"
+          placeholder="ej. Substack"
+          [required]="true"
+          [(value)]="nameInput"
+        />
+        <app-select
+          fieldId="admin-source-category"
+          label="Categoría"
+          [options]="categoryOptions"
+          [(value)]="categoryInput"
+        />
+        <app-select
+          fieldId="admin-source-icon"
+          label="Ícono SVG"
+          [options]="iconKeyOptions"
+          [(value)]="iconKeyInput"
+        />
+        <app-text-input
+          fieldId="admin-source-baseurl"
+          label="Prefijo Base URL"
+          placeholder="https://"
+          [required]="true"
+          [(value)]="baseUrlInput"
+        />
+        <app-text-input
+          fieldId="admin-source-placeholder"
+          label="URL de ejemplo"
+          placeholder="https://tu.substack.com"
+          [required]="true"
+          [(value)]="placeholderInput"
+        />
+        <app-text-input
+          fieldId="admin-source-color"
+          label="Color de marca (HEX)"
+          placeholder="#2563EB"
+          [(value)]="brandColorInput"
+        />
+        <div class="preview-box">
+          <span class="muted-label">Vista de ícono</span>
+          <app-source-icon
+            [iconKey]="iconKeyInput()"
+            [brandColor]="brandColorInput()"
+            size="lg"
+          />
+        </div>
+      </div>
+
+      @if (formError(); as err) {
+        <p class="form-error" role="alert">{{ err }}</p>
+      }
+
+      <div class="form-actions">
+        <app-button type="submit" size="sm">Guardar fuente en BD</app-button>
+      </div>
+    </form>
+  }
+
+  <div class="search-row">
+    <app-text-input
+      fieldId="admin-sources-filter"
+      label="Buscar fuente por nombre, código o categoría"
+      placeholder="Ej. Portafolio, briefcase, spotify..."
+      [(value)]="filterQuery"
+    />
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-loader [rows]="5" />
+  } @else if (filteredSources().length === 0) {
+    <app-empty-state-card
+      title="Sin fuentes coincidentes"
+      description="No hay fuentes registradas que coincidan con tu búsqueda."
+      actionLabel="Actualizar catálogo"
+      (actionTriggered)="refreshRequested.emit()"
+    />
+  } @else {
+    <div class="table-container">
+      <table class="sources-table" aria-label="Listado de fuentes en base de datos">
+        <thead>
+          <tr>
+            <th>Ícono y Nombre</th>
+            <th>Código</th>
+            <th>Categoría</th>
+            <th>Prefijo URL</th>
+            <th>Estado</th>
+            <th class="actions-col">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (source of filteredSources(); track source.id) {
+            <tr>
+              <td>
+                <div class="source-cell">
+                  <app-source-icon
+                    [iconKey]="source.iconKey"
+                    [iconUrl]="source.iconUrl"
+                    [brandColor]="source.brandColor"
+                    size="sm"
+                  />
+                  <strong>{{ source.name }}</strong>
+                </div>
+              </td>
+              <td><code>{{ source.code }}</code></td>
+              <td>{{ source.category }}</td>
+              <td class="url-cell">{{ source.baseUrl }}</td>
+              <td>
+                <app-badge
+                  [tone]="source.active ? 'success' : 'warning'"
+                  [label]="source.active ? 'Activa' : 'Inactiva'"
+                />
+              </td>
+              <td class="actions-col">
+                <app-button
+                  [variant]="source.active ? 'secondary' : 'primary'"
+                  size="sm"
+                  [state]="actionInProgressId() === source.id ? 'loading' : 'idle'"
+                  (pressed)="toggleActive(source)"
+                >
+                  {{ source.active ? 'Desactivar' : 'Activar' }}
+                </app-button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

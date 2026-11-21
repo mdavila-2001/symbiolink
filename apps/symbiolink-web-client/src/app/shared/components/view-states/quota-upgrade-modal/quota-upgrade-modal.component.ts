@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
-  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PlanCode,
   PRO_MONTHLY_PRICE_LABEL,
   QuotaLockContext,
+  ULTRA_MONTHLY_PRICE_LABEL,
   UPGRADE_TARGET_PLAN,
 } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../atoms/badge/badge.component';
@@ -28,7 +28,16 @@ export class QuotaUpgradeModalComponent {
   readonly dismissed = output<void>();
 
   protected readonly proPrice = PRO_MONTHLY_PRICE_LABEL;
-  protected readonly enterprisePrice = ENTERPRISE_MONTHLY_PRICE_LABEL;
+  protected readonly ultraPrice = ULTRA_MONTHLY_PRICE_LABEL;
+  protected readonly showProUpgrade = computed<boolean>(
+    () => this.quotaContext().currentPlan === 'BASICO',
+  );
+  protected readonly showUltraUpgrade = computed<boolean>(
+    () => this.quotaContext().currentPlan !== 'ULTRA',
+  );
+  protected readonly dismissLabel = computed<string>(() =>
+    this.quotaContext().currentPlan === 'BASICO' ? 'Continuar con Plan Básico' : 'Cerrar aviso',
+  );
 
   protected requestUpgrade(plan: PlanCode = UPGRADE_TARGET_PLAN): void {
     this.upgradeRequested.emit(plan);

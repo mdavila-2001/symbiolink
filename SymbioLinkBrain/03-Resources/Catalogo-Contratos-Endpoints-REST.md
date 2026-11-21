@@ -132,7 +132,7 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 
 | Método | Ruta (API Gateway) | Microservicio Destino | Comando / Caso de Uso | Códigos HTTP Esperados |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/payments/checkout-sessions` | `ms-payment` | `CreateCheckoutSession` (`PRO` / `ENTERPRISE`, solo `MONTHLY`: `ANNUAL` → `422 ERR_VALIDATION_422`) | `201 Created` / `401` / `409 DuplicatePendingPayment` / `422` |
+| `POST` | `/api/v1/payments/checkout-sessions` | `ms-payment` | `CreateCheckoutSession` (`PRO` / `ULTRA`, solo `MONTHLY`: `ANNUAL` → `422 ERR_VALIDATION_422`) | `201 Created` / `401` / `409 DuplicatePendingPayment` / `422` |
 | `GET`  | `/api/v1/payments/latest` | `ms-payment` | `GetPayment.executeLatest` (recuperación tras recarga; `?status=SUCCEEDED` opcional; anti-IDOR `accountId`) | `200 OK` / `401` / `404 ERR_PAYMENT_NOT_FOUND_404` |
 | `GET`  | `/api/v1/payments/:paymentId` | `ms-payment` | `GetPayment` (anti-IDOR `(id, accountId)`) | `200 OK` / `401` / `404 PaymentNotFound` |
 | `POST` | `/api/v1/payments/:paymentId/mock-outcome` | `ms-payment` | `SimulateMockOutcome` (solo con `PAYMENT_GATEWAY_PROVIDER=mock` explícito, anti-IDOR) | `200 OK` / `401` / `403` / `404` / `409 InvalidPaymentState` |
@@ -141,6 +141,17 @@ Respuesta `201 Created` (nuevo) o `200 OK` (deduplicado):
 | `POST` | `/api/v1/plans/downgrade` | `ms-plan` | `DowngradeToBasic` (bajada inmediata) | `200 OK` / `401 Unauthenticated` / `409 InvalidPlanTransition` / `409 SubscriptionNotReady` |
 | `POST` | `/api/v1/plans/cancel` | `ms-plan` | `CancelSubscriptionAtPeriodEnd` (US-12: marca `cancel_at_period_end = true`, conserva derechos hasta `currentPeriodEnd`, idempotente) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `409 ERR_INVALID_PLAN_TRANSITION_409` / `409 ERR_SUBSCRIPTION_NOT_READY_409` |
 | `PATCH`| `/api/v1/profiles/:id/branding` | `ms-profile` | `HideBranding` (`removeBranding`) | `200 OK` / `403 ERR_BRANDING_HIDE_REJECTED_403` |
+| `GET`  | `/api/v1/profiles/custom-templates` | `ms-profile` | `ListCustomTemplates` (anti-IDOR `accountId`) | `200 OK` / `401` |
+| `POST` | `/api/v1/profiles/custom-templates` | `ms-profile` | `CreateCustomTemplate` (cuota `maxCustomTemplates`: BASICO 0, PRO 1, ULTRA 5; plantilla base existente, activa y permitida; tokens validados) | `201 Created` / `403 CUSTOM_TEMPLATE_QUOTA_REJECTED` / `422` |
+| `PATCH`| `/api/v1/profiles/custom-templates/:id` | `ms-profile` | `UpdateCustomTemplate` (anti-IDOR `(id, accountId)`) | `200 OK` / `404` / `422` |
+| `DELETE`| `/api/v1/profiles/custom-templates/:id` | `ms-profile` | `DeleteCustomTemplate` (desasigna los perfiles que lo usaban) | `204 No Content` / `404` |
+| `PATCH`| `/api/v1/profiles/:id/custom-template` | `ms-profile` | `AssignCustomTemplate` (`customTemplateId` o `null` para volver a la plantilla base) | `200 OK` / `404` |
+| `GET`  | `/api/v1/link-sources` | `ms-profile` | `ListLinkSources` (catálogo público de fuentes activas, con búsqueda) | `200 OK` |
+| `GET` / `POST` / `PATCH` | `/api/v1/admin/link-sources[/:sourceId]` | `ms-profile` | `ManageLinkSources` (solo `ROLE_ADMIN`) | `200` / `201` / `403` / `409` |
+| `GET`  | `/api/v1/go/:id` | `ms-profile` | `ResolveGoLink` (enlace normal o red social; registra `analytics.link.clicked` con `targetType`) | `302` / `404` |
+| `GET`  | `/api/v1/admin/payments/blocked-cards` | `ms-payment` | `ListBlockedCards` (solo `ROLE_ADMIN`) | `200 OK` / `403` |
+| `GET`  | `/api/v1/admin/payments/error-logs` | `ms-payment` | `ListPaymentErrorLogs` (solo `ROLE_ADMIN`) | `200 OK` / `403` |
+| `POST` | `/api/v1/admin/payments/blocked-cards/:id/unblock` | `ms-payment` | `UnblockCard` (motivo auditado, solo `ROLE_ADMIN`) | `200 OK` / `403` / `404` |
 
 > [!WARNING] Seguridad en Webhooks (`ms-payment`)
 > `POST /api/v1/payments/webhooks/mock` existe **únicamente dentro de la red interna** (`ms-payment`) autenticado por firma exacta (`X-Payment-Signature`). El API Gateway **no** expone `/api/v1/payments/webhooks/*` como ruta pública.
@@ -223,7 +234,7 @@ Respuesta `200 OK`:
 | `PATCH`| `/api/v1/admin/templates/:id/publish` | `ms-template` | `PublishTemplate` | `200 OK` / `401` / `403` / `404` |
 | `PATCH`| `/api/v1/admin/templates/:id/deactivate` | `ms-template` | `DeactivateTemplate` | `200 OK` / `401` / `403` / `404` / `409` |
 | `PATCH`| `/api/v1/admin/plans/:tier/limits` *(T-04.11)* | `ms-plan` | `ChangePlanLimits` (cuerpo `{ maxProfiles: number (>=1), maxActiveLinks: number (>=1 o -1) }`; actualiza `plan_core.plan_features`, emite `plan.entitlements.changed` en lotes acotados por cuenta del tier y registra auditoría sin PII; devuelve `{ tier, name, maxProfiles, maxActiveLinks, updatedAccounts, outboxEventsQueued }`) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_NOT_FOUND_404` / `422 ERR_VALIDATION_422` |
-| `PATCH`| `/api/v1/admin/plans/accounts/:accountId` | `ms-plan` | `AssignAccountPlan` (asigna nivel `BASICO`/`PRO`/`ENTERPRISE` a una cuenta específica, emite `plan.entitlements.changed` y audita sin PII) | `200 OK` / `401` / `403` / `422` |
+| `PATCH`| `/api/v1/admin/plans/accounts/:accountId` | `ms-plan` | `AssignAccountPlan` (asigna nivel `BASICO`/`PRO`/`ULTRA` a una cuenta específica, emite `plan.entitlements.changed` y audita sin PII) | `200 OK` / `401` / `403` / `422` |
 | `GET`  | `/api/v1/admin/users` | `ms-identity` | `ListAccountsForAdmin` (`?page=&size=&q=&status=`, búsqueda parametrizada por email/UUID y estado `ACTIVE`/`SUSPENDED`; devuelve `accountId`, `maskedEmail`, `role`, `status`, `createdAt`) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `422 ERR_VALIDATION_422` |
 | `PATCH`| `/api/v1/admin/users/:id/suspend` | `ms-identity` | `SuspendAccount` (idempotente; revoca `refresh_sessions`, escribe `jwt:account:blocked:<id>` en Redis y publica `identity.user.suspended` en Outbox; ver [[ADR-017-Revocacion-de-Sesiones-por-Cuenta-en-Redis]]) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `409 ERR_CANNOT_SUSPEND_SELF_409` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |
 | `PATCH`| `/api/v1/admin/users/:id/reactivate` | `ms-identity` | `ReactivateAccount` (idempotente; borra `jwt:account:blocked:<id>` en Redis y publica `identity.user.reactivated` en Outbox) | `200 OK` / `401 ERR_UNAUTHENTICATED_401` / `403 ERR_FORBIDDEN_403` / `404 ERR_ACCOUNT_NOT_FOUND_404` / `503 ERR_SESSION_STORE_UNAVAILABLE_503` |

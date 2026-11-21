@@ -94,8 +94,32 @@ class EntitlementsChangedListenerTest {
 
         listener.onEntitlementsChanged(valid);
 
+        // The event predates the custom design quota: PRO keeps its tier default (1) instead of dropping to 0.
         Entitlements expected = new Entitlements(
-                new AccountId(accountId), "PRO", 3, -1, true, true, true, true);
+                new AccountId(accountId), "PRO", 3, -1, true, true, true, true, 1);
+        verify(syncEntitlementsUseCase).execute(eventId, expected);
+    }
+
+    @Test
+    void forwardsUltraMaxCustomTemplatesQuotaToSyncEntitlementsUseCase() {
+        UUID eventId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        EntitlementsChangedEvent ultraEvent = new EntitlementsChangedEvent(
+                eventId,
+                "plan.entitlements.changed",
+                accountId.toString(),
+                "2026-11-20T00:00:00Z",
+                new EntitlementsChangedEvent.Payload(
+                        accountId, "ULTRA", 20, -1, true, true, true, true, 5),
+                null,
+                null,
+                null,
+                null);
+
+        listener.onEntitlementsChanged(ultraEvent);
+
+        Entitlements expected = new Entitlements(
+                new AccountId(accountId), "ULTRA", 20, -1, true, true, true, true, 5);
         verify(syncEntitlementsUseCase).execute(eventId, expected);
     }
 }

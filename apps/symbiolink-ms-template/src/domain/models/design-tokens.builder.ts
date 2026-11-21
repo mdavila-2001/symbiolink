@@ -18,6 +18,9 @@ const DEFAULT_TEXT = '#111827';
 const DEFAULT_BORDER = '#E5E7EB';
 const DEFAULT_THIN_WIDTH = '1px';
 const DEFAULT_PILL_RADIUS = '9999px';
+const SAFE_MEDIA_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)$/;
+const SAFE_CSS_GRADIENT_PATTERN = /^(linear|radial|conic)-gradient\([^;{}<>]+\)$/i;
+const UNSAFE_CSS_VALUE_PATTERN = /[;{}<>]|javascript:|expression\(/i;
 
 export class DesignTokensBuilder {
   private globalTokens?: GlobalTokens;
@@ -232,10 +235,10 @@ export class DesignTokensBuilder {
       this.backgroundMediaTokens = undefined;
       return this;
     }
-    this.validateBackgroundMedia(media);
+    const sanitizedUrl = this.validateBackgroundMedia(media);
     this.backgroundMediaTokens = Object.freeze({
       type: media.type,
-      url: this.readRequiredString(media.url, 'tokens.backgroundMedia.url'),
+      url: sanitizedUrl,
       opacity: media.opacity,
       blur: media.blur,
     });
@@ -280,13 +283,14 @@ export class DesignTokensBuilder {
     });
   }
 
-  private validateBackgroundMedia(media: BackgroundMediaTokens): void {
+  private validateBackgroundMedia(media: BackgroundMediaTokens): string {
     this.assertObject(media, 'tokens.backgroundMedia');
     if (!BACKGROUND_MEDIA_TYPES.includes(media.type)) {
       throw new InvalidTemplateDataException(
         'Invalid backgroundMedia.type value.',
       );
     }
+    const url = this.validateMediaUrl(media);
     this.assertFiniteNumber(
       media.opacity,
       'tokens.backgroundMedia.opacity',
@@ -299,6 +303,27 @@ export class DesignTokensBuilder {
       0,
       1000,
     );
+    return url;
+  }
+
+  private validateMediaUrl(media: BackgroundMediaTokens): string {
+    const url = this.readRequiredString(media.url, 'tokens.backgroundMedia.url');
+    if (UNSAFE_CSS_VALUE_PATTERN.test(url)) {
+      throw new InvalidTemplateDataException(
+        'tokens.backgroundMedia.url contains unsafe characters.',
+      );
+    }
+    const isMediaUrl = SAFE_MEDIA_URL_PATTERN.test(url);
+    const valid =
+      media.type === 'GRADIENT'
+        ? isMediaUrl || SAFE_CSS_GRADIENT_PATTERN.test(url)
+        : isMediaUrl;
+    if (!valid) {
+      throw new InvalidTemplateDataException(
+        'Invalid tokens.backgroundMedia.url format for selected type.',
+      );
+    }
+    return url;
   }
 
   private assertObject(value: unknown, fieldName: string): void {

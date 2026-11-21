@@ -12,6 +12,7 @@ export interface PlanTierConfig {
   readonly priceLabel: string;
   readonly maxProfiles: number;
   readonly maxActiveLinks: number;
+  readonly maxCustomTemplates?: number;
   readonly premiumTemplates: boolean;
   readonly removeBranding: boolean;
   readonly scheduledLinks: boolean;
@@ -22,11 +23,13 @@ export interface TierLimitsUpdateEvent {
   readonly tier: PlanCode;
   readonly maxProfiles: number;
   readonly maxActiveLinks: number;
+  readonly maxCustomTemplates?: number;
 }
 
 interface TierDraft {
   readonly maxProfiles: string;
   readonly maxActiveLinks: string;
+  readonly maxCustomTemplates: string;
 }
 
 export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
@@ -36,6 +39,7 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     priceLabel: '$0.00 / mes',
     maxProfiles: 1,
     maxActiveLinks: 5,
+    maxCustomTemplates: 0,
     premiumTemplates: false,
     removeBranding: false,
     scheduledLinks: false,
@@ -47,17 +51,19 @@ export const DEFAULT_TIERS_CONFIG: readonly PlanTierConfig[] = [
     priceLabel: '$9.99 / mes',
     maxProfiles: 10,
     maxActiveLinks: UNLIMITED_MARKER,
+    maxCustomTemplates: 1,
     premiumTemplates: true,
     removeBranding: true,
     scheduledLinks: true,
     advancedAnalytics: true,
   },
   {
-    code: 'ENTERPRISE',
-    name: 'Plan Enterprise',
+    code: 'ULTRA',
+    name: 'Plan Ultra',
     priceLabel: '$29.99 / mes',
     maxProfiles: 20,
     maxActiveLinks: UNLIMITED_MARKER,
+    maxCustomTemplates: 5,
     premiumTemplates: true,
     removeBranding: true,
     scheduledLinks: true,
@@ -73,6 +79,7 @@ function buildDraftMap(
     result[tier.code] = {
       maxProfiles: String(tier.maxProfiles),
       maxActiveLinks: String(tier.maxActiveLinks),
+      maxCustomTemplates: String(tier.maxCustomTemplates ?? 0),
     };
   }
   return result;
@@ -98,6 +105,10 @@ function validateTierDraft(draft: TierDraft | undefined): string | null {
   const links = parseStrictInt(draft.maxActiveLinks);
   if (links === null || (links !== UNLIMITED_MARKER && links < MIN_QUOTA_VALUE)) {
     return 'Enlaces activos debe ser >= 1 o -1 para ilimitados.';
+  }
+  const custom = parseStrictInt(draft.maxCustomTemplates);
+  if (custom === null || (custom !== UNLIMITED_MARKER && custom < 0)) {
+    return 'Plantillas personalizadas debe ser >= 0 o -1 para ilimitadas.';
   }
   return null;
 }
@@ -146,7 +157,13 @@ export class AdminPlansTabComponent {
   }
 
   protected draftOf(tierCode: PlanCode): TierDraft {
-    return this.drafts()[tierCode] ?? { maxProfiles: '1', maxActiveLinks: '5' };
+    return (
+      this.drafts()[tierCode] ?? {
+        maxProfiles: '1',
+        maxActiveLinks: '5',
+        maxCustomTemplates: '0',
+      }
+    );
   }
 
   protected errorOf(tierCode: PlanCode): string | null {
@@ -158,6 +175,11 @@ export class AdminPlansTabComponent {
     return parsed === UNLIMITED_MARKER ? 'Ilimitados' : `${rawLinks} enlaces`;
   }
 
+  protected formatCustomHint(rawCustom: string): string {
+    const parsed = parseStrictInt(rawCustom);
+    return parsed === UNLIMITED_MARKER ? 'Ilimitadas' : `${rawCustom} máx.`;
+  }
+
   protected submitTierLimits(tierCode: PlanCode): void {
     const draft = this.drafts()[tierCode];
     const error = validateTierDraft(draft);
@@ -167,7 +189,13 @@ export class AdminPlansTabComponent {
     }
     const maxProfiles = parseStrictInt(draft.maxProfiles) ?? MIN_QUOTA_VALUE;
     const maxActiveLinks = parseStrictInt(draft.maxActiveLinks) ?? MIN_QUOTA_VALUE;
-    this.limitsUpdated.emit({ tier: tierCode, maxProfiles, maxActiveLinks });
+    const maxCustomTemplates = parseStrictInt(draft.maxCustomTemplates) ?? 0;
+    this.limitsUpdated.emit({
+      tier: tierCode,
+      maxProfiles,
+      maxActiveLinks,
+      maxCustomTemplates,
+    });
   }
 
   private clearErrorFor(tierCode: PlanCode): void {

@@ -31,6 +31,24 @@ describe('PostgresAnalyticsAdapter', () => {
     expect(rollupCall?.[0]).not.toContain('unique_visitors');
   });
 
+  it('persists SOCIAL target_type in both link_clicks and daily_link_rollups', async () => {
+    await adapter.persistClick({
+      linkId: '44444444-4444-4444-8444-444444444444',
+      profileId: PROFILE_ID,
+      targetType: 'SOCIAL',
+    });
+
+    const clickCall = mockClient.query.mock.calls.find(
+      (call) => typeof call[0] === 'string' && call[0].includes('link_clicks'),
+    );
+    const rollupCall = mockClient.query.mock.calls.find(
+      (call) => typeof call[0] === 'string' && call[0].includes('daily_link_rollups'),
+    );
+    expect(clickCall?.[1]).toContain('SOCIAL');
+    expect(rollupCall?.[0]).toContain('target_type = EXCLUDED.target_type');
+    expect(rollupCall?.[1]).toContain('SOCIAL');
+  });
+
   it('upserts and reads account_entitlements with version guard', async () => {
     const accountId = '22222222-2222-4222-8222-222222222222';
     await adapter.upsertAccountEntitlements({
@@ -109,14 +127,14 @@ describe('PostgresAnalyticsAdapter', () => {
   it('reads period metrics strictly from CQRS rollup tables using parameterized UTC dates', async () => {
     mockPool.query
       .mockResolvedValueOnce({ rows: [{ day: '2026-11-11', total_visits: 6 }] })
-      .mockResolvedValueOnce({ rows: [{ day: '2026-11-12', link_id: 'link-1', total_clicks: 3 }] });
+      .mockResolvedValueOnce({ rows: [{ day: '2026-11-12', link_id: 'link-1', target_type: 'LINK', total_clicks: 3 }] });
 
     const range = UtcDateRange.resolve('2026-11-10', '2026-11-12');
     const visits = await adapter.fetchDailyProfileVisits(PROFILE_ID, range);
     const clicks = await adapter.fetchDailyLinkClicks(PROFILE_ID, range);
 
     expect(visits).toEqual([{ date: '2026-11-11', visits: 6 }]);
-    expect(clicks).toEqual([{ date: '2026-11-12', linkId: 'link-1', clicks: 3 }]);
+    expect(clicks).toEqual([{ date: '2026-11-12', linkId: 'link-1', targetType: 'LINK', clicks: 3 }]);
     expect(mockPool.query).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('analytics_cqrs.daily_profile_rollups'),

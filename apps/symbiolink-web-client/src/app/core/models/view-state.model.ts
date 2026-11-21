@@ -1,9 +1,9 @@
 export type ViewState = 'LOADING' | 'LOADED' | 'EMPTY' | 'QUOTA_LOCKED_403' | 'ERROR';
 
-export type PlanCode = 'BASICO' | 'PRO' | 'ENTERPRISE';
+export type PlanCode = 'BASICO' | 'PRO' | 'ULTRA';
 
 export const PRO_MONTHLY_PRICE_LABEL = '$9.99 / mes';
-export const ENTERPRISE_MONTHLY_PRICE_LABEL = '$29.99 / mes';
+export const ULTRA_MONTHLY_PRICE_LABEL = '$29.99 / mes';
 
 /** Plan al que lleva cualquier CTA de upgrade. */
 export const UPGRADE_TARGET_PLAN: PlanCode = 'PRO';

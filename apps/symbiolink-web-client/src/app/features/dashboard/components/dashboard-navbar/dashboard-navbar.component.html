@@ -48,9 +48,9 @@
     <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
       planChangeLabel()
     }}</app-button>
-    @if (showEnterpriseOption()) {
-      <app-button variant="secondary" (pressed)="planChangeRequested.emit('ENTERPRISE')"
-        >Pasar a Enterprise</app-button
+    @if (showUltraOption()) {
+      <app-button variant="secondary" (pressed)="planChangeRequested.emit('ULTRA')"
+        >Pasar a Plan Ultra</app-button
       >
     }
     <app-button variant="secondary" (pressed)="manageSubscriptionRequested.emit()"

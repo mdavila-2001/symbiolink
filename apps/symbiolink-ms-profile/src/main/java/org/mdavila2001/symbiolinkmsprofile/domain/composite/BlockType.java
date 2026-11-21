@@ -9,10 +9,11 @@ public enum BlockType {
     SOCIALS_GROUP,
     MEDIA_EMBED,
     CONTACT,
+    DIVIDER,
     CONTAINER;
 
     public boolean isCustomContent() {
-        return this == HEADER || this == MEDIA_EMBED || this == CONTACT;
+        return this == HEADER || this == MEDIA_EMBED || this == CONTACT || this == DIVIDER;
     }
 
     public static BlockType fromRaw(String rawType) {

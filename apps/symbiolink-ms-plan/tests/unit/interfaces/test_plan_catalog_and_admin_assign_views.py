@@ -17,8 +17,8 @@ from plans.interfaces.api.views import AdminAssignAccountPlanView, PlanCatalogVi
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
-    ENTERPRISE_PLAN,
     PRO_PLAN,
+    ULTRA_PLAN,
     InMemoryPlanDefinitionRepository,
     InMemorySubscriptionRepository,
     RecordingUnitOfWork,
@@ -26,7 +26,7 @@ from tests.fakes.repositories import (
 
 
 def test_given_authenticated_user_when_get_plans_catalog_then_200_with_items() -> None:
-    repo = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN)
+    repo = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ULTRA_PLAN)
     uc = ListPlanDefinitionsUseCase(repo, PlanStrategyRegistry.with_defaults())
     req = RequestFactory().get("/api/v1/plans", headers={ACCOUNT_ID_HEADER: str(uuid4())})
 
@@ -35,7 +35,7 @@ def test_given_authenticated_user_when_get_plans_catalog_then_200_with_items() -
     assert isinstance(res, JsonResponse)
     assert res.status_code == HTTPStatus.OK
     items = json.loads(res.content)["items"]
-    assert [item["tier"] for item in items] == ["BASICO", "PRO", "ENTERPRISE"]
+    assert [item["tier"] for item in items] == ["BASICO", "PRO", "ULTRA"]
 
 
 def test_given_missing_auth_when_get_plans_catalog_then_401() -> None:
@@ -49,7 +49,7 @@ def test_given_missing_auth_when_get_plans_catalog_then_401() -> None:
 
 
 def test_given_admin_when_assign_account_plan_then_200_and_non_admin_403() -> None:
-    plans = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN)
+    plans = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ULTRA_PLAN)
     subs = InMemorySubscriptionRepository()
     outbox = InMemoryOutboxRepository()
     uc = AssignAccountPlanUseCase(

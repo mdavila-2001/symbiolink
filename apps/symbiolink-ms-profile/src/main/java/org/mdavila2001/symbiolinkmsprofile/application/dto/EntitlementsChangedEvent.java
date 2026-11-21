@@ -24,10 +24,32 @@ public record EntitlementsChangedEvent(
             Boolean premiumTemplates,
             Boolean removeBranding,
             Boolean scheduledLinks,
-            Boolean advancedAnalytics) {
+            Boolean advancedAnalytics,
+            Integer maxCustomTemplates) {
 
         public Payload(UUID accountId, String tier, Integer maxProfiles, Integer maxActiveLinks) {
-            this(accountId, tier, maxProfiles, maxActiveLinks, false, false, false, false);
+            this(accountId, tier, maxProfiles, maxActiveLinks, false, false, false, false, null);
+        }
+
+        public Payload(
+                UUID accountId,
+                String tier,
+                Integer maxProfiles,
+                Integer maxActiveLinks,
+                Boolean premiumTemplates,
+                Boolean removeBranding,
+                Boolean scheduledLinks,
+                Boolean advancedAnalytics) {
+            this(
+                    accountId,
+                    tier,
+                    maxProfiles,
+                    maxActiveLinks,
+                    premiumTemplates,
+                    removeBranding,
+                    scheduledLinks,
+                    advancedAnalytics,
+                    null);
         }
     }
 
@@ -88,5 +110,21 @@ public record EntitlementsChangedEvent(
 
     public boolean resolvedAdvancedAnalytics() {
         return payload != null && Boolean.TRUE.equals(payload.advancedAnalytics());
+    }
+
+    public int resolvedMaxCustomTemplates() {
+        if (payload != null && payload.maxCustomTemplates() != null) {
+            return payload.maxCustomTemplates();
+        }
+        return defaultMaxCustomTemplatesForTier();
+    }
+
+    /** Events published before the quota existed carry no value: a missing field must not wipe designs. */
+    private int defaultMaxCustomTemplatesForTier() {
+        return switch (resolvedTier().trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "PRO" -> 1;
+            case "ULTRA", "ENTERPRISE" -> 5;
+            default -> 0;
+        };
     }
 }

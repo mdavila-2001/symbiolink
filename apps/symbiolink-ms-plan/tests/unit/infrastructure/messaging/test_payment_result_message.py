@@ -17,7 +17,7 @@ def body(**overrides: object) -> bytes:
         "eventType": "payment.succeeded",
         "paymentId": str(uuid4()),
         "accountId": str(uuid4()),
-        "planCode": "ENTERPRISE",
+        "planCode": "ULTRA",
         "billingPeriod": "ANNUAL",
         "amountMinor": 29900,
         "currency": "USD",
@@ -32,9 +32,15 @@ def test_given_succeeded_event_when_parse_then_command_has_outcome_plan_and_occu
     command = parse_payment_result(body())
 
     assert command.outcome is PaymentOutcome.SUCCEEDED
-    assert command.plan is PlanTier.ENTERPRISE
+    assert command.plan is PlanTier.ULTRA
     assert command.event_type == "payment.succeeded"
     assert command.occurred_at == datetime(2026, 11, 16, 20, 15, tzinfo=UTC)
+
+
+def test_given_legacy_enterprise_plan_code_when_parse_then_maps_to_ultra() -> None:
+    command = parse_payment_result(body(planCode="ENTERPRISE"))
+
+    assert command.plan is PlanTier.ULTRA
 
 
 def test_given_legacy_event_without_occurred_at_when_parse_then_no_payment_occurred_at() -> None:

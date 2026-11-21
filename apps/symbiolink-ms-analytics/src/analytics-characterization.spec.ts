@@ -186,13 +186,18 @@ describe('Analytics HTTP contract', () => {
       if (sql.includes('daily_link_rollups') && sql.includes("to_char(date, 'YYYY-MM-DD')")) {
         return Promise.resolve({
           rows: [
-            { day: '2026-11-10', link_id: LINK_B, total_clicks: 1 },
-            { day: '2026-11-11', link_id: LINK_A, total_clicks: 6 },
+            { day: '2026-11-10', link_id: LINK_B, target_type: 'SOCIAL', total_clicks: 1 },
+            { day: '2026-11-11', link_id: LINK_A, target_type: 'LINK', total_clicks: 6 },
           ],
         });
       }
       if (sql.includes('daily_link_rollups')) {
-        return Promise.resolve({ rows: [{ link_id: LINK_A, today_clicks: 2, total_clicks: 7 }] });
+        return Promise.resolve({
+          rows: [
+            { link_id: LINK_A, target_type: 'LINK', today_clicks: 2, total_clicks: 7 },
+            { link_id: LINK_B, target_type: 'SOCIAL', today_clicks: 1, total_clicks: 1 },
+          ],
+        });
       }
       return Promise.resolve({ rows: [] });
     });
@@ -206,9 +211,14 @@ describe('Analytics HTTP contract', () => {
       profileId: PROFILE_ID,
       todayVisits: 3,
       totalVisits: 10,
-      todayClicks: 2,
-      totalClicks: 7,
-      links: [{ linkId: '44444444-4444-4444-8444-444444444444', todayClicks: 2, totalClicks: 7 }],
+      todayClicks: 3,
+      totalClicks: 8,
+      standardLinkClicks: 7,
+      socialLinkClicks: 1,
+      links: [
+        { linkId: LINK_A, targetType: 'LINK', todayClicks: 2, totalClicks: 7 },
+        { linkId: LINK_B, targetType: 'SOCIAL', todayClicks: 1, totalClicks: 1 },
+      ],
       period: { from: '2026-11-10', to: '2026-11-12', totalVisits: 4, totalClicks: 7 },
     });
     expect(res.body.dailySeries).toEqual([
@@ -217,8 +227,8 @@ describe('Analytics HTTP contract', () => {
       { date: '2026-11-12', visits: 0, clicks: 0 },
     ]);
     expect(res.body.topLinks).toEqual([
-      { linkId: LINK_A, clicks: 6 },
-      { linkId: LINK_B, clicks: 1 },
+      { linkId: LINK_A, targetType: 'LINK', clicks: 6 },
+      { linkId: LINK_B, targetType: 'SOCIAL', clicks: 1 },
     ]);
   });
 

@@ -7,6 +7,7 @@ from plans.domain.strategies.plan_entitlement_strategy import PlanEntitlementStr
 
 BASIC_MAX_PROFILES: Final[int] = 1
 BASIC_MAX_ACTIVE_LINKS: Final[int] = 5
+BASIC_MAX_CUSTOM_TEMPLATES: Final[int] = 0
 
 
 class BasicPlanStrategy(PlanEntitlementStrategy):
@@ -22,4 +23,5 @@ class BasicPlanStrategy(PlanEntitlementStrategy):
             remove_branding=False,
             scheduled_links=False,
             advanced_analytics=False,
+            max_custom_templates=QuotaLimit.of(BASIC_MAX_CUSTOM_TEMPLATES),
         )

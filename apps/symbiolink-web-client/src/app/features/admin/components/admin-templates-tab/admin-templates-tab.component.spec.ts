@@ -180,4 +180,102 @@ describe('AdminTemplatesTabComponent', () => {
     const skeletons = fixture.nativeElement.querySelectorAll('app-skeleton-loader');
     expect(skeletons.length).toBeGreaterThan(0);
   });
+
+  it('Given admin studio opened for create, When JSON tokens are imported and created, Then preview updates and createRequested emits full tokens', () => {
+    fixture.componentRef.setInput('templates', []);
+    fixture.detectChanges();
+
+    const emitted: unknown[] = [];
+    component.createRequested.subscribe((cmd) => emitted.push(cmd));
+
+    const newBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Nueva plantilla'),
+    ) as HTMLButtonElement;
+    newBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-admin-template-preview')).not.toBeNull();
+
+    const jsonTab = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.trim() === 'JSON',
+    ) as HTMLButtonElement;
+    jsonTab.click();
+    fixture.detectChanges();
+
+    const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = JSON.stringify({
+      id: 'emerald-editorial',
+      name: 'Emerald Editorial',
+      category: 'CREATOR',
+      isPremium: true,
+      global: {
+        fontFamily: 'Merriweather, serif',
+        backgroundColor: '#064E3B',
+        textColor: '#ECFDF5',
+        accentColor: '#34D399',
+      },
+      button: {
+        variant: 'OUTLINE',
+        backgroundColor: '#064E3B',
+        textColor: '#34D399',
+        borderColor: '#34D399',
+      },
+    });
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const applyBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Aplicar JSON al estudio'),
+    ) as HTMLButtonElement;
+    applyBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Botón OUTLINE');
+
+    const submitBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Crear borrador'),
+    ) as HTMLButtonElement;
+    submitBtn.click();
+    fixture.detectChanges();
+
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]).toMatchObject({
+      id: 'emerald-editorial',
+      name: 'Emerald Editorial',
+      category: 'CREATOR',
+      isPremium: true,
+    });
+  });
+
+  it('Given invalid hex JSON import, When applied, Then validation status message warns admin', () => {
+    fixture.componentRef.setInput('templates', []);
+    fixture.detectChanges();
+
+    const newBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Nueva plantilla'),
+    ) as HTMLButtonElement;
+    newBtn.click();
+    fixture.detectChanges();
+
+    const jsonTab = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.trim() === 'JSON',
+    ) as HTMLButtonElement;
+    jsonTab.click();
+    fixture.detectChanges();
+
+    const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = JSON.stringify({
+      global: { backgroundColor: 'red', textColor: '#111827', accentColor: '#2563EB' },
+    });
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const applyBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Aplicar JSON al estudio'),
+    ) as HTMLButtonElement;
+    applyBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('#RRGGBB válido');
+  });
 });

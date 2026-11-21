@@ -34,10 +34,10 @@ function buttonLabels(root: HTMLElement): string[] {
 }
 
 describe('TemplateSelectorComponent', () => {
-  it('Given the four catalog templates, When rendered, Then four template cards exist', async () => {
+  it('Given the eight catalog templates, When rendered, Then eight template cards exist', async () => {
     const { root } = await render();
 
-    expect(root.querySelectorAll('app-template-card')).toHaveLength(4);
+    expect(root.querySelectorAll('app-template-card')).toHaveLength(8);
   });
 
   it('Given the Dark tab, When selected, Then categorySelected emits DARK', async () => {

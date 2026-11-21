@@ -35,7 +35,15 @@ export const SERVICES = [
     envVar: "PROFILE_DATABASE_URL",
     migration: "02_symbiolink_profile_db.sql",
     tables: {
-      profile_core: ["profiles", "links", "content_blocks", "entitlements_projections"],
+      profile_core: [
+        "profiles",
+        "links",
+        "content_blocks",
+        "entitlements_projections",
+        "template_policies",
+        "link_sources",
+        "custom_templates"
+      ],
       profile_infra: INFRA_TABLES
     },
     probeInsert: `INSERT INTO profile_core.profiles (account_id)
@@ -70,7 +78,10 @@ export const SERVICES = [
     name: "payments",
     envVar: "PAYMENTS_DATABASE_URL",
     migration: "07_symbiolink_payments_db.sql",
-    tables: { payments_core: ["payments"], payments_infra: ["outbox_messages", "webhook_events"] },
+    tables: {
+      payments_core: ["payments", "payment_error_logs", "blocked_cards"],
+      payments_infra: ["outbox_messages", "webhook_events"]
+    },
     probeInsert: outboxProbe("payments_infra")
   }
 ];

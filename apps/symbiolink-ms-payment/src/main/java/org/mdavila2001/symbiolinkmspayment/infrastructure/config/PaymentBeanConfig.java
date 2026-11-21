@@ -5,19 +5,27 @@ import java.time.Duration;
 import org.mdavila2001.symbiolinkmspayment.application.port.EventPublisher;
 import org.mdavila2001.symbiolinkmspayment.application.port.PaymentEventSerializer;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.ExpirePendingPaymentsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.ListBlockedCardsUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.ListPaymentErrorLogsUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.PaymentOutcomeRecorder;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.PublishOutboxMessagesUseCase;
-import org.mdavila2001.symbiolinkmspayment.application.usecase.GetPaymentUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.RequestRefundUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.SimulateMockOutcomeUseCase;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.SimulatedOutcomeTransactionService;
+import org.mdavila2001.symbiolinkmspayment.application.usecase.UnblockCardUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.CreateCheckoutSessionUseCase;
 import org.mdavila2001.symbiolinkmspayment.application.usecase.HandleGatewayWebhookUseCase;
+import org.mdavila2001.symbiolinkmspayment.domain.port.BlockedCardRepository;
+import org.mdavila2001.symbiolinkmspayment.domain.port.CardFingerprintHasher;
 import org.mdavila2001.symbiolinkmspayment.domain.port.OutboxRepository;
+import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentErrorLogRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentGateway;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.WebhookEventRepository;
+import org.mdavila2001.symbiolinkmspayment.infrastructure.adapter.HmacCardFingerprintHasher;
 import org.mdavila2001.symbiolinkmspayment.infrastructure.adapter.MockPaymentGatewayAdapter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -62,11 +70,44 @@ public class PaymentBeanConfig {
     }
 
     @Bean
+    public CardFingerprintHasher cardFingerprintHasher(
+            @Value("${payment.card.fingerprint-secret}") String secret) {
+        return new HmacCardFingerprintHasher(secret);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
+    public SimulatedOutcomeTransactionService simulatedOutcomeTransactionService(
+            PaymentRepository paymentRepository,
+            PaymentOutcomeRecorder outcomeRecorder,
+            BlockedCardRepository blockedCardRepository,
+            PaymentErrorLogRepository errorLogRepository,
+            Clock clock) {
+        return new SimulatedOutcomeTransactionService(
+                paymentRepository, outcomeRecorder, blockedCardRepository, errorLogRepository, clock);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "payment.gateway.provider", havingValue = "mock")
     public SimulateMockOutcomeUseCase simulateMockOutcomeUseCase(
-            PaymentRepository paymentRepository,
-            PaymentOutcomeRecorder outcomeRecorder) {
-        return new SimulateMockOutcomeUseCase(paymentRepository, outcomeRecorder);
+            SimulatedOutcomeTransactionService transactionService,
+            CardFingerprintHasher cardFingerprintHasher) {
+        return new SimulateMockOutcomeUseCase(transactionService, cardFingerprintHasher);
+    }
+
+    @Bean
+    public ListBlockedCardsUseCase listBlockedCardsUseCase(BlockedCardRepository blockedCardRepository) {
+        return new ListBlockedCardsUseCase(blockedCardRepository);
+    }
+
+    @Bean
+    public ListPaymentErrorLogsUseCase listPaymentErrorLogsUseCase(PaymentErrorLogRepository errorLogRepository) {
+        return new ListPaymentErrorLogsUseCase(errorLogRepository);
+    }
+
+    @Bean
+    public UnblockCardUseCase unblockCardUseCase(BlockedCardRepository blockedCardRepository, Clock clock) {
+        return new UnblockCardUseCase(blockedCardRepository, clock);
     }
 
     @Bean

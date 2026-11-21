@@ -60,4 +60,21 @@ describe('QuotaUpgradeModalComponent', () => {
     expect(root.querySelector('.panel--warning')).not.toBeNull();
     expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it('Given a PRO user hitting a quota limit, When rendered, Then only Plan Ultra upgrade is offered', async () => {
+    await TestBed.configureTestingModule({
+      imports: [QuotaUpgradeModalComponent],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(QuotaUpgradeModalComponent);
+    fixture.componentRef.setInput('quotaContext', { ...CONTEXT, currentPlan: 'PRO' });
+    const upgrades: PlanCode[] = [];
+    fixture.componentInstance.upgradeRequested.subscribe((plan) => upgrades.push(plan));
+    fixture.detectChanges();
+
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].textContent).toContain('Plan Ultra');
+    buttons[0].click();
+    expect(upgrades).toEqual(['ULTRA']);
+  });
 });

@@ -21,8 +21,8 @@ public interface EntitlementsProjectionJpaRepository
     @Query(
             value = """
                     INSERT INTO profile_core.entitlements_projections
-                        (account_id, tier, max_profiles, max_active_links, updated_at)
-                    VALUES (:accountId, 'BASICO', :maxProfiles, :maxActiveLinks, CURRENT_TIMESTAMP)
+                        (account_id, tier, max_profiles, max_active_links, max_custom_templates, updated_at)
+                    VALUES (:accountId, 'BASICO', :maxProfiles, :maxActiveLinks, 0, CURRENT_TIMESTAMP)
                     ON CONFLICT (account_id) DO NOTHING
                     """,
             nativeQuery = true)

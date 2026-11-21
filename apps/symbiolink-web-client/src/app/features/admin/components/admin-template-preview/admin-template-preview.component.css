@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-3);
+  padding: var(--sl-space-4);
+  background: var(--sl-color-surface);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-lg);
+}
+
+.preview-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sl-space-2);
+  flex-wrap: wrap;
+}
+
+.preview-title {
+  display: block;
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink);
+}
+
+.preview-meta {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+.viewport-switch {
+  display: inline-flex;
+  padding: var(--sl-space-0-5);
+  background: var(--sl-color-surface-subtle);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  gap: var(--sl-space-1);
+}
+
+.viewport-btn {
+  padding: var(--sl-space-1) var(--sl-space-2-5);
+  border: none;
+  border-radius: var(--sl-radius-sm);
+  background: transparent;
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-xs);
+  font-weight: var(--sl-weight-medium);
+  cursor: pointer;
+}
+
+.viewport-btn.is-active {
+  background: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
+  font-weight: var(--sl-weight-semibold);
+}
+
+.stage-frame {
+  width: 100%;
+  margin: 0 auto;
+  border-radius: var(--sl-radius-lg);
+  border: var(--sl-border-width) solid var(--sl-color-border-strong);
+  box-shadow: var(--sl-shadow-device);
+  overflow: hidden;
+  transition: max-width var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.stage-frame--mobile {
+  max-width: var(--sl-aside-width);
+}
+
+.stage-canvas {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-4);
+  padding: var(--sl-space-5) var(--sl-space-4);
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+}
+
+.stage-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--theme-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--theme-bg-opacity, 1);
+  filter: blur(var(--theme-bg-blur, 0px));
+  pointer-events: none;
+}
+
+.stage-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2-5);
+}
+
+.stage-footer {
+  margin: var(--sl-space-2) 0 0;
+  font-size: var(--sl-text-xs);
+  color: var(--theme-ink-muted, var(--theme-ink));
+  text-align: center;
+}

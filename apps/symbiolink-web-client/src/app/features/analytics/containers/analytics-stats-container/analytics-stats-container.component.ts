@@ -14,8 +14,8 @@ import {
 } from '../../../../core/models/analytics-api.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
 import {
-  ENTERPRISE_MONTHLY_PRICE_LABEL,
   PRO_MONTHLY_PRICE_LABEL,
+  ULTRA_MONTHLY_PRICE_LABEL,
   type PlanCode,
   type ProblemDetails,
   type QuotaLockContext,
@@ -104,7 +104,12 @@ export class AnalyticsStatsContainerComponent implements OnInit {
   protected readonly linkTitlesById = computed<Readonly<Record<string, string>>>(() => {
     const entries: Record<string, string> = {};
     for (const node of this.facade.nodes()) {
-      entries[node.id] = node.title;
+      entries[node.id] = node.kind === 'DIVIDER' ? (node.label ?? 'Separador') : node.title;
+    }
+    for (const social of this.facade.socialLinks()) {
+      if (social.id) {
+        entries[social.id] = social.sourceName?.trim() || social.sourceCode || social.platform;
+      }
     }
     return entries;
   });
@@ -126,9 +131,9 @@ export class AnalyticsStatsContainerComponent implements OnInit {
         currentPlan: this.facade.quota().planCode,
         title: 'Analíticas históricas de 30–90 días requieren Plan Pro',
         detail:
-          'Tu Plan Básico incluye los últimos 7 días UTC. Actualiza a Pro o Enterprise para inspeccionar series de hasta 90 días.',
+          'Tu Plan Básico incluye los últimos 7 días UTC. Actualiza a Pro o Plan Ultra para inspeccionar series de hasta 90 días.',
         currentUsageLabel: `Límite actual: ${BASICO_ANALYTICS_MAX_DAYS} días UTC`,
-        proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Enterprise (${ENTERPRISE_MONTHLY_PRICE_LABEL}) para habilitar reportes históricos ampliados.`,
+        proBenefitLabel: `Activa Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) o Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) para habilitar reportes históricos ampliados.`,
       },
   );
 

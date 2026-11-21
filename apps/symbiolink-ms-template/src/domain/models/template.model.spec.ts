@@ -66,6 +66,36 @@ describe('Template Aggregate Root & Value Objects', () => {
         tokens: DesignTokensBuilder.createDefaultMinimal().build(),
       }),
     ).toThrow(InvalidTemplateDataException);
+
+    const mediaPreview = Template.createDraft({
+      id: 'valid_media_slug',
+      name: 'Media Preview Theme',
+      category: 'CREATOR',
+      isPremium: true,
+      previewImageUrl: '/api/v1/media/files/123e4567-preview.webp',
+      tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+    });
+    expect(mediaPreview.previewImageUrl).toBe('/api/v1/media/files/123e4567-preview.webp');
+
+    const uploadedPreview = Template.createDraft({
+      id: 'valid_uploaded_slug',
+      name: 'Uploaded Preview Theme',
+      category: 'CREATOR',
+      isPremium: true,
+      previewImageUrl: '/api/v1/media/files/acc-1/prof-1/' + 'b'.repeat(64) + '.webp',
+      tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+    });
+    expect(uploadedPreview.previewImageUrl).toContain('/prof-1/');
+    expect(() =>
+      Template.createDraft({
+        id: 'traversal_slug',
+        name: 'Traversal Theme',
+        category: 'CREATOR',
+        isPremium: true,
+        previewImageUrl: '/api/v1/media/files/../../etc/passwd',
+        tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+      }),
+    ).toThrow(InvalidTemplateDataException);
   });
 
   it('supports Prototype Pattern via cloneWith creating a draft with new identity', () => {

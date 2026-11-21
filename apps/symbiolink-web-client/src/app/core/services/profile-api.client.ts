@@ -74,6 +74,13 @@ export class ProfileApiClient {
     );
   }
 
+  assignCustomTemplate(profileId: string, customTemplateId: string | null): Observable<ProfileDto> {
+    return this.http.patch<ProfileDto>(
+      `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/custom-template`,
+      { customTemplateId },
+    );
+  }
+
   updateBranding(profileId: string, hideBranding: boolean): Observable<ProfileDto> {
     return this.http.patch<ProfileDto>(
       `${this.baseUrl}/profiles/${encodeURIComponent(profileId)}/branding`,

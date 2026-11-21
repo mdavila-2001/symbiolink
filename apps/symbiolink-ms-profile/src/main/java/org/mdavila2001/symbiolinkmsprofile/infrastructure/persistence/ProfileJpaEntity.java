@@ -36,6 +36,9 @@ public class ProfileJpaEntity {
     @Column(name = "theme_id", nullable = false, length = 64)
     private String themeId = DEFAULT_THEME_ID;
 
+    @Column(name = "custom_template_id")
+    private UUID customTemplateId;
+
     @Column(name = "hide_branding", nullable = false)
     private boolean hideBranding;
 
@@ -110,6 +113,14 @@ public class ProfileJpaEntity {
 
     public void setThemeId(String themeId) {
         this.themeId = themeId;
+    }
+
+    public UUID getCustomTemplateId() {
+        return customTemplateId;
+    }
+
+    public void setCustomTemplateId(UUID customTemplateId) {
+        this.customTemplateId = customTemplateId;
     }
 
     public boolean isHideBranding() {

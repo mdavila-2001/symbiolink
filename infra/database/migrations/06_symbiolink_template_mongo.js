@@ -110,7 +110,7 @@ const templatesValidator = {
       isPremium: { bsonType: "bool" },
       active: { bsonType: "bool" },
       version: { bsonType: "number", minimum: 1 },
-      previewImageUrl: { bsonType: ["string", "null"], pattern: "^https?://.*" },
+      previewImageUrl: { bsonType: ["string", "null"], pattern: "^(https?://.*|/api/v1/media/files/.*)$" },
       tokens: {
         bsonType: "object",
         required: ["global", "card", "button", "avatar", "animation"],
@@ -168,7 +168,7 @@ db.template_outbox.createIndex(
   { partialFilterExpression: { publishedAt: null }, name: "idx_outbox_pending_relay" }
 );
 
-// 3. SEED IDEMPOTENTE: 4 temas fundacionales (minimal/dark Básico, creator/professional Pro)
+// 3. SEED IDEMPOTENTE: 4 temas fundacionales + 4 temas premium curados
 
 const FOUNDATIONAL_THEMES = [
   {
@@ -181,10 +181,10 @@ const FOUNDATIONAL_THEMES = [
     tokens: {
       global: { fontFamily: SANS_FONT, backgroundColor: WHITE, textColor: "#111827", accentColor: "#2563EB" },
       card: {
-        backgroundColor: "#F9FAFB",
-        textColor: "#111827",
+        backgroundColor: "#F8FAFC",
+        textColor: "#0F172A",
         borderWidth: THIN_BORDER,
-        borderColor: "#E5E7EB",
+        borderColor: "#E2E8F0",
         borderRadius: "12px",
         shadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)"
       },
@@ -195,12 +195,12 @@ const FOUNDATIONAL_THEMES = [
         borderColor: "#111827",
         borderWidth: THIN_BORDER,
         borderRadius: "8px",
-        hoverBackgroundColor: "#1F2937",
+        hoverBackgroundColor: "#1E293B",
         hoverTextColor: WHITE,
-        hoverBorderColor: "#1F2937",
+        hoverBorderColor: "#1E293B",
         hoverScale: 1.02
       },
-      avatar: { borderRadius: PILL_RADIUS, borderWidth: "2px", borderColor: "#E5E7EB" },
+      avatar: { borderRadius: PILL_RADIUS, borderWidth: "2px", borderColor: "#CBD5E1" },
       animation: { enabled: true, type: "FADE", durationMs: 200 },
       backgroundMedia: null,
       customCssVariables: {}
@@ -214,25 +214,25 @@ const FOUNDATIONAL_THEMES = [
     isPremium: false,
     previewImageUrl: "https://assets.symbiolink.io/templates/dark-preview.webp",
     tokens: {
-      global: { fontFamily: SANS_FONT, backgroundColor: "#0B0F19", textColor: "#F3F4F6", accentColor: "#10B981" },
+      global: { fontFamily: SANS_FONT, backgroundColor: "#0B0F19", textColor: "#F8FAFC", accentColor: "#10B981" },
       card: {
         backgroundColor: "#111827",
-        textColor: "#F3F4F6",
+        textColor: "#F8FAFC",
         borderWidth: THIN_BORDER,
-        borderColor: "#1F2937",
+        borderColor: "#1E293B",
         borderRadius: "12px",
-        shadow: "0 4px 6px -1px rgba(0, 0, 0, 0.5)"
+        shadow: "0 4px 10px -2px rgba(0, 0, 0, 0.5)"
       },
       button: {
         variant: "SOLID",
         backgroundColor: "#10B981",
-        textColor: "#0B0F19",
+        textColor: "#052E16",
         borderColor: "#10B981",
         borderWidth: THIN_BORDER,
         borderRadius: "8px",
-        hoverBackgroundColor: "#059669",
-        hoverTextColor: WHITE,
-        hoverBorderColor: "#059669",
+        hoverBackgroundColor: "#34D399",
+        hoverTextColor: "#052E16",
+        hoverBorderColor: "#34D399",
         hoverScale: 1.02
       },
       avatar: { borderRadius: PILL_RADIUS, borderWidth: "2px", borderColor: "#10B981" },
@@ -249,30 +249,35 @@ const FOUNDATIONAL_THEMES = [
     isPremium: true,
     previewImageUrl: "https://assets.symbiolink.io/templates/creator-preview.webp",
     tokens: {
-      global: { fontFamily: "Poppins, sans-serif", backgroundColor: "#FDF2F8", textColor: "#1F2937", accentColor: "#EC4899" },
+      global: { fontFamily: "Plus Jakarta Sans, sans-serif", backgroundColor: "#FFF1F2", textColor: "#1F2937", accentColor: "#E11D48" },
       card: {
         backgroundColor: WHITE,
         textColor: "#1F2937",
         borderWidth: THIN_BORDER,
-        borderColor: "#FBCFE8",
+        borderColor: "#FECDD3",
         borderRadius: "20px",
-        shadow: "0 8px 16px -4px rgba(236, 72, 153, 0.25)"
+        shadow: "0 8px 18px -4px rgba(225, 29, 72, 0.18)"
       },
       button: {
         variant: "SOFT",
-        backgroundColor: "#EC4899",
+        backgroundColor: "#BE123C",
         textColor: WHITE,
-        borderColor: "#EC4899",
+        borderColor: "#BE123C",
         borderWidth: THIN_BORDER,
         borderRadius: PILL_RADIUS,
-        hoverBackgroundColor: "#DB2777",
+        hoverBackgroundColor: "#9F1239",
         hoverTextColor: WHITE,
-        hoverBorderColor: "#DB2777",
-        hoverScale: 1.05
+        hoverBorderColor: "#9F1239",
+        hoverScale: 1.04
       },
-      avatar: { borderRadius: PILL_RADIUS, borderWidth: "3px", borderColor: "#EC4899" },
-      animation: { enabled: true, type: "BOUNCE", durationMs: 350 },
-      backgroundMedia: null,
+      avatar: { borderRadius: PILL_RADIUS, borderWidth: "3px", borderColor: "#E11D48" },
+      animation: { enabled: true, type: "BOUNCE", durationMs: 320 },
+      backgroundMedia: {
+        type: "GRADIENT",
+        url: "radial-gradient(circle at top right, #FFE4E6 0%, #FFF1F2 55%, #FFFFFF 100%)",
+        opacity: 1,
+        blur: 0
+      },
       customCssVariables: {}
     }
   },
@@ -306,6 +311,161 @@ const FOUNDATIONAL_THEMES = [
         hoverScale: 1
       },
       avatar: { borderRadius: "8px", borderWidth: "2px", borderColor: "#1E3A8A" },
+      animation: { enabled: false, type: "NONE", durationMs: 0 },
+      backgroundMedia: null,
+      customCssVariables: {}
+    }
+  },
+  {
+    _id: "obsidian-neon",
+    name: "Obsidian Neon",
+    description: "Estética tecnológica oscura con acentos cian eléctricos y halo radial",
+    category: "DARK",
+    isPremium: true,
+    previewImageUrl: "https://assets.symbiolink.io/templates/obsidian-neon-preview.webp",
+    tokens: {
+      global: { fontFamily: "Plus Jakarta Sans, sans-serif", backgroundColor: "#05070E", textColor: "#F8FAFC", accentColor: "#38BDF8" },
+      card: {
+        backgroundColor: "#0F172A",
+        textColor: "#F8FAFC",
+        borderWidth: THIN_BORDER,
+        borderColor: "#1E3A5F",
+        borderRadius: "14px",
+        shadow: "0 12px 28px -8px rgba(56, 189, 248, 0.2)"
+      },
+      button: {
+        variant: "OUTLINE",
+        backgroundColor: "#0F172A",
+        textColor: "#38BDF8",
+        borderColor: "#38BDF8",
+        borderWidth: THIN_BORDER,
+        borderRadius: "10px",
+        hoverBackgroundColor: "#38BDF8",
+        hoverTextColor: "#05070E",
+        hoverBorderColor: "#38BDF8",
+        hoverScale: 1.03
+      },
+      avatar: { borderRadius: PILL_RADIUS, borderWidth: "2px", borderColor: "#38BDF8" },
+      animation: { enabled: true, type: "PULSE", durationMs: 1200 },
+      backgroundMedia: {
+        type: "GRADIENT",
+        url: "radial-gradient(circle at 20% 0%, #0C4A6E 0%, #05070E 60%)",
+        opacity: 0.9,
+        blur: 0
+      },
+      customCssVariables: {}
+    }
+  },
+  {
+    _id: "sunset-editorial",
+    name: "Sunset Editorial",
+    description: "Lienzo cálido editorial con acentos terracota y tipografía serif",
+    category: "CREATOR",
+    isPremium: true,
+    previewImageUrl: "https://assets.symbiolink.io/templates/sunset-editorial-preview.webp",
+    tokens: {
+      global: { fontFamily: "Merriweather, serif", backgroundColor: "#FFF7ED", textColor: "#291509", accentColor: "#C2410C" },
+      card: {
+        backgroundColor: WHITE,
+        textColor: "#291509",
+        borderWidth: THIN_BORDER,
+        borderColor: "#FED7AA",
+        borderRadius: "16px",
+        shadow: "0 6px 18px -6px rgba(194, 65, 12, 0.16)"
+      },
+      button: {
+        variant: "SOFT",
+        backgroundColor: "#C2410C",
+        textColor: WHITE,
+        borderColor: "#C2410C",
+        borderWidth: THIN_BORDER,
+        borderRadius: "12px",
+        hoverBackgroundColor: "#9A3412",
+        hoverTextColor: WHITE,
+        hoverBorderColor: "#9A3412",
+        hoverScale: 1.02
+      },
+      avatar: { borderRadius: "16px", borderWidth: "2px", borderColor: "#EA580C" },
+      animation: { enabled: true, type: "FADE", durationMs: 260 },
+      backgroundMedia: {
+        type: "GRADIENT",
+        url: "linear-gradient(155deg, #FFEDD5 0%, #FFF7ED 55%, #FEF3C7 100%)",
+        opacity: 1,
+        blur: 0
+      },
+      customCssVariables: {}
+    }
+  },
+  {
+    _id: "glass-aurora",
+    name: "Glass Aurora",
+    description: "Profundidad oceánica teal con tarjetas translúcidas y botones cápsula",
+    category: "CREATOR",
+    isPremium: true,
+    previewImageUrl: "https://assets.symbiolink.io/templates/glass-aurora-preview.webp",
+    tokens: {
+      global: { fontFamily: "Plus Jakarta Sans, sans-serif", backgroundColor: "#042F2E", textColor: "#ECFDF5", accentColor: "#2DD4BF" },
+      card: {
+        backgroundColor: "#0F3D3E",
+        textColor: "#ECFDF5",
+        borderWidth: THIN_BORDER,
+        borderColor: "#2DD4BF",
+        borderRadius: "18px",
+        shadow: "0 10px 24px -8px rgba(45, 212, 191, 0.25)"
+      },
+      button: {
+        variant: "GHOST",
+        backgroundColor: "#115E59",
+        textColor: "#F0FDFA",
+        borderColor: "#5EEAD4",
+        borderWidth: THIN_BORDER,
+        borderRadius: PILL_RADIUS,
+        hoverBackgroundColor: "#2DD4BF",
+        hoverTextColor: "#042F2E",
+        hoverBorderColor: "#2DD4BF",
+        hoverScale: 1.04
+      },
+      avatar: { borderRadius: PILL_RADIUS, borderWidth: "3px", borderColor: "#2DD4BF" },
+      animation: { enabled: true, type: "SHIMMER", durationMs: 800 },
+      backgroundMedia: {
+        type: "GRADIENT",
+        url: "linear-gradient(135deg, #042F2E 0%, #0F172A 55%, #164E63 100%)",
+        opacity: 1,
+        blur: 0
+      },
+      customCssVariables: {}
+    }
+  },
+  {
+    _id: "studio-mono",
+    name: "Studio Mono",
+    description: "Arquitectura monocromática brutalista con bordes marcados y alto rigor",
+    category: "PROFESSIONAL",
+    isPremium: true,
+    previewImageUrl: "https://assets.symbiolink.io/templates/studio-mono-preview.webp",
+    tokens: {
+      global: { fontFamily: SANS_FONT, backgroundColor: "#F4F4F5", textColor: "#09090B", accentColor: "#18181B" },
+      card: {
+        backgroundColor: WHITE,
+        textColor: "#09090B",
+        borderWidth: "2px",
+        borderColor: "#18181B",
+        borderRadius: "4px",
+        shadow: "4px 4px 0 0 #18181B"
+      },
+      button: {
+        variant: "SOLID",
+        backgroundColor: "#18181B",
+        textColor: "#FAFAFA",
+        borderColor: "#18181B",
+        borderWidth: "2px",
+        borderRadius: "4px",
+        hoverBackgroundColor: "#3F3F46",
+        hoverTextColor: "#FAFAFA",
+        hoverBorderColor: "#3F3F46",
+        hoverScale: 1.01
+      },
+      avatar: { borderRadius: "8px", borderWidth: "2px", borderColor: "#18181B" },
       animation: { enabled: false, type: "NONE", durationMs: 0 },
       backgroundMedia: null,
       customCssVariables: {}

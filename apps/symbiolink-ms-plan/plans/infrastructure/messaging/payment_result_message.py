@@ -18,7 +18,8 @@ OUTCOMES: Final[Mapping[str, PaymentOutcome]] = {
     "payment.failed": PaymentOutcome.FAILED,
     "payment.refunded": PaymentOutcome.REFUNDED,
 }
-PAID_TIERS: Final = frozenset({PlanTier.PRO, PlanTier.ENTERPRISE})
+PAID_TIERS: Final = frozenset({PlanTier.PRO, PlanTier.ULTRA})
+LEGACY_TIER_ALIASES: Final[Mapping[str, PlanTier]] = {"ENTERPRISE": PlanTier.ULTRA}
 
 
 def parse_payment_result(body: bytes) -> ApplyPaymentResultCommand:
@@ -115,8 +116,11 @@ def _outcome(event_type: str) -> PaymentOutcome:
 
 
 def _paid_tier(raw: str) -> PlanTier:
+    normalized = raw.strip().upper()
+    if normalized in LEGACY_TIER_ALIASES:
+        return LEGACY_TIER_ALIASES[normalized]
     try:
-        tier = PlanTier(raw)
+        tier = PlanTier(normalized)
     except ValueError as exc:
         raise MalformedMessage(f"planCode '{raw}' is not a plan") from exc
     if tier not in PAID_TIERS:

@@ -6,6 +6,7 @@ from plans.domain.models.quota_limit import QuotaLimit
 from plans.domain.strategies.plan_entitlement_strategy import PlanEntitlementStrategy
 
 PRO_MAX_PROFILES: Final[int] = 10
+PRO_MAX_CUSTOM_TEMPLATES: Final[int] = 1
 
 
 class ProPlanStrategy(PlanEntitlementStrategy):
@@ -21,4 +22,5 @@ class ProPlanStrategy(PlanEntitlementStrategy):
             remove_branding=True,
             scheduled_links=True,
             advanced_analytics=True,
+            max_custom_templates=QuotaLimit.of(PRO_MAX_CUSTOM_TEMPLATES),
         )

@@ -17,6 +17,7 @@ class EntitlementsView:
     remove_branding: bool
     scheduled_links: bool
     advanced_analytics: bool
+    max_custom_templates: int = 0
 
 
 @dataclass(frozen=True)

@@ -103,3 +103,18 @@
   flex-wrap: wrap;
   gap: var(--sl-space-2);
 }
+
+.card__bar {
+  margin-top: var(--sl-space-2);
+  width: 100%;
+  height: var(--sl-space-1);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-surface-muted);
+  overflow: hidden;
+}
+
+.card__bar-fill {
+  height: 100%;
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-primary);
+}

@@ -13,6 +13,7 @@ import org.mdavila2001.symbiolinkmsprofile.application.usecase.CreateProfileUseC
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.ListProfilesUseCase;
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.UpdateProfileCustomizationUseCase;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.config.AuthenticatedAccount;
+import org.mdavila2001.symbiolinkmsprofile.presentation.dto.AssignCustomTemplateRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ClaimUsernameRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.CreateProfileRequest;
 import org.mdavila2001.symbiolinkmsprofile.presentation.dto.ProfileResponse;
@@ -116,6 +117,20 @@ public class ProfileController {
         UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
         ProfileView view = updateProfileCustomizationUseCase.selectTemplate(
                 principal.accountId(), profileId, request.themeId());
+        return ResponseEntity.ok(ProfileResponse.from(view));
+    }
+
+    @PatchMapping("/{id}/custom-template")
+    public ResponseEntity<ProfileResponse> assignCustomTemplate(
+            @AuthenticationPrincipal AuthenticatedAccount principal,
+            @PathVariable("id") String rawProfileId,
+            @RequestBody(required = false) AssignCustomTemplateRequest request) {
+        UUID profileId = UuidPathParser.parseOrDeny(rawProfileId);
+        Optional<UUID> customTemplateId = request != null
+                ? Optional.ofNullable(request.customTemplateId())
+                : Optional.empty();
+        ProfileView view = updateProfileCustomizationUseCase.assignCustomTemplate(
+                principal.accountId(), profileId, customTemplateId);
         return ResponseEntity.ok(ProfileResponse.from(view));
     }
 

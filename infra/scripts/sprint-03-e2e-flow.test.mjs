@@ -6,9 +6,9 @@ const SAMPLE_UUID = "11111111-2222-3333-4444-555555555555";
 const OTHER_UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
 test("buildCheckoutPayload enforces MONTHLY billing and UUID idempotency key", () => {
-  const payload = flow.buildCheckoutPayload({ planCode: "ENTERPRISE", idempotencyKey: SAMPLE_UUID });
+  const payload = flow.buildCheckoutPayload({ planCode: "ULTRA", idempotencyKey: SAMPLE_UUID });
   assert.deepEqual(payload, {
-    planCode: "ENTERPRISE",
+    planCode: "ULTRA",
     billingPeriod: "MONTHLY",
     idempotencyKey: SAMPLE_UUID,
   });

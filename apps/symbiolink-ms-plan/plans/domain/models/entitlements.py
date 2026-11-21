@@ -11,3 +11,4 @@ class Entitlements:
     remove_branding: bool
     scheduled_links: bool
     advanced_analytics: bool
+    max_custom_templates: QuotaLimit = QuotaLimit.of(0)

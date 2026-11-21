@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsprofile.infrastructure.persistence;
 import java.time.Instant;
 import java.util.Optional;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplateId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
@@ -31,6 +32,7 @@ public class ProfilePersistenceMapper {
         entity.setBio(profile.bio().orElse(null));
         entity.setAvatarUrl(profile.avatarUrl().orElse(null));
         entity.setThemeId(profile.themeId());
+        entity.setCustomTemplateId(profile.customTemplateId().map(CustomTemplateId::value).orElse(null));
         entity.setHideBranding(profile.isHideBranding());
         entity.setStatus(profile.status().name());
         entity.setUpdatedAt(updatedAt);
@@ -49,7 +51,8 @@ public class ProfilePersistenceMapper {
                         Optional.ofNullable(entity.getBio()),
                         Optional.ofNullable(entity.getAvatarUrl()),
                         entity.getThemeId() != null ? entity.getThemeId() : ProfileJpaEntity.DEFAULT_THEME_ID,
-                        entity.isHideBranding()));
+                        entity.isHideBranding(),
+                        Optional.ofNullable(entity.getCustomTemplateId()).map(CustomTemplateId::new)));
     }
 
     public Entitlements toDomain(EntitlementsProjectionJpaEntity entity) {
@@ -61,6 +64,7 @@ public class ProfilePersistenceMapper {
                 entity.isPremiumTemplates(),
                 entity.isRemoveBranding(),
                 entity.isScheduledLinks(),
-                entity.isAdvancedAnalytics());
+                entity.isAdvancedAnalytics(),
+                entity.getMaxCustomTemplates());
     }
 }

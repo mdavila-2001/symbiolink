@@ -31,6 +31,34 @@ class ProfileLinkTest {
     }
 
     @Test
+    @DisplayName("Rechaza un iconKey o codigo de fuente que no cumple el patron del catalogo")
+    void rejectsMalformedIconKeyAndSourceCode() {
+        for (String bad : new String[] {"bad key!", "\"><img onerror=x>", "x".repeat(65)}) {
+            assertThatThrownBy(() -> ProfileLink.create(
+                    ProfileId.newId(),
+                    LinkTitle.of("Portfolio"),
+                    Optional.empty(),
+                    LinkUrl.of("https://symbiolink.io"),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.of(bad),
+                    0))
+                    .isInstanceOf(InvalidLinkException.class);
+        }
+        ProfileLink valid = ProfileLink.create(
+                ProfileId.newId(),
+                LinkTitle.of("Portfolio"),
+                Optional.empty(),
+                LinkUrl.of("https://symbiolink.io"),
+                Optional.empty(),
+                Optional.of("Github"),
+                Optional.of("github"),
+                0);
+        assertThat(valid.iconKey()).contains("github");
+        assertThat(valid.sourceCode()).contains("github");
+    }
+
+    @Test
     @DisplayName("Permite activar, desactivar y reordenar")
     void togglesAndReorders() {
         ProfileLink link = ProfileLink.create(

@@ -19,3 +19,18 @@
   font-size: var(--sl-text-md);
   color: var(--sl-color-ink-secondary);
 }
+
+.quota__sim-notice {
+  margin-top: var(--sl-space-3);
+  padding: var(--sl-space-2-5) var(--sl-space-3);
+  border-radius: var(--sl-radius-sm);
+  border: var(--sl-border-width) solid var(--sl-color-warning-border);
+  background-color: var(--sl-color-warning-surface);
+  color: var(--sl-color-ink);
+  font-size: var(--sl-text-sm);
+  line-height: var(--sl-leading-base);
+}
+
+.quota__sim-notice strong {
+  color: var(--sl-color-warning);
+}

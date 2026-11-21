@@ -10,6 +10,7 @@ import {
 } from '../../../../core/models/bio-link.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { SourceIconComponent } from '../../../../shared/components/atoms/source-icon/source-icon.component';
 
 const MIN_EDIT_TITLE_LENGTH = 3;
 const REQUIRED_EDIT_URL_PREFIX = 'https://';
@@ -18,7 +19,7 @@ const REQUIRED_EDIT_URL_PREFIX = 'https://';
 @Component({
   selector: 'app-link-item-card',
   standalone: true,
-  imports: [BadgeComponent, ButtonComponent],
+  imports: [BadgeComponent, ButtonComponent, SourceIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './link-item-card.component.html',
   styleUrl: './link-item-card.component.css',
@@ -28,6 +29,17 @@ export class LinkItemCardComponent {
   readonly isFirst = input<boolean>(false);
   readonly isLast = input<boolean>(false);
   readonly isDragging = input<boolean>(false);
+  readonly totalProfileClicks = input<number>(0);
+  readonly isTopPerformed = input<boolean>(false);
+
+  protected readonly clickSharePct = computed<number>(() => {
+    const link = this.standardLink();
+    const total = this.totalProfileClicks();
+    if (!link || total <= 0 || link.clicksCount <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.round((link.clicksCount / total) * 100));
+  });
 
   readonly moveUpRequested = output<LinkId>();
   readonly moveDownRequested = output<LinkId>();

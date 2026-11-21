@@ -138,7 +138,7 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
     await expect(page.getByText(BRANDING_FOOTER)).toHaveCount(0);
   });
 
-  test('Given an active PRO user, When mock checkout fails for Enterprise, Then user returns with failure notification', async ({
+  test('Given an active PRO user, When mock checkout fails for Ultra, Then user returns with failure notification', async ({
     page,
   }) => {
     const identity = freshIdentity();
@@ -148,7 +148,7 @@ test.describe('Sprint 03 · real links SSR, monthly checkout and PRO capabilitie
     await page.getByRole('button', { name: /Pagar \$9\.99 USD/ }).click();
     await expect(page.getByText(PLAN_PRO)).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole('button', { name: 'Pasar a Enterprise' }).click();
+    await page.getByRole('button', { name: 'Pasar a Plan Ultra' }).click();
     await expect(page).toHaveURL(/\/dashboard\/payments\/mock-checkout/);
     await page.getByRole('button', { name: 'Fallar pago' }).click();
 

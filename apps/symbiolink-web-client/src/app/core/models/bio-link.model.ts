@@ -1,5 +1,5 @@
 import { PlanCode } from './view-state.model';
-import { TemplateId } from './theme-template.model';
+import { TemplateId, type TemplateTokens } from './theme-template.model';
 
 export type ProfileId = string;
 export type LinkId = string;
@@ -12,6 +12,7 @@ export interface AccountQuotaSummary {
   readonly maxProfiles: number;
   readonly usedActiveLinks: number;
   readonly maxActiveLinks: number;
+  readonly maxCustomTemplates?: number;
   readonly monthlyPriceLabel: string;
 }
 
@@ -26,6 +27,8 @@ export interface UserProfileSummary {
   readonly locationLabel: string;
   readonly status: ProfileLifecycleStatus;
   readonly activeTemplateId: TemplateId;
+  readonly customTemplateId?: string | null;
+  readonly customTokens?: TemplateTokens | null;
   readonly hideBranding?: boolean;
   readonly totalViews: number;
   readonly totalClicks: number;
@@ -55,6 +58,9 @@ export interface StandardLinkNode {
   readonly scheduleLabel: string | undefined;
   readonly scheduleStart?: string | null;
   readonly scheduleEnd?: string | null;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
+  readonly iconUrl?: string | null;
 }
 
 export interface MediaEmbedNode {
@@ -84,9 +90,14 @@ export interface ContactBlockNode {
 }
 
 export interface SocialChannelItem {
+  readonly id?: string;
   readonly platformName: string;
   readonly handleLabel: string;
   readonly redirectSlug: string;
+  readonly sourceCode?: string;
+  readonly iconKey?: string;
+  readonly iconUrl?: string;
+  readonly brandColor?: string;
 }
 
 export interface SocialGroupNode {
@@ -98,12 +109,26 @@ export interface SocialGroupNode {
   readonly isActive: boolean;
 }
 
+export type DividerStyle = 'SOLID' | 'DASHED' | 'SPACE';
+
+export interface DividerNode {
+  readonly id: LinkId;
+  readonly kind: 'DIVIDER';
+  readonly title: string;
+  readonly style: DividerStyle;
+  readonly label?: string;
+  readonly spacingPx: number;
+  readonly position: number;
+  readonly isActive: boolean;
+}
+
 export type BioLinkNode =
   | SectionDividerNode
   | StandardLinkNode
   | MediaEmbedNode
   | ContactBlockNode
-  | SocialGroupNode;
+  | SocialGroupNode
+  | DividerNode;
 
 export interface PublicProfileReadModel {
   readonly profile: UserProfileSummary;
@@ -128,6 +153,8 @@ export interface CreateLinkCommand {
   readonly title: string;
   readonly subtitle: string;
   readonly targetUrl: string;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
 }
 
 export interface UpdateLinkCommand {
@@ -135,6 +162,8 @@ export interface UpdateLinkCommand {
   readonly title: string;
   readonly subtitle: string;
   readonly targetUrl: string;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
 }
 
 export interface ScheduleLinkCommand {
@@ -161,4 +190,8 @@ export function asContactBlock(node: BioLinkNode): ContactBlockNode | undefined 
 
 export function asSocialGroup(node: BioLinkNode): SocialGroupNode | undefined {
   return node.kind === 'SOCIAL_GROUP' ? node : undefined;
+}
+
+export function asDividerBlock(node: BioLinkNode): DividerNode | undefined {
+  return node.kind === 'DIVIDER' ? node : undefined;
 }

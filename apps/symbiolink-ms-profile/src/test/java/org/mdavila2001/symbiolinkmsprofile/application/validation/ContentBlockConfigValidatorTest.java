@@ -23,11 +23,15 @@ class ContentBlockConfigValidatorTest {
                 + "\",\"altText\":\"Hexagonal preview\",\"linkUrl\":\"https://symbiolink.io/arch\"}";
         String contactJson = "{\"label\":\"Business Inquiries\",\"email\":\"hello@symbiolink.io\","
                 + "\"phone\":\"+591 700-12345\",\"location\":\"La Paz, BO\",\"website\":\"https://symbiolink.io\"}";
+        String dividerJson = "{\"style\":\"DASHED\",\"label\":\"Destacados\",\"spacingPx\":24}";
+        String minimalDividerJson = "{}";
 
         assertThat(validator.validate(BlockType.HEADER, headerJson)).isEqualTo(headerJson);
         assertThat(validator.validate(BlockType.HEADER, legacyHeaderJson)).isEqualTo(legacyHeaderJson);
         assertThat(validator.validate(BlockType.MEDIA_EMBED, mediaJson)).isEqualTo(mediaJson);
         assertThat(validator.validate(BlockType.CONTACT, contactJson)).isEqualTo(contactJson);
+        assertThat(validator.validate(BlockType.DIVIDER, dividerJson)).isEqualTo(dividerJson);
+        assertThat(validator.validate(BlockType.DIVIDER, minimalDividerJson)).isEqualTo(minimalDividerJson);
     }
 
     @Test
@@ -50,6 +54,25 @@ class ContentBlockConfigValidatorTest {
                 .isInstanceOf(InvalidBlockException.class);
         assertThatThrownBy(() -> validator.validate(
                 BlockType.CONTACT, "{\"label\":\"Reach Out\",\"phone\":\"abc-invalid!\"}"))
+                .isInstanceOf(InvalidBlockException.class);
+        assertThatThrownBy(() -> validator.validate(
+                BlockType.DIVIDER, "{\"style\":\"DOTTED\"}"))
+                .isInstanceOf(InvalidBlockException.class);
+        assertThatThrownBy(() -> validator.validate(
+                BlockType.DIVIDER, "{\"label\":\"<svg onload=alert(1)>\"}"))
+                .isInstanceOf(InvalidBlockException.class);
+        assertThatThrownBy(() -> validator.validate(
+                BlockType.DIVIDER, "{\"spacingPx\":2}"))
+                .isInstanceOf(InvalidBlockException.class);
+        assertThatThrownBy(() -> validator.validate(
+                BlockType.DIVIDER, "{\"spacingPx\":96}"))
+                .isInstanceOf(InvalidBlockException.class);
+    }
+
+    @Test
+    void rejectsSpacingThatOnlyFitsAfterIntegerOverflow() {
+        // 4294967300 wraps to 4 when narrowed to an int, which would pass the range check.
+        assertThatThrownBy(() -> validator.validate(BlockType.DIVIDER, "{\"spacingPx\":4294967300}"))
                 .isInstanceOf(InvalidBlockException.class);
     }
 }

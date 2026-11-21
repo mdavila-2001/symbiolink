@@ -12,3 +12,4 @@ class PlanCatalogItemView:
     max_profiles: int
     max_active_links: int
     entitlements: EntitlementsView
+    max_custom_templates: int = 0

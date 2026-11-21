@@ -20,6 +20,7 @@ from plans.domain.models.plan_tier import PlanTier
 from plans.domain.models.plan_tier_limits import (
     DEFAULT_TIER_LIMITS,
     PlanTierLimits,
+    PreserveCustomTemplatesLimit,
     TierLimitsResult,
 )
 from plans.domain.models.subscription import (
@@ -53,10 +54,10 @@ PRO_PLAN = PlanDefinition(
     price=Decimal("9.99"),
     currency="USD",
 )
-ENTERPRISE_PLAN = PlanDefinition(
+ULTRA_PLAN = PlanDefinition(
     id=PlanDefinitionId(UUID("33333333-3333-3333-3333-333333333333")),
-    tier=PlanTier.ENTERPRISE,
-    name="Plan Empresarial",
+    tier=PlanTier.ULTRA,
+    name="Plan Ultra",
     price=Decimal("29.99"),
     currency="USD",
 )
@@ -179,9 +180,15 @@ class InMemoryPlanDefinitionRepository(PlanDefinitionRepository):
     ) -> LimitsChange:
         plan = self.get_by_tier(tier)
         revision = self.revisions.get(tier, 0)
-        if self.limits_by_tier.get(tier) == limits:
+        previous = self.limits_by_tier.get(tier)
+        resolved = (
+            replace(limits, max_custom_templates=previous.max_custom_templates)
+            if previous is not None and isinstance(limits.max_custom_templates, PreserveCustomTemplatesLimit)
+            else limits
+        )
+        if previous == resolved:
             return LimitsChange(plan, revision, changed=False)
-        self.limits_by_tier[tier] = limits
+        self.limits_by_tier[tier] = resolved
         self.revisions[tier] = revision + 1
         self.audit.append((tier, revision + 1, admin_account_id))
         return LimitsChange(plan, revision + 1, changed=True)

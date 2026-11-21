@@ -11,6 +11,7 @@ class UpdatePlanLimitsCommand:
     max_profiles: int
     max_active_links: int
     occurred_at: datetime
+    max_custom_templates: int | None = None
 
 
 @dataclass(frozen=True)
@@ -21,3 +22,4 @@ class UpdatedPlanLimitsView:
     max_active_links: int
     updated_accounts: int
     outbox_events_queued: int
+    max_custom_templates: int = 0

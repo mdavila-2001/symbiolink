@@ -1,26 +1,43 @@
 <app-panel
-  title="Redes sociales del perfil"
-  description="Añade hasta 8 enlaces verificados HTTPS en el orden exacto en que aparecerán en tu fachada pública SSR."
+  title="Redes y canales sociales del perfil"
+  description="Busca cualquier fuente del catálogo en BD y añade hasta 8 enlaces HTTPS en el orden exacto de tu fachada SSR."
 >
   <app-badge slot="actions" [label]="countBadge()" />
 
+  <div class="social-picker-box">
+    <app-link-source-picker
+      fieldId="social-source-search"
+      label="Buscar fuente o plataforma"
+      placeholder="Ej. Instagram, Spotify, Snapchat, Portafolio, Behance..."
+      [sources]="catalogSources()"
+      [selectedCode]="selectedSource().code"
+      [disabled]="atMaxCapacity()"
+      (sourceSelected)="selectSource($event)"
+      (searchChanged)="onSearch($event)"
+    />
+  </div>
+
   <div class="social-add">
-    <div class="social-add__platform">
-      <app-select
-        fieldId="social-platform-select"
-        label="Plataforma"
-        [options]="platformOptions"
-        [(value)]="selectedPlatform"
-        [disabled]="atMaxCapacity()"
+    <div class="social-add__selected">
+      <app-source-icon
+        [iconKey]="selectedSource().iconKey"
+        [iconUrl]="selectedSource().iconUrl"
+        [brandColor]="selectedSource().brandColor"
+        size="md"
       />
+      <div class="social-add__selected-info">
+        <span class="social-add__selected-label">Fuente seleccionada</span>
+        <strong class="social-add__selected-name">{{ selectedSource().name }}</strong>
+      </div>
     </div>
+
     <div class="social-add__url">
       <app-text-input
         [(value)]="urlInput"
         fieldId="social-url-input"
         label="URL pública HTTPS"
         type="url"
-        placeholder="https://github.com/tu-usuario"
+        [placeholder]="selectedSource().urlPlaceholder"
         [disabled]="atMaxCapacity()"
         [error]="formError()"
       />
@@ -46,15 +63,32 @@
       @for (item of draftLinks(); track $index; let idx = $index; let count = $count) {
         <li class="social-item">
           <div class="social-item__info">
-            <app-badge tone="accent" [label]="platformLabel(item.platform)" />
+            <app-source-icon
+              [iconKey]="sourceIconKeyFor(item)"
+              [iconUrl]="item.iconUrl"
+              [brandColor]="item.brandColor"
+              size="sm"
+            />
+            <app-badge tone="accent" [label]="sourceNameFor(item)" />
             <span class="social-item__url">{{ item.url }}</span>
+            @if (item.id && clicksFor(item.id) > 0) {
+              <span class="social-item__metrics sl-tabular">
+                {{ clicksFor(item.id) }} clics · {{ sharePctFor(item.id) }} %
+                @if (topTargetId() === item.id) {
+                  <app-badge tone="accent" label="Top #1" />
+                }
+              </span>
+              <div class="social-item__bar" aria-hidden="true">
+                <div class="social-item__bar-fill" [style.width.%]="sharePctFor(item.id)"></div>
+              </div>
+            }
           </div>
           <div class="social-item__actions">
             <app-button
               variant="secondary"
               size="sm"
               [state]="idx === 0 ? 'disabled' : 'idle'"
-              [ariaLabel]="'Subir ' + platformLabel(item.platform)"
+              [ariaLabel]="'Subir ' + sourceNameFor(item)"
               (pressed)="moveUp(idx)"
             >
               Subir
@@ -63,7 +97,7 @@
               variant="secondary"
               size="sm"
               [state]="idx === count - 1 ? 'disabled' : 'idle'"
-              [ariaLabel]="'Bajar ' + platformLabel(item.platform)"
+              [ariaLabel]="'Bajar ' + sourceNameFor(item)"
               (pressed)="moveDown(idx)"
             >
               Bajar
@@ -71,7 +105,7 @@
             <app-button
               variant="danger"
               size="sm"
-              [ariaLabel]="'Eliminar ' + platformLabel(item.platform)"
+              [ariaLabel]="'Eliminar ' + sourceNameFor(item)"
               (pressed)="removeAt(idx)"
             >
               Eliminar

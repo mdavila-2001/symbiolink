@@ -15,10 +15,11 @@ import { WorkspaceFacadeService } from '../../../../core/services/workspace-faca
 import { DashboardHomeContainerComponent } from './dashboard-home-container.component';
 
 const TEMPLATE_CATALOG_URL = '/api/v1/templates';
+const LINK_SOURCES_CATALOG_URL = '/api/v1/link-sources';
 
-/** The themes tab loads the template catalog: answer it locally so this spec never touches the network. */
-const stubTemplateCatalog: HttpInterceptorFn = (req, next) =>
-  req.method === 'GET' && req.url === TEMPLATE_CATALOG_URL
+/** The themes and links tabs load catalogs: answer them locally so this spec never touches the network. */
+const stubCatalogRequests: HttpInterceptorFn = (req, next) =>
+  req.method === 'GET' && (req.url === TEMPLATE_CATALOG_URL || req.url === LINK_SOURCES_CATALOG_URL)
     ? of(new HttpResponse({ status: 200, body: [] }))
     : next(req);
 
@@ -27,7 +28,7 @@ async function render() {
     imports: [DashboardHomeContainerComponent],
     providers: [
       provideRouter(routes),
-      provideHttpClient(withInterceptors([stubTemplateCatalog])),
+      provideHttpClient(withInterceptors([stubCatalogRequests])),
       provideHttpClientTesting(),
     ],
   }).compileComponents();

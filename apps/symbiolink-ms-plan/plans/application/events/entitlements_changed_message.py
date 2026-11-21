@@ -52,6 +52,7 @@ def _entitlements_payload(change: EntitlementsChange) -> dict[str, object]:
         "tier": change.plan.tier.value,
         "maxProfiles": rights.max_profiles,
         "maxActiveLinks": rights.max_active_links,
+        "maxCustomTemplates": rights.max_custom_templates,
         "premiumTemplates": rights.premium_templates,
         "removeBranding": rights.remove_branding,
         "scheduledLinks": rights.scheduled_links,

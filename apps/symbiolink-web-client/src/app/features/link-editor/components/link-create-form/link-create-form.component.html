@@ -1,10 +1,40 @@
 <form (submit)="submitNewLink($event)" novalidate>
   <app-panel
     title="Añadir nuevo nodo al árbol de enlaces"
-    description="Agrega enlaces verificados a tu perfil y mide cada clic de tu audiencia."
+    description="Agrega enlaces verificados a tu perfil, asígnales una fuente con ícono del catálogo y mide cada clic."
   >
     <app-badge slot="actions" [label]="'Disponibles: ' + remainingLabel() + ' enlaces'" />
     <div class="fields">
+      <div class="source-bar">
+        @if (selectedSource(); as source) {
+          <div class="source-chip">
+            <app-source-icon
+              [iconKey]="source.iconKey"
+              [iconUrl]="source.iconUrl"
+              [brandColor]="source.brandColor"
+              size="sm"
+            />
+            <span class="source-chip__name">{{ source.name }}</span>
+            <app-button variant="tertiary" size="sm" (pressed)="clearSelectedSource()">Quitar</app-button>
+          </div>
+        }
+        <app-button variant="secondary" size="sm" (pressed)="toggleSourcePicker()">
+          {{ pickerOpen() ? 'Ocultar catálogo de fuentes' : 'Elegir ícono / fuente de BD' }}
+        </app-button>
+      </div>
+
+      @if (pickerOpen()) {
+        <div class="source-drawer">
+          <app-link-source-picker
+            fieldId="create-link-source-search"
+            [sources]="catalogSources()"
+            [selectedCode]="selectedSource()?.code ?? ''"
+            (sourceSelected)="onSourceSelected($event)"
+            (searchChanged)="onSourceSearch($event)"
+          />
+        </div>
+      }
+
       <div class="fields__pair">
         <app-text-input
           [(value)]="title"
@@ -18,7 +48,7 @@
           [(value)]="targetUrl"
           fieldId="new-link-url"
           label="URL de destino verificada"
-          hint="Incluye https:// al inicio (por ejemplo, https://tu-sitio.com)."
+          [hint]="urlHint()"
           type="url"
           [required]="true"
         />

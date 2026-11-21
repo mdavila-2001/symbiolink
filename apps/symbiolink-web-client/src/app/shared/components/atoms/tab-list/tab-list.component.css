@@ -4,9 +4,9 @@
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sl-space-1);
   border-bottom: var(--sl-border-width) solid var(--sl-color-border);
-  overflow-x: auto;
 }
 
 .tab {

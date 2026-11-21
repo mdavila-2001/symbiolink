@@ -17,7 +17,43 @@ public record LinkView(
         boolean isActive,
         int clicksCount,
         Instant scheduleStart,
-        Instant scheduleEnd) {
+        Instant scheduleEnd,
+        String sourceCode,
+        String iconKey,
+        String iconUrl) {
+
+    public LinkView(
+            UUID id,
+            UUID profileId,
+            String title,
+            String subtitle,
+            String url,
+            String targetUrl,
+            int sortOrder,
+            int position,
+            boolean active,
+            boolean isActive,
+            int clicksCount,
+            Instant scheduleStart,
+            Instant scheduleEnd) {
+        this(
+                id,
+                profileId,
+                title,
+                subtitle,
+                url,
+                targetUrl,
+                sortOrder,
+                position,
+                active,
+                isActive,
+                clicksCount,
+                scheduleStart,
+                scheduleEnd,
+                null,
+                null,
+                null);
+    }
 
     public static LinkView fromDomain(ProfileLink link) {
         String sub = link.subtitle().orElse(null);
@@ -35,6 +71,9 @@ public record LinkView(
                 link.isActive(),
                 0,
                 link.scheduleStart().orElse(null),
-                link.scheduleEnd().orElse(null));
+                link.scheduleEnd().orElse(null),
+                link.sourceCode().orElse(null),
+                link.iconKey().orElse(null),
+                link.iconUrl().orElse(null));
     }
 }

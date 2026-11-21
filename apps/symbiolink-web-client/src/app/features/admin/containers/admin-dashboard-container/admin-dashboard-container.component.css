@@ -7,6 +7,9 @@
 }
 
 .admin-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -47,37 +50,8 @@
 }
 
 .admin-tabs-nav {
-  display: flex;
-  gap: var(--sl-space-2);
-  padding: var(--sl-space-3) var(--sl-space-6);
+  padding: var(--sl-space-3) var(--sl-space-6) 0;
   background: var(--sl-color-surface-subtle);
-  border-bottom: var(--sl-border-width) solid var(--sl-color-border-subtle);
-  overflow-x: auto;
-}
-
-.tab-btn {
-  background: transparent;
-  border: none;
-  border-bottom: var(--sl-border-width-strong) solid transparent;
-  padding: var(--sl-space-2) var(--sl-space-3);
-  color: var(--sl-color-ink-secondary);
-  font-size: var(--sl-text-md);
-  font-weight: var(--sl-weight-medium);
-  cursor: pointer;
-  transition:
-    color var(--sl-duration-base) var(--sl-ease-standard),
-    border-color var(--sl-duration-base) var(--sl-ease-standard);
-  white-space: nowrap;
-}
-
-.tab-btn:hover {
-  color: var(--sl-color-ink);
-}
-
-.tab-btn.is-active {
-  color: var(--sl-color-primary);
-  border-bottom-color: var(--sl-color-primary);
-  font-weight: var(--sl-weight-semibold);
 }
 
 .admin-content {
@@ -116,4 +90,15 @@
 
 .problem-container {
   margin-bottom: var(--sl-space-2);
+}
+
+@media (max-width: 640px) {
+  .admin-navbar,
+  .admin-content {
+    padding: var(--sl-space-4);
+  }
+
+  .admin-tabs-nav {
+    padding: var(--sl-space-2) var(--sl-space-4) 0;
+  }
 }

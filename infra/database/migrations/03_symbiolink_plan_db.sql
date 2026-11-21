@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS plan_core.plan_definitions (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uk_plan_code UNIQUE (code),
-    CONSTRAINT ck_plan_code CHECK (code IN ('BASICO', 'PRO', 'ENTERPRISE'))
+    CONSTRAINT ck_plan_code CHECK (code IN ('BASICO', 'PRO', 'ULTRA'))
 );
 
 -- Matriz de características y cuotas por plan
@@ -67,7 +67,8 @@ CREATE TABLE IF NOT EXISTS plan_core.plan_features (
             'PREMIUM_TEMPLATES',
             'REMOVE_BRANDING',
             'SCHEDULED_LINKS',
-            'ADVANCED_ANALYTICS'
+            'ADVANCED_ANALYTICS',
+            'MAX_CUSTOM_TEMPLATES'
         )
     )
 );
@@ -107,37 +108,65 @@ ALTER TABLE plan_core.subscriptions
 
 DROP INDEX IF EXISTS plan_core.idx_subscriptions_account;
 
+-- Migración idempotente de código de plan ENTERPRISE -> ULTRA (Opción B) y cuota MAX_CUSTOM_TEMPLATES
+ALTER TABLE plan_core.plan_definitions DROP CONSTRAINT IF EXISTS ck_plan_code;
+UPDATE plan_core.plan_definitions
+SET code = 'ULTRA',
+    name = 'Plan Ultra',
+    description = 'Capacidad avanzada con hasta 20 perfiles, enlaces ilimitados, 5 diseños Canva y analítica avanzada'
+WHERE code = 'ENTERPRISE'
+  AND NOT EXISTS (SELECT 1 FROM plan_core.plan_definitions WHERE code = 'ULTRA');
+ALTER TABLE plan_core.plan_definitions
+    ADD CONSTRAINT ck_plan_code CHECK (code IN ('BASICO', 'PRO', 'ULTRA'));
+
+ALTER TABLE plan_core.plan_features DROP CONSTRAINT IF EXISTS ck_plan_features_code;
+ALTER TABLE plan_core.plan_features
+    ADD CONSTRAINT ck_plan_features_code CHECK (
+        code IN (
+            'MAX_PROFILES',
+            'MAX_ACTIVE_LINKS',
+            'PREMIUM_TEMPLATES',
+            'REMOVE_BRANDING',
+            'SCHEDULED_LINKS',
+            'ADVANCED_ANALYTICS',
+            'MAX_CUSTOM_TEMPLATES'
+        )
+    );
+
 -- 3. SEED DATA INICIAL DETERMINISTA
 INSERT INTO plan_core.plan_definitions (id, code, name, description, price, currency, is_active) VALUES
 ('11111111-1111-1111-1111-111111111111', 'BASICO', 'Plan Básico', 'Plan gratuito con funcionalidades esenciales', 0.00, 'USD', TRUE),
 ('22222222-2222-2222-2222-222222222222', 'PRO', 'Plan Profesional', 'Funcionalidades avanzadas, múltiples perfiles y analítica', 9.99, 'USD', TRUE),
-('33333333-3333-3333-3333-333333333333', 'ENTERPRISE', 'Plan Enterprise', 'Capacidad empresarial con hasta 20 perfiles, enlaces ilimitados y analítica avanzada', 29.99, 'USD', TRUE)
+('33333333-3333-3333-3333-333333333333', 'ULTRA', 'Plan Ultra', 'Capacidad avanzada con hasta 20 perfiles, enlaces ilimitados, 5 diseños Canva y analítica avanzada', 29.99, 'USD', TRUE)
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO plan_core.plan_features (plan_definition_id, code, enabled, limit_value) VALUES
--- Plan Básico: 1 perfil, 5 links, sin extras
+-- Plan Básico: 1 perfil, 5 links, 0 diseños Canva personalizables, sin extras
 ('11111111-1111-1111-1111-111111111111', 'MAX_PROFILES', TRUE, 1),
 ('11111111-1111-1111-1111-111111111111', 'PREMIUM_TEMPLATES', FALSE, 0),
 ('11111111-1111-1111-1111-111111111111', 'REMOVE_BRANDING', FALSE, 0),
 ('11111111-1111-1111-1111-111111111111', 'SCHEDULED_LINKS', FALSE, 0),
 ('11111111-1111-1111-1111-111111111111', 'ADVANCED_ANALYTICS', FALSE, 0),
 ('11111111-1111-1111-1111-111111111111', 'MAX_ACTIVE_LINKS', TRUE, 5),
+('11111111-1111-1111-1111-111111111111', 'MAX_CUSTOM_TEMPLATES', FALSE, 0),
 
--- Plan PRO: 10 perfiles, links ilimitados (NULL), todo habilitado
+-- Plan PRO: 10 perfiles, links ilimitados (NULL), 1 diseño Canva personalizable
 ('22222222-2222-2222-2222-222222222222', 'MAX_PROFILES', TRUE, 10),
 ('22222222-2222-2222-2222-222222222222', 'MAX_ACTIVE_LINKS', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'PREMIUM_TEMPLATES', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'REMOVE_BRANDING', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'SCHEDULED_LINKS', TRUE, NULL),
 ('22222222-2222-2222-2222-222222222222', 'ADVANCED_ANALYTICS', TRUE, NULL),
+('22222222-2222-2222-2222-222222222222', 'MAX_CUSTOM_TEMPLATES', TRUE, 1),
 
--- Plan ENTERPRISE: 20 perfiles, links ilimitados (NULL), todo habilitado
+-- Plan ULTRA: 20 perfiles, links ilimitados (NULL), 5 diseños Canva personalizables
 ('33333333-3333-3333-3333-333333333333', 'MAX_PROFILES', TRUE, 20),
 ('33333333-3333-3333-3333-333333333333', 'MAX_ACTIVE_LINKS', TRUE, NULL),
 ('33333333-3333-3333-3333-333333333333', 'PREMIUM_TEMPLATES', TRUE, NULL),
 ('33333333-3333-3333-3333-333333333333', 'REMOVE_BRANDING', TRUE, NULL),
 ('33333333-3333-3333-3333-333333333333', 'SCHEDULED_LINKS', TRUE, NULL),
-('33333333-3333-3333-3333-333333333333', 'ADVANCED_ANALYTICS', TRUE, NULL)
+('33333333-3333-3333-3333-333333333333', 'ADVANCED_ANALYTICS', TRUE, NULL),
+('33333333-3333-3333-3333-333333333333', 'MAX_CUSTOM_TEMPLATES', TRUE, 5)
 ON CONFLICT (plan_definition_id, code) DO UPDATE
 SET enabled = EXCLUDED.enabled, limit_value = EXCLUDED.limit_value;
 
@@ -189,11 +218,19 @@ CREATE TABLE IF NOT EXISTS plan_infra.plan_limit_changes (
     admin_account_id UUID NOT NULL,
     previous_max_profiles INT NULL,
     previous_max_active_links INT NULL,
+    previous_max_custom_templates INT NULL,
     new_max_profiles INT NOT NULL,
     new_max_active_links INT NULL,
+    new_max_custom_templates INT NULL,
     changed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_plan_limit_changes_tier_revision UNIQUE (tier, revision)
 );
+
+ALTER TABLE plan_infra.plan_limit_changes
+    ADD COLUMN IF NOT EXISTS previous_max_custom_templates INT NULL;
+ALTER TABLE plan_infra.plan_limit_changes
+    ADD COLUMN IF NOT EXISTS new_max_custom_templates INT NULL;
+UPDATE plan_infra.plan_limit_changes SET tier = 'ULTRA' WHERE tier = 'ENTERPRISE';
 
 -- ==============================================================================
 -- PRIVILEGIOS MINIMOS (Regla 05 s2.3): el rol de runtime solo ejecuta DML

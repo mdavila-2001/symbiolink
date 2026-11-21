@@ -1,3 +1,5 @@
+import type { ClickTargetType } from '../../domain/models/analytics.model.js';
+
 export interface VisitBeaconDto {
   readonly profileId: string;
   readonly username?: string | null;
@@ -7,6 +9,7 @@ export interface VisitBeaconDto {
 export interface LinkClickInput {
   readonly linkId: string;
   readonly profileId: string;
+  readonly targetType?: ClickTargetType;
   readonly referrer?: string;
 }
 
@@ -25,6 +28,7 @@ export interface DashboardQuery {
 
 export interface DashboardLinkDto {
   readonly linkId: string;
+  readonly targetType: ClickTargetType;
   readonly todayClicks: number;
   readonly totalClicks: number;
 }
@@ -44,6 +48,7 @@ export interface DashboardDailyPointDto {
 
 export interface DashboardTopLinkDto {
   readonly linkId: string;
+  readonly targetType: ClickTargetType;
   readonly clicks: number;
 }
 
@@ -53,6 +58,8 @@ export interface DashboardResponse {
   readonly totalVisits: number;
   readonly todayClicks: number;
   readonly totalClicks: number;
+  readonly standardLinkClicks: number;
+  readonly socialLinkClicks: number;
   readonly links: readonly DashboardLinkDto[];
   readonly period: DashboardPeriodDto;
   readonly dailySeries: readonly DashboardDailyPointDto[];

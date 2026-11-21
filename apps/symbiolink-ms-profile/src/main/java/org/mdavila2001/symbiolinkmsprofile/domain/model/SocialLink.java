@@ -1,23 +1,48 @@
 package org.mdavila2001.symbiolinkmsprofile.domain.model;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
 
-public record SocialLink(SocialPlatform platform, String url) {
+public record SocialLink(UUID id, LinkSourceCode sourceCode, String url) {
 
     public static final int MAX_SOCIAL_LINKS = 8;
     private static final int MAX_URL_LENGTH = 512;
     private static final String REQUIRED_SCHEME = "https";
 
     public SocialLink {
-        Objects.requireNonNull(platform, "Social platform must not be null");
+        id = id != null ? id : UUID.randomUUID();
+        Objects.requireNonNull(sourceCode, "Social platform source code must not be null");
         url = validateHttpsUrl(url);
     }
 
+    public SocialLink(LinkSourceCode sourceCode, String url) {
+        this(UUID.randomUUID(), sourceCode, url);
+    }
+
     public static SocialLink of(String rawPlatform, String rawUrl) {
-        return new SocialLink(SocialPlatform.fromRaw(rawPlatform), rawUrl);
+        return of(null, rawPlatform, rawUrl);
+    }
+
+    public static SocialLink of(UUID id, String rawPlatform, String rawUrl) {
+        try {
+            return new SocialLink(id, LinkSourceCode.of(rawPlatform), rawUrl);
+        } catch (InvalidLinkSourceException ex) {
+            throw new InvalidSocialLinkException(ex.getMessage());
+        }
+    }
+
+    public static UUID deterministicLegacyId(LinkSourceCode code, String url) {
+        String key = code.value() + "|" + (url == null ? "" : url.trim());
+        return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public LinkSourceCode platform() {
+        return sourceCode;
     }
 
     public static List<SocialLink> validateCollection(List<SocialLink> links) {

@@ -15,12 +15,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateLinkCommand;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.LinkView;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkLimitReachedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSource;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSourceCategory;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkSourceCode;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkTitle;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkUrl;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
@@ -28,6 +32,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkSourceRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 
 class CreateLinkUseCaseTest {
@@ -140,5 +145,52 @@ class CreateLinkUseCaseTest {
                 "https://3.example"));
 
         assertThat(result.sortOrder()).isEqualTo(3);
+    }
+
+    @Test
+    void resolvesActiveCatalogSourceCodeAndPopulatesIconKey() {
+        LinkSourceRepository sourceRepository = mock(LinkSourceRepository.class);
+        CreateLinkUseCase catalogAwareUseCase = new CreateLinkUseCase(
+                profileRepository, linkRepository, entitlementsRepository, sourceRepository);
+        LinkSource portfolio = LinkSource.create(
+                LinkSourceCode.of("portfolio"),
+                "Portafolio",
+                LinkSourceCategory.PORTFOLIO,
+                "briefcase",
+                Optional.empty(),
+                "https://",
+                "https://alice.dev",
+                Optional.of("#0F766E"),
+                30,
+                java.time.Instant.now());
+
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(entitlementsRepository.findForUpdate(accountId))
+                .thenReturn(Optional.of(Entitlements.basicFor(accountId)));
+        when(linkRepository.countActiveByProfileId(profileId)).thenReturn(0L);
+        when(sourceRepository.findByCode(LinkSourceCode.of("portfolio"))).thenReturn(Optional.of(portfolio));
+        when(sourceRepository.findByCode(LinkSourceCode.of("ghost"))).thenReturn(Optional.empty());
+        when(linkRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        LinkView result = catalogAwareUseCase.execute(new CreateLinkCommand(
+                accountIdRaw,
+                profileIdRaw,
+                "Mi Portafolio",
+                Optional.empty(),
+                "https://alice.dev",
+                Optional.of("portfolio"),
+                Optional.empty()));
+
+        assertThat(result.sourceCode()).isEqualTo("portfolio");
+        assertThat(result.iconKey()).isEqualTo("briefcase");
+
+        assertThatThrownBy(() -> catalogAwareUseCase.execute(new CreateLinkCommand(
+                accountIdRaw,
+                profileIdRaw,
+                "Unknown",
+                Optional.empty(),
+                "https://ghost.dev",
+                Optional.of("ghost"),
+                Optional.empty()))).isInstanceOf(InvalidLinkSourceException.class);
     }
 }

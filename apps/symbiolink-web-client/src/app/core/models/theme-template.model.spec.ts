@@ -52,4 +52,40 @@ describe('theme-template.model', () => {
 
     expect(templateAvailabilityFor(creator, 'creator', 'BASICO')).toBe('active');
   });
+
+  it('Given button variants, gradient media and safe customCssVariables, When projected, Then CSS vars reflect them safely', () => {
+    const engine = catalog();
+    const neonVars = toThemeCssVariables(engine.findById('obsidian-neon').tokens);
+    expect(neonVars['--theme-btn-bg']).toBe('transparent');
+    expect(neonVars['--theme-btn-hover-scale']).toBe('1.03');
+    expect(neonVars['--theme-bg-image']).toContain('radial-gradient(');
+
+    const glassVars = toThemeCssVariables(engine.findById('glass-aurora').tokens);
+    expect(glassVars['--theme-btn-border']).toBe('transparent');
+    expect(glassVars['--theme-btn-border-width']).toBe('0px');
+
+    const creatorVars = toThemeCssVariables(engine.findById('creator').tokens);
+    expect(creatorVars['--theme-btn-bg']).toContain('color-mix(');
+    expect(creatorVars['--theme-btn-ink']).toBe('#BE123C');
+
+    const base = engine.findById('minimal').tokens;
+    const customVars = toThemeCssVariables({
+      ...base,
+      customCssVariables: {
+        '--theme-card-gap': '16px',
+        'unsafe-key': '999px',
+        '--theme-bad': 'red; background: url(javascript:alert(1))',
+      },
+    });
+    expect(customVars['--theme-card-gap']).toBe('16px');
+    expect(customVars['unsafe-key']).toBeUndefined();
+    expect(customVars['--theme-bad']).toBeUndefined();
+
+    const outlineOnLightVars = toThemeCssVariables({
+      ...base,
+      button: { ...base.button, variant: 'OUTLINE', backgroundColor: '#111827', textColor: '#FFFFFF' },
+    });
+    expect(outlineOnLightVars['--theme-btn-bg']).toBe('transparent');
+    expect(outlineOnLightVars['--theme-btn-ink']).toBe('#111827');
+  });
 });

@@ -1,47 +1,211 @@
-<app-panel
-  title="Espejo móvil en vivo"
-  [description]="'Tema: ' + theme().name + ' (' + theme().studioAlias + ')'"
->
-  <app-link-button
-    slot="actions"
-    variant="secondary"
-    size="sm"
-    [routerLink]="['/', profile().username]"
-    >Abrir ruta SSR</app-link-button
-  >
+<app-panel [title]="panelTitle()" [description]="panelDescription()">
+  <div slot="actions" class="stage-actions">
+    <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
+      <button
+        type="button"
+        class="viewport-btn"
+        [attr.aria-pressed]="viewport() === 'mobile'"
+        (click)="setViewport('mobile')"
+      >
+        Móvil
+      </button>
+      <button
+        type="button"
+        class="viewport-btn"
+        [attr.aria-pressed]="viewport() === 'desktop'"
+        (click)="setViewport('desktop')"
+      >
+        Desktop
+      </button>
+    </div>
+    <app-link-button variant="secondary" size="sm" [routerLink]="['/', profile().username]">
+      Abrir ruta SSR
+    </app-link-button>
+  </div>
+
   <p class="sl-visually-hidden">
     Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema
     {{ theme().name }}.
   </p>
-  <div class="phone" data-ui="phone-viewport" [style]="themeVariables()" inert aria-hidden="true">
+
+  <div
+    class="phone"
+    [class.phone--desktop]="viewport() === 'desktop'"
+    [class.phone--interactive]="interactive()"
+    data-ui="phone-viewport"
+    [style]="themeVariables()"
+    [attr.inert]="interactive() ? null : ''"
+    [attr.aria-hidden]="interactive() ? null : 'true'"
+  >
+    <div class="p-bg" aria-hidden="true"></div>
     <div class="phone__content">
-      <header class="phone__identity">
-        <app-avatar
-          size="sm"
-          [src]="profile().avatarUrl"
-          [alt]="'Retrato de ' + profile().displayName"
-        />
-        <div>
-          <h3 class="phone__name">{{ profile().displayName }}</h3>
-          <p class="phone__url">{{ publicLabel() }}</p>
-        </div>
-      </header>
-      <p class="phone__bio">{{ profile().bio }}</p>
+      @if (interactive()) {
+        <button
+          type="button"
+          class="st-btn"
+          [class.st-sel]="selectedItemId() === profile().id"
+          aria-label="Seleccionar cabecera de perfil en el lienzo"
+          (click)="selectProfileHeader()"
+        >
+          <header class="phone__identity">
+            <app-avatar
+              size="sm"
+              [src]="profile().avatarUrl"
+              [name]="profile().displayName"
+              [alt]="'Retrato de ' + profile().displayName"
+            />
+            <div>
+              <h3 class="phone__name">{{ profile().displayName }}</h3>
+              <p class="phone__url">{{ publicLabel() }}</p>
+            </div>
+          </header>
+          <p class="phone__bio">{{ profile().bio }}</p>
+        </button>
+      } @else {
+        <header class="phone__identity">
+          <app-avatar
+            size="sm"
+            [src]="profile().avatarUrl"
+            [name]="profile().displayName"
+            [alt]="'Retrato de ' + profile().displayName"
+          />
+          <div>
+            <h3 class="phone__name">{{ profile().displayName }}</h3>
+            <p class="phone__url">{{ publicLabel() }}</p>
+          </div>
+        </header>
+        <p class="phone__bio">{{ profile().bio }}</p>
+      }
+
       <div class="phone__rows">
         @for (row of rows(); track row.id) {
-          @if (row.kind === 'heading') {
-            <h4 class="phone__heading">{{ row.title }}</h4>
-          } @else {
-            <app-public-link-row
-              density="compact"
-              [href]="row.href"
-              [title]="row.title"
-              [actionLabel]="row.actionLabel"
-            />
-          }
+          <div
+            [class.st-sel]="isRowSelected(row)"
+            [class.st-drag]="draggingLinkId() === (row.sourceId ?? row.id)"
+            [attr.draggable]="interactive() && row.sourceKind === 'LINK' ? 'true' : null"
+            (dragstart)="handleDragStart(row, $event)"
+            (dragover)="handleDragOver(row, $event)"
+            (drop)="handleDrop(row, $event)"
+            (dragend)="clearDrag()"
+          >
+            @if (interactive()) {
+              <button
+                type="button"
+                class="st-btn"
+                [attr.aria-pressed]="isRowSelected(row)"
+                [attr.aria-label]="'Editar en inspector: ' + (row.kind === 'divider' ? 'Separador' : row.title)"
+                (click)="selectRow(row)"
+              >
+                @if (row.kind === 'heading') {
+                  <h4 class="phone__heading">{{ row.title }}</h4>
+                } @else if (row.kind === 'divider') {
+                  <div
+                    class="phone__divider"
+                    [attr.data-style]="row.style"
+                    [style.--divider-space]="row.spacingPx + 'px'"
+                  >
+                    @if (row.style !== 'SPACE') {
+                      <hr class="phone__divider-line" />
+                    }
+                    @if (row.label) {
+                      <span class="phone__divider-label">{{ row.label }}</span>
+                    }
+                  </div>
+                } @else {
+                  <app-public-link-row
+                    density="compact"
+                    [href]="row.href"
+                    [title]="row.title"
+                    [meta]="clicksFor(row) > 0 ? clicksFor(row) + ' clics' : ''"
+                    [iconKey]="row.iconKey"
+                    [iconUrl]="row.iconUrl"
+                    [brandColor]="row.brandColor"
+                    [actionLabel]="row.actionLabel"
+                  />
+                }
+              </button>
+
+              @if (isRowSelected(row) && actionableCategory(row); as category) {
+                <div class="stage-quick-bar" role="toolbar" aria-label="Acciones rápidas del elemento">
+                  <button
+                    type="button"
+                    class="quick-btn"
+                    [disabled]="saving()"
+                    aria-label="Mover arriba"
+                    (click)="quickMoveUp.emit({ id: row.sourceId ?? row.id, category })"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="quick-btn"
+                    [disabled]="saving()"
+                    aria-label="Mover abajo"
+                    (click)="quickMoveDown.emit({ id: row.sourceId ?? row.id, category })"
+                  >
+                    ↓
+                  </button>
+                  @if (category === 'LINK') {
+                    <button
+                      type="button"
+                      class="quick-btn"
+                      [disabled]="saving()"
+                      (click)="quickDuplicateLink.emit(row.sourceId ?? row.id)"
+                    >
+                      Duplicar
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="quick-btn"
+                    [disabled]="saving()"
+                    (click)="quickToggleHide.emit({ id: row.sourceId ?? row.id, category })"
+                  >
+                    Ocultar
+                  </button>
+                  <button
+                    type="button"
+                    class="quick-btn quick-btn--danger"
+                    [disabled]="saving()"
+                    (click)="quickDelete.emit({ id: row.sourceId ?? row.id, category })"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              }
+            } @else {
+              @if (row.kind === 'heading') {
+                <h4 class="phone__heading">{{ row.title }}</h4>
+              } @else if (row.kind === 'divider') {
+                <div
+                  class="phone__divider"
+                  [attr.data-style]="row.style"
+                  [style.--divider-space]="row.spacingPx + 'px'"
+                >
+                  @if (row.style !== 'SPACE') {
+                    <hr class="phone__divider-line" />
+                  }
+                  @if (row.label) {
+                    <span class="phone__divider-label">{{ row.label }}</span>
+                  }
+                </div>
+              } @else {
+                <app-public-link-row
+                  density="compact"
+                  [href]="row.href"
+                  [title]="row.title"
+                  [iconKey]="row.iconKey"
+                  [iconUrl]="row.iconUrl"
+                  [brandColor]="row.brandColor"
+                  [actionLabel]="row.actionLabel"
+                />
+              }
+            }
+          </div>
         }
       </div>
     </div>
+
     <footer class="phone__footer">
       Sincronizado con {{ activeCount() }} nodos activos
       @if (!profile().hideBranding) {

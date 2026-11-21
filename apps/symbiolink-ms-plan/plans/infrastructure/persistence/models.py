@@ -110,8 +110,10 @@ class PlanLimitChangeModel(models.Model):
     admin_account_id = models.UUIDField()
     previous_max_profiles = models.IntegerField(null=True)
     previous_max_active_links = models.IntegerField(null=True)
+    previous_max_custom_templates = models.IntegerField(null=True)
     new_max_profiles = models.IntegerField()
     new_max_active_links = models.IntegerField(null=True)
+    new_max_custom_templates = models.IntegerField(null=True)
     changed_at = models.DateTimeField()
 
     class Meta:

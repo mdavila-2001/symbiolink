@@ -4,12 +4,16 @@ export interface CreateLinkApiRequest {
   readonly title: string;
   readonly targetUrl: string;
   readonly subtitle?: string;
+  readonly sourceCode?: string;
+  readonly iconKey?: string;
 }
 
 export interface UpdateLinkApiRequest {
   readonly title?: string;
   readonly targetUrl?: string;
   readonly subtitle?: string;
+  readonly sourceCode?: string;
+  readonly iconKey?: string;
 }
 
 export interface ReorderLinksApiRequest {
@@ -35,6 +39,9 @@ export interface LinkApiResponse {
   readonly clicksCount?: number;
   readonly scheduleStart?: string | null;
   readonly scheduleEnd?: string | null;
+  readonly sourceCode?: string | null;
+  readonly iconKey?: string | null;
+  readonly iconUrl?: string | null;
 }
 
 const DEFAULT_LINK_SUBTITLE = 'Enlace verificado en la red SymbioLink';
@@ -63,5 +70,8 @@ export function toBioLinkNode(dto: LinkApiResponse): StandardLinkNode {
     scheduleLabel: formatScheduleLabel(dto.scheduleStart, dto.scheduleEnd),
     scheduleStart: dto.scheduleStart ?? null,
     scheduleEnd: dto.scheduleEnd ?? null,
+    ...(dto.sourceCode !== undefined ? { sourceCode: dto.sourceCode } : {}),
+    ...(dto.iconKey !== undefined ? { iconKey: dto.iconKey } : {}),
+    ...(dto.iconUrl !== undefined ? { iconUrl: dto.iconUrl } : {}),
   };
 }

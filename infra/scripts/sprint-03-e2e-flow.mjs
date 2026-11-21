@@ -27,7 +27,7 @@ export {
 export { assertUuid } from "./sprint-02-e2e-flow.mjs";
 
 export const PRO_PLAN_CODE = "PRO";
-export const ENTERPRISE_PLAN_CODE = "ENTERPRISE";
+export const ULTRA_PLAN_CODE = "ULTRA";
 export const MONTHLY_PERIOD = "MONTHLY";
 export const PREMIUM_THEME_ID = "creator";
 export const PAYMENT_RESULT_QUEUE = "plan.payment-result.queue";

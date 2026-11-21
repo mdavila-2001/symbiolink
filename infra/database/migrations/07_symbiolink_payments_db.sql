@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS payments_core.payments (
     CONSTRAINT uk_payments_idempotency UNIQUE (account_id, idempotency_key),
     -- Un id de sesion de la pasarela identifica un solo pago (los NULL, aun sin sesion, no chocan).
     CONSTRAINT uk_payments_provider_session UNIQUE (provider, provider_session_id),
-    CONSTRAINT ck_payments_plan CHECK (plan_code IN ('PRO', 'ENTERPRISE')),
+    CONSTRAINT ck_payments_plan CHECK (plan_code IN ('PRO', 'ULTRA')),
     CONSTRAINT ck_payments_amount CHECK (amount_minor > 0),
     CONSTRAINT ck_payments_refunded_amount CHECK (refunded_amount_minor IS NULL OR (refunded_amount_minor > 0 AND refunded_amount_minor <= amount_minor)),
     CONSTRAINT ck_payments_billing_period CHECK (billing_period IN ('MONTHLY', 'ANNUAL')),
@@ -100,12 +100,60 @@ DO $$ BEGIN
     END IF;
 END $$;
 
+ALTER TABLE payments_core.payments DROP CONSTRAINT IF EXISTS ck_payments_plan;
+UPDATE payments_core.payments SET plan_code = 'ULTRA' WHERE plan_code = 'ENTERPRISE';
+ALTER TABLE payments_core.payments ADD CONSTRAINT ck_payments_plan CHECK (plan_code IN ('PRO', 'ULTRA'));
+
 -- Una cuenta no puede tener dos cobros abiertos para el mismo plan (doble clic, dos pestanas, reintento).
 -- Un pago abandonado debe pasar a EXPIRED o CANCELED para liberar el siguiente intento.
 CREATE UNIQUE INDEX IF NOT EXISTS uk_payments_one_pending
     ON payments_core.payments(account_id, plan_code) WHERE status = 'PENDING';
 -- Anti-IDOR: toda consulta lleva el account_id; el historial se lee del mas reciente al mas antiguo.
 CREATE INDEX IF NOT EXISTS idx_payments_account ON payments_core.payments(account_id, created_at DESC);
+
+-- Registro inmutable de errores de pago e intentos con tarjetas bloqueadas (sin PAN ni CVV en texto plano).
+CREATE TABLE IF NOT EXISTS payments_core.payment_error_logs (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    payment_id UUID NULL REFERENCES payments_core.payments(id),
+    account_id UUID NOT NULL,
+    card_fingerprint VARCHAR(64) NOT NULL,
+    card_last4 VARCHAR(4) NOT NULL,
+    card_brand VARCHAR(32) NOT NULL,
+    error_code VARCHAR(64) NOT NULL,
+    error_message VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_payment_error_logs_last4 CHECK (card_last4 ~ '^[0-9]{4}$')
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_error_logs_created ON payments_core.payment_error_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_error_logs_fingerprint ON payments_core.payment_error_logs(card_fingerprint, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_error_logs_last4 ON payments_core.payment_error_logs(card_last4);
+
+-- Estado de bloqueo global por huella de tarjeta (bloqueo cruzado entre cuentas y desbloqueo por ADMIN sin DELETE).
+CREATE TABLE IF NOT EXISTS payments_core.blocked_cards (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    card_fingerprint VARCHAR(64) NOT NULL,
+    card_last4 VARCHAR(4) NOT NULL,
+    card_brand VARCHAR(32) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'BLOCKED',
+    reason_code VARCHAR(64) NOT NULL,
+    reason_message VARCHAR(500) NOT NULL,
+    failed_attempts INT NOT NULL DEFAULT 1,
+    blocked_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unblocked_at TIMESTAMP WITH TIME ZONE NULL,
+    unblocked_by_admin_id UUID NULL,
+    unblock_reason VARCHAR(500) NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_blocked_cards_fingerprint UNIQUE (card_fingerprint),
+    CONSTRAINT ck_blocked_cards_last4 CHECK (card_last4 ~ '^[0-9]{4}$'),
+    CONSTRAINT ck_blocked_cards_status CHECK (status IN ('BLOCKED', 'UNBLOCKED')),
+    CONSTRAINT ck_blocked_cards_attempts CHECK (failed_attempts >= 1)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocked_cards_status ON payments_core.blocked_cards(status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_blocked_cards_last4 ON payments_core.blocked_cards(card_last4);
 
 -- 3. TABLAS DE INFRAESTRUCTURA (payments_infra)
 

@@ -21,12 +21,21 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should validate all 4 foundational themes against MongoDB $jsonSchema hex rules (1.1a Laura)', () => {
+  it('should validate all 8 foundational themes against MongoDB $jsonSchema hex rules (1.1a Laura)', () => {
     TestBed.configureTestingModule({});
     const themeEngine = TestBed.inject(ThemeEngineService);
     const catalog = themeEngine.catalog();
 
-    expect(catalog.map((item) => item.id)).toEqual(['minimal', 'dark', 'creator', 'professional']);
+    expect(catalog.map((item) => item.id)).toEqual([
+      'minimal',
+      'dark',
+      'creator',
+      'professional',
+      'obsidian-neon',
+      'sunset-editorial',
+      'glass-aurora',
+      'studio-mono',
+    ]);
     for (const template of catalog) {
       expect(themeEngine.isValidJsonSchemaTokens(template.tokens)).toBe(true);
       const cssVars = themeEngine.toCssVariablesMap(template.tokens);
