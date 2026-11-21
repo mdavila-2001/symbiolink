@@ -14,7 +14,7 @@ import { TemplateId } from './template-id.model.js';
 const MIN_NAME_LENGTH = 3;
 const MAX_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 255;
-const SAFE_PREVIEW_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/[A-Za-z0-9._-]+)$/;
+const SAFE_PREVIEW_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)$/;
 
 export interface CreateTemplateDraftProps {
   readonly id: string;

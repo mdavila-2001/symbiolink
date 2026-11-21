@@ -18,7 +18,7 @@ const DEFAULT_TEXT = '#111827';
 const DEFAULT_BORDER = '#E5E7EB';
 const DEFAULT_THIN_WIDTH = '1px';
 const DEFAULT_PILL_RADIUS = '9999px';
-const SAFE_MEDIA_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/[A-Za-z0-9._-]+)$/;
+const SAFE_MEDIA_URL_PATTERN = /^(https?:\/\/.+|\/api\/v1\/media\/files\/(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)$/;
 const SAFE_CSS_GRADIENT_PATTERN = /^(linear|radial|conic)-gradient\([^;{}<>]+\)$/i;
 const UNSAFE_CSS_VALUE_PATTERN = /[;{}<>]|javascript:|expression\(/i;
 

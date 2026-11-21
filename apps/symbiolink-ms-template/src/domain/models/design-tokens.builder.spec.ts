@@ -165,6 +165,21 @@ describe('DesignTokensBuilder', () => {
       .build();
     expect(withMedia.backgroundMedia?.url).toBe('/api/v1/media/files/ab12cd34-bg.webp');
 
+    // ms-media serves uploads as /api/v1/media/files/<accountId>/<profileId>/<sha256>.webp
+    const uploadedPath = '/api/v1/media/files/7a1f2c3d-0000-4000-8000-00000000abcd/94779f12-de8c-4010-9c36-aaea6d566132/' + 'a'.repeat(64) + '.webp';
+    const withUploaded = DesignTokensBuilder.from(base)
+      .withBackgroundMedia({ type: 'IMAGE', url: uploadedPath, opacity: 1, blur: 0 })
+      .build();
+    expect(withUploaded.backgroundMedia?.url).toBe(uploadedPath);
+    expect(() =>
+      DesignTokensBuilder.from(base).withBackgroundMedia({
+        type: 'IMAGE',
+        url: '/api/v1/media/files/../../admin',
+        opacity: 1,
+        blur: 0,
+      }),
+    ).toThrow(InvalidTemplateDataException);
+
     const withGradient = DesignTokensBuilder.from(base)
       .withBackgroundMedia({
         type: 'GRADIENT',
