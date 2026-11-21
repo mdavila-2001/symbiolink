@@ -1,19 +1,31 @@
 <section class="top-links" aria-labelledby="top-links-heading">
-  <h2 id="top-links-heading" class="top-links__title">Enlaces con más clics</h2>
+  <h2 id="top-links-heading" class="top-links__title">Enlaces y redes con más clics</h2>
 
   @if (rows().length === 0) {
     <p class="top-links__empty">Ningún enlace ha acumulado clics todavía.</p>
   } @else {
     <ol class="top-links__list">
       @for (row of rows(); track row.linkId) {
-        <li class="top-links__row">
-          <div class="top-links__meta">
-            <span class="top-links__rank sl-tabular">#{{ row.rank }}</span>
-            <span class="top-links__name">{{ row.title }}</span>
+        <li class="top-links__row" [class.top-links__row--winner]="row.rank === 1 && row.clicks > 0">
+          <div class="top-links__head">
+            <div class="top-links__meta">
+              <span class="top-links__rank sl-tabular">#{{ row.rank }}</span>
+              <span class="top-links__name">{{ row.title }}</span>
+              <app-badge
+                [tone]="row.targetType === 'SOCIAL' ? 'accent' : 'neutral'"
+                [label]="row.targetType === 'SOCIAL' ? 'Red social' : 'Enlace'"
+              />
+              @if (row.rank === 1 && row.clicks > 0) {
+                <app-badge tone="accent" label="Más interactuado · Top #1" />
+              }
+            </div>
+            <div class="top-links__metrics sl-tabular">
+              <strong>{{ row.clicks }} clics</strong>
+              <span class="top-links__share">{{ row.sharePct }} %</span>
+            </div>
           </div>
-          <div class="top-links__metrics sl-tabular">
-            <strong>{{ row.clicks }} clics</strong>
-            <span class="top-links__share">{{ row.sharePct }} %</span>
+          <div class="top-links__bar" aria-hidden="true">
+            <div class="top-links__bar-fill" [style.width.%]="row.barWidthPct"></div>
           </div>
         </li>
       }

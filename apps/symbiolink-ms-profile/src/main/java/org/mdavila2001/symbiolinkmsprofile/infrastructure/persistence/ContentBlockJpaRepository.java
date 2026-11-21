@@ -9,4 +9,6 @@ public interface ContentBlockJpaRepository extends JpaRepository<ContentBlockJpa
     List<ContentBlockJpaEntity> findByProfileIdOrderBySortOrderAsc(UUID profileId);
 
     List<ContentBlockJpaEntity> findByProfileIdAndTypeOrderBySortOrderAsc(UUID profileId, String type);
+
+    List<ContentBlockJpaEntity> findByTypeAndActiveTrue(String type);
 }

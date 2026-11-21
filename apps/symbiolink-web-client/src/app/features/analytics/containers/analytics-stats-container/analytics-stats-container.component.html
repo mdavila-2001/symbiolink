@@ -124,6 +124,12 @@
             <strong class="kpi-card__value sl-tabular">{{ report.todayClicks }}</strong>
           </article>
           <article class="kpi-card">
+            <span class="kpi-card__label">Clics enlaces / redes</span>
+            <strong class="kpi-card__value sl-tabular">
+              {{ report.standardLinkClicks ?? report.totalClicks }} e · {{ report.socialLinkClicks ?? 0 }} r
+            </strong>
+          </article>
+          <article class="kpi-card">
             <span class="kpi-card__label">
               Período ({{ report.period.from }} → {{ report.period.to }})
             </span>

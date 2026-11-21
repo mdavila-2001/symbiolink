@@ -64,6 +64,14 @@ public class JpaContentBlockRepositoryAdapter implements ContentBlockRepository 
     }
 
     @Override
+    public List<ContentBlock> findActiveByType(BlockType type) {
+        return repository.findByTypeAndActiveTrue(type.name())
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public void delete(BlockId id) {
         repository.deleteById(id.value());
     }

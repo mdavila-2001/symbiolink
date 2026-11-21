@@ -227,7 +227,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
     const sameAsUrls = model.nodes
       .map((node) => asSocialGroup(node))
       .filter((group) => group !== undefined)
-      .flatMap((group) => group.channels.map((channel) => channel.redirectSlug));
+      .flatMap((group) => group.channels.map((channel) => channel.handleLabel));
     this.configureSeoMetadata(model.profile, sameAsUrls, 'NONE');
     this.emitVisitBeaconIfActive(model.profile);
   }

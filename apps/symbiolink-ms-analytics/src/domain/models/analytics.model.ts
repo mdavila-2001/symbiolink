@@ -12,6 +12,12 @@ const MS_PER_DAY = 86_400_000;
 const UTC_MIDNIGHT_SUFFIX = 'T00:00:00.000Z';
 const ISO_DATE_LENGTH = 10;
 
+export type ClickTargetType = 'LINK' | 'SOCIAL';
+
+export function normalizeTargetType(raw: unknown): ClickTargetType {
+  return typeof raw === 'string' && raw.trim().toUpperCase() === 'SOCIAL' ? 'SOCIAL' : 'LINK';
+}
+
 export interface DailyVisitRow {
   readonly date: string;
   readonly visits: number;
@@ -21,6 +27,7 @@ export interface DailyLinkClickRow {
   readonly date: string;
   readonly linkId: string;
   readonly clicks: number;
+  readonly targetType?: ClickTargetType;
 }
 
 export interface DailySeriesPoint {
@@ -32,6 +39,7 @@ export interface DailySeriesPoint {
 export interface TopLinkMetric {
   readonly linkId: string;
   readonly clicks: number;
+  readonly targetType: ClickTargetType;
 }
 
 export interface PeriodSummary {
@@ -212,12 +220,14 @@ function indexClicksByDay(rows: readonly DailyLinkClickRow[]): Map<string, numbe
 }
 
 function aggregateTopLinks(rows: readonly DailyLinkClickRow[]): TopLinkMetric[] {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { clicks: number; targetType: ClickTargetType }>();
   for (const row of rows) {
-    totals.set(row.linkId, (totals.get(row.linkId) ?? 0) + row.clicks);
+    const prev = totals.get(row.linkId);
+    const resolvedType = normalizeTargetType(row.targetType ?? prev?.targetType);
+    totals.set(row.linkId, { clicks: (prev?.clicks ?? 0) + row.clicks, targetType: resolvedType });
   }
   return [...totals.entries()]
-    .map(([linkId, clicks]) => ({ linkId, clicks }))
+    .map(([linkId, item]) => ({ linkId, targetType: item.targetType, clicks: item.clicks }))
     .sort((a, b) => b.clicks - a.clicks || a.linkId.localeCompare(b.linkId));
 }
 

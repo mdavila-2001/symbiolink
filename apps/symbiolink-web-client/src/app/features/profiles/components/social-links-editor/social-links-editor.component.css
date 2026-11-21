@@ -92,6 +92,28 @@
   gap: var(--sl-space-1-5);
 }
 
+.social-item__metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1-5);
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+.social-item__bar {
+  width: 100%;
+  height: var(--sl-space-1);
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-color-surface-muted);
+  overflow: hidden;
+}
+
+.social-item__bar-fill {
+  height: 100%;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-color-primary);
+}
+
 .social-footer {
   display: flex;
   justify-content: flex-end;

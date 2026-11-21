@@ -157,6 +157,32 @@ describe('AmqpConsumerAdapter & AmqpVisitPublisherAdapter', () => {
     expect(mockChannel.nack).not.toHaveBeenCalled();
   });
 
+  it('forwards normalized targetType when analytics.link.clicked marks a SOCIAL click', async () => {
+    const socialEvent = {
+      eventId: '44444444-4444-4444-8444-444444444445',
+      payload: {
+        linkId: '55555555-5555-4555-8555-555555555556',
+        profileId: '66666666-6666-4666-8666-666666666666',
+        targetType: 'social',
+      },
+    };
+    const msg = { content: Buffer.from(JSON.stringify(socialEvent)) } as amqp.ConsumeMessage;
+
+    await (adapter as unknown as { handleClickMessage(c: unknown, m: unknown): Promise<void> })
+      .handleClickMessage(mockChannel, msg);
+
+    expect(recordClick.execute).toHaveBeenCalledWith(
+      {
+        linkId: socialEvent.payload.linkId,
+        profileId: socialEvent.payload.profileId,
+        targetType: 'SOCIAL',
+        referrer: undefined,
+      },
+      fakeSession,
+    );
+    expect(mockChannel.ack).toHaveBeenCalledWith(msg);
+  });
+
   it('nacks malformed json without touching the inbox', async () => {
     const badMsg = { content: Buffer.from('invalid-json{{{') } as amqp.ConsumeMessage;
 

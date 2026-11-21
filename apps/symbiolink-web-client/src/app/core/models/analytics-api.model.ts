@@ -1,5 +1,8 @@
+export type ClickTargetType = 'LINK' | 'SOCIAL';
+
 export interface AnalyticsLinkDto {
   readonly linkId: string;
+  readonly targetType?: ClickTargetType;
   readonly todayClicks: number;
   readonly totalClicks: number;
 }
@@ -19,6 +22,7 @@ export interface AnalyticsDailyPointDto {
 
 export interface AnalyticsTopLinkDto {
   readonly linkId: string;
+  readonly targetType?: ClickTargetType;
   readonly clicks: number;
 }
 
@@ -28,6 +32,8 @@ export interface AnalyticsDashboardDto {
   readonly totalVisits: number;
   readonly todayClicks: number;
   readonly totalClicks: number;
+  readonly standardLinkClicks?: number;
+  readonly socialLinkClicks?: number;
   readonly links: readonly AnalyticsLinkDto[];
   readonly period: AnalyticsPeriodDto;
   readonly dailySeries: readonly AnalyticsDailyPointDto[];

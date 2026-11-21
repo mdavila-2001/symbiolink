@@ -50,6 +50,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'dashboard/analytics',
+    pathMatch: 'full',
+    redirectTo: 'dashboard/stats',
+  },
+  {
     path: 'dashboard/payments/mock-checkout',
     canActivate: [authSessionGuard],
     loadComponent: () =>

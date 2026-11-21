@@ -11,6 +11,7 @@ import { RecordClickUseCase } from '../../application/use-cases/record-click.use
 import { SaveProfileMappingUseCase } from '../../application/use-cases/save-profile-mapping.use-case.js';
 import { SyncAccountEntitlementsUseCase } from '../../application/use-cases/sync-account-entitlements.use-case.js';
 import { AnalyticsBrokerUnavailableException } from '../../domain/exceptions/analytics-domain.exception.js';
+import { normalizeTargetType } from '../../domain/models/analytics.model.js';
 import {
   INBOX_TRANSACTION_EXECUTOR,
   type InboxTransactionExecutor,
@@ -67,6 +68,7 @@ interface ProfileVisitData {
 interface LinkClickData {
   linkId?: string;
   profileId?: string;
+  targetType?: string;
   referrer?: string;
 }
 
@@ -293,6 +295,9 @@ export class AmqpConsumerAdapter implements OnModuleInit, OnModuleDestroy {
             {
               linkId: data.linkId,
               profileId: data.profileId,
+              ...(data.targetType !== undefined
+                ? { targetType: normalizeTargetType(data.targetType) }
+                : {}),
               referrer: data.referrer,
             },
             session,

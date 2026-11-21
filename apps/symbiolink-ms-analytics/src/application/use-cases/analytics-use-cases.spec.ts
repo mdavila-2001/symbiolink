@@ -196,8 +196,8 @@ describe('ms-analytics use cases', () => {
       { date: '2026-11-11', visits: 4 },
     ]);
     fetchDailyLinkClicksMock.mockResolvedValueOnce([
-      { date: '2026-11-11', linkId: 'link-2', clicks: 2 },
-      { date: '2026-11-12', linkId: 'link-1', clicks: 5 },
+      { date: '2026-11-11', linkId: 'link-2', targetType: 'SOCIAL', clicks: 2 },
+      { date: '2026-11-12', linkId: 'link-1', targetType: 'LINK', clicks: 5 },
     ]);
 
     const res = await getDashboard.execute(
@@ -222,8 +222,8 @@ describe('ms-analytics use cases', () => {
       { date: '2026-11-13', visits: 0, clicks: 0 },
     ]);
     expect(res.topLinks).toEqual([
-      { linkId: 'link-1', clicks: 5 },
-      { linkId: 'link-2', clicks: 2 },
+      { linkId: 'link-1', targetType: 'LINK', clicks: 5 },
+      { linkId: 'link-2', targetType: 'SOCIAL', clicks: 2 },
     ]);
   });
 });

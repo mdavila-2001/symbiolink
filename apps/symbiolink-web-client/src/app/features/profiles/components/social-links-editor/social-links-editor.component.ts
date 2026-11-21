@@ -46,6 +46,9 @@ export class SocialLinksEditorComponent implements OnInit {
 
   readonly socialLinks = input<readonly SocialLinkDto[]>([]);
   readonly saving = input<boolean>(false);
+  readonly clicksByTargetId = input<Readonly<Record<string, number>>>({});
+  readonly totalProfileClicks = input<number>(0);
+  readonly topTargetId = input<string | null>(null);
 
   readonly socialLinksSaved = output<readonly SocialLinkDto[]>();
 
@@ -141,9 +144,20 @@ export class SocialLinksEditorComponent implements OnInit {
     this.formError.set('');
   }
 
+  protected clicksFor(id: string): number {
+    return this.clicksByTargetId()[id] ?? 0;
+  }
+
+  protected sharePctFor(id: string): number {
+    const total = this.totalProfileClicks();
+    const clicks = this.clicksFor(id);
+    return total > 0 && clicks > 0 ? Math.min(100, Math.round((clicks / total) * 100)) : 0;
+  }
+
   protected saveChanges(): void {
     this.socialLinksSaved.emit(
       this.draftLinks().map((item) => ({
+        ...(item.id ? { id: item.id } : {}),
         platform: item.sourceCode ?? item.platform,
         sourceCode: item.sourceCode ?? item.platform,
         url: item.url,

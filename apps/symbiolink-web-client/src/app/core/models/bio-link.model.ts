@@ -90,6 +90,7 @@ export interface ContactBlockNode {
 }
 
 export interface SocialChannelItem {
+  readonly id?: string;
   readonly platformName: string;
   readonly handleLabel: string;
   readonly redirectSlug: string;

@@ -70,4 +70,14 @@ class SocialLinkTest {
     void allowsEmptySocialLinksCollection() {
         assertThat(SocialLink.validateCollection(List.of())).isEmpty();
     }
+
+    @Test
+    void preservesExplicitUuidOrGeneratesNonNullUuidByDefault() {
+        java.util.UUID explicit = java.util.UUID.randomUUID();
+        SocialLink withExplicitId = SocialLink.of(explicit, "github", "https://github.com/alice");
+        SocialLink generated = SocialLink.of("x", "https://x.com/alice");
+
+        assertThat(withExplicitId.id()).isEqualTo(explicit);
+        assertThat(generated.id()).isNotNull();
+    }
 }

@@ -78,8 +78,8 @@ describe('UtcDateRange and buildPeriodMetrics', () => {
       { date: '2026-11-13', visits: 2, clicks: 2 },
     ]);
     expect(result.topLinks).toEqual([
-      { linkId: 'link-a', clicks: 4 },
-      { linkId: 'link-b', clicks: 3 },
+      { linkId: 'link-a', targetType: 'LINK', clicks: 4 },
+      { linkId: 'link-b', targetType: 'LINK', clicks: 3 },
     ]);
   });
 });

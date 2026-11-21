@@ -28,12 +28,18 @@
       @if (scheduleBadge(); as badgeText) {
         <app-badge tone="accent" [label]="badgeText" />
       }
+      @if (isTopPerformed() && standardLink()) {
+        <app-badge tone="accent" label="Más interactuado · Top #1" />
+      }
     </div>
 
     <p class="card__meta">
       @if (standardLink(); as link) {
         {{ link.subtitle }} · Redirección {{ link.redirectSlug }} ·
         <span class="sl-tabular">{{ link.clicksCount }} clics registrados</span>
+        @if (totalProfileClicks() > 0 && link.clicksCount > 0) {
+          <span class="sl-tabular"> · {{ clickSharePct() }} % del total</span>
+        }
       } @else if (mediaEmbed(); as media) {
         {{ media.episodeLabel }} · {{ media.durationLabel }}
       } @else if (socialGroup(); as social) {
@@ -42,6 +48,12 @@
         Divisor de sección temática en la fachada pública
       }
     </p>
+
+    @if (standardLink() && totalProfileClicks() > 0 && (standardLink()?.clicksCount ?? 0) > 0) {
+      <div class="card__bar" aria-hidden="true">
+        <div class="card__bar-fill" [style.width.%]="clickSharePct()"></div>
+      </div>
+    }
 
     @if (editing() && standardLink()) {
       <form class="card__edit-form" (submit)="submitEdit($event)">

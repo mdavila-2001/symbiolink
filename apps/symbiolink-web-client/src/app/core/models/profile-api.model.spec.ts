@@ -43,4 +43,34 @@ describe('toPublicProfileReadModel', () => {
     expect(readModel.profile.avatarUrl).toBe('/api/v1/media/files/a/b/img.webp');
     expect(readModel.nodes.at(-1)?.kind).toBe('SOCIAL_GROUP');
   });
+
+  it('routes social channels through stable /go/:id redirectSlug when backend supplies id or redirectSlug', () => {
+    const readModel = toPublicProfileReadModel({
+      id: 'prf-1',
+      username: 'creator',
+      displayName: 'Creator',
+      bio: 'Bio',
+      avatarUrl: null,
+      themeId: 'minimal',
+      hideBranding: false,
+      links: [],
+      socialLinks: [
+        {
+          id: 'soc-123',
+          platform: 'github',
+          sourceCode: 'github',
+          url: 'https://github.com/creator',
+          redirectSlug: '/go/soc-123',
+        },
+      ],
+    });
+
+    const socialNode = readModel.nodes[0];
+    expect(socialNode.kind).toBe('SOCIAL_GROUP');
+    if (socialNode.kind === 'SOCIAL_GROUP') {
+      expect(socialNode.channels[0].id).toBe('soc-123');
+      expect(socialNode.channels[0].redirectSlug).toBe('/go/soc-123');
+      expect(socialNode.channels[0].handleLabel).toBe('https://github.com/creator');
+    }
+  });
 });

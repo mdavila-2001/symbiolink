@@ -1,5 +1,7 @@
 package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,10 +60,11 @@ public class UpdateSocialLinksUseCase {
         Profile profile = profileRepository.findByIdAndAccountIdForUpdate(
                         new ProfileId(profileIdRaw), new AccountId(accountIdRaw))
                 .orElseThrow(ProfileAccessDeniedException::new);
-        List<SocialLink> validated = parseAndValidate(command);
-        Map<String, LinkSource> resolvedSources = validateActiveCatalogSources(validated);
         List<ContentBlock> existing = contentBlockRepository.findByProfileIdAndType(
                 profile.id(), BlockType.SOCIALS_GROUP);
+        Map<String, Deque<UUID>> existingIds = indexExistingIds(existing);
+        List<SocialLink> validated = parseAndValidate(command, existingIds);
+        Map<String, LinkSource> resolvedSources = validateActiveCatalogSources(validated);
         replaceSocialGroupBlock(profile.id(), existing, validated);
         return validated.stream()
                 .map(link -> SocialLinkView.fromDomain(link, resolvedSources.get(link.sourceCode().value())))
@@ -84,21 +87,41 @@ public class UpdateSocialLinksUseCase {
                         "Unsupported or inactive link source: " + code.value()));
     }
 
-    private static List<SocialLink> parseAndValidate(UpdateSocialLinksCommand command) {
+    private Map<String, Deque<UUID>> indexExistingIds(List<ContentBlock> existing) {
+        Map<String, Deque<UUID>> indexed = new HashMap<>();
+        for (ContentBlock block : existing) {
+            for (SocialLink prior : socialLinksCodec.deserialize(block.configuration())) {
+                String key = prior.sourceCode().value() + "|" + prior.url();
+                indexed.computeIfAbsent(key, unused -> new ArrayDeque<>()).addLast(prior.id());
+            }
+        }
+        return indexed;
+    }
+
+    private static List<SocialLink> parseAndValidate(
+            UpdateSocialLinksCommand command, Map<String, Deque<UUID>> existingIds) {
         if (command == null) {
             throw new InvalidSocialLinkException("Social links payload is required.");
         }
         List<SocialLink> parsed = command.items().stream()
-                .map(UpdateSocialLinksUseCase::toDomainLink)
+                .map(item -> toDomainLink(item, existingIds))
                 .toList();
         return SocialLink.validateCollection(parsed);
     }
 
-    private static SocialLink toDomainLink(UpdateSocialLinksCommand.SocialLinkItem item) {
+    private static SocialLink toDomainLink(
+            UpdateSocialLinksCommand.SocialLinkItem item, Map<String, Deque<UUID>> existingIds) {
         if (item == null) {
             throw new InvalidSocialLinkException("Social link entry must not be null.");
         }
-        return SocialLink.of(item.platform(), item.url());
+        SocialLink draft = SocialLink.of(item.id(), item.platform(), item.url());
+        if (item.id() != null) {
+            return draft;
+        }
+        String key = draft.sourceCode().value() + "|" + draft.url();
+        Deque<UUID> matchingIds = existingIds.get(key);
+        UUID reusedId = matchingIds != null && !matchingIds.isEmpty() ? matchingIds.removeFirst() : draft.id();
+        return new SocialLink(reusedId, draft.sourceCode(), draft.url());
     }
 
     private void replaceSocialGroupBlock(

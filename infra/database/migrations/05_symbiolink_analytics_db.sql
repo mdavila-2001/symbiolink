@@ -60,17 +60,26 @@ CREATE TABLE IF NOT EXISTS analytics_cqrs.daily_profile_rollups (
 
 CREATE INDEX IF NOT EXISTS idx_profile_rollups_date ON analytics_cqrs.daily_profile_rollups (date DESC);
 
--- Rollup diario consolidado de clics por enlace
+-- Rollup diario consolidado de clics por enlace (estándar LINK o red social SOCIAL)
 CREATE TABLE IF NOT EXISTS analytics_cqrs.daily_link_rollups (
     link_id UUID NOT NULL,
     profile_id UUID NOT NULL,
+    target_type VARCHAR(16) NOT NULL DEFAULT 'LINK',
     date DATE NOT NULL,
     total_clicks BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    PRIMARY KEY (link_id, date)
+    PRIMARY KEY (link_id, date),
+    CONSTRAINT ck_daily_link_rollups_target_type CHECK (target_type IN ('LINK', 'SOCIAL'))
 );
+
+ALTER TABLE analytics_cqrs.daily_link_rollups
+    ADD COLUMN IF NOT EXISTS target_type VARCHAR(16) NOT NULL DEFAULT 'LINK';
+ALTER TABLE analytics_cqrs.daily_link_rollups
+    DROP CONSTRAINT IF EXISTS ck_daily_link_rollups_target_type;
+ALTER TABLE analytics_cqrs.daily_link_rollups
+    ADD CONSTRAINT ck_daily_link_rollups_target_type CHECK (target_type IN ('LINK', 'SOCIAL'));
 
 CREATE INDEX IF NOT EXISTS idx_link_rollups_profile ON analytics_cqrs.daily_link_rollups (profile_id, date DESC);
 
@@ -82,6 +91,10 @@ CREATE TABLE IF NOT EXISTS analytics_cqrs.account_entitlements (
     version BIGINT NOT NULL DEFAULT 0,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+UPDATE analytics_cqrs.account_entitlements
+   SET plan_code = 'ULTRA'
+ WHERE UPPER(plan_code) = 'ENTERPRISE';
 
 -- 3. TABLAS DE EVENTOS CRUDOS / INGESTA (analytics_raw)
 
@@ -101,10 +114,19 @@ CREATE TABLE IF NOT EXISTS analytics_raw.link_clicks (
     id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
     link_id UUID NOT NULL,
     profile_id UUID NOT NULL,
+    target_type VARCHAR(16) NOT NULL DEFAULT 'LINK',
     referrer VARCHAR(512) NULL,
     user_agent VARCHAR(512) NULL,
-    clicked_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+    clicked_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_link_clicks_target_type CHECK (target_type IN ('LINK', 'SOCIAL'))
 );
+
+ALTER TABLE analytics_raw.link_clicks
+    ADD COLUMN IF NOT EXISTS target_type VARCHAR(16) NOT NULL DEFAULT 'LINK';
+ALTER TABLE analytics_raw.link_clicks
+    DROP CONSTRAINT IF EXISTS ck_link_clicks_target_type;
+ALTER TABLE analytics_raw.link_clicks
+    ADD CONSTRAINT ck_link_clicks_target_type CHECK (target_type IN ('LINK', 'SOCIAL'));
 
 CREATE INDEX IF NOT EXISTS idx_clicks_link_date ON analytics_raw.link_clicks(link_id, clicked_at DESC);
 

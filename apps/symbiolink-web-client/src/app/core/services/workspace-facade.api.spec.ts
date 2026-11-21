@@ -52,12 +52,32 @@ function next(controller: HttpTestingController, url: string): Promise<TestReque
 async function flushProfileExtras(
   controller: HttpTestingController,
   profileId = 'prf-real-1',
+  analyticsLinks: readonly { linkId: string; targetType?: 'LINK' | 'SOCIAL'; todayClicks: number; totalClicks: number }[] = [],
 ): Promise<void> {
   (await next(controller, `/api/v1/profiles/${profileId}/social-links`)).flush({
     profileId,
     socialLinks: [],
   });
   (await next(controller, `/api/v1/profiles/${profileId}/blocks`)).flush([]);
+  const totalClicks = analyticsLinks.reduce((sum, item) => sum + item.totalClicks, 0);
+  const todayClicks = analyticsLinks.reduce((sum, item) => sum + item.todayClicks, 0);
+  (await next(controller, `/api/v1/analytics/profiles/${profileId}/dashboard`)).flush({
+    profileId,
+    todayVisits: 0,
+    totalVisits: 0,
+    todayClicks,
+    totalClicks,
+    standardLinkClicks: analyticsLinks
+      .filter((i) => i.targetType !== 'SOCIAL')
+      .reduce((s, i) => s + i.totalClicks, 0),
+    socialLinkClicks: analyticsLinks
+      .filter((i) => i.targetType === 'SOCIAL')
+      .reduce((s, i) => s + i.totalClicks, 0),
+    links: analyticsLinks,
+    period: { from: '2026-11-01', to: '2026-11-07', totalVisits: 0, totalClicks },
+    dailySeries: [],
+    topLinks: analyticsLinks.map((i) => ({ linkId: i.linkId, targetType: i.targetType ?? 'LINK', clicks: i.totalClicks })),
+  });
 }
 
 describe('WorkspaceFacadeService · recordProblem', () => {
@@ -858,6 +878,44 @@ describe('WorkspaceFacadeService · account flows', () => {
     (await next(controller, '/api/v1/profiles/prf-2/blocks/blk-1')).flush(null);
     await blockDelete;
     expect(facade.blocks()).toHaveLength(0);
+    controller.verify();
+  });
+
+  it('Given recorded analytics for both LINK and SOCIAL targets, When syncAccountPlan runs, Then clicks hydrate into nodes and clicksByTargetId', async () => {
+    const { facade, auth, controller } = setup();
+    auth.establishSession(fakeTokenPair(NOW + 900_000), CREDENTIALS.email);
+
+    const done = facade.syncAccountPlan();
+    (await next(controller, '/api/v1/plans/me')).flush(BASIC_PLAN);
+    (await next(controller, '/api/v1/profiles')).flush([
+      { id: 'prf-real-1', username: 'ana_dev', displayName: 'Ana Dev', status: 'ACTIVE' },
+    ]);
+    (await next(controller, '/api/v1/profiles/prf-real-1/links')).flush([
+      {
+        id: 'lnk-real-1',
+        title: 'Docs',
+        subtitle: 'Arquitectura',
+        targetUrl: 'https://docs.symbiolink.io',
+        position: 1,
+        isActive: true,
+      },
+    ]);
+    await flushProfileExtras(controller, 'prf-real-1', [
+      { linkId: 'lnk-real-1', targetType: 'LINK', todayClicks: 2, totalClicks: 14 },
+      { linkId: 'soc-real-1', targetType: 'SOCIAL', todayClicks: 1, totalClicks: 6 },
+    ]);
+    await done;
+
+    const firstNode = facade.nodes()[0];
+    expect(firstNode.kind).toBe('LINK');
+    if (firstNode.kind === 'LINK') {
+      expect(firstNode.clicksCount).toBe(14);
+    }
+    expect(facade.clicksByTargetId()['lnk-real-1']).toBe(14);
+    expect(facade.clicksByTargetId()['soc-real-1']).toBe(6);
+    expect(facade.standardLinkClicks()).toBe(14);
+    expect(facade.socialLinkClicks()).toBe(6);
+    expect(facade.topTargetId()).toBe('lnk-real-1');
     controller.verify();
   });
 });

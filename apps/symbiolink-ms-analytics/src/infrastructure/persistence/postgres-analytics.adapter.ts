@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
-import type {
-  AccountAnalyticsEntitlements,
-  DailyLinkClickRow,
-  DailyVisitRow,
-  ProfileVisitRecord,
-  UtcDateRange,
+import {
+  normalizeTargetType,
+  type AccountAnalyticsEntitlements,
+  type DailyLinkClickRow,
+  type DailyVisitRow,
+  type ProfileVisitRecord,
+  type UtcDateRange,
 } from '../../domain/models/analytics.model.js';
 import type {
   AnalyticsRepository,
@@ -131,11 +132,13 @@ export class PostgresAnalyticsAdapter
   public async fetchLinkMetricsSummary(profileId: string): Promise<LinkMetricsSummary> {
     const res = await this.pool.query<{
       link_id: string;
+      target_type: string | null;
       today_clicks: number;
       total_clicks: number;
     }>(
       `SELECT
          link_id,
+         MAX(target_type) AS target_type,
          COALESCE(SUM(CASE WHEN date = ${UTC_TODAY_DATE_SQL} THEN total_clicks ELSE 0 END), 0) AS today_clicks,
          COALESCE(SUM(total_clicks), 0) AS total_clicks
        FROM analytics_cqrs.daily_link_rollups
@@ -167,9 +170,10 @@ export class PostgresAnalyticsAdapter
     const res = await this.pool.query<{
       day: string;
       link_id: string;
+      target_type: string | null;
       total_clicks: number;
     }>(
-      `SELECT to_char(date, 'YYYY-MM-DD') AS day, link_id, total_clicks
+      `SELECT to_char(date, 'YYYY-MM-DD') AS day, link_id, target_type, total_clicks
        FROM analytics_cqrs.daily_link_rollups
        WHERE profile_id = $1 AND date BETWEEN $2::date AND $3::date
        ORDER BY date ASC`,
@@ -178,6 +182,7 @@ export class PostgresAnalyticsAdapter
     return res.rows.map((row) => ({
       date: row.day,
       linkId: row.link_id,
+      targetType: normalizeTargetType(row.target_type),
       clicks: Number(row.total_clicks),
     }));
   }
@@ -220,18 +225,20 @@ export class PostgresAnalyticsAdapter
     client: pg.PoolClient,
     click: LinkClickRecord,
   ): Promise<void> {
+    const targetType = normalizeTargetType(click.targetType);
     await client.query(
-      `INSERT INTO analytics_raw.link_clicks (link_id, profile_id, referrer)
-       VALUES ($1, $2, $3)`,
-      [click.linkId, click.profileId, click.referrer ?? null],
+      `INSERT INTO analytics_raw.link_clicks (link_id, profile_id, target_type, referrer)
+       VALUES ($1, $2, $3, $4)`,
+      [click.linkId, click.profileId, targetType, click.referrer ?? null],
     );
     await client.query(
-      `INSERT INTO analytics_cqrs.daily_link_rollups (link_id, profile_id, date, total_clicks)
-       VALUES ($1, $2, ${UTC_TODAY_DATE_SQL}, 1)
+      `INSERT INTO analytics_cqrs.daily_link_rollups (link_id, profile_id, target_type, date, total_clicks)
+       VALUES ($1, $2, $3, ${UTC_TODAY_DATE_SQL}, 1)
        ON CONFLICT (link_id, date)
        DO UPDATE SET total_clicks = daily_link_rollups.total_clicks + 1,
+                     target_type = EXCLUDED.target_type,
                      updated_at = CURRENT_TIMESTAMP`,
-      [click.linkId, click.profileId],
+      [click.linkId, click.profileId, targetType],
     );
   }
 }
@@ -241,18 +248,31 @@ function unwrapClient(session: TransactionSession): pg.PoolClient {
 }
 
 function summarizeLinkRows(
-  rows: readonly { link_id: string; today_clicks: number; total_clicks: number }[],
+  rows: readonly {
+    link_id: string;
+    target_type: string | null;
+    today_clicks: number;
+    total_clicks: number;
+  }[],
 ): LinkMetricsSummary {
   let todayClicks = 0;
   let totalClicks = 0;
+  let standardLinkClicks = 0;
+  let socialLinkClicks = 0;
   const links = rows.map((row) => {
+    const targetType = normalizeTargetType(row.target_type);
     const tc = Number(row.today_clicks);
     const tt = Number(row.total_clicks);
     todayClicks += tc;
     totalClicks += tt;
-    return { linkId: row.link_id, todayClicks: tc, totalClicks: tt };
+    if (targetType === 'SOCIAL') {
+      socialLinkClicks += tt;
+    } else {
+      standardLinkClicks += tt;
+    }
+    return { linkId: row.link_id, targetType, todayClicks: tc, totalClicks: tt };
   });
-  return { todayClicks, totalClicks, links };
+  return { todayClicks, totalClicks, standardLinkClicks, socialLinkClicks, links };
 }
 
 async function recordInboxEvent(

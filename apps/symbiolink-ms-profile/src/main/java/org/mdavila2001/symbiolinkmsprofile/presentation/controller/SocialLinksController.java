@@ -72,6 +72,6 @@ public class SocialLinksController {
         if (item == null) {
             throw new InvalidSocialLinkException("Social link entry must not be null.");
         }
-        return new UpdateSocialLinksCommand.SocialLinkItem(item.platform(), item.url());
+        return new UpdateSocialLinksCommand.SocialLinkItem(item.id(), item.platform(), item.url());
     }
 }

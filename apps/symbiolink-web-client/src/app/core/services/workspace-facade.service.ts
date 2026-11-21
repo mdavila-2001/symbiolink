@@ -1,8 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import type { AnalyticsDashboardDto } from '../models/analytics-api.model';
 import {
   AccountQuotaSummary,
+  asStandardLink,
   BioLinkNode,
   CreateLinkCommand,
   LinkId,
@@ -48,6 +50,7 @@ import {
   ULTRA_MONTHLY_PRICE_LABEL,
   ViewState,
 } from '../models/view-state.model';
+import { AnalyticsApiClient } from './analytics-api.client';
 import { AuthStateService } from './auth-state.service';
 import { BlocksApiClient } from './blocks-api.client';
 import { LinksApiClient } from './links-api.client';
@@ -223,6 +226,7 @@ export class WorkspaceFacadeService {
   private readonly auth = inject(AuthStateService);
   private readonly planApi = inject(PlanApiClient);
   private readonly profileApi = inject(ProfileApiClient);
+  private readonly analyticsApi = inject(AnalyticsApiClient, { optional: true });
   private readonly mediaApi = inject(MediaApiClient);
   private readonly linksApi = inject(LinksApiClient);
   private readonly blocksApi = inject(BlocksApiClient);
@@ -282,6 +286,7 @@ export class WorkspaceFacadeService {
   readonly downgradeCascadeNotice = signal<string | undefined>(undefined);
   readonly socialLinks = signal<readonly SocialLinkDto[]>([]);
   readonly blocks = signal<readonly ContentBlockDto[]>([]);
+  readonly analyticsDashboard = signal<AnalyticsDashboardDto | undefined>(undefined);
   readonly savingProfileDetails = signal<boolean>(false);
   readonly uploadingAvatar = signal<boolean>(false);
   readonly avatarNotice = signal<string | null>(null);
@@ -290,6 +295,70 @@ export class WorkspaceFacadeService {
   readonly uploadingBlockImage = signal<boolean>(false);
   readonly lastUploadedBlockImageUrl = signal<string | null>(null);
   readonly creatingProfile = signal<boolean>(false);
+
+  readonly clicksByTargetId = computed<Readonly<Record<string, number>>>(() => {
+    const map: Record<string, number> = {};
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      for (const item of dashboard.links) {
+        map[item.linkId] = item.totalClicks;
+      }
+      return map;
+    }
+    for (const node of this.nodes()) {
+      const link = asStandardLink(node);
+      if (link) {
+        map[link.id] = link.clicksCount;
+      }
+    }
+    return map;
+  });
+
+  readonly totalRecordedClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      return dashboard.totalClicks;
+    }
+    return Object.values(this.clicksByTargetId()).reduce((sum, count) => sum + count, 0);
+  });
+
+  readonly standardLinkClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (dashboard) {
+      return (
+        dashboard.standardLinkClicks ??
+        dashboard.links
+          .filter((item) => item.targetType !== 'SOCIAL')
+          .reduce((sum, item) => sum + item.totalClicks, 0)
+      );
+    }
+    return Object.values(this.clicksByTargetId()).reduce((sum, count) => sum + count, 0);
+  });
+
+  readonly socialLinkClicks = computed<number>(() => {
+    const dashboard = this.analyticsDashboard();
+    if (!dashboard) {
+      return 0;
+    }
+    return (
+      dashboard.socialLinkClicks ??
+      dashboard.links
+        .filter((item) => item.targetType === 'SOCIAL')
+        .reduce((sum, item) => sum + item.totalClicks, 0)
+    );
+  });
+
+  readonly topTargetId = computed<string | null>(() => {
+    let bestId: string | null = null;
+    let bestClicks = 0;
+    for (const [id, clicks] of Object.entries(this.clicksByTargetId())) {
+      if (clicks > bestClicks) {
+        bestClicks = clicks;
+        bestId = id;
+      }
+    }
+    return bestId;
+  });
 
   readonly isPastDue = computed<boolean>(() => this.accountPlan()?.status === 'PAST_DUE');
   readonly isCancelAtPeriodEnd = computed<boolean>(() => this.accountPlan()?.cancelAtPeriodEnd === true);
@@ -685,6 +754,7 @@ export class WorkspaceFacadeService {
     this.downgradeCascadeNotice.set(undefined);
     this.socialLinks.set([]);
     this.blocks.set([]);
+    this.analyticsDashboard.set(undefined);
     this.lastUploadedBlockImageUrl.set(null);
     this.avatarNotice.set(null);
     this.profiles.set([INITIAL_PROFILE]);
@@ -1118,7 +1188,28 @@ export class WorkspaceFacadeService {
     await Promise.all([
       this.loadSocialLinksSilently(profileId),
       this.loadBlocksSilently(profileId),
+      this.loadProfileAnalyticsSilently(profileId),
     ]);
+  }
+
+  private async loadProfileAnalyticsSilently(profileId: ProfileId): Promise<void> {
+    if (!this.analyticsApi) {
+      return;
+    }
+    try {
+      const dashboard = await firstValueFrom(this.analyticsApi.getDashboard(profileId));
+      this.analyticsDashboard.set(dashboard);
+      const clicksById = new Map(dashboard.links.map((item) => [item.linkId, item.totalClicks]));
+      this.nodes.update((items) =>
+        items.map((item) =>
+          item.kind === 'LINK'
+            ? { ...item, clicksCount: clicksById.get(item.id) ?? item.clicksCount }
+            : item,
+        ),
+      );
+    } catch {
+      this.analyticsDashboard.set(undefined);
+    }
   }
 
   private async loadSocialLinksSilently(profileId: ProfileId): Promise<void> {

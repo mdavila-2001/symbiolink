@@ -29,6 +29,17 @@ export class LinkItemCardComponent {
   readonly isFirst = input<boolean>(false);
   readonly isLast = input<boolean>(false);
   readonly isDragging = input<boolean>(false);
+  readonly totalProfileClicks = input<number>(0);
+  readonly isTopPerformed = input<boolean>(false);
+
+  protected readonly clickSharePct = computed<number>(() => {
+    const link = this.standardLink();
+    const total = this.totalProfileClicks();
+    if (!link || total <= 0 || link.clicksCount <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.round((link.clicksCount / total) * 100));
+  });
 
   readonly moveUpRequested = output<LinkId>();
   readonly moveDownRequested = output<LinkId>();

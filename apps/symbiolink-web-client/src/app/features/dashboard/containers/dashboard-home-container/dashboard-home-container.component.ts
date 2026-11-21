@@ -7,8 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router } from '@angular/router';
-import { LinkId, ScheduleLinkCommand, UpdateLinkCommand } from '../../../../core/models/bio-link.model';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  asStandardLink,
+  LinkId,
+  type BioLinkNode,
+  ScheduleLinkCommand,
+  UpdateLinkCommand,
+} from '../../../../core/models/bio-link.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
 import {
   TemplateCategoryFilter,
@@ -48,6 +54,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
   selector: 'app-dashboard-home-container',
   standalone: true,
   imports: [
+    RouterLink,
     DashboardNavbarComponent,
     SubscriptionAlertBannerComponent,
     SubscriptionLifecycleModalComponent,
@@ -86,10 +93,21 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected readonly isAdmin = computed<boolean>(() => this.auth.userRole() === 'ROLE_ADMIN');
   protected readonly activeTab = signal<StudioSectionTab>('LINKS');
   protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
+  protected readonly sortByClicks = signal<boolean>(false);
   protected readonly draggedNodeId = signal<LinkId | undefined>(undefined);
   protected readonly isLifecycleModalOpen = signal<boolean>(false);
   protected readonly isCreateProfileModalOpen = signal<boolean>(false);
   protected readonly createProfileError = signal<string | null>(null);
+
+  protected readonly displayedNodes = computed<readonly BioLinkNode[]>(() => {
+    const list = this.facade.nodes();
+    if (!this.sortByClicks()) {
+      return list;
+    }
+    return [...list].sort(
+      (a, b) => (asStandardLink(b)?.clicksCount ?? 0) - (asStandardLink(a)?.clicksCount ?? 0),
+    );
+  });
 
   protected readonly pageTitle = computed(
     () => `Estudio de presencia digital · ${this.facade.activeProfile().displayName}`,
@@ -183,6 +201,10 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected async handleLogout(): Promise<void> {
     await this.guarded(() => this.facade.signOut());
     await this.router.navigateByUrl('/auth');
+  }
+
+  protected toggleSortByClicks(): void {
+    this.sortByClicks.update((current) => !current);
   }
 
   protected handleDragStart(nodeId: LinkId): void {

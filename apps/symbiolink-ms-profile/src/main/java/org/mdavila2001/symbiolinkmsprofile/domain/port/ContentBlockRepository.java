@@ -17,5 +17,7 @@ public interface ContentBlockRepository {
 
     List<ContentBlock> findByProfileIdAndType(ProfileId profileId, BlockType type);
 
+    List<ContentBlock> findActiveByType(BlockType type);
+
     void delete(BlockId id);
 }

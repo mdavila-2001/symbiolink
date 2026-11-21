@@ -110,4 +110,33 @@ class UpdateSocialLinksUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(accountId, profileId, missingCmd))
                 .isInstanceOf(InvalidSocialLinkException.class);
     }
+
+    @Test
+    void preservesExistingSocialLinkIdsAndExposesGoRedirectSlug() {
+        UUID existingId = UUID.randomUUID();
+        LinkSource github = LinkSource.create(
+                LinkSourceCode.of("github"),
+                "GitHub",
+                LinkSourceCategory.DEV,
+                "github",
+                Optional.empty(),
+                "https://github.com/",
+                "https://github.com/alice",
+                Optional.of("#181717"),
+                20,
+                Instant.now());
+        when(sourceRepository.findByCode(LinkSourceCode.of("github"))).thenReturn(Optional.of(github));
+        when(codec.serialize(any())).thenReturn("{\"socialLinks\":[]}");
+
+        List<SocialLinkView> result = useCase.execute(
+                accountId,
+                profileId,
+                new UpdateSocialLinksCommand(List.of(
+                        new UpdateSocialLinksCommand.SocialLinkItem(
+                                existingId, "github", "https://github.com/alice"))));
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().id()).isEqualTo(existingId);
+        assertThat(result.getFirst().redirectSlug()).isEqualTo("/go/" + existingId);
+    }
 }

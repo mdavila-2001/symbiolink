@@ -114,9 +114,11 @@ export function resolveSourceLabel(code: string): string {
 }
 
 export interface SocialLinkDto {
+  readonly id?: string;
   readonly platform: string;
   readonly sourceCode?: string;
   readonly url: string;
+  readonly redirectSlug?: string;
   readonly sourceName?: string | null;
   readonly iconKey?: string | null;
   readonly iconUrl?: string | null;
@@ -267,10 +269,12 @@ export function toSocialChannelItem(link: SocialLinkDto): SocialChannelItem {
   const resolvedIconKey = link.iconKey ?? matched?.iconKey ?? code;
   const resolvedIconUrl = link.iconUrl ?? matched?.iconUrl ?? undefined;
   const resolvedBrandColor = link.brandColor ?? matched?.brandColor ?? undefined;
+  const redirectSlug = link.redirectSlug ?? (link.id ? `/go/${link.id}` : link.url);
   return {
+    ...(link.id ? { id: link.id } : {}),
     platformName: label,
     handleLabel: link.url,
-    redirectSlug: link.url,
+    redirectSlug,
     sourceCode: code,
     iconKey: resolvedIconKey,
     ...(resolvedIconUrl ? { iconUrl: resolvedIconUrl } : {}),

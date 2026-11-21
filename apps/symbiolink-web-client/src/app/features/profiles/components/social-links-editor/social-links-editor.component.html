@@ -71,6 +71,17 @@
             />
             <app-badge tone="accent" [label]="sourceNameFor(item)" />
             <span class="social-item__url">{{ item.url }}</span>
+            @if (item.id && clicksFor(item.id) > 0) {
+              <span class="social-item__metrics sl-tabular">
+                {{ clicksFor(item.id) }} clics · {{ sharePctFor(item.id) }} %
+                @if (topTargetId() === item.id) {
+                  <app-badge tone="accent" label="Top #1" />
+                }
+              </span>
+              <div class="social-item__bar" aria-hidden="true">
+                <div class="social-item__bar-fill" [style.width.%]="sharePctFor(item.id)"></div>
+              </div>
+            }
           </div>
           <div class="social-item__actions">
             <app-button

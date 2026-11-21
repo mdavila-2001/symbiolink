@@ -106,6 +106,11 @@ export class AnalyticsStatsContainerComponent implements OnInit {
     for (const node of this.facade.nodes()) {
       entries[node.id] = node.title;
     }
+    for (const social of this.facade.socialLinks()) {
+      if (social.id) {
+        entries[social.id] = social.sourceName?.trim() || social.sourceCode || social.platform;
+      }
+    }
     return entries;
   });
 

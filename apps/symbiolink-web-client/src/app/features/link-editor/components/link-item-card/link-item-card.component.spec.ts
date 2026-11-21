@@ -85,6 +85,20 @@ describe('LinkItemCardComponent', () => {
     expect(root.querySelector('.card__meta')?.textContent).toContain('1842 clics registrados');
   });
 
+  it('Given totalProfileClicks and isTopPerformed, When rendered, Then share percentage, bar and Top #1 badge appear', async () => {
+    await TestBed.configureTestingModule({ imports: [LinkItemCardComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LinkItemCardComponent);
+    fixture.componentRef.setInput('node', LINK);
+    fixture.componentRef.setInput('totalProfileClicks', 3684);
+    fixture.componentRef.setInput('isTopPerformed', true);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Más interactuado · Top #1');
+    expect(root.textContent).toContain('50 % del total');
+    expect(root.querySelector('.card__bar-fill')).not.toBeNull();
+  });
+
   it('Given isFirst, When rendered, Then move up is disabled and move down is enabled', async () => {
     const { byLabel } = await render({ node: LINK, isFirst: true });
 
