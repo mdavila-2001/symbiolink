@@ -1,15 +1,15 @@
 <form (submit)="submitLogin($event)" novalidate>
   <app-panel
-    title="Iniciar sesión en el estudio"
-    description="Accede a tu estudio para gestionar enlaces, bloques, temas y estadísticas."
+    title="Iniciar sesión"
+    description="Ingresa con tu cuenta para editar tu página, bloques multimedia y analíticas."
   >
-    <app-badge slot="actions" label="Acceso seguro" />
+    <app-badge slot="actions" tone="accent" label="Acceso seguro" />
     <div class="fields">
       <app-text-input
         [(value)]="email"
         fieldId="login-email"
         label="Correo electrónico"
-        hint="Introduce el correo asociado a tus perfiles de SymbioLink."
+        hint="Introduce el correo asociado a tu cuenta de SymbioLink."
         type="email"
         autocomplete="email"
         [required]="true"
@@ -18,15 +18,20 @@
         [(value)]="password"
         fieldId="login-password"
         label="Contraseña"
-        hint="Ingresa la contraseña de tu cuenta de SymbioLink."
+        hint="Mínimo 8 caracteres. Puedes mostrar u ocultar el texto con el botón del campo."
         [required]="true"
       />
-      <app-checkbox
-        fieldId="login-remember"
-        label="Mantener sesión activa en este navegador"
-        [checked]="rememberSession()"
-        (toggleRequested)="toggleRememberSession()"
-      />
+      <div class="login-options">
+        <app-checkbox
+          fieldId="login-remember"
+          label="Mantener sesión activa"
+          [checked]="rememberSession()"
+          (toggleRequested)="toggleRememberSession()"
+        />
+        <span class="login-options__recovery" title="Contacta al administrador de tu organización para restablecer tu acceso">
+          ¿Olvidaste tu contraseña?
+        </span>
+      </div>
     </div>
     <app-form-actions align="between">
       <app-button type="submit" [state]="submitState()">Entrar al panel de creador</app-button>

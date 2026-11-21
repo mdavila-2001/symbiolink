@@ -6,7 +6,6 @@ import { ViewState } from '../../../../core/models/view-state.model';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
 import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
-import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import {
   EmptyStateCardComponent,
   ProblemDetailsBannerComponent,
@@ -46,7 +45,6 @@ const PIPELINE_STEPS: readonly PipelineStep[] = [
   imports: [
     BrandComponent,
     PageHeaderComponent,
-    PanelComponent,
     RegisterFormComponent,
     LoginFormComponent,
     SkeletonLoaderComponent,

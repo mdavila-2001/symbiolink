@@ -145,6 +145,14 @@
             />
           </app-panel>
         </div>
+
+        <app-dashboard-quick-actions
+          [linksCount]="facade.nodes().length"
+          [blocksCount]="facade.blocks().length"
+          [themesCount]="themeEngine.catalog().length"
+          [socialLinksCount]="facade.socialLinks().length"
+          (tabSelected)="goToStudioTab($event)"
+        />
       }
     }
   }

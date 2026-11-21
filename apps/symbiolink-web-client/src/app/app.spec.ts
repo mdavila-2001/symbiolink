@@ -80,7 +80,7 @@ describe('SymbioLink Sprint 01 UI Design System & Components (1.1a Laura + 1.1b 
 
     facade.viewState.set('LOADED');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-live-device-preview')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-link-create-form')).toBeTruthy();
   });
 
   it('should render public SSR profile and inject Schema.org JSON-LD (1.1b Sebastián)', async () => {

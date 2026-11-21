@@ -12,6 +12,7 @@ export interface PreviewLinkRow {
   readonly href: string;
   readonly title: string;
   readonly actionLabel: string;
+  readonly imageUrl?: string;
 }
 
 export type PreviewRow = PreviewHeadingRow | PreviewLinkRow;
@@ -41,6 +42,7 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
           href: node.linkUrl ?? node.redirectSlug,
           title: node.title,
           actionLabel: node.imageUrl ? CHANNEL_ACTION_LABEL : MEDIA_ACTION_LABEL,
+          ...(node.imageUrl ? { imageUrl: node.imageUrl } : {}),
         },
       ];
     case 'CONTACT':

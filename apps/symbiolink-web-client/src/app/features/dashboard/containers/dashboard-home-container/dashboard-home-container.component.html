@@ -80,7 +80,7 @@
         />
       }
       @case ('LOADED') {
-        <div class="studio__grid">
+        <div class="studio__grid" [class.studio__grid--single]="activeTab() === 'LINKS'">
           <div class="studio__column">
             @switch (activeTab()) {
               @case ('LINKS') {
@@ -89,10 +89,10 @@
                   (linkCreated)="facade.addLinkNode($event)"
                 />
                 <app-panel
-                  title="Nodos ordenados en el perfil activo"
-                  description="Comandos explícitos de ordenamiento y visibilidad conectados al espejo móvil."
+                  title="Enlaces publicados"
+                  description="Arrastra o usa las flechas para ordenar tus enlaces y controla su visibilidad en tiempo real."
                 >
-                  <app-badge slot="actions" [label]="facade.nodes().length + ' nodos en árbol'" />
+                  <app-badge slot="actions" [label]="facade.nodes().length + ' activos en árbol'" />
                   @if (facade.nodes().length === 0) {
                     <p class="nodes__empty">
                       Aún no tienes enlaces publicados. Usa el formulario superior para agregar tu primer enlace real.
@@ -150,6 +150,12 @@
                   (categorySelected)="categoryFilter.set($event)"
                   (templateSelected)="facade.selectTemplate($event)"
                 />
+                <app-branding-control-card
+                  [hideBranding]="!!facade.activeProfile().hideBranding"
+                  [currentPlan]="facade.quota().planCode"
+                  (brandingToggleRequested)="facade.toggleHideBranding($event)"
+                  (upgradeRequested)="changePlan('PRO')"
+                />
               }
               @case ('PROFILE') {
                 <app-profile-details-form
@@ -170,14 +176,23 @@
             }
           </div>
 
-          <app-live-device-preview
-            [profile]="facade.activeProfile()"
-            [nodes]="facade.nodes()"
-            [blocks]="facade.blocks()"
-            [socialLinks]="facade.socialLinks()"
-            [theme]="facade.activeTheme()"
-            [themeVariables]="themeVariables()"
-          />
+          @if (activeTab() !== 'LINKS') {
+            <div class="studio__aside">
+              <app-live-device-preview
+                [profile]="facade.activeProfile()"
+                [nodes]="facade.nodes()"
+                [blocks]="facade.blocks()"
+                [socialLinks]="facade.socialLinks()"
+                [theme]="facade.activeTheme()"
+                [themeVariables]="themeVariables()"
+              />
+              <app-plan-quota-summary-card
+                [quota]="facade.quota()"
+                (planChangeRequested)="changePlan($event)"
+                (manageSubscriptionRequested)="openLifecycleModal()"
+              />
+            </div>
+          }
         </div>
       }
     }

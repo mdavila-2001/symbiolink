@@ -53,7 +53,7 @@ describe('DashboardHomeContainerComponent', () => {
     ['EMPTY', 'app-empty-state-card'],
     ['QUOTA_LOCKED_403', 'app-quota-upgrade-modal'],
     ['ERROR', 'app-problem-details-banner'],
-    ['LOADED', 'app-live-device-preview'],
+    ['LOADED', 'app-link-create-form'],
   ] as const)('Given state %s, When rendered, Then %s shows', async (state, selector) => {
     const { fixture, facade } = await render();
     facade.viewState.set(state);
@@ -93,12 +93,16 @@ describe('DashboardHomeContainerComponent', () => {
     );
   });
 
-  it('Given the default LINKS tab, When rendered, Then the editor shows and the theme selector does not', async () => {
+  it('Given the default LINKS tab, When rendered, Then the editor shows and the theme selector and right live preview do not', async () => {
     const { fixture } = await render();
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('app-link-create-form')).not.toBeNull();
     expect(root.querySelector('app-template-selector')).toBeNull();
+    expect(root.querySelector('app-live-device-preview')).toBeNull();
+    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--single')).toBe(
+      true,
+    );
   });
 
   it('Given the Themes nav button, When clicked, Then the theme selector replaces the editor', async () => {

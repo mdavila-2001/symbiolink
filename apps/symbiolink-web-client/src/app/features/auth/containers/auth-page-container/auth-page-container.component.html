@@ -1,60 +1,78 @@
 <main class="auth">
-  <section class="auth__hero">
-    <app-brand class="auth__brand" [showLogo]="true" />
-    <app-page-header
-      title="Crear tu perfil o iniciar sesión"
-      subtitle="Reclama tu enlace único y publica tu página personal en menos de un minuto."
-    />
-  </section>
-
   @switch (state()) {
     @case ('LOADING') {
-      <app-skeleton-loader [rows]="3" title="Verificando sesión y preparando formulario" />
+      <div class="auth__status">
+        <app-skeleton-loader [rows]="3" title="Verificando sesión y preparando formulario" />
+      </div>
     }
     @case ('EMPTY') {
-      <app-empty-state-card
-        title="Sin cuentas activas en esta sesión"
-        description="Inicia el registro para crear tu cuenta y aprovisionar el Plan Básico."
-        actionLabel="Abrir formulario de registro"
-        (actionTriggered)="state.set('LOADED')"
-      />
+      <div class="auth__status">
+        <app-empty-state-card
+          title="Sin cuentas activas en esta sesión"
+          description="Inicia el registro para crear tu cuenta y aprovisionar el Plan Básico."
+          actionLabel="Abrir formulario de registro"
+          (actionTriggered)="state.set('LOADED')"
+        />
+      </div>
     }
     @case ('QUOTA_LOCKED_403') {
-      <app-quota-upgrade-modal
-        [quotaContext]="facade.quotaLockContext()"
-        (upgradeRequested)="state.set('LOADED')"
-        (dismissed)="state.set('LOADED')"
-      />
+      <div class="auth__status">
+        <app-quota-upgrade-modal
+          [quotaContext]="facade.quotaLockContext()"
+          (upgradeRequested)="state.set('LOADED')"
+          (dismissed)="state.set('LOADED')"
+        />
+      </div>
     }
     @case ('ERROR') {
-      <app-problem-details-banner
-        [problem]="facade.lastProblemDetails()"
-        (retryRequested)="state.set('LOADED')"
-      />
+      <div class="auth__status">
+        <app-problem-details-banner
+          [problem]="facade.lastProblemDetails()"
+          (retryRequested)="state.set('LOADED')"
+        />
+      </div>
     }
     @case ('LOADED') {
       <div class="auth__grid">
-        <div>
-          @if (mode() === 'REGISTER') {
-            <app-register-form
-              [submitting]="submitting()"
-              (registerSubmitted)="handleRegistration($event)"
-              (switchToLoginRequested)="mode.set('LOGIN')"
+        <section class="auth__access">
+          <header class="auth__hero">
+            <app-brand class="auth__brand" [showLogo]="true" />
+            <app-page-header
+              title="Tu presencia digital comienza aquí"
+              subtitle="Reclama tu enlace único, organiza tus bloques multimedia y publica tu página personal en segundos."
             />
-          } @else {
-            <app-login-form
-              [submitting]="submitting()"
-              (loginSubmitted)="handleLogin($event)"
-              (switchToRegisterRequested)="mode.set('REGISTER')"
-            />
-          }
-        </div>
+          </header>
 
-        <app-panel
-          title="Tu presencia digital en 3 pasos"
-          description="Todo lo que incluye tu cuenta desde el primer momento:"
+          <div class="auth__form-wrap">
+            @if (mode() === 'REGISTER') {
+              <app-register-form
+                [submitting]="submitting()"
+                (registerSubmitted)="handleRegistration($event)"
+                (switchToLoginRequested)="mode.set('LOGIN')"
+              />
+            } @else {
+              <app-login-form
+                [submitting]="submitting()"
+                (loginSubmitted)="handleLogin($event)"
+                (switchToRegisterRequested)="mode.set('REGISTER')"
+              />
+            }
+          </div>
+        </section>
+
+        <aside
+          class="auth__guide"
+          aria-label="Recorrido de publicación en SymbioLink"
           data-ui="auth-pipeline-preview"
         >
+          <div class="auth__guide-head">
+            <span class="auth__guide-badge">Estudio de identidad digital</span>
+            <h2 class="auth__guide-title">Tu presencia digital en 3 pasos</h2>
+            <p class="auth__guide-copy">
+              Publica una página personal rápida, accesible y verificada sin distracciones visuales.
+            </p>
+          </div>
+
           <ol class="auth__steps">
             @for (step of pipelineSteps; track step.title) {
               <li class="auth__step">
@@ -63,7 +81,12 @@
               </li>
             }
           </ol>
-        </app-panel>
+
+          <div class="auth__trust">
+            <span class="auth__trust-pill">Sesión protegida Zero-Trust</span>
+            <span class="auth__trust-pill">Contraste WCAG AA</span>
+          </div>
+        </aside>
       </div>
     }
   }
