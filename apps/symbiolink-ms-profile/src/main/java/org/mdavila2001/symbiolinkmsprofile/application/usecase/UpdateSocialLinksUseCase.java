@@ -3,10 +3,12 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.SocialLinkView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateSocialLinksCommand;
@@ -62,8 +64,8 @@ public class UpdateSocialLinksUseCase {
                 .orElseThrow(ProfileAccessDeniedException::new);
         List<ContentBlock> existing = contentBlockRepository.findByProfileIdAndType(
                 profile.id(), BlockType.SOCIALS_GROUP);
-        Map<String, Deque<UUID>> existingIds = indexExistingIds(existing);
-        List<SocialLink> validated = parseAndValidate(command, existingIds);
+        SocialIdPool idPool = indexExistingIds(existing);
+        List<SocialLink> validated = parseAndValidate(profile.id(), command, idPool);
         Map<String, LinkSource> resolvedSources = validateActiveCatalogSources(validated);
         replaceSocialGroupBlock(profile.id(), existing, validated);
         return validated.stream()
@@ -87,41 +89,77 @@ public class UpdateSocialLinksUseCase {
                         "Unsupported or inactive link source: " + code.value()));
     }
 
-    private Map<String, Deque<UUID>> indexExistingIds(List<ContentBlock> existing) {
-        Map<String, Deque<UUID>> indexed = new HashMap<>();
+    /**
+     * Ids this profile already stores ({@code own}), those same ids grouped by platform and URL
+     * ({@code byContent}) so an unchanged link keeps its id, and the ids already given out in this update.
+     */
+    private record SocialIdPool(Map<String, Deque<UUID>> byContent, Set<UUID> own, Set<UUID> taken) {
+    }
+
+    private SocialIdPool indexExistingIds(List<ContentBlock> existing) {
+        SocialIdPool pool = new SocialIdPool(new HashMap<>(), new HashSet<>(), new HashSet<>());
         for (ContentBlock block : existing) {
             for (SocialLink prior : socialLinksCodec.deserialize(block.configuration())) {
                 String key = prior.sourceCode().value() + "|" + prior.url();
-                indexed.computeIfAbsent(key, unused -> new ArrayDeque<>()).addLast(prior.id());
+                pool.byContent().computeIfAbsent(key, unused -> new ArrayDeque<>()).addLast(prior.id());
+                pool.own().add(prior.id());
             }
         }
-        return indexed;
+        return pool;
     }
 
-    private static List<SocialLink> parseAndValidate(
-            UpdateSocialLinksCommand command, Map<String, Deque<UUID>> existingIds) {
+    private List<SocialLink> parseAndValidate(
+            ProfileId profileId, UpdateSocialLinksCommand command, SocialIdPool pool) {
         if (command == null) {
             throw new InvalidSocialLinkException("Social links payload is required.");
         }
         List<SocialLink> parsed = command.items().stream()
-                .map(item -> toDomainLink(item, existingIds))
+                .map(item -> toDomainLink(profileId, item, pool))
                 .toList();
         return SocialLink.validateCollection(parsed);
     }
 
-    private static SocialLink toDomainLink(
-            UpdateSocialLinksCommand.SocialLinkItem item, Map<String, Deque<UUID>> existingIds) {
+    private SocialLink toDomainLink(
+            ProfileId profileId, UpdateSocialLinksCommand.SocialLinkItem item, SocialIdPool pool) {
         if (item == null) {
             throw new InvalidSocialLinkException("Social link entry must not be null.");
         }
-        SocialLink draft = SocialLink.of(item.id(), item.platform(), item.url());
-        if (item.id() != null) {
-            return draft;
+        SocialLink draft = SocialLink.of(null, item.platform(), item.url());
+        UUID id = chooseId(profileId, item.id(), draft, pool);
+        return new SocialLink(id, draft.sourceCode(), draft.url());
+    }
+
+    /**
+     * The public /go/{id} redirect resolves a social link by id alone, so an id must belong to exactly one
+     * profile. A client id is honoured only when this profile already stores it and no other profile does;
+     * any other id (forged, copied from another profile, or unknown) is replaced by a fresh random one.
+     */
+    private UUID chooseId(ProfileId profileId, UUID requested, SocialLink draft, SocialIdPool pool) {
+        UUID candidate = requested != null && pool.own().contains(requested)
+                ? requested
+                : reusableId(draft, pool);
+        UUID chosen = isStoredByAnotherProfile(profileId, candidate, pool) ? UUID.randomUUID() : candidate;
+        if (!pool.taken().add(chosen)) {
+            throw new InvalidSocialLinkException("Duplicate social link id.");
         }
-        String key = draft.sourceCode().value() + "|" + draft.url();
-        Deque<UUID> matchingIds = existingIds.get(key);
-        UUID reusedId = matchingIds != null && !matchingIds.isEmpty() ? matchingIds.removeFirst() : draft.id();
-        return new SocialLink(reusedId, draft.sourceCode(), draft.url());
+        return chosen;
+    }
+
+    private static UUID reusableId(SocialLink draft, SocialIdPool pool) {
+        Deque<UUID> candidates = pool.byContent().get(draft.sourceCode().value() + "|" + draft.url());
+        while (candidates != null && !candidates.isEmpty()) {
+            UUID candidate = candidates.removeFirst();
+            if (!pool.taken().contains(candidate)) {
+                return candidate;
+            }
+        }
+        return draft.id();
+    }
+
+    private boolean isStoredByAnotherProfile(ProfileId profileId, UUID id, SocialIdPool pool) {
+        return pool.own().contains(id)
+                && contentBlockRepository.findSocialGroupsContaining(id).stream()
+                        .anyMatch(block -> !block.profileId().equals(profileId));
     }
 
     private void replaceSocialGroupBlock(

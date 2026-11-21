@@ -109,6 +109,9 @@ ALTER TABLE profile_core.content_blocks
     ADD CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER', 'CONTACT', 'DIVIDER'));
 
 CREATE INDEX IF NOT EXISTS idx_blocks_profile_sort ON profile_core.content_blocks(profile_id, sort_order ASC);
+-- /go/{id} busca una red social por su id dentro del JSON del bloque: sin este indice recorre todos los perfiles.
+CREATE INDEX IF NOT EXISTS idx_blocks_socials_gin ON profile_core.content_blocks
+    USING GIN (configuration jsonb_path_ops) WHERE type = 'SOCIALS_GROUP';
 
 -- Proyección local de derechos y cuotas del plan (Event-Driven Read Model)
 CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (

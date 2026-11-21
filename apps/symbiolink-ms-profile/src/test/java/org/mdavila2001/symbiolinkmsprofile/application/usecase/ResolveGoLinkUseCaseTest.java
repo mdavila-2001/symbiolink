@@ -227,7 +227,7 @@ class ResolveGoLinkUseCaseTest {
                 configJson);
 
         when(linkRepository.findById(new LinkId(socialId))).thenReturn(Optional.empty());
-        when(contentBlockRepository.findActiveByType(BlockType.SOCIALS_GROUP))
+        when(contentBlockRepository.findSocialGroupsContaining(socialId))
                 .thenReturn(List.of(socialBlock));
         when(profileRepository.findById(profileId))
                 .thenReturn(Optional.of(profileWithStatus(ProfileStatus.ACTIVE)));

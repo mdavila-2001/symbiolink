@@ -8,7 +8,6 @@ import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventRecorder;
 import org.mdavila2001.symbiolinkmsprofile.application.port.OutboxEventSpec;
 import org.mdavila2001.symbiolinkmsprofile.application.port.SocialLinksCodec;
-import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.ContentBlock;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.LinkNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
@@ -105,7 +104,10 @@ public class ResolveGoLinkUseCase {
         }
         ContentBlockRepository blockRepo = contentBlockRepository.orElseThrow();
         SocialLinksCodec codec = socialLinksCodec.orElseThrow();
-        for (ContentBlock block : blockRepo.findActiveByType(BlockType.SOCIALS_GROUP)) {
+        for (ContentBlock block : blockRepo.findSocialGroupsContaining(socialIdRaw)) {
+            if (!block.isActive()) {
+                continue;
+            }
             for (SocialLink social : codec.deserialize(block.configuration())) {
                 if (social.id().equals(socialIdRaw)) {
                     return Optional.of(new ResolvedClickTarget(
