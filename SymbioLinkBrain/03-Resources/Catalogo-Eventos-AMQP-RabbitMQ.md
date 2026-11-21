@@ -44,7 +44,7 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
 | `profile.template-policy.queue` | `ms-profile` | `template.policy.changed`<br>`template.deactivated` | `TemplatePolicyChangedIntegrationEvent` (T-05.2: proyecta `{ isPremium, active, version }` en `profile_core.template_policies` ignorando versiones obsoletas vía `SyncTemplatePolicyUseCase`)<br>`TemplateDeactivatedIntegrationEvent` (marca `active = false` en `template_policies` y resetea perfiles a `"minimal"` vía `ResetDeactivatedTemplateUseCase`) |
 | `analytics.profile-mapping.queue` | `ms-analytics` | `profile.created` | `ProfileCreatedIntegrationEvent` (Mapeo 1:N cuenta-perfil) |
 | `analytics.visits.queue` | `ms-analytics` | `analytics.profile.visited` | `ProfileVisitedIntegrationEvent` (Ingesta asíncrona `POST /api/v1/analytics/visits` → RabbitMQ → consumidor idempotente en `ms-analytics`, `DT-01`) |
-| `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`) |
+| `analytics.clicks.queue` | `ms-analytics` | `analytics.link.clicked` | `LinkClickedIntegrationEvent` (Disparado por `/go/:linkId`; lleva `targetType` `LINK` o `SOCIAL`, y sin él cuenta como `LINK`, ver [[ADR-018-Plan-ULTRA-Disenos-Propios-Catalogo-de-Fuentes-y-Bloqueo-de-Tarjetas]]) |
 | `analytics.plan-entitlements.queue` | `ms-analytics` | `plan.entitlements.changed` | `EntitlementsChangedIntegrationEvent` (Proyecta `advancedAnalytics` en `analytics_cqrs.account_entitlements`, `T-05.S2`) |
 
 > [!SUCCESS] Verificado en vivo (2026-11-17)
@@ -85,10 +85,12 @@ Este documento especifica la infraestructura declarativa de mensajería asíncro
     "removeBranding": true,
     "scheduledLinks": true,
     "advancedAnalytics": true,
+    "maxCustomTemplates": 1,
     "version": 2
   }
 }
 ```
+`tier` es `BASICO`, `PRO` o `ULTRA`. `maxCustomTemplates` (0 / 1 / 5 según el plan, `-1` ilimitado) es la cuota de diseños propios ([[ADR-018-Plan-ULTRA-Disenos-Propios-Catalogo-de-Fuentes-y-Bloqueo-de-Tarjetas]]); si un evento antiguo no lo trae, `ms-profile` usa el valor por defecto del tier y no `0`.
 
 ### 3. `TemplateDeactivatedIntegrationEvent`
 ```json
@@ -116,7 +118,7 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
   "eventType": "payment.succeeded",
   "paymentId": "94779f12-de8c-4010-9c36-aaea6d566132",
   "accountId": "7a1f2c3d-0000-4000-8000-00000000abcd",
-  "planCode": "ENTERPRISE",
+  "planCode": "ULTRA",
   "billingPeriod": "MONTHLY",
   "amountMinor": 2999,
   "currency": "USD",
@@ -146,7 +148,7 @@ Publicado por `ms-payment` con publisher confirms y `mandatory`: si ninguna cola
 - `payment.succeeded`: si el plan actual es otro, aplica el cambio con `ChangePlanUseCase` (emite `plan.entitlements.changed`) y fija el período en **un mes calendario** desde la fecha de pago (`current_period_end`); si la suscripción estaba `PAST_DUE`, vuelve a `ACTIVE` y limpia `past_due_since`. Un `payment.succeeded` del pago ya aplicado (mismo `paymentId`) se ignora: no reinicia el período. `BASICO→PRO`, `BASICO/PRO→ENTERPRISE`; cualquier otro salto va a la dead-letter.
 - `payment.failed`: mientras el mes pagado sigue vigente **no cambia nada** (la cuenta ya pagó ese mes). Si el mes ya terminó, una suscripción `ACTIVE` de plan **pagado** pasa a `PAST_DUE` con `past_due_since` = fin del período y **conserva sus derechos** durante la gracia de 7 días. Una cuenta `BASICO` gratuita no se marca: no debe nada. `CANCELED`/`EXPIRED`/`PAST_DUE` no se empeoran.
 - **Sin evento:** al llegar el fin del mes pagado sin un pago nuevo, el worker de expiración de `ms-plan` deja la suscripción `PAST_DUE` desde esa fecha, y a los 7 días la baja a `BASICO` (`plan.entitlements.changed`).
-- `payment.refunded` (Sprint 04, `US-17`): si la cuenta está en un plan de pago (`PRO` o `ENTERPRISE`), `ms-plan` baja la suscripción a `BASICO` mediante `ChangePlanUseCase` (que escribe `plan.entitlements.changed` en el Outbox y dispara la cascada en `ms-profile`). Si la cuenta ya estaba en `BASICO` (p. ej. por vencimiento previo), es no-op idempotente y confirma el mensaje.
+- `payment.refunded` (Sprint 04, `US-17`): si la cuenta está en un plan de pago (`PRO` o `ULTRA`), `ms-plan` baja la suscripción a `BASICO` mediante `ChangePlanUseCase` (que escribe `plan.entitlements.changed` en el Outbox y dispara la cascada en `ms-profile`). Si la cuenta ya estaba en `BASICO` (p. ej. por vencimiento previo), es no-op idempotente y confirma el mensaje.
 
 ---
 
