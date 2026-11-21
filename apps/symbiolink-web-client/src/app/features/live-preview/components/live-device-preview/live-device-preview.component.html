@@ -1,7 +1,4 @@
-<app-panel
-  [title]="panelTitle()"
-  [description]="'Tema: ' + theme().name + ' (' + theme().studioAlias + ')'"
->
+<app-panel [title]="panelTitle()" [description]="panelDescription()">
   <div slot="actions" class="stage-actions">
     <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
       <button
@@ -51,7 +48,12 @@
           (click)="selectProfileHeader()"
         >
           <header class="phone__identity">
-            <app-avatar size="sm" [src]="profile().avatarUrl" [alt]="'Retrato de ' + profile().displayName" />
+            <app-avatar
+              size="sm"
+              [src]="profile().avatarUrl"
+              [name]="profile().displayName"
+              [alt]="'Retrato de ' + profile().displayName"
+            />
             <div>
               <h3 class="phone__name">{{ profile().displayName }}</h3>
               <p class="phone__url">{{ publicLabel() }}</p>
@@ -61,7 +63,12 @@
         </button>
       } @else {
         <header class="phone__identity">
-          <app-avatar size="sm" [src]="profile().avatarUrl" [alt]="'Retrato de ' + profile().displayName" />
+          <app-avatar
+            size="sm"
+            [src]="profile().avatarUrl"
+            [name]="profile().displayName"
+            [alt]="'Retrato de ' + profile().displayName"
+          />
           <div>
             <h3 class="phone__name">{{ profile().displayName }}</h3>
             <p class="phone__url">{{ publicLabel() }}</p>

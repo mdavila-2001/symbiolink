@@ -30,5 +30,19 @@ describe('StudioDesignPanelComponent', () => {
         button: expect.objectContaining({ variant: 'OUTLINE' }),
       }),
     );
+
+    const gradientSelect = Array.from(root.querySelectorAll('select')).find((el) =>
+      el.textContent?.includes('Medianoche Índigo'),
+    ) as HTMLSelectElement | undefined;
+    expect(gradientSelect).toBeTruthy();
+    if (gradientSelect) {
+      gradientSelect.value = 'linear-gradient(160deg, #0F172A 0%, #1E1B4B 60%, #312E81 100%)';
+      gradientSelect.dispatchEvent(new Event('change'));
+    }
+    expect(previewSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        global: expect.objectContaining({ textColor: '#F8FAFC' }),
+      }),
+    );
   });
 });

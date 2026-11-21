@@ -154,15 +154,31 @@ export class StudioDesignPanelComponent {
     const nextMedia = url
       ? ({ type: 'GRADIENT', url, opacity: 1, blur: 0 } as const)
       : undefined;
+    const isDarkGradient = url.includes('#0F172A');
+    const currentGlobal = this.tokens().global;
+    let nextTextColor = currentGlobal.textColor;
+    if (isDarkGradient) {
+      nextTextColor = '#F8FAFC';
+    } else if (currentGlobal.textColor.toUpperCase() === '#F8FAFC') {
+      nextTextColor = '#111827';
+    }
     this.commitPreview({
       ...this.tokens(),
+      global: { ...currentGlobal, textColor: nextTextColor },
       backgroundMedia: nextMedia,
     });
   }
 
   protected clearBackgroundMedia(): void {
+    const currentGlobal = this.tokens().global;
+    const nextTextColor =
+      currentGlobal.textColor.toUpperCase() === '#F8FAFC' &&
+      currentGlobal.backgroundColor.toUpperCase() === '#FFFFFF'
+        ? '#111827'
+        : currentGlobal.textColor;
     this.commitPreview({
       ...this.tokens(),
+      global: { ...currentGlobal, textColor: nextTextColor },
       backgroundMedia: undefined,
     });
   }
@@ -193,6 +209,7 @@ export class StudioDesignPanelComponent {
 
   protected resetToBase(): void {
     this.draftTokens.set(null);
+    this.templateName.set('Mi estilo personalizado');
     this.designError.set(null);
     this.tokensPreviewed.emit(null);
     this.resetToBaseRequested.emit();

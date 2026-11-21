@@ -80,5 +80,12 @@ describe('theme-template.model', () => {
     expect(customVars['--theme-card-gap']).toBe('16px');
     expect(customVars['unsafe-key']).toBeUndefined();
     expect(customVars['--theme-bad']).toBeUndefined();
+
+    const outlineOnLightVars = toThemeCssVariables({
+      ...base,
+      button: { ...base.button, variant: 'OUTLINE', backgroundColor: '#111827', textColor: '#FFFFFF' },
+    });
+    expect(outlineOnLightVars['--theme-btn-bg']).toBe('transparent');
+    expect(outlineOnLightVars['--theme-btn-ink']).toBe('#111827');
   });
 });

@@ -218,6 +218,7 @@
             [socialLinks]="facade.socialLinks()"
             [theme]="facade.activeTheme()"
             [themeVariables]="themeVariables()"
+            [activeDesignName]="facade.activeCustomTemplate()?.name ?? null"
             [interactive]="true"
             [selectedItemId]="selectedStageItem()?.id ?? null"
             [clicksByTargetId]="facade.clicksByTargetId()"

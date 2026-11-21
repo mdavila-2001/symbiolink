@@ -46,6 +46,7 @@ export class LiveDevicePreviewComponent {
   readonly socialLinks = input<readonly SocialLinkDto[]>([]);
   readonly theme = input.required<ThemeTemplate>();
   readonly themeVariables = input.required<Readonly<Record<string, string>>>();
+  readonly activeDesignName = input<string | null>(null);
   readonly interactive = input<boolean>(false);
   readonly selectedItemId = input<string | null>(null);
   readonly clicksByTargetId = input<Readonly<Record<string, number>>>({});
@@ -93,6 +94,12 @@ export class LiveDevicePreviewComponent {
   protected readonly panelTitle = computed(() =>
     this.interactive() ? 'Lienzo interactivo en vivo' : 'Espejo móvil en vivo',
   );
+  protected readonly panelDescription = computed(() => {
+    const customName = this.activeDesignName()?.trim();
+    return customName
+      ? `Diseño personalizado: ${customName}`
+      : `Tema: ${this.theme().name} (${this.theme().studioAlias})`;
+  });
 
   protected setViewport(mode: StageViewportMode): void {
     this.viewport.set(mode);

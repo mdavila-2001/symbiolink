@@ -85,10 +85,11 @@
 .phone__divider-label { position: relative; padding-inline: var(--sl-space-2); background: var(--theme-bg); color: var(--theme-ink-muted, var(--theme-ink)); font-size: var(--sl-text-xs); text-transform: uppercase; }
 
 .st-btn { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.st-btn :is(a) { pointer-events: none; }
+.st-btn app-public-link-row { pointer-events: none; }
 .st-sel { outline: 2px solid var(--theme-accent, var(--sl-color-primary)); outline-offset: 3px; border-radius: var(--theme-card-radius, 12px); }
 .st-drag { opacity: 0.5; }
 
 .stage-quick-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sl-space-1); margin-top: var(--sl-space-1-5); padding: var(--sl-space-1); border-radius: var(--sl-radius-sm); background: var(--sl-color-surface); border: var(--sl-border-width) solid var(--sl-color-border); }
-.quick-btn { padding: 2px 8px; border: var(--sl-border-width) solid var(--sl-color-border); border-radius: var(--sl-radius-xs); background: var(--sl-color-surface-subtle); color: var(--sl-color-ink); font-size: var(--sl-text-xs); cursor: pointer; }
+.quick-btn { padding: 2px 6px; border: 1px solid var(--sl-color-border); border-radius: var(--sl-radius-xs); background: var(--sl-color-surface-subtle); color: var(--sl-color-ink); font-size: var(--sl-text-xs); cursor: pointer; }
 .quick-btn--danger { color: var(--sl-color-danger); }
+@media (max-width: 1379px) { :host { position: static; } }

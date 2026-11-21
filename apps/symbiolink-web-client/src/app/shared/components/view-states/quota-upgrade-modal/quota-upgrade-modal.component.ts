@@ -29,6 +29,12 @@ export class QuotaUpgradeModalComponent {
 
   protected readonly proPrice = PRO_MONTHLY_PRICE_LABEL;
   protected readonly ultraPrice = ULTRA_MONTHLY_PRICE_LABEL;
+  protected readonly showProUpgrade = computed<boolean>(
+    () => this.quotaContext().currentPlan === 'BASICO',
+  );
+  protected readonly showUltraUpgrade = computed<boolean>(
+    () => this.quotaContext().currentPlan !== 'ULTRA',
+  );
   protected readonly dismissLabel = computed<string>(() =>
     this.quotaContext().currentPlan === 'BASICO' ? 'Continuar con Plan Básico' : 'Cerrar aviso',
   );

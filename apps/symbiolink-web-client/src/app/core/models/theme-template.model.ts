@@ -159,8 +159,26 @@ function resolveButtonBgVar(tokens: ButtonTokens, safeBg: string): string {
   return safeBg;
 }
 
-function resolveButtonInkVar(tokens: ButtonTokens, safeBg: string, safeInk: string): string {
-  if (tokens.variant === 'SOFT' && safeInk.toUpperCase() === '#FFFFFF') {
+function isLightHexColor(hex: string): boolean {
+  const clean = hex.trim();
+  if (!/^#[0-9a-f]{6}$/i.test(clean)) {
+    return false;
+  }
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 150;
+}
+
+function resolveButtonInkVar(
+  tokens: ButtonTokens,
+  safeBg: string,
+  safeInk: string,
+  surfaceBg: string,
+): string {
+  const isTransparentVariant =
+    tokens.variant === 'SOFT' || tokens.variant === 'OUTLINE' || tokens.variant === 'GHOST';
+  if (isTransparentVariant && safeInk.toUpperCase() === '#FFFFFF' && isLightHexColor(surfaceBg)) {
     return safeBg;
   }
   return safeInk;
@@ -215,6 +233,7 @@ export function toThemeCssVariables(tokens: TemplateTokens): Readonly<Record<str
   const btnInk = sanitizeCssTokenValue(tokens.button.textColor, '#FFFFFF');
   const btnBorder = sanitizeCssTokenValue(tokens.button.borderColor, '#111827');
   const media = tokens.backgroundMedia;
+  const cardBg = sanitizeCssTokenValue(tokens.card.backgroundColor, '#F3F4F6');
   const durationMs = tokens.animation.enabled
     ? Math.min(2000, Math.max(0, Math.round(tokens.animation.durationMs)))
     : 0;
@@ -224,14 +243,14 @@ export function toThemeCssVariables(tokens: TemplateTokens): Readonly<Record<str
     '--theme-ink-muted': `color-mix(in srgb, ${ink} 72%, ${bg})`,
     '--theme-accent': sanitizeCssTokenValue(tokens.global.accentColor, '#2563EB'),
     '--theme-font': sanitizeCssTokenValue(tokens.global.fontFamily, 'Inter, sans-serif'),
-    '--theme-card-bg': sanitizeCssTokenValue(tokens.card.backgroundColor, '#F3F4F6'),
+    '--theme-card-bg': cardBg,
     '--theme-card-ink': sanitizeCssTokenValue(tokens.card.textColor, '#111827'),
     '--theme-card-border-width': sanitizeCssTokenValue(tokens.card.borderWidth, '1px'),
     '--theme-card-border': sanitizeCssTokenValue(tokens.card.borderColor, '#E5E7EB'),
     '--theme-card-shadow': sanitizeCssTokenValue(tokens.card.shadow, 'none'),
     '--theme-card-radius': sanitizeCssTokenValue(tokens.card.borderRadius, '12px'),
     '--theme-btn-bg': resolveButtonBgVar(tokens.button, btnBg),
-    '--theme-btn-ink': resolveButtonInkVar(tokens.button, btnBg, btnInk),
+    '--theme-btn-ink': resolveButtonInkVar(tokens.button, btnBg, btnInk, cardBg),
     '--theme-btn-border-width':
       tokens.button.variant === 'GHOST' ? '0px' : sanitizeCssTokenValue(tokens.button.borderWidth, '1px'),
     '--theme-btn-border': tokens.button.variant === 'GHOST' ? 'transparent' : btnBorder,

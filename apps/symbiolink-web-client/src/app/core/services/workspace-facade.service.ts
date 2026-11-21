@@ -1146,13 +1146,17 @@ export class WorkspaceFacadeService {
 
   private quotaContextFor(reason: QuotaLockReason, problem: ProblemDetails): QuotaLockContext {
     const quota = this.quota();
+    const proBenefitLabel =
+      quota.planCode === 'PRO'
+        ? `El Plan Ultra (${ULTRA_MONTHLY_PRICE_LABEL}) habilita hasta 5 diseños personalizables tipo Canva y plantillas premium ilimitadas.`
+        : `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`;
     return {
       reason,
       currentPlan: quota.planCode,
       title: problem.title,
       detail: problem.detail,
       currentUsageLabel: `${quota.usedProfiles} de ${quotaLimitLabel(quota.maxProfiles)} perfiles · ${quota.usedActiveLinks} de ${quotaLimitLabel(quota.maxActiveLinks)} enlaces activos`,
-      proBenefitLabel: `El Plan Pro (${PRO_MONTHLY_PRICE_LABEL}) amplía los límites de perfiles, enlaces y temas exclusivos.`,
+      proBenefitLabel,
     };
   }
 

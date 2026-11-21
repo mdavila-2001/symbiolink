@@ -33,14 +33,23 @@ export class AnalyticsTopLinksComponent {
     const total = this.totalClicks();
     const maxClicks = Math.max(1, ...list.map((item) => item.clicks));
     const denominator = Math.max(1, total);
-    return list.map((item, idx) => ({
-      rank: idx + 1,
-      linkId: item.linkId,
-      targetType: item.targetType === 'SOCIAL' ? 'SOCIAL' : 'LINK',
-      title: titles[item.linkId] ?? `Enlace ${item.linkId.slice(0, 8)}`,
-      clicks: item.clicks,
-      sharePct: total > 0 ? Math.round((item.clicks / denominator) * PERCENT_SCALE) : 0,
-      barWidthPct: item.clicks > 0 ? Math.round((item.clicks / maxClicks) * PERCENT_SCALE) : 0,
-    }));
+    return list.map((item, idx) => {
+      const sharePct = total > 0 ? Math.round((item.clicks / denominator) * PERCENT_SCALE) : 0;
+      const barWidthPct =
+        total > 0
+          ? sharePct
+          : item.clicks > 0
+            ? Math.round((item.clicks / maxClicks) * PERCENT_SCALE)
+            : 0;
+      return {
+        rank: idx + 1,
+        linkId: item.linkId,
+        targetType: item.targetType === 'SOCIAL' ? 'SOCIAL' : 'LINK',
+        title: titles[item.linkId] ?? `Enlace ${item.linkId.slice(0, 8)}`,
+        clicks: item.clicks,
+        sharePct,
+        barWidthPct,
+      };
+    });
   });
 }
