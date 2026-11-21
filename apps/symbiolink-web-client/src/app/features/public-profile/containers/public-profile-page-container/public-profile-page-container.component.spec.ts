@@ -174,6 +174,32 @@ describe('PublicProfilePageContainerComponent', () => {
     expect(stage instanceof HTMLElement && stage.style.getPropertyValue('--theme-bg')).not.toBe('');
   });
 
+  it('Given partial custom tokens (only global.backgroundColor), When rendered, Then they merge over the base theme instead of failing', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', {
+      ...VALERIA_DTO,
+      customTokens: { global: { backgroundColor: '#112233' } } as unknown as PublicProfileApiResponse['customTokens'],
+    });
+    fixture.detectChanges();
+
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;
+    expect(stage.style.getPropertyValue('--theme-bg')).toBe('#112233');
+    expect(stage.style.getPropertyValue('--theme-card-bg')).not.toBe('');
+  });
+
+  it('Given custom tokens with an invalid color, When rendered, Then the base theme is used', () => {
+    const { fixture, controller } = setup({ username: 'valeria.arch' });
+    flushPublicProfile(controller, 'valeria.arch', {
+      ...VALERIA_DTO,
+      customTokens: { global: { backgroundColor: 'url(javascript:1)' } } as unknown as PublicProfileApiResponse['customTokens'],
+    });
+    fixture.detectChanges();
+
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;
+    expect(stage.style.getPropertyValue('--theme-bg')).not.toContain('javascript');
+    expect(stage.style.getPropertyValue('--theme-bg')).not.toBe('');
+  });
+
   it('Given an active profile, When rendered, Then there are no owner controls (theme switcher or studio link)', () => {
     const { fixture, controller } = setup({ username: 'valeria.arch' });
     flushPublicProfile(controller, 'valeria.arch', VALERIA_DTO);

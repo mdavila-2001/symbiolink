@@ -90,6 +90,16 @@ describe('WorkspaceFacadeService · custom templates', () => {
     controller.verify();
   });
 
+  it('Given an unsaved design draft, When another profile is selected, Then the draft is discarded', () => {
+    const { facade, tokens } = setup();
+    facade.previewCustomTokens(tokens);
+    expect(facade.customTemplateDraftTokens()).toBe(tokens);
+
+    facade.selectProfile(facade.activeProfileId());
+
+    expect(facade.customTemplateDraftTokens()).toBeNull();
+  });
+
   it('Given an authenticated PRO account, When saving a new design, Then it is created and then assigned to the profile', async () => {
     const { facade, tokens, auth, controller } = setup();
     auth.establishSession(fakeTokenPair(NOW + 900_000), 'ana@symbio.io');

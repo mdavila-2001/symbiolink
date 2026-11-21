@@ -20,6 +20,7 @@ import {
   asSocialGroup,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
+import { mergeCustomTokensOverBase } from '../../../../core/models/custom-template-api.model';
 import { isRfc9457ProblemError } from '../../../../core/models/problem-details.model';
 import {
   EMPTY_REAL_PROFILE_BASE,
@@ -135,11 +136,12 @@ export class PublicProfilePageContainerComponent implements OnInit {
   );
 
   protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() => {
+    const baseTokens = this.activeTheme().tokens;
     const customTokens = this.profileModel().profile.customTokens;
-    const tokens =
-      customTokens && this.themeEngine.isValidJsonSchemaTokens(customTokens)
-        ? customTokens
-        : this.activeTheme().tokens;
+    // The API accepts partial token sets: merge over the base theme (as the dashboard does) so a missing
+    // group never throws while rendering the public page, and fall back to the base if the result is invalid.
+    const merged = customTokens ? mergeCustomTokensOverBase(baseTokens, customTokens) : baseTokens;
+    const tokens = this.themeEngine.isValidJsonSchemaTokens(merged) ? merged : baseTokens;
     return this.themeEngine.toCssVariablesMap(tokens);
   });
 

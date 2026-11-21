@@ -613,6 +613,8 @@ export class WorkspaceFacadeService {
   }
 
   selectProfile(profileId: ProfileId): void {
+    // An unsaved design draft belongs to the profile it was made on: never carry it (or its selection) over.
+    this.customTemplateDraftTokens.set(null);
     this.activeProfileId.set(profileId);
     if (this.auth.isAuthenticated()) {
       void this.runApiMutation(() => this.loadProfileLinks(profileId));
