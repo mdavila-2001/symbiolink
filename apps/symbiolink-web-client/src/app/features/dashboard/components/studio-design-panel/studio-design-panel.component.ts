@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import type { CustomTemplateDto } from '../../../../core/models/custom-template-api.model';
 import {
   BUTTON_VARIANTS,
@@ -84,11 +84,12 @@ export class StudioDesignPanelComponent {
       if (!uploadedUrl) {
         return;
       }
+      // untracked: commitPreview escribe draftTokens, que tokens() lee; sin esto el efecto se re-dispara sin fin.
       const next: TemplateTokens = {
-        ...this.tokens(),
+        ...untracked(() => this.tokens()),
         backgroundMedia: { type: 'IMAGE', url: uploadedUrl, opacity: 0.9, blur: 0 },
       };
-      this.commitPreview(next);
+      untracked(() => this.commitPreview(next));
     });
   }
 

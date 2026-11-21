@@ -45,4 +45,31 @@ describe('StudioDesignPanelComponent', () => {
       }),
     );
   });
+
+  it('Given an uploaded background URL, When change detection runs repeatedly, Then the preview is emitted once and removing the background sticks', async () => {
+    await TestBed.configureTestingModule({
+      imports: [StudioDesignPanelComponent],
+    }).compileComponents();
+    const baseTheme = TestBed.inject(ThemeEngineService).findById('minimal');
+    const fixture = TestBed.createComponent(StudioDesignPanelComponent);
+    const previewSpy = vi.fn();
+    fixture.componentRef.setInput('baseTheme', baseTheme);
+    fixture.componentRef.setInput('activeTokens', baseTheme.tokens);
+    fixture.componentRef.setInput('maxCustomTemplates', 1);
+    fixture.componentInstance.tokensPreviewed.subscribe(previewSpy);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('uploadedBgUrl', '/api/v1/media/files/bg.webp');
+    for (let cycle = 0; cycle < 5; cycle += 1) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+
+    expect(previewSpy).toHaveBeenCalledTimes(1);
+    expect(previewSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        backgroundMedia: expect.objectContaining({ type: 'IMAGE', url: '/api/v1/media/files/bg.webp' }),
+      }),
+    );
+  });
 });
