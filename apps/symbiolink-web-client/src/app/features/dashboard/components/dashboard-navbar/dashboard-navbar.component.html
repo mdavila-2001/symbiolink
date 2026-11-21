@@ -1,61 +1,62 @@
 <aside class="sidebar" aria-label="Navegación principal del estudio">
-  <div class="sidebar__top">
-    <app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" />
+  <div class="sidebar__bar">
+    <div class="sidebar__top">
+      <app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" />
 
-    <app-profile-switcher-dropdown
-      [profiles]="profiles()"
-      [activeProfile]="activeProfile()"
-      [quota]="quota()"
-      (profileSelected)="profileSelected.emit($event)"
-      (createProfileRequested)="createProfileRequested.emit()"
-    />
+      <app-profile-switcher-dropdown
+        [profiles]="profiles()"
+        [activeProfile]="activeProfile()"
+        [quota]="quota()"
+        (profileSelected)="profileSelected.emit($event)"
+        (createProfileRequested)="createProfileRequested.emit()"
+      />
+    </div>
 
-    <nav aria-label="Secciones del estudio">
-      <ul class="nav">
-        @for (item of navItems(); track item.id) {
-          <li>
-            <button
-              type="button"
-              class="nav__item"
-              [attr.aria-current]="item.id === activeTab() ? 'page' : null"
-              (click)="tabSelected.emit(item.id)"
-            >
-              <span>{{ item.label }}</span>
-              <app-badge [label]="item.detail" />
-            </button>
-          </li>
-        }
-      </ul>
-    </nav>
-
+    <div class="sidebar__footer">
+      @if (isAdmin()) {
+        <app-link-button variant="secondary" size="sm" [routerLink]="['/admin']"
+          >Panel de administración</app-link-button
+        >
+      }
+      <app-link-button variant="secondary" size="sm" [routerLink]="['/dashboard/stats']"
+        >Analíticas y estadísticas</app-link-button
+      >
+      <app-link-button
+        variant="secondary"
+        size="sm"
+        [routerLink]="['/', activeProfile().username]"
+        >Ver perfil ↗</app-link-button
+      >
+      <app-button variant="secondary" size="sm" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
+        planChangeLabel()
+      }}</app-button>
+      @if (showUltraOption()) {
+        <app-button variant="secondary" size="sm" (pressed)="planChangeRequested.emit('ULTRA')"
+          >Pasar a Plan Ultra</app-button
+        >
+      }
+      <app-button variant="secondary" size="sm" (pressed)="manageSubscriptionRequested.emit()"
+        >Ciclo de vida y reembolsos</app-button
+      >
+      <app-button variant="tertiary" size="sm" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
+    </div>
   </div>
 
-  <div class="sidebar__footer">
-    @if (isAdmin()) {
-      <app-link-button variant="secondary" layout="block" [routerLink]="['/admin']"
-        >Panel de administración</app-link-button
-      >
-    }
-    <app-link-button variant="secondary" layout="block" [routerLink]="['/dashboard/stats']"
-      >Analíticas y estadísticas</app-link-button
-    >
-    <app-link-button
-      variant="secondary"
-      layout="block"
-      [routerLink]="['/', activeProfile().username]"
-      >Ver fachada SSR pública</app-link-button
-    >
-    <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
-      planChangeLabel()
-    }}</app-button>
-    @if (showUltraOption()) {
-      <app-button variant="secondary" (pressed)="planChangeRequested.emit('ULTRA')"
-        >Pasar a Plan Ultra</app-button
-      >
-    }
-    <app-button variant="secondary" (pressed)="manageSubscriptionRequested.emit()"
-      >Ciclo de vida y reembolsos</app-button
-    >
-    <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
-  </div>
+  <nav class="sidebar__subnav" aria-label="Secciones del estudio">
+    <ul class="nav">
+      @for (item of navItems(); track item.id) {
+        <li>
+          <button
+            type="button"
+            class="nav__item"
+            [attr.aria-current]="item.id === activeTab() ? 'page' : null"
+            (click)="tabSelected.emit(item.id)"
+          >
+            <span>{{ item.label }}</span>
+            <app-badge [label]="item.detail" />
+          </button>
+        </li>
+      }
+    </ul>
+  </nav>
 </aside>

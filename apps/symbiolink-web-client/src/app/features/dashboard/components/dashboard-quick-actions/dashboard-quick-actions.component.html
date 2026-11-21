@@ -1,0 +1,16 @@
+<app-panel
+  title="Accesos rápidos del estudio"
+  description="Navega directamente al módulo que necesitas editar."
+>
+  <div class="quick-grid">
+    @for (action of actions; track action.tab) {
+      <button type="button" class="quick-card" (click)="tabSelected.emit(action.tab)">
+        <div class="quick-card__top">
+          <span class="quick-card__title">{{ action.title }}</span>
+          <app-badge [label]="badgeFor(action.tab)" />
+        </div>
+        <span class="quick-card__subtitle">{{ action.subtitle }}</span>
+      </button>
+    }
+  </div>
+</app-panel>

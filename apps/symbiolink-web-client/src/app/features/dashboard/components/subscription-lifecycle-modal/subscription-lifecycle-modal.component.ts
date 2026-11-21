@@ -89,12 +89,14 @@ export class SubscriptionLifecycleModalComponent {
 
   protected readonly usedDaysLabel = computed<string>(() => {
     const estimate = this.refundEstimate();
-    return estimate ? `${estimate.usedDays} día(s) desde paidAt` : 'Sin registro de pago confirmado';
+    return estimate
+      ? `${estimate.usedDays} día(s) desde el pago confirmado`
+      : 'Sin registro de pago confirmado';
   });
 
   protected readonly policyBadgeLabel = computed<string>(() => {
     const estimate = this.refundEstimate();
-    return estimate ? this.describePolicy(estimate.policy) : 'Fórmula PO: 100% <= 48h | Prorrateo 30d';
+    return estimate ? this.describePolicy(estimate.policy) : '100 % <= 48 h · Prorrateo 30 días';
   });
 
   protected readonly actionButtonState = computed<'idle' | 'loading'>(() =>

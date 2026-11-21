@@ -1,0 +1,25 @@
+<section class="branding-card" aria-label="Sello y marca de agua de SymbioLink">
+  <div class="branding-card__info">
+    <div class="branding-card__header">
+      <h3 class="branding-card__title">Sello y marca de agua de SymbioLink</h3>
+      <app-badge tone="accent" label="PRO" />
+    </div>
+    <p class="branding-card__description">
+      Controla la visualización de la píldora inferior de SymbioLink en tu biografía pública.
+    </p>
+  </div>
+
+  <div class="branding-card__actions">
+    <app-switch
+      [fieldId]="fieldId()"
+      label="Ocultar marca"
+      [checked]="hideBranding()"
+      (toggleRequested)="handleToggle()"
+    />
+    @if (isBasicPlan()) {
+      <app-button variant="secondary" size="sm" (pressed)="upgradeRequested.emit()">
+        Actualizar a PRO
+      </app-button>
+    }
+  </div>
+</section>

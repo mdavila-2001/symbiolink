@@ -9,9 +9,9 @@
   margin: 0 0 var(--sl-space-5);
   padding: var(--sl-space-1-5);
   list-style: none;
-  border-radius: var(--sl-radius-md);
-  background-color: var(--sl-color-obsidian);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-surface-subtle);
+  border: var(--sl-border-width) solid var(--sl-color-border);
 }
 
 .reg-stepper__item {
@@ -20,24 +20,24 @@
   justify-content: center;
   gap: var(--sl-space-2);
   padding: var(--sl-space-2) var(--sl-space-2-5);
-  border-radius: var(--sl-radius-sm);
+  border-radius: var(--sl-radius-pill);
   font-size: var(--sl-text-sm);
   font-weight: var(--sl-weight-semibold);
-  color: var(--sl-color-venom-muted);
+  color: var(--sl-color-ink-secondary);
   transition:
     background-color var(--sl-duration-base) var(--sl-ease-standard),
     color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 .reg-stepper__item--active {
-  background-color: var(--sl-color-venom-blue);
-  color: var(--sl-color-venom-ink);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
   box-shadow: var(--sl-shadow-card);
 }
 
 .reg-stepper__item--done {
-  background-color: var(--sl-color-obsidian-surface);
-  color: var(--sl-color-venom-cyan);
+  background-color: var(--sl-color-lime);
+  color: var(--sl-color-lime-ink);
 }
 
 .reg-stepper__num {
@@ -47,7 +47,7 @@
   width: var(--sl-space-5);
   height: var(--sl-space-5);
   border-radius: var(--sl-radius-pill);
-  background-color: var(--sl-color-obsidian-deep);
+  background-color: rgba(20, 24, 31, 0.12);
   font-size: var(--sl-text-xs);
   font-variant-numeric: tabular-nums;
 }

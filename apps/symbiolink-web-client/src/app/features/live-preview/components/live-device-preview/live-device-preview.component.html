@@ -1,27 +1,36 @@
-<app-panel [title]="panelTitle()" [description]="panelDescription()">
-  <div slot="actions" class="stage-actions">
-    <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
-      <button
-        type="button"
-        class="viewport-btn"
-        [attr.aria-pressed]="viewport() === 'mobile'"
-        (click)="setViewport('mobile')"
+<div class="preview-stage">
+  <header class="preview-stage__bar">
+    <span class="preview-stage__status">
+      <span class="preview-stage__dot" aria-hidden="true"></span>
+      {{ panelTitle() }}
+    </span>
+    <div class="stage-actions">
+      <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
+        <button
+          type="button"
+          class="viewport-btn"
+          [attr.aria-pressed]="viewport() === 'mobile'"
+          (click)="setViewport('mobile')"
+        >
+          Móvil
+        </button>
+        <button
+          type="button"
+          class="viewport-btn"
+          [attr.aria-pressed]="viewport() === 'desktop'"
+          (click)="setViewport('desktop')"
+        >
+          Desktop
+        </button>
+      </div>
+      <app-link-button
+        variant="secondary"
+        size="sm"
+        [routerLink]="['/', profile().username]"
+        >Abrir perfil ↗</app-link-button
       >
-        Móvil
-      </button>
-      <button
-        type="button"
-        class="viewport-btn"
-        [attr.aria-pressed]="viewport() === 'desktop'"
-        (click)="setViewport('desktop')"
-      >
-        Desktop
-      </button>
     </div>
-    <app-link-button variant="secondary" size="sm" [routerLink]="['/', profile().username]">
-      Abrir ruta SSR
-    </app-link-button>
-  </div>
+  </header>
 
   <p class="sl-visually-hidden">
     Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema
@@ -54,10 +63,9 @@
               [name]="profile().displayName"
               [alt]="'Retrato de ' + profile().displayName"
             />
-            <div>
-              <h3 class="phone__name">{{ profile().displayName }}</h3>
-              <p class="phone__url">{{ publicLabel() }}</p>
-            </div>
+            <span class="phone__handle">@{{ profile().username }}</span>
+            <h3 class="phone__name">{{ profile().displayName }}</h3>
+            <p class="phone__url">{{ publicLabel() }}</p>
           </header>
           <p class="phone__bio">{{ profile().bio }}</p>
         </button>
@@ -69,10 +77,9 @@
             [name]="profile().displayName"
             [alt]="'Retrato de ' + profile().displayName"
           />
-          <div>
-            <h3 class="phone__name">{{ profile().displayName }}</h3>
-            <p class="phone__url">{{ publicLabel() }}</p>
-          </div>
+          <span class="phone__handle">@{{ profile().username }}</span>
+          <h3 class="phone__name">{{ profile().displayName }}</h3>
+          <p class="phone__url">{{ publicLabel() }}</p>
         </header>
         <p class="phone__bio">{{ profile().bio }}</p>
       }
@@ -112,6 +119,9 @@
                     }
                   </div>
                 } @else {
+                  @if (row.imageUrl) {
+                    <img class="phone__media-img" [src]="row.imageUrl" [alt]="row.title" loading="lazy" />
+                  }
                   <app-public-link-row
                     density="compact"
                     [href]="row.href"
@@ -190,6 +200,9 @@
                   }
                 </div>
               } @else {
+                @if (row.imageUrl) {
+                  <img class="phone__media-img" [src]="row.imageUrl" [alt]="row.title" loading="lazy" />
+                }
                 <app-public-link-row
                   density="compact"
                   [href]="row.href"
@@ -209,8 +222,8 @@
     <footer class="phone__footer">
       Sincronizado con {{ activeCount() }} nodos activos
       @if (!profile().hideBranding) {
-        · Powered by SymbioLink
+        · SymbioLink
       }
     </footer>
   </div>
-</app-panel>
+</div>

@@ -13,13 +13,38 @@
     </p>
   </div>
 
-  <div class="template-card__preview" [style]="previewVariables()">
-    <span class="template-card__preview-label">Vista de contraste</span>
-    <span class="template-card__pill">Acción</span>
+  <div class="template-card__preview" [style]="previewVariables()" aria-hidden="true">
+    <span class="template-card__notch"></span>
+    <span class="template-card__avatar"></span>
+    <span class="template-card__line template-card__line--title"></span>
+    <span class="template-card__line template-card__line--bio"></span>
+    <span class="template-card__mock-row">
+      <span class="template-card__preview-label">{{ template().studioAlias }}</span>
+    </span>
+    <span class="template-card__pill">Destacado ↗</span>
+  </div>
+
+  <div class="template-card__tokens" aria-hidden="true">
+    <span
+      class="template-card__swatch"
+      [style.background-color]="template().tokens.global.backgroundColor"
+    ></span>
+    <span
+      class="template-card__swatch"
+      [style.background-color]="template().tokens.card.backgroundColor"
+    ></span>
+    <span
+      class="template-card__swatch"
+      [style.background-color]="template().tokens.button.backgroundColor"
+    ></span>
+    <span
+      class="template-card__swatch"
+      [style.background-color]="template().tokens.global.accentColor"
+    ></span>
+    <span class="template-card__variant">Botón {{ template().tokens.button.variant }}</span>
   </div>
 
   <footer class="template-card__footer">
-    <span class="template-card__variant">Botón {{ template().tokens.button.variant }}</span>
     <app-button
       size="sm"
       [variant]="isActive() ? 'secondary' : 'primary'"

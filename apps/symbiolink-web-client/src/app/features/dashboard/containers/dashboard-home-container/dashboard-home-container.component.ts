@@ -54,8 +54,10 @@ import {
 } from '../../../profiles/components/create-profile-modal/create-profile-modal.component';
 import { ProfileDetailsFormComponent } from '../../../profiles/components/profile-details-form/profile-details-form.component';
 import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
+import { BrandingControlCardComponent } from '../../../themes/components/branding-control-card/branding-control-card.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
+import { PlanQuotaSummaryCardComponent } from '../../components/plan-quota-summary-card/plan-quota-summary-card.component';
 import { StudioDesignPanelComponent } from '../../components/studio-design-panel/studio-design-panel.component';
 import { StudioInspectorComponent } from '../../components/studio-inspector/studio-inspector.component';
 import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
@@ -67,6 +69,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
   imports: [
     RouterLink,
     DashboardNavbarComponent,
+    PlanQuotaSummaryCardComponent,
     SubscriptionAlertBannerComponent,
     SubscriptionLifecycleModalComponent,
     PageHeaderComponent,
@@ -83,6 +86,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     CreateProfileModalComponent,
     ProfileDetailsFormComponent,
     SocialLinksEditorComponent,
+    BrandingControlCardComponent,
     TemplateSelectorComponent,
     SkeletonLoaderComponent,
     EmptyStateCardComponent,
@@ -174,11 +178,19 @@ export class DashboardHomeContainerComponent implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('SymbioLink Studio · Panel del Creador');
     this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    this.applyRequestedTabFromQuery();
     const returnedPaymentId = this.route?.snapshot.queryParamMap.get('payment_id')?.trim();
     const action = returnedPaymentId
       ? () => this.facade.reconcileAfterCheckoutReturn(returnedPaymentId)
       : () => this.facade.syncAccountPlan();
     void this.guarded(action);
+  }
+
+  private applyRequestedTabFromQuery(): void {
+    const requested = this.route?.snapshot.queryParamMap.get('tab');
+    if (requested === 'LINKS' || requested === 'BLOCKS' || requested === 'THEMES' || requested === 'PROFILE') {
+      this.selectStudioTab(requested);
+    }
   }
 
   protected selectStudioTab(tab: StudioSectionTab): void {

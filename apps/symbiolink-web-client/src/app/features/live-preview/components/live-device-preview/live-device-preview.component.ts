@@ -6,7 +6,6 @@ import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
-import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 import { PreviewRow, PreviewSourceKind, toPreviewRows } from './preview-rows.model';
 
@@ -29,7 +28,7 @@ export interface StageItemActionEvent {
 @Component({
   selector: 'app-live-device-preview',
   standalone: true,
-  imports: [PanelComponent, LinkButtonComponent, AvatarComponent, PublicLinkRowComponent],
+  imports: [LinkButtonComponent, AvatarComponent, PublicLinkRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'complementary',
