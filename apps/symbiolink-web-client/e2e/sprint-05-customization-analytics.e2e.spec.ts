@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { fillRegisterWizard } from './auth-wizard';
 import { deflateSync } from 'node:zlib';
 
 const PLAN_BASIC = 'Plan BASICO · $0.00 / mes';
@@ -65,10 +66,7 @@ function buildMinimalPng(): Buffer {
 
 async function registerCreator(page: Page, identity: Identity): Promise<void> {
   await page.goto('/auth');
-  await page.locator('#reg-display-name').fill(identity.displayName);
-  await page.locator('#reg-username').fill(identity.username);
-  await page.locator('#reg-email').fill(identity.email);
-  await page.locator('#reg-password').fill(identity.password);
+  await fillRegisterWizard(page, identity);
   await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText(PLAN_BASIC)).toBeVisible();
@@ -140,10 +138,18 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     await expect(page.getByText(updatedBio)).toBeVisible();
     await expect(page.locator('header.hero img')).toHaveAttribute('src', /\.webp/i);
 
-    const socialAnchors = page.locator(`a[target="_blank"][rel="noopener noreferrer"][href*="github.com/${identity.username}"], a[target="_blank"][rel="noopener noreferrer"][href*="linkedin.com/in/${identity.username}"]`);
+    // Las redes sociales enlazan por /go/:id (clics unificados): el href es el redireccionador, no la URL final.
+    const socialAnchors = page.locator('ul.channels a[target="_blank"][rel="noopener noreferrer"]');
     await expect(socialAnchors).toHaveCount(2);
-    expect(await socialAnchors.nth(0).getAttribute('href')).toBe(linkedinUrl);
-    expect(await socialAnchors.nth(1).getAttribute('href')).toBe(githubUrl);
+    const goHrefs = await socialAnchors.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href') ?? ''));
+    const destinations: string[] = [];
+    for (const href of goHrefs) {
+      expect(href).toMatch(/\/go\/[0-9a-f-]{36}$/);
+      const redirect = await page.request.get(href, { maxRedirects: 0 });
+      expect(redirect.status()).toBe(302);
+      destinations.push(redirect.headers()['location'] ?? '');
+    }
+    expect(destinations).toEqual([linkedinUrl, githubUrl]);
 
     const jsonLdRaw = await page.locator('script#symbiolink-jsonld[type="application/ld+json"]').textContent();
     const jsonLd = JSON.parse(jsonLdRaw ?? '{}') as {
@@ -164,7 +170,9 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     await expect(page.getByRole('heading', { name: 'Enlace Analítica' })).toBeVisible();
 
     await page.getByRole('button', { name: /Catálogo de temas/ }).click();
-    await expect(page.locator('article.template-card')).toHaveCount(4);
+    // El catalogo trae las 8 plantillas curadas (mas las que el admin publique): al menos esas.
+    await expect(page.locator('article.template-card').first()).toBeVisible();
+    expect(await page.locator('article.template-card').count()).toBeGreaterThanOrEqual(8);
     await page.getByRole('button', { name: /Aplicar tema/ }).first().click();
 
     await page.getByRole('button', { name: /Activar con Pro/ }).first().click();
@@ -197,7 +205,6 @@ test.describe('Sprint 05 · profile customization, dynamic themes, analytics CQR
     test.skip(!adminEmail || !adminPassword, 'Requiere credenciales E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD');
 
     await page.goto('/auth');
-    await page.getByRole('button', { name: 'Ya tengo una cuenta' }).click();
     await page.locator('#login-email').fill(adminEmail ?? '');
     await page.locator('#login-password').fill(adminPassword ?? '');
     await page.locator('button[type=submit]').click();

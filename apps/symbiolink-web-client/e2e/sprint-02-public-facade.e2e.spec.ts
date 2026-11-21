@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { fillRegisterWizard } from './auth-wizard';
 import { randomUUID } from 'node:crypto';
 
 const API = '/api/v1';
@@ -37,10 +38,7 @@ function freshIdentity(): Identity {
 
 async function registerCreator(page: Page, identity: Identity): Promise<void> {
   await page.goto('/auth');
-  await page.locator('#reg-display-name').fill(identity.displayName);
-  await page.locator('#reg-username').fill(identity.username);
-  await page.locator('#reg-email').fill(identity.email);
-  await page.locator('#reg-password').fill(identity.password);
+  await fillRegisterWizard(page, identity);
   await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText(PLAN_BASIC)).toBeVisible();
