@@ -2,6 +2,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.usecase;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.CreateCustomTemplateCommand;
@@ -10,34 +11,42 @@ import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateCustomTemplateC
 import org.mdavila2001.symbiolinkmsprofile.application.port.CustomTemplateTokensCodec;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CustomTemplateNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidCustomTemplateException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplate;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplateId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.CustomTemplateRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ManageCustomTemplatesUseCase {
 
+    private static final int MAX_BASE_TEMPLATE_ID_LENGTH = 64;
+
     private final CustomTemplateRepository customTemplateRepository;
     private final EntitlementsRepository entitlementsRepository;
     private final ProfileRepository profileRepository;
     private final CustomTemplateTokensCodec tokensCodec;
+    private final TemplatePolicyRepository templatePolicyRepository;
 
     public ManageCustomTemplatesUseCase(
             CustomTemplateRepository customTemplateRepository,
             EntitlementsRepository entitlementsRepository,
             ProfileRepository profileRepository,
-            CustomTemplateTokensCodec tokensCodec) {
+            CustomTemplateTokensCodec tokensCodec,
+            TemplatePolicyRepository templatePolicyRepository) {
         this.customTemplateRepository = Objects.requireNonNull(customTemplateRepository);
         this.entitlementsRepository = Objects.requireNonNull(entitlementsRepository);
         this.profileRepository = Objects.requireNonNull(profileRepository);
         this.tokensCodec = Objects.requireNonNull(tokensCodec);
+        this.templatePolicyRepository = Objects.requireNonNull(templatePolicyRepository);
     }
 
     @Transactional(readOnly = true)
@@ -56,6 +65,7 @@ public class ManageCustomTemplatesUseCase {
         long activeCount = customTemplateRepository.countActiveByAccountId(accountId);
         entitlements.ensureCanCreateCustomTemplate(activeCount);
 
+        ensureBaseTemplateAllowed(entitlements, command.baseTemplateId());
         String canonicalTokens = tokensCodec.canonicalizeAndValidate(command.tokens());
         CustomTemplate created = CustomTemplate.create(
                 accountId,
@@ -83,6 +93,7 @@ public class ManageCustomTemplatesUseCase {
             entitlements.ensureCanCreateCustomTemplate(0);
         }
 
+        ensureBaseTemplateAllowed(entitlements, command.baseTemplateId());
         String canonicalTokens = tokensCodec.canonicalizeAndValidate(command.tokens());
         existing.update(command.name(), command.baseTemplateId(), canonicalTokens, Instant.now());
         return toView(customTemplateRepository.save(existing));
@@ -105,6 +116,25 @@ public class ManageCustomTemplatesUseCase {
                 profileRepository.save(profile);
             }
         }
+    }
+
+    /** The base theme is copied into the profile on assign, so it must pass the same rules as a direct selection. */
+    private void ensureBaseTemplateAllowed(Entitlements entitlements, String rawBaseTemplateId) {
+        String baseTemplateId = rawBaseTemplateId == null || rawBaseTemplateId.isBlank()
+                ? Profile.DEFAULT_THEME_ID
+                : rawBaseTemplateId.trim().toLowerCase(Locale.ROOT);
+        if (baseTemplateId.length() > MAX_BASE_TEMPLATE_ID_LENGTH) {
+            throw new InvalidCustomTemplateException("Base template id is too long.");
+        }
+        TemplatePolicy policy = Profile.DEFAULT_THEME_ID.equals(baseTemplateId)
+                ? TemplatePolicy.defaultFallback()
+                : templatePolicyRepository.findByThemeId(baseTemplateId)
+                        .orElseThrow(() -> new InvalidCustomTemplateException(
+                                "Unknown base template: " + baseTemplateId));
+        if (!policy.active()) {
+            throw new InvalidCustomTemplateException("Base template is inactive: " + baseTemplateId);
+        }
+        entitlements.ensureCanUseCatalogTemplate(baseTemplateId, policy);
     }
 
     private CustomTemplateView toView(CustomTemplate template) {

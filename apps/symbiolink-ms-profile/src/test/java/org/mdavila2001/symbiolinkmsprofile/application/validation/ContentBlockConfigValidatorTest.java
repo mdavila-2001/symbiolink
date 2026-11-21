@@ -68,4 +68,11 @@ class ContentBlockConfigValidatorTest {
                 BlockType.DIVIDER, "{\"spacingPx\":96}"))
                 .isInstanceOf(InvalidBlockException.class);
     }
+
+    @Test
+    void rejectsSpacingThatOnlyFitsAfterIntegerOverflow() {
+        // 4294967300 wraps to 4 when narrowed to an int, which would pass the range check.
+        assertThatThrownBy(() -> validator.validate(BlockType.DIVIDER, "{\"spacingPx\":4294967300}"))
+                .isInstanceOf(InvalidBlockException.class);
+    }
 }

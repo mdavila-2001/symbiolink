@@ -133,7 +133,7 @@ public class ContentBlockConfigValidator {
         if (spacingNode == null || spacingNode.isNull()) {
             return;
         }
-        if (!spacingNode.isIntegralNumber()) {
+        if (!spacingNode.canConvertToInt()) {
             throw new InvalidBlockException(
                     BLOCK_FIELD_PREFIX + FIELD_SPACING_PX + "' must be an integer between "
                             + DIVIDER_MIN_SPACING_PX + " and " + DIVIDER_MAX_SPACING_PX);

@@ -18,9 +18,12 @@ public class JacksonCustomTemplateTokensCodecAdapter implements CustomTemplateTo
     private static final List<String> REQUIRED_SECTIONS = List.of("global", "card", "button", "avatar", "animation");
     private static final Set<String> MEDIA_TYPES = Set.of("IMAGE", "VIDEO", "GRADIENT");
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$");
-    private static final Pattern SAFE_MEDIA_URL = Pattern.compile("^(https?://.+|/api/v1/media/files/[A-Za-z0-9._-]+)$");
+    private static final Pattern SAFE_MEDIA_URL = Pattern.compile(
+            "^(https://[^\\s\\\\]+|/api/v1/media/files/[A-Za-z0-9_-]+(/[A-Za-z0-9._-]+)*(\\.[A-Za-z0-9]+)?)$");
+    private static final Pattern SAFE_TOKEN_KEY = Pattern.compile("^-{0,2}[A-Za-z][A-Za-z0-9-]{0,63}$");
+    private static final int MAX_TOKENS_JSON_CHARS = 16_384;
     private static final Pattern SAFE_GRADIENT = Pattern.compile("^(linear|radial|conic)-gradient\\([^;{}<>]+\\)$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern UNSAFE_CSS = Pattern.compile("([;{}<>]|javascript:|expression\\(|@import)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern UNSAFE_CSS = Pattern.compile("([;{}<>]|javascript:|expression\\(|@import|url\\(|\\\\)", Pattern.CASE_INSENSITIVE);
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final ObjectMapper objectMapper;
@@ -37,8 +40,16 @@ public class JacksonCustomTemplateTokensCodecAdapter implements CustomTemplateTo
         validateRequiredSections(tokens);
         validateEntryMap(tokens, false);
         validateBackgroundMedia(tokens.get("backgroundMedia"));
+        return serializeWithinLimit(tokens);
+    }
+
+    private String serializeWithinLimit(Map<String, Object> tokens) {
         try {
-            return objectMapper.writeValueAsString(tokens);
+            String json = objectMapper.writeValueAsString(tokens);
+            if (json.length() > MAX_TOKENS_JSON_CHARS) {
+                throw new InvalidCustomTemplateException("Custom template tokens exceed " + MAX_TOKENS_JSON_CHARS + " characters.");
+            }
+            return json;
         } catch (JsonProcessingException ex) {
             throw new InvalidCustomTemplateException("Invalid custom template tokens structure.");
         }
@@ -64,15 +75,20 @@ public class JacksonCustomTemplateTokensCodecAdapter implements CustomTemplateTo
     private static void validateEntryMap(Map<?, ?> map, boolean insideCustomVars) {
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             String key = String.valueOf(entry.getKey());
-            Object value = entry.getValue();
-            if (value == null) {
-                continue;
+            if (!SAFE_TOKEN_KEY.matcher(key).matches()) {
+                throw new InvalidCustomTemplateException("Invalid token name: " + key);
             }
-            if (value instanceof Map<?, ?> nested) {
-                validateEntryMap(nested, insideCustomVars || "customCssVariables".equals(key));
-            } else if (value instanceof String strValue) {
-                validateStringToken(key, strValue, insideCustomVars);
-            }
+            validateValue(key, entry.getValue(), insideCustomVars || "customCssVariables".equals(key));
+        }
+    }
+
+    private static void validateValue(String key, Object value, boolean insideCustomVars) {
+        if (value instanceof Map<?, ?> nested) {
+            validateEntryMap(nested, insideCustomVars);
+        } else if (value instanceof List<?> items) {
+            items.forEach(item -> validateValue(key, item, insideCustomVars));
+        } else if (value instanceof String strValue) {
+            validateStringToken(key, strValue, insideCustomVars);
         }
     }
 

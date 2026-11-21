@@ -94,8 +94,9 @@ class EntitlementsChangedListenerTest {
 
         listener.onEntitlementsChanged(valid);
 
+        // The event predates the custom design quota: PRO keeps its tier default (1) instead of dropping to 0.
         Entitlements expected = new Entitlements(
-                new AccountId(accountId), "PRO", 3, -1, true, true, true, true);
+                new AccountId(accountId), "PRO", 3, -1, true, true, true, true, 1);
         verify(syncEntitlementsUseCase).execute(eventId, expected);
     }
 

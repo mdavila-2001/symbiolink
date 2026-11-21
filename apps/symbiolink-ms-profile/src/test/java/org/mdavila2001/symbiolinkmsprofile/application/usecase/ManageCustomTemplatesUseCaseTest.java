@@ -30,7 +30,10 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.CustomTemplateRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidCustomTemplateException;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
 import org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter.JacksonCustomTemplateTokensCodecAdapter;
 
 class ManageCustomTemplatesUseCaseTest {
@@ -38,6 +41,7 @@ class ManageCustomTemplatesUseCaseTest {
     private CustomTemplateRepository customTemplateRepository;
     private EntitlementsRepository entitlementsRepository;
     private ProfileRepository profileRepository;
+    private TemplatePolicyRepository templatePolicyRepository;
     private ManageCustomTemplatesUseCase useCase;
 
     private UUID accountRaw;
@@ -49,11 +53,19 @@ class ManageCustomTemplatesUseCaseTest {
         customTemplateRepository = mock(CustomTemplateRepository.class);
         entitlementsRepository = mock(EntitlementsRepository.class);
         profileRepository = mock(ProfileRepository.class);
+        templatePolicyRepository = mock(TemplatePolicyRepository.class);
+        when(templatePolicyRepository.findByThemeId("dark"))
+                .thenReturn(Optional.of(new TemplatePolicy("dark", false, true, 1L)));
+        when(templatePolicyRepository.findByThemeId("obsidian-neon"))
+                .thenReturn(Optional.of(new TemplatePolicy("obsidian-neon", true, true, 1L)));
+        when(templatePolicyRepository.findByThemeId("retired"))
+                .thenReturn(Optional.of(new TemplatePolicy("retired", false, false, 1L)));
         useCase = new ManageCustomTemplatesUseCase(
                 customTemplateRepository,
                 entitlementsRepository,
                 profileRepository,
-                new JacksonCustomTemplateTokensCodecAdapter(new ObjectMapper()));
+                new JacksonCustomTemplateTokensCodecAdapter(new ObjectMapper()),
+                templatePolicyRepository);
 
         accountRaw = UUID.randomUUID();
         accountId = new AccountId(accountRaw);
@@ -96,6 +108,30 @@ class ManageCustomTemplatesUseCaseTest {
                 .isInstanceOf(CapabilityDeniedException.class)
                 .extracting("failure")
                 .isEqualTo(CapabilityFailure.CUSTOM_TEMPLATE_QUOTA_REJECTED);
+    }
+
+    @Test
+    void rejectsUnknownInactiveAndOversizedBaseTemplates() {
+        Entitlements ultra = new Entitlements(accountId, "ULTRA", 20, -1, true, true, true, true, 5);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(ultra));
+        when(customTemplateRepository.countActiveByAccountId(accountId)).thenReturn(0L);
+
+        for (String base : new String[] {"ghost-theme", "retired", "x".repeat(65)}) {
+            assertThatThrownBy(() -> useCase.create(
+                    new CreateCustomTemplateCommand(accountRaw, "Mi Canva", base, validTokens)))
+                    .isInstanceOf(InvalidCustomTemplateException.class);
+        }
+    }
+
+    @Test
+    void rejectsPremiumBaseTemplateForAnAccountWithoutPremiumTemplates() {
+        Entitlements noPremium = new Entitlements(accountId, "PRO", 10, -1, false, true, true, true, 1);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.of(noPremium));
+        when(customTemplateRepository.countActiveByAccountId(accountId)).thenReturn(0L);
+
+        assertThatThrownBy(() -> useCase.create(
+                new CreateCustomTemplateCommand(accountRaw, "Mi Canva", "obsidian-neon", validTokens)))
+                .isInstanceOf(CapabilityDeniedException.class);
     }
 
     @Test

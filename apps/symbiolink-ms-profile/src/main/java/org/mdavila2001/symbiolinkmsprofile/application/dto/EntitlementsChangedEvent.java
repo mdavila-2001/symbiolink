@@ -116,6 +116,15 @@ public record EntitlementsChangedEvent(
         if (payload != null && payload.maxCustomTemplates() != null) {
             return payload.maxCustomTemplates();
         }
-        return 0;
+        return defaultMaxCustomTemplatesForTier();
+    }
+
+    /** Events published before the quota existed carry no value: a missing field must not wipe designs. */
+    private int defaultMaxCustomTemplatesForTier() {
+        return switch (resolvedTier().trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "PRO" -> 1;
+            case "ULTRA", "ENTERPRISE" -> 5;
+            default -> 0;
+        };
     }
 }

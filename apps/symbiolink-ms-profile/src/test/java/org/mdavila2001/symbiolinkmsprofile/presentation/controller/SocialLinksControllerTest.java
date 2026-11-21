@@ -197,7 +197,7 @@ class SocialLinksControllerTest extends IntegrationTestBase {
         profileRepository.save(profile);
 
         mockMvc.perform(get("/api/v1/public/profiles/bob-guarded"))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isGone())
                 .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"));
     }
 
@@ -265,8 +265,14 @@ class SocialLinksControllerTest extends IntegrationTestBase {
                         .header(ACCOUNT_ID_HEADER, basicAccount.value().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"themeId\":\"creator\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch(templatePath)
+                        .header(ACCOUNT_ID_HEADER, basicAccount.value().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"themeId\":\"dark\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.themeId").value("creator"));
+                .andExpect(jsonPath("$.themeId").value("dark"));
 
         UUID deactivateEventId = UUID.randomUUID();
         rabbitTemplate.convertAndSend(
@@ -282,8 +288,9 @@ class SocialLinksControllerTest extends IntegrationTestBase {
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(templatePolicyRepository.findByThemeId("creator").orElseThrow().active())
                     .isFalse();
+            // BASICO never held "creator", so deactivating it leaves the profile on its free theme.
             assertThat(profileRepository.findById(profile.id()).orElseThrow().themeId())
-                    .isEqualTo("minimal");
+                    .isEqualTo("dark");
         });
 
         mockMvc.perform(patch(templatePath)

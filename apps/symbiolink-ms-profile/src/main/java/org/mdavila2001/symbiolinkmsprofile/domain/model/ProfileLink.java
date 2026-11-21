@@ -3,11 +3,13 @@ package org.mdavila2001.symbiolinkmsprofile.domain.model;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 
 public final class ProfileLink {
 
     private static final int MAX_SUBTITLE_LENGTH = 160;
+    private static final Pattern METADATA_CODE_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9_-]{0,63}$");
 
     private final LinkId id;
     private final ProfileId profileId;
@@ -153,7 +155,13 @@ public final class ProfileLink {
             return Optional.empty();
         }
         String trimmed = raw.get().trim().toLowerCase(java.util.Locale.ROOT);
-        return trimmed.isEmpty() ? Optional.empty() : Optional.of(trimmed);
+        if (trimmed.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!METADATA_CODE_PATTERN.matcher(trimmed).matches()) {
+            throw new InvalidLinkException("Link source code and icon key must be 1-64 chars of a-z, 0-9, _ or -.");
+        }
+        return Optional.of(trimmed);
     }
 
     private static Optional<String> normalizeSubtitle(Optional<String> rawSubtitle) {
