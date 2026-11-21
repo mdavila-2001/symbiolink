@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mdavila2001.symbiolinkmsprofile.application.port.ProcessedEventRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplate;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
@@ -23,6 +24,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.CustomTemplateRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
@@ -201,5 +203,63 @@ class SyncEntitlementsUseCaseTest {
         org.assertj.core.api.Assertions.assertThat(p1.themeId()).isEqualTo("creator");
         verify(profileRepository, never()).save(any());
         verify(linkRepository, never()).save(any());
+    }
+
+    @Test
+    void ultraToProDowngradeKeepsNewestCustomTemplateAndDeactivatesExcess() {
+        CustomTemplateRepository customRepo = mock(CustomTemplateRepository.class);
+        SyncEntitlementsUseCase withCustomUseCase = new SyncEntitlementsUseCase(
+                entitlementsRepository,
+                processedEventRepository,
+                new ProfileLinkQuotaEnforcer(profileRepository, linkRepository, templatePolicyRepository, customRepo));
+
+        java.time.Instant now = java.time.Instant.now();
+        CustomTemplate newest = CustomTemplate.create(accountId, "Newest", "dark", "{}", now);
+        CustomTemplate older = CustomTemplate.create(accountId, "Older", "minimal", "{}", now.minusSeconds(60));
+        Profile profileWithOlder = Profile.restore(new ProfileId(UUID.randomUUID()), accountId, new DisplayName("U1"));
+        profileWithOlder.assignCustomTemplate(older.id(), "minimal");
+
+        UUID eventId = UUID.randomUUID();
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.empty());
+        when(customRepo.findActiveByAccountIdOrderByUpdatedDesc(accountId)).thenReturn(List.of(newest, older));
+        when(profileRepository.findByAccountId(accountId)).thenReturn(List.of(profileWithOlder));
+
+        Entitlements pro = new Entitlements(accountId, "PRO", 10, -1, true, true, true, true, 1);
+        withCustomUseCase.execute(eventId, pro);
+
+        org.assertj.core.api.Assertions.assertThat(newest.isActive()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(older.isActive()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(profileWithOlder.customTemplateId()).isEmpty();
+        verify(customRepo).save(older);
+        verify(customRepo, never()).save(newest);
+        verify(profileRepository).save(profileWithOlder);
+    }
+
+    @Test
+    void proToBasicoDowngradeDeactivatesAllCustomTemplatesAndResetsPremiumTheme() {
+        CustomTemplateRepository customRepo = mock(CustomTemplateRepository.class);
+        SyncEntitlementsUseCase withCustomUseCase = new SyncEntitlementsUseCase(
+                entitlementsRepository,
+                processedEventRepository,
+                new ProfileLinkQuotaEnforcer(profileRepository, linkRepository, templatePolicyRepository, customRepo));
+
+        CustomTemplate only = CustomTemplate.create(accountId, "Canva 1", "creator", "{}", java.time.Instant.now());
+        Profile profile = Profile.restore(new ProfileId(UUID.randomUUID()), accountId, new DisplayName("U2"));
+        profile.assignCustomTemplate(only.id(), "creator");
+
+        UUID eventId = UUID.randomUUID();
+        when(processedEventRepository.existsByEventId(eventId)).thenReturn(false);
+        when(entitlementsRepository.findForUpdate(accountId)).thenReturn(Optional.empty());
+        when(customRepo.findActiveByAccountIdOrderByUpdatedDesc(accountId)).thenReturn(List.of(only));
+        when(profileRepository.findByAccountId(accountId)).thenReturn(List.of(profile));
+
+        withCustomUseCase.execute(eventId, Entitlements.basicFor(accountId));
+
+        org.assertj.core.api.Assertions.assertThat(only.isActive()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(profile.customTemplateId()).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(profile.themeId()).isEqualTo("minimal");
+        verify(customRepo).save(only);
+        verify(profileRepository).save(profile);
     }
 }

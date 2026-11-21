@@ -27,6 +27,7 @@ import type { ProblemDetails, PlanCode } from '../../../../core/models/view-stat
 import { AccountAdminApiClient } from '../../../../core/services/account-admin-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { LinkSourceApiClient } from '../../../../core/services/link-source-api.client';
+import { MediaApiClient } from '../../../../core/services/media-api.client';
 import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
@@ -59,9 +60,16 @@ import {
   type PlanTierConfig,
   type TierLimitsUpdateEvent,
 } from '../../components/admin-plans-tab/admin-plans-tab.component';
+import {
+  type TemplateMediaTarget,
+  type TemplateMediaUploadedPayload,
+  type TemplateMediaUploadEvent,
+} from '../../components/admin-templates-tab/admin-template-draft.model';
 import { AdminTemplatesTabComponent } from '../../components/admin-templates-tab/admin-templates-tab.component';
 
 export type AdminTab = 'TEMPLATES' | 'ACCOUNTS' | 'TIERS' | 'PAYMENTS' | 'LINK_SOURCES';
+
+const ADMIN_TEMPLATE_MEDIA_PROFILE_ID = '00000000-0000-4000-8000-0000000000a1';
 
 const ADMIN_TABS: readonly TabItem[] = [
   { id: 'TEMPLATES', label: 'Catálogo de Templates' },
@@ -83,6 +91,9 @@ function toTierConfig(item: PlanCatalogItemDto): PlanTierConfig {
     priceLabel: `$${item.price.toFixed(2)} / mes`,
     maxProfiles: item.entitlements.maxProfiles,
     maxActiveLinks: item.entitlements.maxActiveLinks,
+    ...(item.entitlements.maxCustomTemplates !== undefined
+      ? { maxCustomTemplates: item.entitlements.maxCustomTemplates }
+      : {}),
     premiumTemplates: item.entitlements.premiumTemplates,
     removeBranding: item.entitlements.removeBranding,
     scheduledLinks: item.entitlements.scheduledLinks,
@@ -114,6 +125,7 @@ export class AdminDashboardContainerComponent implements OnInit {
   private readonly templateApi = inject(TemplateApiClient);
   private readonly accountAdminApi = inject(AccountAdminApiClient);
   private readonly linkSourceApi = inject(LinkSourceApiClient);
+  private readonly mediaApi = inject(MediaApiClient);
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly planApi = inject(PlanApiClient);
   private readonly router = inject(Router);
@@ -125,6 +137,9 @@ export class AdminDashboardContainerComponent implements OnInit {
   readonly templates = signal<readonly TemplateViewDto[]>([]);
   readonly loading = signal<boolean>(false);
   readonly actionInProgressId = signal<string | null>(null);
+  readonly uploadingTemplateMediaTarget = signal<TemplateMediaTarget | null>(null);
+  readonly uploadedTemplateMedia = signal<TemplateMediaUploadedPayload | null>(null);
+  private mediaUploadSeq = 0;
 
   readonly accounts = signal<readonly AdminAccountItemDto[]>([]);
   readonly accountsLoading = signal<boolean>(false);
@@ -302,6 +317,30 @@ export class AdminDashboardContainerComponent implements OnInit {
     }
   }
 
+  async handleUploadTemplateMedia(event: TemplateMediaUploadEvent): Promise<void> {
+    if (this.uploadingTemplateMediaTarget() !== null) {
+      return;
+    }
+    this.uploadingTemplateMediaTarget.set(event.target);
+    this.problem.set(null);
+    try {
+      const uploaded = await firstValueFrom(
+        this.mediaApi.uploadImage(ADMIN_TEMPLATE_MEDIA_PROFILE_ID, event.file, 'banner'),
+      );
+      this.mediaUploadSeq += 1;
+      this.uploadedTemplateMedia.set({
+        target: event.target,
+        url: uploaded.publicUrl,
+        seq: this.mediaUploadSeq,
+      });
+      this.successNotice.set(`Imagen WebP cargada para ${event.target === 'preview' ? 'portada' : 'fondo'}.`);
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.uploadingTemplateMediaTarget.set(null);
+    }
+  }
+
   async handleDeactivateTemplate(id: string): Promise<void> {
     if (this.actionInProgressId() !== null) {
       return;
@@ -382,12 +421,22 @@ export class AdminDashboardContainerComponent implements OnInit {
         this.planApi.updateTierLimits(event.tier, {
           maxProfiles: event.maxProfiles,
           maxActiveLinks: event.maxActiveLinks,
+          ...(event.maxCustomTemplates !== undefined
+            ? { maxCustomTemplates: event.maxCustomTemplates }
+            : {}),
         }),
       );
       this.tierConfigs.update((list) =>
         list.map((item) =>
           item.code === updated.tier
-            ? { ...item, maxProfiles: updated.maxProfiles, maxActiveLinks: updated.maxActiveLinks }
+            ? {
+                ...item,
+                maxProfiles: updated.maxProfiles,
+                maxActiveLinks: updated.maxActiveLinks,
+                ...(updated.maxCustomTemplates !== undefined
+                  ? { maxCustomTemplates: updated.maxCustomTemplates }
+                  : {}),
+              }
             : item,
         ),
       );

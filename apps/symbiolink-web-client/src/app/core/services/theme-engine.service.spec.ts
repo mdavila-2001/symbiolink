@@ -103,6 +103,7 @@ describe('ThemeEngineService', () => {
     await done;
 
     expect(service.hasTemplate('minimal')).toBe(true);
-    expect(service.catalog()).toHaveLength(4);
+    expect(service.hasTemplate('obsidian-neon')).toBe(true);
+    expect(service.catalog()).toHaveLength(8);
   });
 });

@@ -1,7 +1,7 @@
 import type { BioLinkNode, PublicProfileReadModel, SocialChannelItem, UserProfileSummary } from './bio-link.model';
 import { toPublicBlockNode, type ContentBlockDto } from './blocks-api.model';
 import { toBioLinkNode, type LinkApiResponse } from './links-api.model';
-import { DEFAULT_TEMPLATE_ID, type TemplateId } from './theme-template.model';
+import { DEFAULT_TEMPLATE_ID, type TemplateId, type TemplateTokens } from './theme-template.model';
 
 export const LINK_SOURCE_CATEGORIES = [
   'SOCIAL',
@@ -154,6 +154,7 @@ export interface ProfileDto {
   readonly bio?: string | null;
   readonly avatarUrl?: string | null;
   readonly themeId?: string | null;
+  readonly customTemplateId?: string | null;
   readonly hideBranding?: boolean;
 }
 
@@ -165,6 +166,8 @@ export interface PublicProfileApiResponse {
   readonly bio: string | null;
   readonly avatarUrl: string | null;
   readonly themeId: string | null;
+  readonly customTemplateId?: string | null;
+  readonly customTokens?: TemplateTokens | null;
   readonly hideBranding: boolean;
   readonly links: readonly LinkApiResponse[];
   readonly socialLinks?: readonly SocialLinkDto[];
@@ -250,6 +253,8 @@ export function toUserProfileSummary(
     bio: dto.bio !== undefined && dto.bio !== null ? dto.bio : base.bio,
     avatarUrl: resolveDisplayAvatarUrl(dto.avatarUrl, base.avatarUrl),
     activeTemplateId: dto.themeId !== undefined ? resolveTemplateId(dto.themeId) : base.activeTemplateId,
+    customTemplateId:
+      dto.customTemplateId !== undefined ? dto.customTemplateId : (base.customTemplateId ?? null),
     hideBranding: dto.hideBranding ?? base.hideBranding,
     status: dto.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
   };
@@ -284,6 +289,8 @@ export function toPublicProfileReadModel(dto: PublicProfileApiResponse): PublicP
     avatarUrl: resolveDisplayAvatarUrl(dto.avatarUrl, EMPTY_REAL_PROFILE_BASE.avatarUrl),
     status: 'ACTIVE',
     activeTemplateId: resolveTemplateId(dto.themeId),
+    ...(dto.customTemplateId !== undefined ? { customTemplateId: dto.customTemplateId } : {}),
+    ...(dto.customTokens !== undefined ? { customTokens: dto.customTokens } : {}),
     hideBranding: dto.hideBranding,
   };
   const customBlocks: readonly BioLinkNode[] = (dto.blocks ?? [])

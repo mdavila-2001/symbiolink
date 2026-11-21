@@ -18,8 +18,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 SEEDED = [
     (PlanTier.BASICO, UUID("11111111-1111-1111-1111-111111111111"), Decimal("0.00")),
     (PlanTier.PRO, UUID("22222222-2222-2222-2222-222222222222"), Decimal("9.99")),
+    (PlanTier.ULTRA, UUID("33333333-3333-3333-3333-333333333333"), Decimal("29.99")),
 ]
-ENTERPRISE_PRICE = Decimal("29.99")
 
 
 def _quota(feature: PlanFeatureModel) -> QuotaLimit:
@@ -37,6 +37,7 @@ def seeded_entitlements(tier: PlanTier) -> Entitlements:
         remove_branding=features["REMOVE_BRANDING"].enabled,
         scheduled_links=features["SCHEDULED_LINKS"].enabled,
         advanced_analytics=features["ADVANCED_ANALYTICS"].enabled,
+        max_custom_templates=_quota(features["MAX_CUSTOM_TEMPLATES"]),
     )
 
 
@@ -56,14 +57,3 @@ def test_given_seeded_features_when_compared_with_the_strategy_then_they_agree(
     strategy = PlanStrategyRegistry.with_defaults().resolve(tier)
 
     assert seeded_entitlements(tier) == strategy.entitlements()
-
-
-def test_given_enterprise_when_seeded_then_it_matches_the_strategy_else_it_is_absent() -> None:
-    # The ENTERPRISE seed lands with another branch; both worlds must be coherent.
-    try:
-        plan = DjangoPlanDefinitionRepository().get_by_tier(PlanTier.ENTERPRISE)
-    except PlanDefinitionNotFoundException:
-        return
-    strategy = PlanStrategyRegistry.with_defaults().resolve(PlanTier.ENTERPRISE)
-    assert plan.price == ENTERPRISE_PRICE
-    assert seeded_entitlements(PlanTier.ENTERPRISE) == strategy.entitlements()

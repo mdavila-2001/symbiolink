@@ -14,7 +14,8 @@ public record Entitlements(
         boolean premiumTemplates,
         boolean removeBranding,
         boolean scheduledLinks,
-        boolean advancedAnalytics) {
+        boolean advancedAnalytics,
+        int maxCustomTemplates) {
 
     public static final String BASIC_TIER = "BASICO";
     public static final int BASIC_MAX_PROFILES = 1;
@@ -31,10 +32,34 @@ public record Entitlements(
         if (maxActiveLinks != UNLIMITED_LINKS && maxActiveLinks < MIN_ALLOWED_QUOTA) {
             throw new IllegalArgumentException("maxActiveLinks must be -1 or >= 1");
         }
+        if (maxCustomTemplates != UNLIMITED_LINKS && maxCustomTemplates < 0) {
+            throw new IllegalArgumentException("maxCustomTemplates must be -1 or >= 0");
+        }
+    }
+
+    public Entitlements(
+            AccountId accountId,
+            String tier,
+            int maxProfiles,
+            int maxActiveLinks,
+            boolean premiumTemplates,
+            boolean removeBranding,
+            boolean scheduledLinks,
+            boolean advancedAnalytics) {
+        this(
+                accountId,
+                tier,
+                maxProfiles,
+                maxActiveLinks,
+                premiumTemplates,
+                removeBranding,
+                scheduledLinks,
+                advancedAnalytics,
+                0);
     }
 
     public Entitlements(AccountId accountId, int maxProfiles, int maxActiveLinks) {
-        this(accountId, BASIC_TIER, maxProfiles, maxActiveLinks, false, false, false, false);
+        this(accountId, BASIC_TIER, maxProfiles, maxActiveLinks, false, false, false, false, 0);
     }
 
     public static Entitlements basicFor(AccountId accountId) {
@@ -77,6 +102,29 @@ public record Entitlements(
             throw new CapabilityDeniedException(
                     CapabilityFailure.TEMPLATE_SELECTION_REJECTED,
                     "Current plan tier does not allow premium templates.");
+        }
+    }
+
+    public void ensureCanUseCatalogTemplate(String normalizedThemeId, TemplatePolicy policy) {
+        if (!premiumTemplates && !Profile.isFreeDefaultTheme(normalizedThemeId)) {
+            throw new CapabilityDeniedException(
+                    CapabilityFailure.TEMPLATE_SELECTION_REJECTED,
+                    "El plan BASICO solo permite las 2 plantillas predeterminadas gratuitas (minimal y dark).");
+        }
+        if (policy.isPremium()) {
+            ensureCanSelectPremiumTemplate();
+        }
+    }
+
+    public void ensureCanCreateCustomTemplate(long currentActiveCustomTemplates) {
+        if (maxCustomTemplates == UNLIMITED_LINKS) {
+            return;
+        }
+        if (maxCustomTemplates <= 0 || currentActiveCustomTemplates >= maxCustomTemplates) {
+            throw new CapabilityDeniedException(
+                    CapabilityFailure.CUSTOM_TEMPLATE_QUOTA_REJECTED,
+                    "Custom template quota reached for current plan tier (maxCustomTemplates="
+                            + maxCustomTemplates + ").");
         }
     }
 }

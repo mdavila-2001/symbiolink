@@ -26,9 +26,9 @@ from plans.domain.models.subscription_status import SubscriptionStatus
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
-    ENTERPRISE_PLAN,
     PRO_PLAN,
     STARTED_AT,
+    ULTRA_PLAN,
     InMemoryPlanDefinitionRepository,
     InMemoryProcessedEventRepository,
     InMemorySubscriptionRepository,
@@ -49,7 +49,7 @@ class Harness:
             ChangePlanPorts(
                 subscriptions=self.subscriptions,
                 plan_definitions=InMemoryPlanDefinitionRepository(
-                    BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN
+                    BASICO_PLAN, PRO_PLAN, ULTRA_PLAN
                 ),
                 outbox=self.outbox,
                 unit_of_work=unit_of_work,
@@ -75,7 +75,7 @@ class Harness:
 
 
 def subscription(plan_tier: PlanTier = PlanTier.BASICO) -> Subscription:
-    plan = {PlanTier.BASICO: BASICO_PLAN, PlanTier.PRO: PRO_PLAN, PlanTier.ENTERPRISE: ENTERPRISE_PLAN}[
+    plan = {PlanTier.BASICO: BASICO_PLAN, PlanTier.PRO: PRO_PLAN, PlanTier.ULTRA: ULTRA_PLAN}[
         plan_tier
     ]
     return Subscription.provision(AccountId(uuid4()), plan, STARTED_AT)
@@ -118,13 +118,13 @@ def test_given_basico_when_pro_payment_succeeds_then_pro_and_entitlements_event(
     assert len(harness.outbox.messages) == 1
 
 
-def test_given_pro_when_enterprise_payment_succeeds_then_enterprise() -> None:
+def test_given_pro_when_ultra_payment_succeeds_then_ultra() -> None:
     harness = Harness()
     account = harness.account_on(subscription(PlanTier.PRO))
 
-    harness.use_case.execute(command(account, PaymentOutcome.SUCCEEDED, PlanTier.ENTERPRISE))
+    harness.use_case.execute(command(account, PaymentOutcome.SUCCEEDED, PlanTier.ULTRA))
 
-    assert harness.subscription_of(account).plan.tier is PlanTier.ENTERPRISE
+    assert harness.subscription_of(account).plan.tier is PlanTier.ULTRA
 
 
 def test_given_past_due_pro_when_pro_payment_succeeds_then_active_without_new_plan_event() -> None:
@@ -198,9 +198,9 @@ def test_given_unknown_account_when_execute_then_not_ready() -> None:
         harness.use_case.execute(command(AccountId(uuid4()), PaymentOutcome.SUCCEEDED))
 
 
-def test_given_enterprise_when_pro_payment_succeeds_then_invalid_transition() -> None:
+def test_given_ultra_when_pro_payment_succeeds_then_invalid_transition() -> None:
     harness = Harness()
-    account = harness.account_on(subscription(PlanTier.ENTERPRISE))
+    account = harness.account_on(subscription(PlanTier.ULTRA))
 
     with pytest.raises(InvalidPlanTransitionException):
         harness.use_case.execute(command(account, PaymentOutcome.SUCCEEDED, PlanTier.PRO))
@@ -215,7 +215,7 @@ def test_given_pro_when_payment_refunded_then_downgraded_to_basico_and_entitleme
         .mark_cancel_at_period_end()
     )
     account = harness.account_on(paid_sub)
-    other_account = harness.account_on(subscription(PlanTier.ENTERPRISE))
+    other_account = harness.account_on(subscription(PlanTier.ULTRA))
 
     harness.use_case.execute(command(account, PaymentOutcome.REFUNDED, PlanTier.PRO, payment_id=payment_id))
 
@@ -227,28 +227,28 @@ def test_given_pro_when_payment_refunded_then_downgraded_to_basico_and_entitleme
     assert stored.has_past_due_since is False
     assert stored.has_last_payment_id is False
     assert len(harness.outbox.messages) == 1
-    assert harness.subscription_of(other_account).plan.tier is PlanTier.ENTERPRISE
+    assert harness.subscription_of(other_account).plan.tier is PlanTier.ULTRA
 
 
-def test_given_enterprise_when_pro_refunded_then_subscription_kept() -> None:
+def test_given_ultra_when_pro_refunded_then_subscription_kept() -> None:
     harness = Harness()
     ent_payment = PaymentId(uuid4())
-    account = harness.account_on(subscription(PlanTier.ENTERPRISE).settle_payment(STARTED_AT, ent_payment))
+    account = harness.account_on(subscription(PlanTier.ULTRA).settle_payment(STARTED_AT, ent_payment))
 
     harness.use_case.execute(command(account, PaymentOutcome.REFUNDED, PlanTier.PRO))
 
     stored = harness.subscription_of(account)
-    assert stored.plan.tier is PlanTier.ENTERPRISE
+    assert stored.plan.tier is PlanTier.ULTRA
     assert stored.last_payment_id == ent_payment
     assert harness.outbox.messages == []
 
 
-def test_given_pro_when_enterprise_refunded_then_subscription_kept() -> None:
+def test_given_pro_when_ultra_refunded_then_subscription_kept() -> None:
     harness = Harness()
     pro_payment = PaymentId(uuid4())
     account = harness.account_on(subscription(PlanTier.PRO).settle_payment(STARTED_AT, pro_payment))
 
-    harness.use_case.execute(command(account, PaymentOutcome.REFUNDED, PlanTier.ENTERPRISE))
+    harness.use_case.execute(command(account, PaymentOutcome.REFUNDED, PlanTier.ULTRA))
 
     stored = harness.subscription_of(account)
     assert stored.plan.tier is PlanTier.PRO
@@ -457,7 +457,7 @@ def test_given_active_p2_when_newer_p3_renewal_fails_then_past_due() -> None:
     assert (stored.plan.tier, stored.status) == (PlanTier.PRO, SubscriptionStatus.PAST_DUE)
 
 
-def test_given_enterprise_when_different_tier_pro_fails_or_older_pro_succeeds_then_ignored() -> None:
+def test_given_ultra_when_different_tier_pro_fails_or_older_pro_succeeds_then_ignored() -> None:
     harness = Harness()
     p_ent = PaymentId(uuid4())
     p_pro = PaymentId(uuid4())
@@ -467,7 +467,7 @@ def test_given_enterprise_when_different_tier_pro_fails_or_older_pro_succeeds_th
         command(
             account,
             PaymentOutcome.SUCCEEDED,
-            PlanTier.ENTERPRISE,
+            PlanTier.ULTRA,
             payment_id=p_ent,
             occurred_at=NOW,
         )
@@ -493,7 +493,7 @@ def test_given_enterprise_when_different_tier_pro_fails_or_older_pro_succeeds_th
 
     stored = harness.subscription_of(account)
     assert (stored.plan.tier, stored.status, stored.last_payment_id) == (
-        PlanTier.ENTERPRISE,
+        PlanTier.ULTRA,
         SubscriptionStatus.ACTIVE,
         p_ent,
     )

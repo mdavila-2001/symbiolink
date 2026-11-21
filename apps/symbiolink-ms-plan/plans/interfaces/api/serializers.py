@@ -28,6 +28,7 @@ def _serialize_entitlements(rights: EntitlementsView) -> dict[str, object]:
     return {
         "maxProfiles": rights.max_profiles,
         "maxActiveLinks": rights.max_active_links,
+        "maxCustomTemplates": rights.max_custom_templates,
         "premiumTemplates": rights.premium_templates,
         "removeBranding": rights.remove_branding,
         "scheduledLinks": rights.scheduled_links,
@@ -41,6 +42,7 @@ def serialize_updated_plan_limits(view: UpdatedPlanLimitsView) -> dict[str, obje
         "name": view.name,
         "maxProfiles": view.max_profiles,
         "maxActiveLinks": view.max_active_links,
+        "maxCustomTemplates": view.max_custom_templates,
         "updatedAccounts": view.updated_accounts,
         "outboxEventsQueued": view.outbox_events_queued,
     }
@@ -58,6 +60,7 @@ def _serialize_catalog_item(item: PlanCatalogItemView) -> dict[str, object]:
         "currency": item.currency,
         "maxProfiles": item.max_profiles,
         "maxActiveLinks": item.max_active_links,
+        "maxCustomTemplates": item.max_custom_templates,
         "entitlements": _serialize_entitlements(item.entitlements),
     }
 

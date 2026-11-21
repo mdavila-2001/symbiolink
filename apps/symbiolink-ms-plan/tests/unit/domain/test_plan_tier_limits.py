@@ -39,6 +39,7 @@ def test_given_limits_when_applied_to_entitlements_then_flags_stay_intact() -> N
         remove_branding=True,
         scheduled_links=True,
         advanced_analytics=True,
+        max_custom_templates=QuotaLimit.of(1),
     )
     limits = PlanTierLimits.from_raw(max_profiles=12, max_active_links=40)
 
@@ -46,9 +47,20 @@ def test_given_limits_when_applied_to_entitlements_then_flags_stay_intact() -> N
 
     assert updated.max_profiles == QuotaLimit.of(12)
     assert updated.max_active_links == QuotaLimit.of(40)
+    assert updated.max_custom_templates == QuotaLimit.of(1)
     assert (
         updated.premium_templates,
         updated.remove_branding,
         updated.scheduled_links,
         updated.advanced_analytics,
     ) == (True, True, True, True)
+
+
+def test_given_custom_templates_override_when_built_then_applies_and_validates() -> None:
+    limits = PlanTierLimits.from_raw(max_profiles=10, max_active_links=-1, max_custom_templates=5)
+    zero = PlanTierLimits.from_raw(max_profiles=1, max_active_links=5, max_custom_templates=0)
+
+    assert limits.max_custom_templates == QuotaLimit.of(5)
+    assert zero.max_custom_templates == QuotaLimit.of(0)
+    with pytest.raises(InvalidQuotaLimitException):
+        PlanTierLimits.from_raw(max_profiles=5, max_active_links=10, max_custom_templates=-2)

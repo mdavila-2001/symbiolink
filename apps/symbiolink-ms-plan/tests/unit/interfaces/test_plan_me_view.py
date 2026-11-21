@@ -56,6 +56,7 @@ def test_given_basic_subscription_when_get_then_200_with_the_contract_shape() ->
         "entitlements": {
             "maxProfiles": 1,
             "maxActiveLinks": 5,
+            "maxCustomTemplates": 0,
             "premiumTemplates": False,
             "removeBranding": False,
             "scheduledLinks": False,

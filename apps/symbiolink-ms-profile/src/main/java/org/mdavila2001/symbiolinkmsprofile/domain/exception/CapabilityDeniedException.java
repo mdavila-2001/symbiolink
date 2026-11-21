@@ -7,7 +7,8 @@ public class CapabilityDeniedException extends ProfileDomainException {
     public enum CapabilityFailure {
         LINK_SCHEDULE_REJECTED,
         BRANDING_HIDE_REJECTED,
-        TEMPLATE_SELECTION_REJECTED
+        TEMPLATE_SELECTION_REJECTED,
+        CUSTOM_TEMPLATE_QUOTA_REJECTED
     }
 
     private final CapabilityFailure failure;

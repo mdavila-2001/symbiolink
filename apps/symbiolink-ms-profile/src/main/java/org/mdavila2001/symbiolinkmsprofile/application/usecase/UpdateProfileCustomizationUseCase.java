@@ -5,18 +5,24 @@ import java.util.Optional;
 import java.util.UUID;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.ProfileView;
 import org.mdavila2001.symbiolinkmsprofile.application.dto.UpdateProfileDetailsCommand;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.CustomTemplateNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidCustomTemplateException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidTemplateSelectionException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.ProfileAccessDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplate;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplateId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Entitlements;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.TemplatePolicy;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.CustomTemplateRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.EntitlementsRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.TemplatePolicyRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +32,19 @@ public class UpdateProfileCustomizationUseCase {
     private final ProfileRepository profileRepository;
     private final EntitlementsRepository entitlementsRepository;
     private final TemplatePolicyRepository templatePolicyRepository;
+    private final Optional<CustomTemplateRepository> customTemplateRepository;
+
+    @Autowired
+    public UpdateProfileCustomizationUseCase(
+            ProfileRepository profileRepository,
+            EntitlementsRepository entitlementsRepository,
+            TemplatePolicyRepository templatePolicyRepository,
+            CustomTemplateRepository customTemplateRepository) {
+        this.profileRepository = profileRepository;
+        this.entitlementsRepository = entitlementsRepository;
+        this.templatePolicyRepository = templatePolicyRepository;
+        this.customTemplateRepository = Optional.of(customTemplateRepository);
+    }
 
     public UpdateProfileCustomizationUseCase(
             ProfileRepository profileRepository,
@@ -34,6 +53,7 @@ public class UpdateProfileCustomizationUseCase {
         this.profileRepository = profileRepository;
         this.entitlementsRepository = entitlementsRepository;
         this.templatePolicyRepository = templatePolicyRepository;
+        this.customTemplateRepository = Optional.empty();
     }
 
     @Transactional
@@ -65,6 +85,30 @@ public class UpdateProfileCustomizationUseCase {
         return ProfileView.from(profileRepository.save(profile));
     }
 
+    @Transactional
+    public ProfileView assignCustomTemplate(
+            UUID accountIdRaw, UUID profileIdRaw, Optional<UUID> customTemplateIdRaw) {
+        Profile profile = loadOwned(accountIdRaw, profileIdRaw);
+        if (customTemplateIdRaw.isEmpty()) {
+            profile.clearCustomTemplate();
+            return ProfileView.from(profileRepository.save(profile));
+        }
+        AccountId accountId = new AccountId(accountIdRaw);
+        Entitlements entitlements = requireEntitlements(accountIdRaw);
+        if (entitlements.maxCustomTemplates() == 0) {
+            entitlements.ensureCanCreateCustomTemplate(0);
+        }
+        UUID requestedId = customTemplateIdRaw.orElseThrow();
+        CustomTemplate template = customTemplateRepository
+                .flatMap(repo -> repo.findByIdAndAccountId(new CustomTemplateId(requestedId), accountId))
+                .orElseThrow(() -> new CustomTemplateNotFoundException(requestedId));
+        if (!template.isActive()) {
+            throw new InvalidCustomTemplateException("Custom template is inactive due to plan quota.");
+        }
+        profile.assignCustomTemplate(template.id(), template.baseTemplateId());
+        return ProfileView.from(profileRepository.save(profile));
+    }
+
     private static String normalizeRequestedTheme(String themeId) {
         if (themeId == null || themeId.isBlank()) {
             throw new InvalidTemplateSelectionException("Template themeId is required.");
@@ -86,8 +130,8 @@ public class UpdateProfileCustomizationUseCase {
             throw new InvalidTemplateSelectionException(
                     "Template '" + policy.themeId() + "' is inactive or unavailable.");
         }
-        if (policy.isPremium()) {
-            requireEntitlements(accountIdRaw).ensureCanSelectPremiumTemplate();
+        if (policy.isPremium() || !Profile.isFreeDefaultTheme(policy.themeId())) {
+            requireEntitlements(accountIdRaw).ensureCanUseCatalogTemplate(policy.themeId(), policy);
         }
     }
 

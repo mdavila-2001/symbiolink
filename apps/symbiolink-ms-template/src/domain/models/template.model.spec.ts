@@ -66,6 +66,16 @@ describe('Template Aggregate Root & Value Objects', () => {
         tokens: DesignTokensBuilder.createDefaultMinimal().build(),
       }),
     ).toThrow(InvalidTemplateDataException);
+
+    const mediaPreview = Template.createDraft({
+      id: 'valid_media_slug',
+      name: 'Media Preview Theme',
+      category: 'CREATOR',
+      isPremium: true,
+      previewImageUrl: '/api/v1/media/files/123e4567-preview.webp',
+      tokens: DesignTokensBuilder.createDefaultMinimal().build(),
+    });
+    expect(mediaPreview.previewImageUrl).toBe('/api/v1/media/files/123e4567-preview.webp');
   });
 
   it('supports Prototype Pattern via cloneWith creating a draft with new identity', () => {

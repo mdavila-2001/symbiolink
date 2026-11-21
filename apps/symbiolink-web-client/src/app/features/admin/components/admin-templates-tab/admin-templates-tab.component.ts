@@ -1,46 +1,48 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import type {
   CreateTemplateCommand,
   TemplateViewDto,
   UpdateTemplateCommand,
 } from '../../../../core/models/template-api.model';
-import type { TemplateCategory } from '../../../../core/models/theme-template.model';
+import {
+  type AnimationType,
+  type ButtonVariant,
+  type TemplateCategory,
+  type TemplateTokens,
+} from '../../../../core/models/theme-template.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
+import { AdminTemplatePreviewComponent } from '../admin-template-preview/admin-template-preview.component';
+import {
+  ANIMATION_TYPES,
+  buildCreateCommandFromDraft,
+  buildUpdateCommandFromDraft,
+  BUTTON_VARIANTS,
+  DEFAULT_TEMPLATE_DRAFT,
+  draftFromTemplate,
+  parseTemplateJsonToDraft,
+  STUDIO_FONT_OPTIONS,
+  type TemplateEditorDraft,
+  type TemplateMediaTarget,
+  type TemplateMediaUploadedPayload,
+  type TemplateMediaUploadEvent,
+  type TemplateStudioSection,
+  tokensFromDraft,
+} from './admin-template-draft.model';
 
 type TemplatePendingAction =
   | { readonly kind: 'DEACTIVATE'; readonly template: TemplateViewDto }
   | { readonly kind: 'PUBLISH'; readonly template: TemplateViewDto; readonly isPremium: boolean };
-
-interface TemplateEditorDraft {
-  readonly id: string;
-  readonly name: string;
-  readonly studioAlias: string;
-  readonly description: string;
-  readonly category: TemplateCategory;
-  readonly isPremium: boolean;
-  readonly backgroundColor: string;
-  readonly textColor: string;
-  readonly accentColor: string;
-  readonly buttonBackgroundColor: string;
-  readonly buttonTextColor: string;
-}
-
-const DEFAULT_DRAFT: TemplateEditorDraft = {
-  id: '',
-  name: '',
-  studioAlias: '',
-  description: '',
-  category: 'MINIMAL',
-  isPremium: false,
-  backgroundColor: '#FFFFFF',
-  textColor: '#111827',
-  accentColor: '#2563EB',
-  buttonBackgroundColor: '#111827',
-  buttonTextColor: '#FFFFFF',
-};
 
 const VALID_CATEGORIES = new Set<TemplateCategory>([
   'MINIMAL',
@@ -52,7 +54,13 @@ const VALID_CATEGORIES = new Set<TemplateCategory>([
 @Component({
   selector: 'app-admin-templates-tab',
   standalone: true,
-  imports: [BadgeComponent, ButtonComponent, EmptyStateCardComponent, SkeletonLoaderComponent],
+  imports: [
+    BadgeComponent,
+    ButtonComponent,
+    EmptyStateCardComponent,
+    SkeletonLoaderComponent,
+    AdminTemplatePreviewComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-templates-tab.component.html',
   styleUrl: './admin-templates-tab.component.css',
@@ -61,12 +69,15 @@ export class AdminTemplatesTabComponent {
   readonly templates = input<readonly TemplateViewDto[]>([]);
   readonly loading = input<boolean>(false);
   readonly actionInProgressId = input<string | null>(null);
+  readonly uploadingMediaTarget = input<TemplateMediaTarget | null>(null);
+  readonly uploadedMedia = input<TemplateMediaUploadedPayload | null>(null);
 
   readonly publishRequested = output<{ id: string; isPremium: boolean }>();
   readonly deactivateRequested = output<string>();
   readonly createRequested = output<CreateTemplateCommand>();
   readonly updateRequested = output<{ id: string; command: UpdateTemplateCommand }>();
   readonly refreshRequested = output<void>();
+  readonly mediaUploadRequested = output<TemplateMediaUploadEvent>();
 
   protected readonly categories: readonly TemplateCategory[] = [
     'MINIMAL',
@@ -74,38 +85,66 @@ export class AdminTemplatesTabComponent {
     'CREATOR',
     'PROFESSIONAL',
   ];
+  protected readonly fontOptions = STUDIO_FONT_OPTIONS;
+  protected readonly buttonVariants = BUTTON_VARIANTS;
+  protected readonly animationTypes = ANIMATION_TYPES;
+
   protected readonly pendingAction = signal<TemplatePendingAction | null>(null);
   protected readonly creating = signal<boolean>(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly draft = signal<TemplateEditorDraft>(DEFAULT_DRAFT);
+  protected readonly activeSection = signal<TemplateStudioSection>('IDENTITY');
+  protected readonly draft = signal<TemplateEditorDraft>(DEFAULT_TEMPLATE_DRAFT);
+  protected readonly jsonInput = signal<string>('');
+  protected readonly jsonStatus = signal<string | null>(null);
+
+  protected readonly previewTokens = computed<TemplateTokens>(() => tokensFromDraft(this.draft()));
+  protected readonly isStudioOpen = computed<boolean>(
+    () => this.creating() || this.editingId() !== null,
+  );
+  protected readonly editingTemplate = computed<TemplateViewDto | undefined>(() => {
+    const id = this.editingId();
+    return id ? this.templates().find((item) => item.id === id) : undefined;
+  });
+
+  private lastHandledUploadSeq = -1;
+
+  constructor() {
+    effect(() => {
+      const uploaded = this.uploadedMedia();
+      if (!uploaded || uploaded.seq === this.lastHandledUploadSeq) {
+        return;
+      }
+      this.lastHandledUploadSeq = uploaded.seq;
+      this.applyUploadedMediaUrl(uploaded.target, uploaded.url);
+    });
+  }
 
   protected openCreateForm(): void {
     this.editingId.set(null);
     this.creating.set(true);
-    this.draft.set(DEFAULT_DRAFT);
+    this.activeSection.set('IDENTITY');
+    this.jsonInput.set('');
+    this.jsonStatus.set(null);
+    this.draft.set(DEFAULT_TEMPLATE_DRAFT);
   }
 
   protected openEditForm(template: TemplateViewDto): void {
     this.creating.set(false);
     this.editingId.set(template.id);
-    this.draft.set({
-      id: template.id,
-      name: template.name,
-      studioAlias: template.studioAlias,
-      description: template.description,
-      category: template.category,
-      isPremium: template.isPremium,
-      backgroundColor: template.tokens.global.backgroundColor,
-      textColor: template.tokens.global.textColor,
-      accentColor: template.tokens.global.accentColor,
-      buttonBackgroundColor: template.tokens.button.backgroundColor,
-      buttonTextColor: template.tokens.button.textColor,
-    });
+    this.activeSection.set('IDENTITY');
+    this.jsonInput.set(JSON.stringify(template.tokens, null, 2));
+    this.jsonStatus.set(null);
+    this.draft.set(draftFromTemplate(template));
   }
 
   protected closeEditorForm(): void {
     this.creating.set(false);
     this.editingId.set(null);
+    this.jsonStatus.set(null);
+  }
+
+  protected setSection(section: TemplateStudioSection): void {
+    this.activeSection.set(section);
   }
 
   protected updateDraftText(field: keyof TemplateEditorDraft, event: Event): void {
@@ -113,62 +152,67 @@ export class AdminTemplatesTabComponent {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) {
       return;
     }
-    if (field === 'category') {
-      const cat = target.value as TemplateCategory;
-      if (VALID_CATEGORIES.has(cat)) {
-        this.draft.update((d) => ({ ...d, category: cat }));
-      }
-      return;
-    }
-    this.draft.update((d) => ({ ...d, [field]: target.value }));
+    this.applyFieldValue(field, target.value);
   }
 
-  protected updateDraftPremium(event: Event): void {
+  protected updateDraftCheck(
+    field: 'isPremium' | 'animationEnabled' | 'backgroundMediaEnabled',
+    event: Event,
+  ): void {
     const target = event.target;
     if (target instanceof HTMLInputElement) {
-      this.draft.update((d) => ({ ...d, isPremium: target.checked }));
+      this.draft.update((d) => ({ ...d, [field]: target.checked }));
     }
   }
 
-  protected submitCreate(event: Event): void {
-    event.preventDefault();
-    const d = this.draft();
-    const id = d.id.trim().toLowerCase();
-    const name = d.name.trim();
-    if (!id || !name) {
+  protected updateJsonInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLTextAreaElement) {
+      this.jsonInput.set(target.value);
+      this.jsonStatus.set(null);
+    }
+  }
+
+  protected importJsonDraft(): void {
+    const result = parseTemplateJsonToDraft(this.jsonInput(), this.draft());
+    if (!result.ok) {
+      this.jsonStatus.set(result.error);
       return;
     }
-    this.createRequested.emit({
-      id,
-      studioAlias: d.studioAlias.trim() || name,
-      name,
-      description: d.description.trim(),
-      category: d.category,
-      isPremium: d.isPremium,
-      tokens: this.buildTokensPatch(d),
-    });
+    this.draft.set(result.draft);
+    this.jsonStatus.set('JSON validado y aplicado en el estudio en vivo.');
+  }
+
+  protected handleMediaFileSelected(target: TemplateMediaTarget, event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.files || input.files.length === 0) {
+      return;
+    }
+    const file = input.files[0];
+    input.value = '';
+    this.mediaUploadRequested.emit({ target, file });
+  }
+
+  protected submitStudio(event: Event): void {
+    event.preventDefault();
+    const editing = this.editingTemplate();
+    if (editing) {
+      if (!this.draft().name.trim()) {
+        return;
+      }
+      this.updateRequested.emit({
+        id: editing.id,
+        command: buildUpdateCommandFromDraft(editing, this.draft()),
+      });
+      this.editingId.set(null);
+      return;
+    }
+    const d = this.draft();
+    if (!d.id.trim() || !d.name.trim()) {
+      return;
+    }
+    this.createRequested.emit(buildCreateCommandFromDraft(d));
     this.creating.set(false);
-  }
-
-  protected submitEdit(event: Event, template: TemplateViewDto): void {
-    event.preventDefault();
-    const d = this.draft();
-    const name = d.name.trim();
-    if (!name) {
-      return;
-    }
-    this.updateRequested.emit({
-      id: template.id,
-      command: {
-        studioAlias: d.studioAlias.trim() || template.studioAlias,
-        name,
-        description: d.description.trim(),
-        category: d.category,
-        isPremium: d.isPremium,
-        tokens: this.mergeTokensPatch(template, d),
-      },
-    });
-    this.editingId.set(null);
   }
 
   protected requestPublish(template: TemplateViewDto, isPremium: boolean): void {
@@ -214,66 +258,35 @@ export class AdminTemplatesTabComponent {
     return this.actionInProgressId() !== null;
   }
 
-  private buildTokensPatch(d: TemplateEditorDraft): CreateTemplateCommand['tokens'] {
-    return {
-      global: {
-        fontFamily: 'Inter, sans-serif',
-        backgroundColor: d.backgroundColor,
-        textColor: d.textColor,
-        accentColor: d.accentColor,
-      },
-      card: {
-        backgroundColor: d.backgroundColor,
-        textColor: d.textColor,
-        borderWidth: '1px',
-        borderColor: d.accentColor,
-        borderRadius: '12px',
-        shadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-      },
-      button: {
-        variant: 'SOLID',
-        backgroundColor: d.buttonBackgroundColor,
-        textColor: d.buttonTextColor,
-        borderColor: d.buttonBackgroundColor,
-        borderWidth: '1px',
-        borderRadius: '8px',
-        hoverBackgroundColor: d.accentColor,
-        hoverTextColor: d.buttonTextColor,
-        hoverBorderColor: d.accentColor,
-        hoverScale: 1.02,
-      },
-      avatar: {
-        borderRadius: '9999px',
-        borderWidth: '2px',
-        borderColor: d.accentColor,
-      },
-      animation: {
-        enabled: true,
-        type: 'FADE',
-        durationMs: 200,
-      },
-      backgroundMedia: null,
-      customCssVariables: {},
-    };
+  private applyUploadedMediaUrl(target: TemplateMediaTarget, url: string): void {
+    if (target === 'preview') {
+      this.draft.update((d) => ({ ...d, previewImageUrl: url }));
+      return;
+    }
+    this.draft.update((d) => ({
+      ...d,
+      backgroundMediaEnabled: true,
+      backgroundMediaType: 'IMAGE',
+      backgroundMediaUrl: url,
+    }));
   }
 
-  private mergeTokensPatch(
-    template: TemplateViewDto,
-    d: TemplateEditorDraft,
-  ): UpdateTemplateCommand['tokens'] {
-    return {
-      ...template.tokens,
-      global: {
-        ...template.tokens.global,
-        backgroundColor: d.backgroundColor,
-        textColor: d.textColor,
-        accentColor: d.accentColor,
-      },
-      button: {
-        ...template.tokens.button,
-        backgroundColor: d.buttonBackgroundColor,
-        textColor: d.buttonTextColor,
-      },
-    };
+  private applyFieldValue(field: keyof TemplateEditorDraft, value: string): void {
+    if (field === 'category') {
+      const cat = value as TemplateCategory;
+      if (VALID_CATEGORIES.has(cat)) {
+        this.draft.update((d) => ({ ...d, category: cat }));
+      }
+      return;
+    }
+    if (field === 'buttonVariant' && BUTTON_VARIANTS.includes(value as ButtonVariant)) {
+      this.draft.update((d) => ({ ...d, buttonVariant: value as ButtonVariant }));
+      return;
+    }
+    if (field === 'animationType' && ANIMATION_TYPES.includes(value as AnimationType)) {
+      this.draft.update((d) => ({ ...d, animationType: value as AnimationType }));
+      return;
+    }
+    this.draft.update((d) => ({ ...d, [field]: value }));
   }
 }

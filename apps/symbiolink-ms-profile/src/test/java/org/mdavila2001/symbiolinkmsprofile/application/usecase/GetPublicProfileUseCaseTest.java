@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockId;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.LeafContentBlock;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.AccountId;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplate;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.DisplayName;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.LinkTitle;
@@ -32,8 +34,10 @@ import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileLink;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.ProfileStatus;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ContentBlockRepository;
+import org.mdavila2001.symbiolinkmsprofile.domain.port.CustomTemplateRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.LinkRepository;
 import org.mdavila2001.symbiolinkmsprofile.domain.port.ProfileRepository;
+import org.mdavila2001.symbiolinkmsprofile.infrastructure.adapter.JacksonCustomTemplateTokensCodecAdapter;
 
 class GetPublicProfileUseCaseTest {
 
@@ -153,5 +157,39 @@ class GetPublicProfileUseCaseTest {
         PublicProfileView view = useCase.execute("cara");
 
         assertThat(view.blocks()).extracting(BlockView::type).containsExactly("HEADER", "CONTACT");
+    }
+
+    @Test
+    void projectsActiveCustomTemplateTokensIntoPublicProfileView() {
+        ProfileRepository profileRepository = mock(ProfileRepository.class);
+        LinkRepository linkRepository = mock(LinkRepository.class);
+        GetSocialLinksUseCase socialLinksUseCase = mock(GetSocialLinksUseCase.class);
+        ContentBlockRepository blockRepository = mock(ContentBlockRepository.class);
+        CustomTemplateRepository customRepo = mock(CustomTemplateRepository.class);
+        var codec = new JacksonCustomTemplateTokensCodecAdapter(new ObjectMapper());
+        PublicProfileSupplementReader supplementReader = new PublicProfileSupplementReader(
+                socialLinksUseCase, blockRepository, customRepo, codec);
+        GetPublicProfileUseCase useCase =
+                new GetPublicProfileUseCase(profileRepository, linkRepository, supplementReader);
+
+        AccountId accountId = new AccountId(UUID.randomUUID());
+        CustomTemplate custom = CustomTemplate.create(
+                accountId, "Sora Studio", "minimal",
+                "{\"global\":{\"accentColor\":\"#38BDF8\"}}", Instant.now());
+        ProfileId profileId = new ProfileId(UUID.randomUUID());
+        Profile active = Profile.restore(profileId, accountId, new DisplayName("Sora"))
+                .restoreLifecycle(Optional.of(Username.of("sora")), ProfileStatus.ACTIVE, 1L);
+        active.assignCustomTemplate(custom.id(), "minimal");
+
+        when(profileRepository.findByUsername(Username.of("sora"))).thenReturn(Optional.of(active));
+        when(linkRepository.findActiveByProfileId(profileId)).thenReturn(List.of());
+        when(socialLinksUseCase.readForProfile(profileId)).thenReturn(List.of());
+        when(blockRepository.findByProfileId(profileId)).thenReturn(List.of());
+        when(customRepo.findByIdAndAccountId(custom.id(), accountId)).thenReturn(Optional.of(custom));
+
+        PublicProfileView view = useCase.execute("sora");
+
+        assertThat(view.customTemplateId()).isEqualTo(custom.id().value());
+        assertThat(view.customTokens()).containsKey("global");
     }
 }

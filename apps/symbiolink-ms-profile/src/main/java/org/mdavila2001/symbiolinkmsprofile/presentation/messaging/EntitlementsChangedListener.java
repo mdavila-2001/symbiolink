@@ -40,7 +40,8 @@ public class EntitlementsChangedListener {
                 event.resolvedPremiumTemplates(),
                 event.resolvedRemoveBranding(),
                 event.resolvedScheduledLinks(),
-                event.resolvedAdvancedAnalytics());
+                event.resolvedAdvancedAnalytics(),
+                event.resolvedMaxCustomTemplates());
         syncEntitlementsUseCase.execute(eventId, entitlements);
         LOGGER.info("Processed entitlements-changed event {} for account {}", eventId, accountId);
     }

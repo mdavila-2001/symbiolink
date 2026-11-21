@@ -11,6 +11,7 @@ def to_entitlements_view(rights: Entitlements) -> EntitlementsView:
         remove_branding=rights.remove_branding,
         scheduled_links=rights.scheduled_links,
         advanced_analytics=rights.advanced_analytics,
+        max_custom_templates=_quota_value(rights.max_custom_templates),
     )
 
 

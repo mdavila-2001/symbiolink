@@ -70,7 +70,9 @@ def _build_use_case() -> tuple[UpdatePlanLimitsUseCase, InMemoryOutboxRepository
 
 def test_given_admin_and_valid_payload_when_patch_limits_then_200_and_outbox_queued() -> None:
     uc, outbox = _build_use_case()
-    response, body = _patch("PRO", {"maxProfiles": 12, "maxActiveLinks": 100}, use_case=uc)
+    response, body = _patch(
+        "PRO", {"maxProfiles": 12, "maxActiveLinks": 100, "maxCustomTemplates": 3}, use_case=uc
+    )
 
     assert response.status_code == HTTPStatus.OK
     assert body == {
@@ -78,6 +80,7 @@ def test_given_admin_and_valid_payload_when_patch_limits_then_200_and_outbox_que
         "name": "Plan Profesional",
         "maxProfiles": 12,
         "maxActiveLinks": 100,
+        "maxCustomTemplates": 3,
         "updatedAccounts": 1,
         "outboxEventsQueued": 1,
     }
@@ -103,7 +106,7 @@ def test_given_non_admin_role_when_patch_then_403_problem_json() -> None:
 
 
 def test_given_unknown_tier_when_patch_then_404() -> None:
-    response, body = _patch("ULTRA", {"maxProfiles": 10, "maxActiveLinks": -1})
+    response, body = _patch("DIAMOND", {"maxProfiles": 10, "maxActiveLinks": -1})
 
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert body["code"] == "ERR_NOT_FOUND_404"

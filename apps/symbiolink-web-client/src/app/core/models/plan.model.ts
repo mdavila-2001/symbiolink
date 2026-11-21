@@ -32,6 +32,7 @@ export interface RefundEstimate {
 export interface PlanEntitlementsDto {
   readonly maxProfiles: number;
   readonly maxActiveLinks: number;
+  readonly maxCustomTemplates?: number;
   readonly premiumTemplates: boolean;
   readonly removeBranding: boolean;
   readonly scheduledLinks: boolean;
@@ -83,6 +84,9 @@ export function toAccountQuotaSummary(plan: AccountPlanDto, usage: QuotaUsage): 
     maxProfiles: limitOf(plan.entitlements.maxProfiles),
     usedActiveLinks: usage.usedActiveLinks,
     maxActiveLinks: limitOf(plan.entitlements.maxActiveLinks),
+    ...(plan.entitlements.maxCustomTemplates !== undefined
+      ? { maxCustomTemplates: limitOf(plan.entitlements.maxCustomTemplates) }
+      : {}),
     monthlyPriceLabel: monthlyPriceLabel(plan),
   };
 }

@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (
     tier VARCHAR(32) NOT NULL DEFAULT 'BASICO',
     max_profiles INT NOT NULL DEFAULT 1,
     max_active_links INT NOT NULL DEFAULT 5,
+    max_custom_templates INT NOT NULL DEFAULT 0,
     premium_templates BOOLEAN NOT NULL DEFAULT FALSE,
     remove_branding BOOLEAN NOT NULL DEFAULT FALSE,
     scheduled_links BOOLEAN NOT NULL DEFAULT FALSE,
@@ -124,7 +125,8 @@ CREATE TABLE IF NOT EXISTS profile_core.entitlements_projections (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT ck_entitlements_max_profiles CHECK (max_profiles >= 1),
-    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1)
+    CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1),
+    CONSTRAINT ck_entitlements_max_custom CHECK (max_custom_templates = -1 OR max_custom_templates >= 0)
 );
 
 -- Bases ya creadas conservan el CHECK antiguo (>= 1): se reemplaza para admitir -1 (ilimitado).
@@ -132,10 +134,54 @@ ALTER TABLE profile_core.entitlements_projections DROP CONSTRAINT IF EXISTS ck_e
 ALTER TABLE profile_core.entitlements_projections
     ADD CONSTRAINT ck_entitlements_max_links CHECK (max_active_links = -1 OR max_active_links >= 1);
 
--- Migración idempotente de código de plan ENTERPRISE -> ULTRA (Opción B)
+ALTER TABLE profile_core.entitlements_projections
+    ADD COLUMN IF NOT EXISTS max_custom_templates INT NOT NULL DEFAULT 0;
+ALTER TABLE profile_core.entitlements_projections DROP CONSTRAINT IF EXISTS ck_entitlements_max_custom;
+ALTER TABLE profile_core.entitlements_projections
+    ADD CONSTRAINT ck_entitlements_max_custom CHECK (max_custom_templates = -1 OR max_custom_templates >= 0);
+
+-- Migración idempotente de código de plan ENTERPRISE -> ULTRA (Opción B) y cuota custom
 UPDATE profile_core.entitlements_projections
 SET tier = 'ULTRA'
 WHERE tier = 'ENTERPRISE';
+
+UPDATE profile_core.entitlements_projections
+SET max_custom_templates = CASE
+    WHEN UPPER(tier) = 'ULTRA' THEN 5
+    WHEN UPPER(tier) = 'PRO' THEN 1
+    ELSE 0
+END
+WHERE max_custom_templates = 0 AND UPPER(tier) IN ('PRO', 'ULTRA');
+
+-- Diseños personalizables tipo Canva por cuenta (cuota 0 / 1 / 5 según plan)
+CREATE TABLE IF NOT EXISTS profile_core.custom_templates (
+    id UUID PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+    account_id UUID NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    base_template_id VARCHAR(64) NOT NULL DEFAULT 'minimal',
+    tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_custom_templates_name CHECK (char_length(trim(name)) >= 2)
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_templates_account_active
+    ON profile_core.custom_templates (account_id, active, updated_at DESC);
+
+ALTER TABLE profile_core.profiles
+    ADD COLUMN IF NOT EXISTS custom_template_id UUID NULL;
+
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_profiles_custom_template'
+    ) THEN
+        ALTER TABLE profile_core.profiles
+            ADD CONSTRAINT fk_profiles_custom_template FOREIGN KEY (custom_template_id)
+                REFERENCES profile_core.custom_templates(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- Proyección local de políticas de templates (T-05.2)
 CREATE TABLE IF NOT EXISTS profile_core.template_policies (
@@ -153,7 +199,11 @@ INSERT INTO profile_core.template_policies (theme_id, is_premium, active, versio
 ('minimal', FALSE, TRUE, 1),
 ('dark', FALSE, TRUE, 1),
 ('creator', TRUE, TRUE, 1),
-('professional', TRUE, TRUE, 1)
+('professional', TRUE, TRUE, 1),
+('obsidian-neon', TRUE, TRUE, 1),
+('sunset-editorial', TRUE, TRUE, 1),
+('glass-aurora', TRUE, TRUE, 1),
+('studio-mono', TRUE, TRUE, 1)
 ON CONFLICT (theme_id) DO NOTHING;
 
 -- Catálogo persistente de fuentes y plataformas de enlaces (reemplaza enums/listas hardcodeadas)

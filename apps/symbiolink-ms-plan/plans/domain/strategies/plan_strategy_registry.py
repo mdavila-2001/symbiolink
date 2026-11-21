@@ -10,9 +10,9 @@ from plans.domain.exceptions import (
 )
 from plans.domain.models.plan_tier import PlanTier
 from plans.domain.strategies.basic_plan_strategy import BasicPlanStrategy
-from plans.domain.strategies.enterprise_plan_strategy import EnterprisePlanStrategy
 from plans.domain.strategies.plan_entitlement_strategy import PlanEntitlementStrategy
 from plans.domain.strategies.pro_plan_strategy import ProPlanStrategy
+from plans.domain.strategies.ultra_plan_strategy import UltraPlanStrategy
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class PlanStrategyRegistry:
 
     @classmethod
     def with_defaults(cls) -> PlanStrategyRegistry:
-        return cls.of([BasicPlanStrategy(), ProPlanStrategy(), EnterprisePlanStrategy()])
+        return cls.of([BasicPlanStrategy(), ProPlanStrategy(), UltraPlanStrategy()])
 
     def resolve(self, tier: PlanTier) -> PlanEntitlementStrategy:
         try:

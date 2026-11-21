@@ -6,4 +6,4 @@ class PlanTier(StrEnum):
 
     BASICO = "BASICO"
     PRO = "PRO"
-    ENTERPRISE = "ENTERPRISE"
+    ULTRA = "ULTRA"

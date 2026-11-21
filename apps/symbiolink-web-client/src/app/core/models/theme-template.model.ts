@@ -134,25 +134,108 @@ export function sanitizeCssTokenValue(raw: string | undefined, fallback: string)
   return trimmed;
 }
 
+const SAFE_BG_URL_PATTERN = /^(https:\/\/|\/api\/v1\/media\/files\/)/i;
+const SAFE_GRADIENT_PATTERN = /^(linear-gradient|radial-gradient|conic-gradient)\(/i;
+const SAFE_CUSTOM_VAR_NAME_PATTERN = /^--(theme|sl)-[a-z0-9-]+$/i;
+
+function resolveButtonBgVar(tokens: ButtonTokens, safeBg: string): string {
+  if (tokens.variant === 'OUTLINE' || tokens.variant === 'GHOST') {
+    return 'transparent';
+  }
+  if (tokens.variant === 'SOFT') {
+    return `color-mix(in srgb, ${safeBg} 16%, transparent)`;
+  }
+  return safeBg;
+}
+
+function resolveButtonInkVar(tokens: ButtonTokens, safeBg: string, safeInk: string): string {
+  if (tokens.variant === 'SOFT' && safeInk.toUpperCase() === '#FFFFFF') {
+    return safeBg;
+  }
+  return safeInk;
+}
+
+function resolveBackgroundMediaVar(media: BackgroundMediaTokens | undefined): string {
+  if (!media?.url) {
+    return 'none';
+  }
+  const clean = sanitizeCssTokenValue(media.url, '');
+  if (!clean) {
+    return 'none';
+  }
+  if (media.type === 'GRADIENT' && SAFE_GRADIENT_PATTERN.test(clean)) {
+    return clean;
+  }
+  if (media.type === 'IMAGE' && SAFE_BG_URL_PATTERN.test(clean)) {
+    return `url("${clean.replace(/"/g, '')}")`;
+  }
+  return 'none';
+}
+
+function resolveHoverScale(rawScale: number | undefined): string {
+  if (typeof rawScale !== 'number' || !Number.isFinite(rawScale)) {
+    return '1';
+  }
+  return String(Math.min(1.06, Math.max(0.95, rawScale)));
+}
+
+function resolveCustomCssVars(customVars: Readonly<Record<string, string>> | undefined): Record<string, string> {
+  if (!customVars) {
+    return {};
+  }
+  const result: Record<string, string> = {};
+  for (const [key, rawValue] of Object.entries(customVars)) {
+    if (!SAFE_CUSTOM_VAR_NAME_PATTERN.test(key)) {
+      continue;
+    }
+    const clean = sanitizeCssTokenValue(rawValue, '');
+    if (clean) {
+      result[key] = clean;
+    }
+  }
+  return result;
+}
+
 /** Proyección pura de los tokens del catálogo a las variables `--theme-*` de la Zona A. */
 export function toThemeCssVariables(tokens: TemplateTokens): Readonly<Record<string, string>> {
+  const bg = sanitizeCssTokenValue(tokens.global.backgroundColor, '#FFFFFF');
+  const ink = sanitizeCssTokenValue(tokens.global.textColor, '#111827');
+  const btnBg = sanitizeCssTokenValue(tokens.button.backgroundColor, '#111827');
+  const btnInk = sanitizeCssTokenValue(tokens.button.textColor, '#FFFFFF');
+  const btnBorder = sanitizeCssTokenValue(tokens.button.borderColor, '#111827');
+  const media = tokens.backgroundMedia;
+  const durationMs = tokens.animation.enabled
+    ? Math.min(2000, Math.max(0, Math.round(tokens.animation.durationMs)))
+    : 0;
   return {
-    '--theme-bg': sanitizeCssTokenValue(tokens.global.backgroundColor, '#FFFFFF'),
-    '--theme-ink': sanitizeCssTokenValue(tokens.global.textColor, '#111827'),
+    '--theme-bg': bg,
+    '--theme-ink': ink,
+    '--theme-ink-muted': `color-mix(in srgb, ${ink} 72%, ${bg})`,
     '--theme-accent': sanitizeCssTokenValue(tokens.global.accentColor, '#2563EB'),
     '--theme-font': sanitizeCssTokenValue(tokens.global.fontFamily, 'Inter, sans-serif'),
     '--theme-card-bg': sanitizeCssTokenValue(tokens.card.backgroundColor, '#F3F4F6'),
     '--theme-card-ink': sanitizeCssTokenValue(tokens.card.textColor, '#111827'),
+    '--theme-card-border-width': sanitizeCssTokenValue(tokens.card.borderWidth, '1px'),
     '--theme-card-border': sanitizeCssTokenValue(tokens.card.borderColor, '#E5E7EB'),
     '--theme-card-shadow': sanitizeCssTokenValue(tokens.card.shadow, 'none'),
     '--theme-card-radius': sanitizeCssTokenValue(tokens.card.borderRadius, '12px'),
-    '--theme-btn-bg': sanitizeCssTokenValue(tokens.button.backgroundColor, '#111827'),
-    '--theme-btn-ink': sanitizeCssTokenValue(tokens.button.textColor, '#FFFFFF'),
-    '--theme-btn-border': sanitizeCssTokenValue(tokens.button.borderColor, '#111827'),
+    '--theme-btn-bg': resolveButtonBgVar(tokens.button, btnBg),
+    '--theme-btn-ink': resolveButtonInkVar(tokens.button, btnBg, btnInk),
+    '--theme-btn-border-width':
+      tokens.button.variant === 'GHOST' ? '0px' : sanitizeCssTokenValue(tokens.button.borderWidth, '1px'),
+    '--theme-btn-border': tokens.button.variant === 'GHOST' ? 'transparent' : btnBorder,
     '--theme-btn-hover-bg': sanitizeCssTokenValue(tokens.button.hoverBackgroundColor, '#1F2937'),
     '--theme-btn-hover-ink': sanitizeCssTokenValue(tokens.button.hoverTextColor, '#FFFFFF'),
+    '--theme-btn-hover-border': sanitizeCssTokenValue(tokens.button.hoverBorderColor, btnBorder),
+    '--theme-btn-hover-scale': resolveHoverScale(tokens.button.hoverScale),
     '--theme-btn-radius': sanitizeCssTokenValue(tokens.button.borderRadius, '8px'),
     '--theme-avatar-radius': sanitizeCssTokenValue(tokens.avatar.borderRadius, '9999px'),
+    '--theme-avatar-border-width': sanitizeCssTokenValue(tokens.avatar.borderWidth, '2px'),
     '--theme-avatar-border': sanitizeCssTokenValue(tokens.avatar.borderColor, '#E5E7EB'),
+    '--theme-anim-duration': `${durationMs}ms`,
+    '--theme-bg-image': resolveBackgroundMediaVar(media),
+    '--theme-bg-opacity': media ? String(Math.min(1, Math.max(0, media.opacity))) : '1',
+    '--theme-bg-blur': media ? `${Math.min(40, Math.max(0, media.blur))}px` : '0px',
+    ...resolveCustomCssVars(tokens.customCssVariables),
   };
 }

@@ -115,20 +115,20 @@ class ApplyPaymentResultUseCase:
                 command.payment_id, command.occurred_at, subscription.last_payment_occurred_at,
             )
             return True
-        if self._is_stale_pro_while_enterprise(subscription, command):
+        if self._is_stale_pro_while_ultra(subscription, command):
             LOGGER.info(
-                "Ignoring stale PRO payment.succeeded %s while account %s is on ENTERPRISE",
+                "Ignoring stale PRO payment.succeeded %s while account %s is on ULTRA",
                 command.payment_id, subscription.account_id,
             )
             return True
         return False
 
     @staticmethod
-    def _is_stale_pro_while_enterprise(
+    def _is_stale_pro_while_ultra(
         subscription: Subscription, command: ApplyPaymentResultCommand
     ) -> bool:
         return (
-            subscription.plan.tier is PlanTier.ENTERPRISE
+            subscription.plan.tier is PlanTier.ULTRA
             and command.plan is PlanTier.PRO
             and subscription.has_last_payment_id
         )

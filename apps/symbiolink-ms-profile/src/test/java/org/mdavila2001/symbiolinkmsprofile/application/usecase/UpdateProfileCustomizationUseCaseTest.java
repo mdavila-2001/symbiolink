@@ -152,4 +152,24 @@ class UpdateProfileCustomizationUseCaseTest {
         assertThatThrownBy(() -> useCase.updateAvatar(accountRaw, profileRaw, Optional.of("javascript:alert(1)")))
                 .isInstanceOf(InvalidAvatarUrlException.class);
     }
+
+    @Test
+    void rejectsCustomOrNonDefaultFreeTemplateOnBasicoPlan() {
+        Profile profile = ownedProfile();
+        when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+        when(entitlementsRepository.findForUpdate(accountId))
+                .thenReturn(Optional.of(Entitlements.basicFor(accountId)));
+        when(templatePolicyRepository.findByThemeId("custom-free-admin"))
+                .thenReturn(Optional.of(new TemplatePolicy("custom-free-admin", false, true, 1L)));
+
+        assertThatThrownBy(() -> useCase.selectTemplate(accountRaw, profileRaw, "custom-free-admin"))
+                .isInstanceOf(CapabilityDeniedException.class)
+                .extracting("failure")
+                .isEqualTo(CapabilityFailure.TEMPLATE_SELECTION_REJECTED);
+
+        assertThatThrownBy(() -> useCase.assignCustomTemplate(accountRaw, profileRaw, Optional.of(UUID.randomUUID())))
+                .isInstanceOf(CapabilityDeniedException.class)
+                .extracting("failure")
+                .isEqualTo(CapabilityFailure.CUSTOM_TEMPLATE_QUOTA_REJECTED);
+    }
 }

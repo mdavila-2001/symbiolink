@@ -134,9 +134,14 @@ export class PublicProfilePageContainerComponent implements OnInit {
     this.themeEngine.findById(this.profileModel().profile.activeTemplateId),
   );
 
-  protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() =>
-    this.themeEngine.toCssVariablesMap(this.activeTheme().tokens),
-  );
+  protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() => {
+    const customTokens = this.profileModel().profile.customTokens;
+    const tokens =
+      customTokens && this.themeEngine.isValidJsonSchemaTokens(customTokens)
+        ? customTokens
+        : this.activeTheme().tokens;
+    return this.themeEngine.toCssVariablesMap(tokens);
+  });
 
   ngOnInit(): void {
     const username = (this.route.snapshot.paramMap.get('username') ?? '').trim();

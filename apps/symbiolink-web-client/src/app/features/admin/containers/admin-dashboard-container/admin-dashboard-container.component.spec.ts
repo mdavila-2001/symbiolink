@@ -254,17 +254,28 @@ describe('AdminDashboardContainerComponent', () => {
         name: 'Plan Básico',
         maxProfiles: 2,
         maxActiveLinks: 10,
+        maxCustomTemplates: 1,
         updatedAccounts: 4,
         outboxEventsQueued: 4,
       }),
     );
 
     fixture.detectChanges();
-    await component.handleUpdateTierLimits({ tier: 'BASICO', maxProfiles: 2, maxActiveLinks: 10 });
+    await component.handleUpdateTierLimits({
+      tier: 'BASICO',
+      maxProfiles: 2,
+      maxActiveLinks: 10,
+      maxCustomTemplates: 1,
+    });
 
-    expect(updateSpy).toHaveBeenCalledWith('BASICO', { maxProfiles: 2, maxActiveLinks: 10 });
+    expect(updateSpy).toHaveBeenCalledWith('BASICO', {
+      maxProfiles: 2,
+      maxActiveLinks: 10,
+      maxCustomTemplates: 1,
+    });
     expect(component.tierConfigs()[0].maxProfiles).toBe(2);
     expect(component.tierConfigs()[0].maxActiveLinks).toBe(10);
+    expect(component.tierConfigs()[0].maxCustomTemplates).toBe(1);
     expect(component.successNotice()).toContain('4 cuentas');
   });
 

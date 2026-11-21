@@ -167,7 +167,7 @@ describe('DashboardHomeContainerComponent · real flows', () => {
     const switchBtn = root(fixture).querySelector('#studio-hide-branding') as HTMLButtonElement | null;
     switchBtn?.click();
     (await vi.waitFor(() => controller.expectOne('/api/v1/profiles/prf-1/branding'))).flush(
-      { type: 'x', title: 'Plan PRO requerido', status: 403, detail: 'Branding solo PRO/ENTERPRISE', instance: '/', code: 'ERR_BRANDING_HIDE_REJECTED_403', timestamp: 't', traceId: 'tr' },
+      { type: 'x', title: 'Plan PRO requerido', status: 403, detail: 'Branding solo PRO/ULTRA', instance: '/', code: 'ERR_BRANDING_HIDE_REJECTED_403', timestamp: 't', traceId: 'tr' },
       statusOf(403),
     );
 

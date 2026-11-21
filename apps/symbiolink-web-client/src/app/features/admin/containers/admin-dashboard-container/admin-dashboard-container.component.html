@@ -56,10 +56,13 @@
         [templates]="templates()"
         [loading]="loading()"
         [actionInProgressId]="actionInProgressId()"
+        [uploadingMediaTarget]="uploadingTemplateMediaTarget()"
+        [uploadedMedia]="uploadedTemplateMedia()"
         (createRequested)="handleCreateTemplate($event)"
         (updateRequested)="handleUpdateTemplate($event)"
         (publishRequested)="handlePublishTemplate($event)"
         (deactivateRequested)="handleDeactivateTemplate($event)"
+        (mediaUploadRequested)="handleUploadTemplateMedia($event)"
         (refreshRequested)="loadTemplates()"
       />
     </div>

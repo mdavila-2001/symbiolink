@@ -3,6 +3,7 @@ package org.mdavila2001.symbiolinkmsprofile.application.dto;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.mdavila2001.symbiolinkmsprofile.domain.model.CustomTemplateId;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Profile;
 import org.mdavila2001.symbiolinkmsprofile.domain.model.Username;
 
@@ -14,6 +15,7 @@ public final class ProfileView {
     private final Optional<String> bio;
     private final Optional<String> avatarUrl;
     private final String themeId;
+    private final Optional<UUID> customTemplateId;
     private final boolean hideBranding;
     private final String status;
 
@@ -24,6 +26,7 @@ public final class ProfileView {
         this.bio = profile.bio();
         this.avatarUrl = profile.avatarUrl();
         this.themeId = profile.themeId();
+        this.customTemplateId = profile.customTemplateId().map(CustomTemplateId::value);
         this.hideBranding = profile.isHideBranding();
         this.status = profile.status().name();
     }
@@ -55,6 +58,10 @@ public final class ProfileView {
 
     public String themeId() {
         return themeId;
+    }
+
+    public Optional<UUID> customTemplateId() {
+        return customTemplateId;
     }
 
     public boolean hideBranding() {

@@ -24,15 +24,15 @@ UPGRADE_TO_PRO: Final = PlanTransition(
 )
 # POST /api/v1/plans/downgrade  (DowngradeToBasic in the REST catalog)
 DOWNGRADE_TO_BASICO: Final = PlanTransition(
-    target=PlanTier.BASICO, allowed_from=frozenset({PlanTier.PRO, PlanTier.ENTERPRISE})
+    target=PlanTier.BASICO, allowed_from=frozenset({PlanTier.PRO, PlanTier.ULTRA})
 )
-# Not a REST endpoint: only a confirmed ENTERPRISE payment (payment.succeeded) moves an account here.
-UPGRADE_TO_ENTERPRISE: Final = PlanTransition(
-    target=PlanTier.ENTERPRISE, allowed_from=frozenset({PlanTier.BASICO, PlanTier.PRO})
+# Not a REST endpoint: only a confirmed ULTRA payment (payment.succeeded) moves an account here.
+UPGRADE_TO_ULTRA: Final = PlanTransition(
+    target=PlanTier.ULTRA, allowed_from=frozenset({PlanTier.BASICO, PlanTier.PRO})
 )
 PAID_TRANSITIONS: Final[Mapping[PlanTier, PlanTransition]] = {
     PlanTier.PRO: UPGRADE_TO_PRO,
-    PlanTier.ENTERPRISE: UPGRADE_TO_ENTERPRISE,
+    PlanTier.ULTRA: UPGRADE_TO_ULTRA,
 }
 
 

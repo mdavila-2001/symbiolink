@@ -6,7 +6,7 @@
   display: block;
   object-fit: cover;
   border-radius: var(--theme-avatar-radius);
-  border: var(--sl-border-width-strong) solid var(--theme-avatar-border);
+  border: var(--theme-avatar-border-width, var(--sl-border-width-strong)) solid var(--theme-avatar-border);
 }
 
 .avatar--sm {
@@ -23,7 +23,7 @@
   display: inline-grid;
   place-items: center;
   background: var(--theme-card-bg, #f3f4f6);
-  color: var(--theme-text-color, #111827);
+  color: var(--theme-card-ink, var(--theme-ink, #111827));
   font-weight: 700;
   font-size: 1.25rem;
 }

@@ -17,9 +17,9 @@ from plans.domain.models.subscription import Subscription
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
-    ENTERPRISE_PLAN,
     PRO_PLAN,
     STARTED_AT,
+    ULTRA_PLAN,
     InMemoryPlanDefinitionRepository,
     InMemorySubscriptionRepository,
     RecordingUnitOfWork,
@@ -32,7 +32,7 @@ def _build_harness() -> tuple[
     InMemoryOutboxRepository,
 ]:
     subs = InMemorySubscriptionRepository()
-    plans = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN)
+    plans = InMemoryPlanDefinitionRepository(BASICO_PLAN, PRO_PLAN, ULTRA_PLAN)
     outbox = InMemoryOutboxRepository()
     uc = AssignAccountPlanUseCase(
         AssignAccountPlanPorts(subs, plans, outbox, RecordingUnitOfWork())
@@ -61,7 +61,7 @@ def test_given_existing_basico_account_when_admin_assigns_pro_then_upgraded_and_
     assert outbox.messages[0].event_type == "plan.entitlements.changed"
 
 
-def test_given_missing_subscription_when_admin_assigns_enterprise_then_provisions_and_emits() -> None:
+def test_given_missing_subscription_when_admin_assigns_ultra_then_provisions_and_emits() -> None:
     uc, subs, outbox = _build_harness()
     target = uuid4()
 
@@ -69,12 +69,13 @@ def test_given_missing_subscription_when_admin_assigns_enterprise_then_provision
         AssignAccountPlanCommand(
             admin_account_id=AccountId(uuid4()),
             raw_target_account_id=str(target),
-            raw_tier="ENTERPRISE",
+            raw_tier="ULTRA",
             occurred_at=datetime(2026, 11, 19, 12, 0, tzinfo=UTC),
         )
     )
 
-    assert view.tier == "ENTERPRISE"
+    assert view.tier == "ULTRA"
+    assert view.entitlements.max_custom_templates == 5
     assert isinstance(subs.find_by_account(AccountId(target)), Subscription)
     assert len(outbox.messages) == 1
 

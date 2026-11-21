@@ -25,6 +25,9 @@ public class EntitlementsProjectionJpaEntity {
     @Column(name = "max_active_links", nullable = false)
     private int maxActiveLinks;
 
+    @Column(name = "max_custom_templates", nullable = false)
+    private int maxCustomTemplates;
+
     @Column(name = "premium_templates", nullable = false)
     private boolean premiumTemplates;
 
@@ -78,6 +81,14 @@ public class EntitlementsProjectionJpaEntity {
 
     public void setMaxActiveLinks(int maxActiveLinks) {
         this.maxActiveLinks = maxActiveLinks;
+    }
+
+    public int getMaxCustomTemplates() {
+        return maxCustomTemplates;
+    }
+
+    public void setMaxCustomTemplates(int maxCustomTemplates) {
+        this.maxCustomTemplates = maxCustomTemplates;
     }
 
     public boolean isPremiumTemplates() {

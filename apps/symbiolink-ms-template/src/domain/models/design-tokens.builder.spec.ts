@@ -152,4 +152,36 @@ describe('DesignTokensBuilder', () => {
       }),
     ).toThrow(InvalidTemplateDataException);
   });
+
+  it('allows relative /api/v1/media/files WebP URLs and CSS gradients, while rejecting unsafe URLs', () => {
+    const base = DesignTokensBuilder.createDefaultMinimal().build();
+    const withMedia = DesignTokensBuilder.from(base)
+      .withBackgroundMedia({
+        type: 'IMAGE',
+        url: '/api/v1/media/files/ab12cd34-bg.webp',
+        opacity: 0.9,
+        blur: 0,
+      })
+      .build();
+    expect(withMedia.backgroundMedia?.url).toBe('/api/v1/media/files/ab12cd34-bg.webp');
+
+    const withGradient = DesignTokensBuilder.from(base)
+      .withBackgroundMedia({
+        type: 'GRADIENT',
+        url: 'linear-gradient(135deg, #042F2E 0%, #164E63 100%)',
+        opacity: 1,
+        blur: 0,
+      })
+      .build();
+    expect(withGradient.backgroundMedia?.url).toContain('linear-gradient');
+
+    expect(() =>
+      DesignTokensBuilder.from(base).withBackgroundMedia({
+        type: 'IMAGE',
+        url: 'javascript:alert(1)',
+        opacity: 1,
+        blur: 0,
+      }),
+    ).toThrow(InvalidTemplateDataException);
+  });
 });

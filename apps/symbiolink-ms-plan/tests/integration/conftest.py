@@ -18,10 +18,13 @@ RESTORE_PLAN_FEATURE_LIMITS_SQL = """
         VALUES
             ('BASICO', 'MAX_PROFILES', TRUE, 1),
             ('BASICO', 'MAX_ACTIVE_LINKS', TRUE, 5),
+            ('BASICO', 'MAX_CUSTOM_TEMPLATES', FALSE, 0),
             ('PRO', 'MAX_PROFILES', TRUE, 10),
             ('PRO', 'MAX_ACTIVE_LINKS', TRUE, NULL::INT),
-            ('ENTERPRISE', 'MAX_PROFILES', TRUE, 20),
-            ('ENTERPRISE', 'MAX_ACTIVE_LINKS', TRUE, NULL::INT)
+            ('PRO', 'MAX_CUSTOM_TEMPLATES', TRUE, 1),
+            ('ULTRA', 'MAX_PROFILES', TRUE, 20),
+            ('ULTRA', 'MAX_ACTIVE_LINKS', TRUE, NULL::INT),
+            ('ULTRA', 'MAX_CUSTOM_TEMPLATES', TRUE, 5)
     ) AS seed(tier, code, enabled, limit_value)
     JOIN plan_core.plan_definitions AS pd ON pd.code = seed.tier
     WHERE pf.plan_definition_id = pd.id AND pf.code = seed.code

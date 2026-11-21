@@ -206,3 +206,16 @@ def test_given_limits_above_the_integer_column_when_updated_then_it_is_a_validat
         harness.use_case.execute(UpdatePlanLimitsCommand(ADMIN_ID, "PRO", 2_147_483_648, 10, NOW))
     with pytest.raises(InvalidQuotaLimitException):
         harness.use_case.execute(UpdatePlanLimitsCommand(ADMIN_ID, "PRO", 5, 2_147_483_648, NOW))
+
+
+def test_given_max_custom_templates_in_command_when_updated_then_broadcast_includes_it() -> None:
+    harness = Harness(batch_size=2)
+    harness.add_subscription(PlanTier.PRO)
+
+    result = harness.use_case.execute(
+        UpdatePlanLimitsCommand(ADMIN_ID, "PRO", 10, -1, NOW, max_custom_templates=3)
+    )
+
+    assert result.max_custom_templates == 3
+    payload = cast(dict[str, object], harness.outbox.messages[0].payload["payload"])
+    assert payload["maxCustomTemplates"] == 3

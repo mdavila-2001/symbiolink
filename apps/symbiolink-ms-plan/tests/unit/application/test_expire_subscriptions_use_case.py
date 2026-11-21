@@ -13,9 +13,9 @@ from plans.domain.models.subscription_status import SubscriptionStatus
 from tests.fakes.outbox import InMemoryOutboxRepository
 from tests.fakes.repositories import (
     BASICO_PLAN,
-    ENTERPRISE_PLAN,
     PRO_PLAN,
     STARTED_AT,
+    ULTRA_PLAN,
     InMemoryPlanDefinitionRepository,
     InMemorySubscriptionRepository,
     RecordingUnitOfWork,
@@ -31,7 +31,7 @@ class Harness:
             ChangePlanPorts(
                 subscriptions=self.subscriptions,
                 plan_definitions=InMemoryPlanDefinitionRepository(
-                    BASICO_PLAN, PRO_PLAN, ENTERPRISE_PLAN
+                    BASICO_PLAN, PRO_PLAN, ULTRA_PLAN
                 ),
                 outbox=self.outbox,
                 unit_of_work=unit_of_work,

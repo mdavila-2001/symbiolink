@@ -41,6 +41,7 @@ def test_given_a_pro_change_when_built_then_envelope_matches_the_amqp_catalog() 
             "tier": "PRO",
             "maxProfiles": 10,
             "maxActiveLinks": -1,
+            "maxCustomTemplates": 1,
             "premiumTemplates": True,
             "removeBranding": True,
             "scheduledLinks": True,

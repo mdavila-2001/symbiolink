@@ -1,0 +1,52 @@
+<section class="preview-panel" aria-label="Vista previa en vivo de la plantilla">
+  <header class="preview-toolbar">
+    <div>
+      <strong class="preview-title">{{ themeName() || 'Sin nombre' }}</strong>
+      <span class="preview-meta">{{ categoryLabel() }} · Botón {{ tokens().button.variant }}</span>
+    </div>
+    <div class="viewport-switch" role="group" aria-label="Modo de pantalla">
+      <button
+        type="button"
+        class="viewport-btn"
+        [class.is-active]="viewport() === 'mobile'"
+        (click)="setViewport('mobile')"
+      >
+        Móvil
+      </button>
+      <button
+        type="button"
+        class="viewport-btn"
+        [class.is-active]="viewport() === 'desktop'"
+        (click)="setViewport('desktop')"
+      >
+        Escritorio
+      </button>
+    </div>
+  </header>
+
+  <div class="stage-frame" [class.stage-frame--mobile]="viewport() === 'mobile'">
+    <div class="stage-canvas" [style]="themeVariables()">
+      <div class="stage-header-wrap">
+        <app-public-profile-header [profile]="sampleProfile" />
+      </div>
+      <div class="stage-links">
+        <app-public-link-row
+          href="https://symbiolink.io"
+          title="Portafolio de Proyectos"
+          subtitle="Casos de arquitectura y sistema de diseño"
+          actionLabel="Abrir"
+          iconKey="briefcase"
+        />
+        <app-public-link-row
+          href="https://github.com"
+          title="Repositorios Open Source"
+          subtitle="Código fuente, RFCs y herramientas CLI"
+          actionLabel="Explorar"
+          iconKey="github"
+          [attr.data-preview]="'hover'"
+        />
+      </div>
+      <p class="stage-footer">SymbioLink · {{ tokens().global.fontFamily }}</p>
+    </div>
+  </div>
+</section>

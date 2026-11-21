@@ -169,7 +169,7 @@ def test_given_free_basico_when_payment_fails_then_account_stays_active() -> Non
 
 def test_given_pro_when_payment_refunded_then_basico_entitlements_event_and_idempotent() -> None:
     payment_id = PaymentId(uuid4())
-    account, bystander = provision(PlanTier.PRO, payment_id), provision(PlanTier.ENTERPRISE, PaymentId(uuid4()))
+    account, bystander = provision(PlanTier.PRO, payment_id), provision(PlanTier.ULTRA, PaymentId(uuid4()))
     event_id = uuid4()
     message = InboundMessage(
         TAG, payment_body(account, "payment.refunded", event_id=event_id, payment_id=payment_id)
@@ -184,21 +184,21 @@ def test_given_pro_when_payment_refunded_then_basico_entitlements_event_and_idem
     assert row.last_payment_id is None
     assert OutboxMessageModel.objects.filter(aggregate_id=str(account)).count() == 1
     assert InboxEventModel.objects.filter(event_id=event_id).count() == 1
-    assert subscription_row(bystander).plan_definition.code == "ENTERPRISE"
+    assert subscription_row(bystander).plan_definition.code == "ULTRA"
 
 
 def test_given_mismatched_tier_or_historical_or_null_payment_when_refunded_then_subscription_kept() -> None:
-    ent_account = provision(PlanTier.ENTERPRISE, PaymentId(uuid4()))
+    ent_account = provision(PlanTier.ULTRA, PaymentId(uuid4()))
     pro_account = provision(PlanTier.PRO, PaymentId(uuid4()))
     same_tier_account = provision(PlanTier.PRO, PaymentId(uuid4()))
     null_payment_account = provision(PlanTier.PRO, NO_PAYMENT_ID)
 
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(ent_account, "payment.refunded", plan="PRO")))
-    handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(pro_account, "payment.refunded", plan="ENTERPRISE")))
+    handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(pro_account, "payment.refunded", plan="ULTRA")))
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(same_tier_account, "payment.refunded", plan="PRO")))
     handler().handle(RecordingChannel(), InboundMessage(TAG, payment_body(null_payment_account, "payment.refunded", plan="PRO")))
 
-    assert subscription_row(ent_account).plan_definition.code == "ENTERPRISE"
+    assert subscription_row(ent_account).plan_definition.code == "ULTRA"
     assert subscription_row(pro_account).plan_definition.code == "PRO"
     assert subscription_row(same_tier_account).plan_definition.code == "PRO"
     assert subscription_row(null_payment_account).plan_definition.code == "PRO"

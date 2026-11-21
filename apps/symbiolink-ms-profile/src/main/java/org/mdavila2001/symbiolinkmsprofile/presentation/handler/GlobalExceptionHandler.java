@@ -8,10 +8,12 @@ import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileU
 import org.mdavila2001.symbiolinkmsprofile.application.usecase.GetPublicProfileUseCase.ProfileSuspendedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.CapabilityDeniedException.CapabilityFailure;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.CustomTemplateNotFoundException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.DuplicateLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.EntitlementsNotReadyException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidAvatarUrlException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidBlockException;
+import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidCustomTemplateException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidLinkSourceException;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidSocialLinkException;
@@ -96,6 +98,13 @@ public class GlobalExceptionHandler {
         return buildAndWrap(ProblemCode.LINK_SOURCE_NOT_FOUND, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(CustomTemplateNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleCustomTemplateNotFound(
+            CustomTemplateNotFoundException ex,
+            HttpServletRequest request) {
+        return buildAndWrap(ProblemCode.CUSTOM_TEMPLATE_NOT_FOUND, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(DuplicateLinkSourceException.class)
     public ResponseEntity<ProblemDetail> handleDuplicateLinkSource(
             DuplicateLinkSourceException ex,
@@ -108,6 +117,7 @@ public class GlobalExceptionHandler {
         InvalidLinkException.class,
         InvalidLinkSourceException.class,
         InvalidBlockException.class,
+        InvalidCustomTemplateException.class,
         InvalidTemplateSelectionException.class,
         InvalidSocialLinkException.class
     })
@@ -129,6 +139,7 @@ public class GlobalExceptionHandler {
             case LINK_SCHEDULE_REJECTED -> ProblemCode.LINK_SCHEDULE_REJECTED;
             case BRANDING_HIDE_REJECTED -> ProblemCode.BRANDING_HIDE_REJECTED;
             case TEMPLATE_SELECTION_REJECTED -> ProblemCode.TEMPLATE_SELECTION_REJECTED;
+            case CUSTOM_TEMPLATE_QUOTA_REJECTED -> ProblemCode.CUSTOM_TEMPLATE_QUOTA_REACHED;
         };
     }
 

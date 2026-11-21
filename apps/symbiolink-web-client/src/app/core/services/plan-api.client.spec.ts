@@ -90,22 +90,56 @@ describe('PlanApiClient', () => {
 
   it('Given updateTierLimits, When invoked, Then it performs PATCH /admin/plans/:tier/limits', async () => {
     const promise = firstValueFrom(
-      client.updateTierLimits('BASICO', { maxProfiles: 2, maxActiveLinks: 8 }),
+      client.updateTierLimits('BASICO', { maxProfiles: 2, maxActiveLinks: 8, maxCustomTemplates: 1 }),
     );
 
     const req = httpMock.expectOne(`${BASE_URL}/admin/plans/BASICO/limits`);
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ maxProfiles: 2, maxActiveLinks: 8 });
+    expect(req.request.body).toEqual({ maxProfiles: 2, maxActiveLinks: 8, maxCustomTemplates: 1 });
     req.flush({
       tier: 'BASICO',
       name: 'Plan Básico',
       maxProfiles: 2,
       maxActiveLinks: 8,
+      maxCustomTemplates: 1,
       updatedAccounts: 3,
       outboxEventsQueued: 3,
     });
 
     const res = await promise;
     expect(res.updatedAccounts).toBe(3);
+    expect(res.maxCustomTemplates).toBe(1);
+  });
+
+  it('Given ms-plan catalog envelope with ULTRA tier, When listPlanCatalog runs, Then PlanCatalogItemDto array is normalized', async () => {
+    const promise = firstValueFrom(client.listPlanCatalog());
+
+    const req = httpMock.expectOne(`${BASE_URL}/plans`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      items: [
+        {
+          tier: 'ULTRA',
+          name: 'Plan Ultra',
+          priceMonthlyUsd: 29.99,
+          currency: 'USD',
+          entitlements: {
+            maxProfiles: 20,
+            maxActiveLinks: -1,
+            maxCustomTemplates: 5,
+            premiumTemplates: true,
+            removeBranding: true,
+            scheduledLinks: true,
+            advancedAnalytics: true,
+          },
+        },
+      ],
+    });
+
+    const res = await promise;
+    expect(res).toHaveLength(1);
+    expect(res[0].code).toBe('ULTRA');
+    expect(res[0].price).toBe(29.99);
+    expect(res[0].entitlements.maxCustomTemplates).toBe(5);
   });
 });

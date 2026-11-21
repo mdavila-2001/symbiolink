@@ -44,6 +44,7 @@ public class JpaEntitlementsRepositoryAdapter implements EntitlementsRepository 
         entity.setTier(entitlements.tier());
         entity.setMaxProfiles(entitlements.maxProfiles());
         entity.setMaxActiveLinks(entitlements.maxActiveLinks());
+        entity.setMaxCustomTemplates(entitlements.maxCustomTemplates());
         entity.setPremiumTemplates(entitlements.premiumTemplates());
         entity.setRemoveBranding(entitlements.removeBranding());
         entity.setScheduledLinks(entitlements.scheduledLinks());

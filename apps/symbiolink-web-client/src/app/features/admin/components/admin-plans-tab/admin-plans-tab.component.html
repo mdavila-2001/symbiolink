@@ -49,6 +49,22 @@
             />
           </li>
           <li>
+            <label class="feature-label" [for]="'max-custom-templates-' + tier.code">
+              Plantillas personalizadas ({{ formatCustomHint(draftOf(tier.code).maxCustomTemplates) }}):
+            </label>
+            <input
+              [id]="'max-custom-templates-' + tier.code"
+              type="number"
+              min="-1"
+              step="1"
+              class="limit-input sl-tabular"
+              [value]="draftOf(tier.code).maxCustomTemplates"
+              (input)="updateDraftField(tier.code, 'maxCustomTemplates', $event)"
+              [disabled]="hasPendingSave()"
+              [attr.aria-label]="'Plantillas personalizadas de ' + tier.name"
+            />
+          </li>
+          <li>
             <span class="feature-label">Templates premium:</span>
             <strong class="feature-value">{{ tier.premiumTemplates ? 'Permitido' : 'Bloqueado' }}</strong>
           </li>

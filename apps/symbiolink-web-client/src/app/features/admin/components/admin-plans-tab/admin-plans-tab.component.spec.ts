@@ -23,7 +23,7 @@ describe('AdminPlansTabComponent', () => {
     const inputs = Array.from(
       fixture.nativeElement.querySelectorAll('input.limit-input'),
     ) as HTMLInputElement[];
-    expect(inputs).toHaveLength(6);
+    expect(inputs).toHaveLength(9);
     inputs.forEach((input) => expect(input.disabled).toBe(false));
 
     const buttons = Array.from(
@@ -39,10 +39,13 @@ describe('AdminPlansTabComponent', () => {
 
     const profilesInput = fixture.nativeElement.querySelector('#max-profiles-BASICO') as HTMLInputElement;
     const linksInput = fixture.nativeElement.querySelector('#max-links-BASICO') as HTMLInputElement;
+    const customInput = fixture.nativeElement.querySelector('#max-custom-templates-BASICO') as HTMLInputElement;
     profilesInput.value = '2';
     profilesInput.dispatchEvent(new Event('input'));
     linksInput.value = '8';
     linksInput.dispatchEvent(new Event('input'));
+    customInput.value = '1';
+    customInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
     const saveBtn = fixture.nativeElement.querySelector(
@@ -50,7 +53,7 @@ describe('AdminPlansTabComponent', () => {
     ) as HTMLButtonElement;
     saveBtn.click();
 
-    expect(emitted).toEqual([{ tier: 'BASICO', maxProfiles: 2, maxActiveLinks: 8 }]);
+    expect(emitted).toEqual([{ tier: 'BASICO', maxProfiles: 2, maxActiveLinks: 8, maxCustomTemplates: 1 }]);
   });
 
   it('Given invalid negative profile limit, When saving, Then validation alert shows and limitsUpdated is not emitted', () => {

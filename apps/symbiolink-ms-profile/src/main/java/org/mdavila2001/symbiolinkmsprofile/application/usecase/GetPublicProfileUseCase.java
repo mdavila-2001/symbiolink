@@ -64,6 +64,7 @@ public class GetPublicProfileUseCase {
                 .toList();
         List<SocialLinkView> socialLinks = supplementReader.readSocialLinks(profile.id());
         List<BlockView> blocks = supplementReader.readPublicBlocks(profile.id());
+        var customTemplate = supplementReader.readActiveCustomTemplate(profile);
 
         return new PublicProfileView(
                 profile.id().value(),
@@ -75,7 +76,9 @@ public class GetPublicProfileUseCase {
                 profile.isHideBranding(),
                 links,
                 socialLinks,
-                blocks);
+                blocks,
+                customTemplate.map(PublicProfileSupplementReader.ActiveCustomTemplateTokens::id).orElse(null),
+                customTemplate.map(PublicProfileSupplementReader.ActiveCustomTemplateTokens::tokens).orElse(null));
     }
 
     public static class ProfileNotFoundException extends ProfileDomainException {

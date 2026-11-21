@@ -1,5 +1,5 @@
 import { PlanCode } from './view-state.model';
-import { TemplateId } from './theme-template.model';
+import { TemplateId, type TemplateTokens } from './theme-template.model';
 
 export type ProfileId = string;
 export type LinkId = string;
@@ -12,6 +12,7 @@ export interface AccountQuotaSummary {
   readonly maxProfiles: number;
   readonly usedActiveLinks: number;
   readonly maxActiveLinks: number;
+  readonly maxCustomTemplates?: number;
   readonly monthlyPriceLabel: string;
 }
 
@@ -26,6 +27,8 @@ export interface UserProfileSummary {
   readonly locationLabel: string;
   readonly status: ProfileLifecycleStatus;
   readonly activeTemplateId: TemplateId;
+  readonly customTemplateId?: string | null;
+  readonly customTokens?: TemplateTokens | null;
   readonly hideBranding?: boolean;
   readonly totalViews: number;
   readonly totalClicks: number;

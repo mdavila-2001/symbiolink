@@ -2,12 +2,14 @@ package org.mdavila2001.symbiolinkmsprofile.domain.model;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.mdavila2001.symbiolinkmsprofile.domain.state.PendingState;
 import org.mdavila2001.symbiolinkmsprofile.domain.state.ProfileState;
 
 public final class Profile {
 
     public static final String DEFAULT_THEME_ID = "minimal";
+    public static final Set<String> FREE_DEFAULT_THEMES = Set.of("minimal", "dark");
 
     private final ProfileId id;
     private final AccountId accountId;
@@ -16,6 +18,7 @@ public final class Profile {
     private Optional<String> bio;
     private Optional<String> avatarUrl;
     private String themeId;
+    private Optional<CustomTemplateId> customTemplateId;
     private boolean hideBranding;
     private ProfileState state;
     private long version;
@@ -27,10 +30,15 @@ public final class Profile {
         this.username = Optional.empty();
         this.bio = Optional.empty();
         this.avatarUrl = Optional.empty();
-        this.themeId = "minimal";
+        this.themeId = DEFAULT_THEME_ID;
+        this.customTemplateId = Optional.empty();
         this.hideBranding = false;
         this.state = new PendingState();
         this.version = 0L;
+    }
+
+    public static boolean isFreeDefaultTheme(String candidateThemeId) {
+        return candidateThemeId != null && FREE_DEFAULT_THEMES.contains(candidateThemeId);
     }
 
     public static Profile createPending(AccountId accountId, DisplayName displayName) {
@@ -56,6 +64,8 @@ public final class Profile {
         this.bio = Objects.requireNonNull(snapshot.bio(), "restoredBio must not be null");
         this.avatarUrl = Objects.requireNonNull(snapshot.avatarUrl(), "restoredAvatarUrl must not be null");
         this.themeId = Objects.requireNonNull(snapshot.themeId(), "restoredThemeId must not be null");
+        this.customTemplateId = Objects.requireNonNull(
+                snapshot.customTemplateId(), "restoredCustomTemplateId must not be null");
         this.hideBranding = snapshot.hideBranding();
         return this;
     }
@@ -66,7 +76,7 @@ public final class Profile {
             String restoredThemeId,
             boolean restoredHideBranding) {
         return restoreCustomization(new ProfileCustomizationSnapshot(
-                restoredBio, restoredAvatarUrl, restoredThemeId, restoredHideBranding));
+                restoredBio, restoredAvatarUrl, restoredThemeId, restoredHideBranding, Optional.empty()));
     }
 
     public void updateDetails(DisplayName newDisplayName, Optional<String> newBio) {
@@ -81,6 +91,16 @@ public final class Profile {
 
     public void selectTemplate(String newThemeId) {
         this.themeId = Objects.requireNonNull(newThemeId, "ThemeId must not be null");
+        this.customTemplateId = Optional.empty();
+    }
+
+    public void assignCustomTemplate(CustomTemplateId templateId, String baseTemplateId) {
+        this.customTemplateId = Optional.of(Objects.requireNonNull(templateId, "templateId must not be null"));
+        this.themeId = Objects.requireNonNull(baseTemplateId, "baseTemplateId must not be null");
+    }
+
+    public void clearCustomTemplate() {
+        this.customTemplateId = Optional.empty();
     }
 
     public void updateHideBranding(boolean hideBranding) {
@@ -94,9 +114,11 @@ public final class Profile {
             this.hideBranding = false;
         }
         if (!entitlements.premiumTemplates()
-                && !DEFAULT_THEME_ID.equals(this.themeId)
-                && currentThemePolicy.requiresPremiumReset()) {
+                && (!isFreeDefaultTheme(this.themeId) || currentThemePolicy.requiresPremiumReset())) {
             this.themeId = DEFAULT_THEME_ID;
+        }
+        if (entitlements.maxCustomTemplates() == 0) {
+            this.customTemplateId = Optional.empty();
         }
     }
 
@@ -140,6 +162,10 @@ public final class Profile {
 
     public String themeId() {
         return themeId;
+    }
+
+    public Optional<CustomTemplateId> customTemplateId() {
+        return customTemplateId;
     }
 
     public boolean isHideBranding() {
