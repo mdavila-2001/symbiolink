@@ -12,6 +12,7 @@ import org.mdavila2001.symbiolinkmspayment.domain.exception.PaymentNotFoundExcep
 import org.mdavila2001.symbiolinkmspayment.domain.model.BlockedCard;
 import org.mdavila2001.symbiolinkmspayment.domain.model.Payment;
 import org.mdavila2001.symbiolinkmspayment.domain.model.PaymentErrorLog;
+import org.mdavila2001.symbiolinkmspayment.domain.model.PaymentStatus;
 import org.mdavila2001.symbiolinkmspayment.domain.model.SimulatedCardDescriptor;
 import org.mdavila2001.symbiolinkmspayment.domain.port.BlockedCardRepository;
 import org.mdavila2001.symbiolinkmspayment.domain.port.PaymentErrorLogRepository;
@@ -57,7 +58,8 @@ public class SimulatedOutcomeTransactionService {
             UUID accountId,
             MockOutcomeType effectiveOutcome,
             String effectiveFailureReason,
-            SimulatedCardDescriptor cardDescriptor) {
+            SimulatedCardDescriptor cardDescriptor,
+            Optional<SimulatedCardDescriptor> cardToBlock) {
         Payment payment = paymentRepository.findByIdAndAccountId(paymentId, accountId)
                 .orElseThrow(() -> new PaymentNotFoundException(paymentId.toString()));
 
@@ -68,7 +70,7 @@ public class SimulatedOutcomeTransactionService {
             }
         }
         PaymentStatusResult statusResult = applyAndPersistOutcome(
-                payment, accountId, effectiveOutcome, effectiveFailureReason, cardDescriptor);
+                payment, accountId, effectiveOutcome, effectiveFailureReason, cardToBlock);
         return OutcomeExecutionResult.completed(statusResult);
     }
 
@@ -96,10 +98,10 @@ public class SimulatedOutcomeTransactionService {
             UUID accountId,
             MockOutcomeType outcome,
             String failureReason,
-            SimulatedCardDescriptor card) {
+            Optional<SimulatedCardDescriptor> cardToBlock) {
         switch (outcome) {
             case SUCCEEDED -> outcomeRecorder.recordSucceeded(payment, MOCK_PAYMENT_PREFIX + payment.id());
-            case FAILED -> handleFailureOutcome(payment, accountId, failureReason, card);
+            case FAILED -> handleFailureOutcome(payment, accountId, failureReason, cardToBlock);
             case CANCELED -> payment.markCanceled();
         }
         return PaymentStatusResult.from(paymentRepository.save(payment));
@@ -109,14 +111,18 @@ public class SimulatedOutcomeTransactionService {
             Payment payment,
             UUID accountId,
             String failureReason,
-            SimulatedCardDescriptor card) {
+            Optional<SimulatedCardDescriptor> cardToBlock) {
         String reasonCode = (failureReason != null && !failureReason.isBlank())
                 ? failureReason.trim()
                 : DEFAULT_DECLINE_CODE;
+        boolean wasPending = payment.status() == PaymentStatus.PENDING;
         outcomeRecorder.recordFailed(payment, reasonCode);
-        if (card == null) {
+        // Only the gateway's decline test cards are blocked, and only by the failure that settles the payment:
+        // a user-picked "failed" outcome, or a repeat call on an already settled payment, must not block anyone.
+        if (!wasPending || cardToBlock.isEmpty()) {
             return;
         }
+        SimulatedCardDescriptor card = cardToBlock.get();
         Instant now = clock.instant();
         String message = TEST_CARD_DECLINED_MESSAGE.formatted(card.last4());
         errorLogRepository.save(PaymentErrorLog.create(payment.id(), accountId, card, reasonCode, message, now));

@@ -201,6 +201,38 @@ class SimulateMockOutcomeUseCaseTest {
     }
 
     @Test
+    @DisplayName("A user-picked FAILED with an ordinary card fails the payment but blocks no card")
+    void failedOutcomeWithOrdinaryCardDoesNotBlockIt() {
+        UUID accountId = UUID.randomUUID();
+        Payment payment = paymentRepository.save(PaymentFixtures.pending(accountId, "fail-ordinary"));
+
+        PaymentStatusResult result = useCase.execute(new SimulateMockOutcomeCommand(
+                payment.id(), accountId, MockOutcomeType.FAILED, "USER_CHOSE_FAILURE",
+                "Ada Lovelace", "4242 4242 4242 4242", "12", "28", "123"));
+
+        assertEquals(PaymentStatus.FAILED, result.status());
+        assertTrue(blockedCardRepository.all().isEmpty());
+        assertTrue(errorLogRepository.all().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Repeating a call on an already failed payment blocks no further cards and logs nothing new")
+    void repeatedCallsOnAFailedPaymentCannotBlockMoreCards() {
+        UUID accountId = UUID.randomUUID();
+        Payment payment = paymentRepository.save(PaymentFixtures.pending(accountId, "fail-repeat"));
+        useCase.execute(new SimulateMockOutcomeCommand(
+                payment.id(), accountId, MockOutcomeType.FAILED, null,
+                "Ada Lovelace", "4000 0000 0000 0002", "12", "28", "123"));
+
+        useCase.execute(new SimulateMockOutcomeCommand(
+                payment.id(), accountId, MockOutcomeType.FAILED, null,
+                "Ada Lovelace", "5100 0000 0000 0002", "12", "28", "123"));
+
+        assertEquals(1, blockedCardRepository.all().size());
+        assertEquals(1, errorLogRepository.all().size());
+    }
+
+    @Test
     @DisplayName("Should reject malformed simulated card payload")
     void shouldRejectInvalidCardPayload() {
         UUID accountId = UUID.randomUUID();

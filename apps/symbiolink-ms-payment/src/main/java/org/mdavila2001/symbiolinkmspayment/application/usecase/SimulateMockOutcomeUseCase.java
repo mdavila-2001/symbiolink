@@ -2,6 +2,7 @@ package org.mdavila2001.symbiolinkmspayment.application.usecase;
 
 import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import org.mdavila2001.symbiolinkmspayment.application.dto.MockOutcomeType;
 import org.mdavila2001.symbiolinkmspayment.application.dto.PaymentStatusResult;
 import org.mdavila2001.symbiolinkmspayment.application.dto.SimulateMockOutcomeCommand;
@@ -45,7 +46,8 @@ public class SimulateMockOutcomeUseCase {
     public PaymentStatusResult execute(SimulateMockOutcomeCommand command) {
         if (command.outcome() == MockOutcomeType.CANCELED) {
             return transactionService.executeAttempt(
-                            command.paymentId(), command.accountId(), MockOutcomeType.CANCELED, null, null)
+                            command.paymentId(), command.accountId(), MockOutcomeType.CANCELED, null, null,
+                            Optional.empty())
                     .statusResult();
         }
         return executeWithOptionalCard(command);
@@ -64,11 +66,18 @@ public class SimulateMockOutcomeUseCase {
                 command.accountId(),
                 effectiveOutcome,
                 effectiveReason,
-                cardDescriptor);
+                cardDescriptor,
+                cardToBlock(cardDetails, cardDescriptor));
         if (execution.blockedException() != null) {
             throw execution.blockedException();
         }
         return execution.statusResult();
+    }
+
+    private Optional<SimulatedCardDescriptor> cardToBlock(
+            SimulatedCardDetails cardDetails, SimulatedCardDescriptor cardDescriptor) {
+        boolean declinedTestCard = cardDetails != null && cardDetails.isDeclinedTestCard();
+        return declinedTestCard ? Optional.of(cardDescriptor) : Optional.empty();
     }
 
     private SimulatedCardDetails parseCardIfPresent(SimulateMockOutcomeCommand command) {
