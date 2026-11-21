@@ -18,12 +18,14 @@ public class HmacCardFingerprintHasher implements CardFingerprintHasher {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final int LAST4_LEN = 4;
+    private static final int MIN_SECRET_BYTES = 32;
 
     private final byte[] secretKeyBytes;
 
     public HmacCardFingerprintHasher(String secret) {
-        if (secret == null || secret.isBlank()) {
-            throw new IllegalArgumentException("payment.card.fingerprint-secret must not be blank");
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalArgumentException(
+                    "payment.card.fingerprint-secret must be at least " + MIN_SECRET_BYTES + " bytes");
         }
         this.secretKeyBytes = secret.getBytes(StandardCharsets.UTF_8);
     }

@@ -271,7 +271,7 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       PAYMENT_GATEWAY_PROVIDER: mock
       PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:-change-me-min32-secret-webhook-key}"
-      PAYMENT_CARD_FINGERPRINT_SECRET: "${PAYMENT_CARD_FINGERPRINT_SECRET:-change-me-min32-card-fingerprint-key}"
+      PAYMENT_CARD_FINGERPRINT_SECRET: "${PAYMENT_CARD_FINGERPRINT_SECRET:?PAYMENT_CARD_FINGERPRINT_SECRET es obligatoria: genera una clave de 32+ caracteres (ver apps/symbiolink-ms-payment/.env.example)}"
       PAYMENT_MOCK_CHECKOUT_BASE_URL: "http://localhost:${WEB_CLIENT_PORT:-4200}/dashboard/payments/mock-checkout"
     expose:
       - "8083"

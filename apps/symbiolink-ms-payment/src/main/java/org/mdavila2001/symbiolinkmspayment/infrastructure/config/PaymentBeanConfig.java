@@ -71,7 +71,7 @@ public class PaymentBeanConfig {
 
     @Bean
     public CardFingerprintHasher cardFingerprintHasher(
-            @Value("${payment.card.fingerprint-secret:change-me-min32-card-fingerprint-key}") String secret) {
+            @Value("${payment.card.fingerprint-secret}") String secret) {
         return new HmacCardFingerprintHasher(secret);
     }
 

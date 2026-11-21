@@ -10,6 +10,17 @@ import org.mdavila2001.symbiolinkmspayment.domain.model.SimulatedCardDescriptor;
 
 class HmacCardFingerprintHasherTest {
 
+    @org.junit.jupiter.api.Test
+    void rejectsABlankOrTooShortSecretSoTheServiceNeverStartsWithAWeakKey() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new HmacCardFingerprintHasher(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new HmacCardFingerprintHasher("  "))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new HmacCardFingerprintHasher("short-secret"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("32");
+    }
+
     @Test
     void computesDeterministicIrreversibleHmacAndDetectsBrands() {
         HmacCardFingerprintHasher hasher = new HmacCardFingerprintHasher("super-secret-fingerprint-key-32!!");
