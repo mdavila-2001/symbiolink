@@ -1,6 +1,6 @@
-import type { BioLinkNode } from './bio-link.model';
+import type { BioLinkNode, DividerStyle } from './bio-link.model';
 
-export type CustomBlockType = 'HEADER' | 'MEDIA_EMBED' | 'CONTACT';
+export type CustomBlockType = 'HEADER' | 'MEDIA_EMBED' | 'CONTACT' | 'DIVIDER';
 
 export interface HeaderBlockConfig {
   readonly heading: string;
@@ -20,6 +20,12 @@ export interface ContactBlockConfig {
   readonly phone?: string;
   readonly location?: string;
   readonly website?: string;
+}
+
+export interface DividerBlockConfig {
+  readonly style?: DividerStyle;
+  readonly label?: string;
+  readonly spacingPx?: number;
 }
 
 export interface ContentBlockDto {
@@ -73,6 +79,8 @@ export function toPublicBlockNode(block: ContentBlockDto): BioLinkNode | undefin
       return toMediaNode(block, config);
     case 'CONTACT':
       return toContactNode(block, config);
+    case 'DIVIDER':
+      return toDividerNode(block, config);
     default:
       return undefined;
   }
@@ -137,6 +145,42 @@ function toContactNode(
     phone: asNonEmptyText(config['phone']),
     location: asNonEmptyText(config['location']),
     website: asNonEmptyText(config['website']),
+    position: block.sortOrder,
+    isActive: block.active,
+  };
+}
+
+const DEFAULT_DIVIDER_SPACING_PX = 20;
+const MIN_DIVIDER_SPACING_PX = 4;
+const MAX_DIVIDER_SPACING_PX = 64;
+
+function normalizeDividerStyle(raw: unknown): DividerStyle {
+  const upper = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  if (upper === 'DASHED' || upper === 'SPACE') {
+    return upper;
+  }
+  return 'SOLID';
+}
+
+function normalizeDividerSpacing(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_DIVIDER_SPACING_PX;
+  }
+  return Math.min(MAX_DIVIDER_SPACING_PX, Math.max(MIN_DIVIDER_SPACING_PX, Math.round(raw)));
+}
+
+function toDividerNode(
+  block: ContentBlockDto,
+  config: Readonly<Record<string, unknown>>,
+): BioLinkNode {
+  const label = asNonEmptyText(config['label']);
+  return {
+    id: block.id,
+    kind: 'DIVIDER',
+    title: label ?? 'Separador',
+    style: normalizeDividerStyle(config['style']),
+    label,
+    spacingPx: normalizeDividerSpacing(config['spacingPx']),
     position: block.sortOrder,
     isActive: block.active,
   };

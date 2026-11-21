@@ -11,6 +11,7 @@
   border-radius: var(--sl-radius-lg);
   background-color: var(--sl-color-surface);
   box-shadow: var(--sl-shadow-card);
+  transition: border-color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 .panel--subtle {
@@ -76,4 +77,11 @@
 .panel__footer:empty,
 .panel__body:empty {
   display: none;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--sl-space-4);
+    gap: var(--sl-space-3);
+  }
 }

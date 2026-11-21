@@ -59,22 +59,29 @@ describe('DashboardNavbarComponent', () => {
   it('Given activeTab LINKS, When rendered, Then only that nav button has aria-current page', async () => {
     const { navItems } = await render('LINKS');
 
-    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    expect(navItems.map((item) => item.getAttribute('aria-current'))).toEqual([
+      'page',
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('Given the themes and blocks nav buttons, When clicked, Then tabSelected emits the corresponding tab', async () => {
     const { navItems, tabs } = await render();
     (navItems[1] as HTMLButtonElement).click();
     (navItems[2] as HTMLButtonElement).click();
+    (navItems[3] as HTMLButtonElement).click();
 
-    expect(tabs).toEqual(['BLOCKS', 'THEMES']);
+    expect(tabs).toEqual(['BLOCKS', 'THEMES', 'DESIGN']);
   });
 
-  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5", "0", "4", and "0/8"', async () => {
+  it('Given the quota and the catalog size, When rendered, Then the badges read "4/5", "0", "4", "PRO", and "0/8"', async () => {
     const { navItems } = await render();
     const details = navItems.map((item) => item.querySelector('app-badge')?.textContent?.trim());
 
-    expect(details).toEqual(['4/5', '0', '4', '0/8']);
+    expect(details).toEqual(['4/5', '0', '4', 'PRO', '0/8']);
   });
 
   it('Given the unlimited Pro quota, When rendered, Then the links badge shows the infinity sign', async () => {

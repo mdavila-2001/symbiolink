@@ -26,6 +26,9 @@ interface BlockFormDraft {
   readonly phone: string;
   readonly location: string;
   readonly website: string;
+  readonly dividerStyle: string;
+  readonly dividerLabel: string;
+  readonly dividerSpacingPx: string;
 }
 
 const EMPTY_DRAFT: BlockFormDraft = {
@@ -40,6 +43,9 @@ const EMPTY_DRAFT: BlockFormDraft = {
   phone: '',
   location: '',
   website: '',
+  dividerStyle: 'SOLID',
+  dividerLabel: '',
+  dividerSpacingPx: '20',
 };
 
 @Component({
@@ -87,7 +93,11 @@ export class ContentBlocksEditorComponent {
 
   protected updateField(field: keyof BlockFormDraft, event: Event): void {
     const target = event.target;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    ) {
       this.draft.update((d) => ({ ...d, [field]: target.value }));
       this.validationError.set(null);
     }
@@ -151,6 +161,11 @@ export class ContentBlocksEditorComponent {
     if (block.type === 'MEDIA_EMBED') {
       return String(cfg['caption'] ?? 'Imagen multimedia');
     }
+    if (block.type === 'DIVIDER') {
+      const dividerLabel = typeof cfg['label'] === 'string' && cfg['label'].trim() ? cfg['label'] : '';
+      const style = typeof cfg['style'] === 'string' ? cfg['style'] : 'SOLID';
+      return dividerLabel ? `Separador · ${dividerLabel}` : `Separador (${style})`;
+    }
     return String(cfg['label'] ?? 'Contacto');
   }
 }
@@ -158,6 +173,7 @@ export class ContentBlocksEditorComponent {
 function draftFromConfig(rawConfig: string): BlockFormDraft {
   const cfg = parseBlockConfig(rawConfig);
   const str = (key: string) => (typeof cfg[key] === 'string' ? (cfg[key] as string) : '');
+  const spacing = typeof cfg['spacingPx'] === 'number' ? String(cfg['spacingPx']) : '20';
   return {
     heading: str('heading') || str('text'),
     body: str('body'),
@@ -170,6 +186,9 @@ function draftFromConfig(rawConfig: string): BlockFormDraft {
     phone: str('phone'),
     location: str('location'),
     website: str('website'),
+    dividerStyle: str('style') || 'SOLID',
+    dividerLabel: str('label'),
+    dividerSpacingPx: spacing,
   };
 }
 
@@ -188,7 +207,27 @@ function buildConfigPayload(
   if (type === 'MEDIA_EMBED') {
     return buildMediaPayload(draft);
   }
+  if (type === 'DIVIDER') {
+    return buildDividerPayload(draft);
+  }
   return buildContactPayload(draft);
+}
+
+const DIVIDER_SPACING_MIN = 4;
+const DIVIDER_SPACING_MAX = 64;
+
+function buildDividerPayload(draft: BlockFormDraft): string | { readonly error: string } {
+  const style = draft.dividerStyle.trim().toUpperCase() || 'SOLID';
+  const spacing = Number(draft.dividerSpacingPx || '20');
+  if (!Number.isInteger(spacing) || spacing < DIVIDER_SPACING_MIN || spacing > DIVIDER_SPACING_MAX) {
+    return { error: 'El espaciado del separador debe estar entre 4 y 64 px.' };
+  }
+  const label = draft.dividerLabel.trim();
+  return JSON.stringify({
+    style,
+    spacingPx: spacing,
+    ...(label ? { label } : {}),
+  });
 }
 
 function buildMediaPayload(draft: BlockFormDraft): string | { readonly error: string } {

@@ -148,4 +148,22 @@ describe('CompositeBlockRendererComponent', () => {
     expect(contactRoot.querySelector('a[href^="tel:"]')).not.toBeNull();
     expect(contactRoot.querySelector('a[target="_blank"]')?.getAttribute('rel')).toBe('noopener noreferrer');
   });
+
+  it('Given DIVIDER node, When rendered, Then styled separator with label and spacing variable renders', async () => {
+    const dividerRoot = await render({
+      id: 'd1',
+      kind: 'DIVIDER',
+      title: 'Proyectos destacados',
+      style: 'DASHED',
+      label: 'Proyectos destacados',
+      spacingPx: 28,
+      position: 6,
+      isActive: true,
+    });
+    const divider = dividerRoot.querySelector('.block-divider') as HTMLElement | null;
+    expect(divider?.getAttribute('data-style')).toBe('DASHED');
+    expect(divider?.style.getPropertyValue('--divider-space')).toBe('28px');
+    expect(dividerRoot.querySelector('hr.block-divider__line')).not.toBeNull();
+    expect(dividerRoot.querySelector('.block-divider__label')?.textContent?.trim()).toBe('Proyectos destacados');
+  });
 });

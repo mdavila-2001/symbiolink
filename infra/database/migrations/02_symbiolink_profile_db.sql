@@ -101,12 +101,12 @@ CREATE TABLE IF NOT EXISTS profile_core.content_blocks (
         REFERENCES profile_core.profiles(id) ON DELETE CASCADE,
     CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id)
         REFERENCES profile_core.content_blocks(id) ON DELETE CASCADE,
-    CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER', 'CONTACT'))
+    CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER', 'CONTACT', 'DIVIDER'))
 );
 
 ALTER TABLE profile_core.content_blocks DROP CONSTRAINT IF EXISTS ck_blocks_type;
 ALTER TABLE profile_core.content_blocks
-    ADD CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER', 'CONTACT'));
+    ADD CONSTRAINT ck_blocks_type CHECK (type IN ('LINK', 'HEADER', 'SOCIALS_GROUP', 'MEDIA_EMBED', 'CONTAINER', 'CONTACT', 'DIVIDER'));
 
 CREATE INDEX IF NOT EXISTS idx_blocks_profile_sort ON profile_core.content_blocks(profile_id, sort_order ASC);
 

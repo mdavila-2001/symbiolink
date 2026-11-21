@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   asContactBlock,
+  asDividerBlock,
   asMediaEmbed,
   asSectionDivider,
   asSocialGroup,
@@ -37,6 +38,7 @@ export class CompositeBlockRendererComponent {
   protected readonly standardLink = computed(() => asStandardLink(this.node()));
   protected readonly mediaEmbed = computed(() => asMediaEmbed(this.node()));
   protected readonly contactBlock = computed(() => asContactBlock(this.node()));
+  protected readonly dividerBlock = computed(() => asDividerBlock(this.node()));
   protected readonly socialGroup = computed(() => asSocialGroup(this.node()));
 
   protected readonly mediaActionLabel = MEDIA_ACTION_LABEL;

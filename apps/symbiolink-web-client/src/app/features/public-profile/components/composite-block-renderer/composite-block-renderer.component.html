@@ -78,6 +78,22 @@
       </section>
     }
   }
+  @case ('DIVIDER') {
+    @if (dividerBlock(); as divider) {
+      <div
+        class="block-divider"
+        [attr.data-style]="divider.style"
+        [style.--divider-space]="divider.spacingPx + 'px'"
+      >
+        @if (divider.style !== 'SPACE') {
+          <hr class="block-divider__line" />
+        }
+        @if (divider.label) {
+          <span class="block-divider__label">{{ divider.label }}</span>
+        }
+      </div>
+    }
+  }
   @case ('SOCIAL_GROUP') {
     @if (socialGroup(); as social) {
       <section class="block">

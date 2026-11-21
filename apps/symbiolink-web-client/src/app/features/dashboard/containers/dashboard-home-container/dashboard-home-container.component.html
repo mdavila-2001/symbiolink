@@ -7,6 +7,7 @@
     [catalogSize]="catalogSize()"
     [socialLinksCount]="facade.socialLinks().length"
     [blocksCount]="facade.blocks().length"
+    [customTemplatesCount]="facade.customTemplates().length"
     [isAdmin]="isAdmin()"
     (tabSelected)="selectStudioTab($event)"
     (profileSelected)="facade.selectProfile($event)"
@@ -167,6 +168,26 @@
                   (templateSelected)="facade.selectTemplate($event)"
                 />
               }
+              @case ('DESIGN') {
+                <app-studio-design-panel
+                  [baseTheme]="facade.activeTheme()"
+                  [activeTokens]="facade.effectiveThemeTokens()"
+                  [customTemplates]="facade.customTemplates()"
+                  [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
+                  [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
+                  [saving]="facade.savingCustomTemplate()"
+                  [uploadingImage]="uploadingStudioBg()"
+                  [uploadedBgUrl]="studioBgUploadUrl()"
+                  [currentPlan]="facade.quota().planCode"
+                  (tokensPreviewed)="handlePreviewTokens($event)"
+                  (customTemplateSaved)="handleSaveCustomTemplate($event)"
+                  (customTemplateApplied)="facade.applyCustomTemplate($event)"
+                  (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
+                  (resetToBaseRequested)="facade.resetToBaseTemplate()"
+                  (backgroundUploadRequested)="handleStudioBgUpload($event)"
+                  (upgradeRequested)="changePlan($event)"
+                />
+              }
               @case ('PROFILE') {
                 <app-profile-details-form
                   [profile]="facade.activeProfile()"
@@ -190,13 +211,87 @@
           </div>
 
           <app-live-device-preview
+            class="studio__stage"
             [profile]="facade.activeProfile()"
             [nodes]="facade.nodes()"
             [blocks]="facade.blocks()"
             [socialLinks]="facade.socialLinks()"
             [theme]="facade.activeTheme()"
             [themeVariables]="themeVariables()"
+            [interactive]="true"
+            [selectedItemId]="selectedStageItem()?.id ?? null"
+            [clicksByTargetId]="facade.clicksByTargetId()"
+            [saving]="facade.savingBlocks() || facade.savingProfileDetails()"
+            (itemSelected)="handleStageSelect($event)"
+            (quickMoveUp)="handleStageMove($event, -1)"
+            (quickMoveDown)="handleStageMove($event, 1)"
+            (quickToggleHide)="handleStageToggleHide($event)"
+            (quickDuplicateLink)="facade.duplicateLinkNode($event)"
+            (quickDelete)="handleStageDelete($event)"
+            (quickReorderLinks)="facade.reorderNodes($event.sourceId, $event.targetId)"
           />
+
+          <aside class="studio__inspector" aria-label="Inspector y estudio visual">
+            <div class="inspector-tabs" role="tablist" aria-label="Modo del panel derecho">
+              <button
+                type="button"
+                role="tab"
+                class="inspector-tab"
+                [attr.aria-selected]="rightInspectorMode() === 'ELEMENT' || activeTab() === 'DESIGN'"
+                (click)="setInspectorMode('ELEMENT')"
+              >
+                Inspector de elemento
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="inspector-tab"
+                [attr.aria-selected]="rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN'"
+                (click)="setInspectorMode('STYLE')"
+              >
+                Estilo Canva
+              </button>
+            </div>
+
+            @if (rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN') {
+              <app-studio-design-panel
+                [baseTheme]="facade.activeTheme()"
+                [activeTokens]="facade.effectiveThemeTokens()"
+                [customTemplates]="facade.customTemplates()"
+                [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
+                [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
+                [saving]="facade.savingCustomTemplate()"
+                [uploadingImage]="uploadingStudioBg()"
+                [uploadedBgUrl]="studioBgUploadUrl()"
+                [currentPlan]="facade.quota().planCode"
+                (tokensPreviewed)="handlePreviewTokens($event)"
+                (customTemplateSaved)="handleSaveCustomTemplate($event)"
+                (customTemplateApplied)="facade.applyCustomTemplate($event)"
+                (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
+                (resetToBaseRequested)="facade.resetToBaseTemplate()"
+                (backgroundUploadRequested)="handleStudioBgUpload($event)"
+                (upgradeRequested)="changePlan($event)"
+              />
+            } @else {
+              <app-studio-inspector
+                [selectedCategory]="selectedStageItem()?.category ?? null"
+                [profile]="facade.activeProfile()"
+                [selectedLink]="selectedLink()"
+                [selectedBlock]="selectedBlock()"
+                [socialLinksCount]="facade.socialLinks().length"
+                [clicksCount]="selectedClicksCount()"
+                [saving]="facade.savingProfileDetails() || facade.savingBlocks()"
+                (openSectionRequested)="selectStudioTab($event)"
+                (profileSaved)="facade.updateProfileDetails($event)"
+                (linkSaved)="handleUpdateLink($event)"
+                (linkToggledActive)="$event.currentlyActive ? facade.deactivateNode($event.id) : facade.activateNode($event.id)"
+                (linkDeleted)="facade.removeNode($event)"
+                (blockToggledActive)="facade.updateContentBlock($event.id, { active: !$event.currentlyActive })"
+                (blockDeleted)="facade.deleteContentBlock($event)"
+                (selectionCleared)="selectedStageItem.set(null)"
+              />
+            }
+          </aside>
         </div>
       }
     }

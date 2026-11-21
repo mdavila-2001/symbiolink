@@ -26,7 +26,8 @@
 }
 
 .block-field input,
-.block-field textarea {
+.block-field textarea,
+.block-field select {
   min-height: var(--sl-control-lg);
   padding: var(--sl-space-2) var(--sl-space-3);
   border: var(--sl-border-width-strong) solid var(--sl-color-border-strong);

@@ -104,7 +104,7 @@ export class AnalyticsStatsContainerComponent implements OnInit {
   protected readonly linkTitlesById = computed<Readonly<Record<string, string>>>(() => {
     const entries: Record<string, string> = {};
     for (const node of this.facade.nodes()) {
-      entries[node.id] = node.title;
+      entries[node.id] = node.kind === 'DIVIDER' ? (node.label ?? 'Separador') : node.title;
     }
     for (const social of this.facade.socialLinks()) {
       if (social.id) {

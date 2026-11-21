@@ -42,6 +42,7 @@ export class DashboardNavbarComponent {
   readonly catalogSize = input.required<number>();
   readonly socialLinksCount = input<number>(0);
   readonly blocksCount = input<number>(0);
+  readonly customTemplatesCount = input<number>(0);
   readonly isAdmin = input<boolean>(false);
 
   readonly tabSelected = output<StudioSectionTab>();
@@ -52,10 +53,16 @@ export class DashboardNavbarComponent {
   readonly logoutRequested = output<void>();
 
   protected readonly navItems = computed<readonly NavItem[]>(() => {
+    const customQuota = this.quota().maxCustomTemplates;
+    const designDetail =
+      customQuota === 0 || (customQuota === undefined && this.quota().planCode === 'BASICO')
+        ? 'PRO'
+        : `${this.customTemplatesCount()}/${quotaLimitLabel(customQuota ?? (this.quota().planCode === 'ULTRA' ? 5 : 1))}`;
     const details: Readonly<Record<StudioSectionTab, string>> = {
       LINKS: `${this.quota().usedActiveLinks}/${quotaLimitLabel(this.quota().maxActiveLinks)}`,
       BLOCKS: String(this.blocksCount()),
       THEMES: String(this.catalogSize()),
+      DESIGN: designDetail,
       PROFILE: `${this.socialLinksCount()}/8`,
     };
     return STUDIO_SECTION_TABS.map((tab) => ({ ...tab, detail: details[tab.id] }));

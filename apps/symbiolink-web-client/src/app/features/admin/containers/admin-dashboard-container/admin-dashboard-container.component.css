@@ -7,6 +7,9 @@
 }
 
 .admin-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -87,4 +90,15 @@
 
 .problem-container {
   margin-bottom: var(--sl-space-2);
+}
+
+@media (max-width: 640px) {
+  .admin-navbar,
+  .admin-content {
+    padding: var(--sl-space-4);
+  }
+
+  .admin-tabs-nav {
+    padding: var(--sl-space-2) var(--sl-space-4) 0;
+  }
 }

@@ -3,13 +3,18 @@ import type {
   TemplateViewDto,
   UpdateTemplateCommand,
 } from '../../../../core/models/template-api.model';
-import type {
-  AnimationType,
-  BackgroundMediaTokens,
-  ButtonVariant,
-  TemplateCategory,
-  TemplateTokens,
+import {
+  ANIMATION_TYPES,
+  BUTTON_VARIANTS,
+  STUDIO_FONT_OPTIONS,
+  type AnimationType,
+  type BackgroundMediaTokens,
+  type ButtonVariant,
+  type TemplateCategory,
+  type TemplateTokens,
 } from '../../../../core/models/theme-template.model';
+
+export { ANIMATION_TYPES, BUTTON_VARIANTS, STUDIO_FONT_OPTIONS };
 
 export type TemplateMediaTarget = 'preview' | 'background';
 export type TemplateStudioSection = 'IDENTITY' | 'PALETTE' | 'INTERACTION' | 'JSON';
@@ -67,16 +72,6 @@ export interface TemplateEditorDraft {
   readonly customCssVariables: Readonly<Record<string, string>>;
 }
 
-export const STUDIO_FONT_OPTIONS: readonly string[] = [
-  'Inter, sans-serif',
-  'Plus Jakarta Sans, sans-serif',
-  'Merriweather, serif',
-  'Space Grotesk, sans-serif',
-  'JetBrains Mono, monospace',
-];
-
-export const BUTTON_VARIANTS: readonly ButtonVariant[] = ['SOLID', 'OUTLINE', 'SOFT', 'GHOST'];
-export const ANIMATION_TYPES: readonly AnimationType[] = ['NONE', 'FADE', 'PULSE', 'BOUNCE', 'SHIMMER'];
 const HEX_COLOR_REGEX = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/;
 const PREVIEW_URL_REGEX = /^(https?:\/\/.*|\/api\/v1\/media\/files\/.*|\/assets\/.*)$/i;
 

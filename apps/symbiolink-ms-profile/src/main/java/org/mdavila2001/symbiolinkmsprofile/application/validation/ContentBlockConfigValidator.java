@@ -3,7 +3,9 @@ package org.mdavila2001.symbiolinkmsprofile.application.validation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.mdavila2001.symbiolinkmsprofile.domain.composite.BlockType;
 import org.mdavila2001.symbiolinkmsprofile.domain.exception.InvalidAvatarUrlException;
@@ -21,6 +23,10 @@ public class ContentBlockConfigValidator {
     private static final int CONTACT_LABEL_MAX_LENGTH = 120;
     private static final int EMAIL_MAX_LENGTH = 254;
     private static final int LOCATION_MAX_LENGTH = 140;
+    private static final int DIVIDER_LABEL_MAX_LENGTH = 80;
+    private static final int DIVIDER_STYLE_MAX_LENGTH = 16;
+    private static final int DIVIDER_MIN_SPACING_PX = 4;
+    private static final int DIVIDER_MAX_SPACING_PX = 64;
     private static final int LINK_MAX_LENGTH = AvatarUrl.MAX_LENGTH;
     private static final int WEBSITE_MAX_LENGTH = 512;
 
@@ -32,10 +38,13 @@ public class ContentBlockConfigValidator {
     private static final String FIELD_ALT_TEXT = "altText";
     private static final String FIELD_LINK_URL = "linkUrl";
     private static final String FIELD_LABEL = "label";
+    private static final String FIELD_STYLE = "style";
+    private static final String FIELD_SPACING_PX = "spacingPx";
     private static final String FIELD_EMAIL = "email";
     private static final String FIELD_PHONE = "phone";
     private static final String FIELD_LOCATION = "location";
     private static final String FIELD_WEBSITE = "website";
+    private static final Set<String> ALLOWED_DIVIDER_STYLES = Set.of("SOLID", "DASHED", "SPACE");
     private static final String BLOCK_FIELD_PREFIX = "Block field '";
     private static final String JSON_OBJECT_REQUIRED_MSG = "Block configuration must be a JSON object";
 
@@ -55,6 +64,7 @@ public class ContentBlockConfigValidator {
             case HEADER -> validateHeader(tree);
             case MEDIA_EMBED -> validateMediaEmbed(tree);
             case CONTACT -> validateContact(tree);
+            case DIVIDER -> validateDivider(tree);
             case LINK, CONTAINER, SOCIALS_GROUP -> {
                 // Non-custom block types only require a valid JSON object payload.
             }
@@ -106,6 +116,33 @@ public class ContentBlockConfigValidator {
         if (email.isEmpty() && phone.isEmpty() && location.isEmpty() && website.isEmpty()) {
             throw new InvalidBlockException(
                     "CONTACT block requires at least one of email, phone, location, or website");
+        }
+    }
+
+    private void validateDivider(JsonNode tree) {
+        String rawStyle = readOptionalText(tree, FIELD_STYLE, DIVIDER_STYLE_MAX_LENGTH);
+        if (!rawStyle.isEmpty() && !ALLOWED_DIVIDER_STYLES.contains(rawStyle.toUpperCase(Locale.ROOT))) {
+            throw new InvalidBlockException("DIVIDER style must be SOLID, DASHED, or SPACE");
+        }
+        readOptionalText(tree, FIELD_LABEL, DIVIDER_LABEL_MAX_LENGTH);
+        validateOptionalSpacing(tree);
+    }
+
+    private void validateOptionalSpacing(JsonNode tree) {
+        JsonNode spacingNode = tree.get(FIELD_SPACING_PX);
+        if (spacingNode == null || spacingNode.isNull()) {
+            return;
+        }
+        if (!spacingNode.isIntegralNumber()) {
+            throw new InvalidBlockException(
+                    BLOCK_FIELD_PREFIX + FIELD_SPACING_PX + "' must be an integer between "
+                            + DIVIDER_MIN_SPACING_PX + " and " + DIVIDER_MAX_SPACING_PX);
+        }
+        int spacing = spacingNode.asInt();
+        if (spacing < DIVIDER_MIN_SPACING_PX || spacing > DIVIDER_MAX_SPACING_PX) {
+            throw new InvalidBlockException(
+                    BLOCK_FIELD_PREFIX + FIELD_SPACING_PX + "' must be between "
+                            + DIVIDER_MIN_SPACING_PX + " and " + DIVIDER_MAX_SPACING_PX);
         }
     }
 

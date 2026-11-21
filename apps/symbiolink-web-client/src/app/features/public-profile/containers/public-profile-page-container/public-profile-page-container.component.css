@@ -57,11 +57,18 @@
   color: var(--theme-ink);
   font-weight: var(--sl-weight-semibold);
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stage__claim:focus-visible {
+  outline: 2px solid var(--theme-accent, var(--theme-ink));
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 @media (max-width: 768px) {
   .stage {
-    padding: var(--sl-space-12) var(--sl-space-4) var(--sl-space-14);
+    padding: var(--sl-space-10) var(--sl-space-4) var(--sl-space-14);
   }
 }
 

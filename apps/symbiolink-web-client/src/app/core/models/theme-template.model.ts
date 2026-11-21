@@ -18,6 +18,17 @@ export type ButtonVariant = 'SOLID' | 'OUTLINE' | 'SOFT' | 'GHOST';
 
 export type AnimationType = 'NONE' | 'PULSE' | 'FADE' | 'BOUNCE' | 'SHIMMER';
 
+export const STUDIO_FONT_OPTIONS: readonly string[] = [
+  'Inter, sans-serif',
+  'Plus Jakarta Sans, sans-serif',
+  'Merriweather, serif',
+  'Space Grotesk, sans-serif',
+  'JetBrains Mono, monospace',
+];
+
+export const BUTTON_VARIANTS: readonly ButtonVariant[] = ['SOLID', 'OUTLINE', 'SOFT', 'GHOST'];
+export const ANIMATION_TYPES: readonly AnimationType[] = ['NONE', 'FADE', 'PULSE', 'BOUNCE', 'SHIMMER'];
+
 export interface GlobalTokens {
   readonly fontFamily: string;
   readonly backgroundColor: string;

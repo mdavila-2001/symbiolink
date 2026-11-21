@@ -109,12 +109,26 @@ export interface SocialGroupNode {
   readonly isActive: boolean;
 }
 
+export type DividerStyle = 'SOLID' | 'DASHED' | 'SPACE';
+
+export interface DividerNode {
+  readonly id: LinkId;
+  readonly kind: 'DIVIDER';
+  readonly title: string;
+  readonly style: DividerStyle;
+  readonly label?: string;
+  readonly spacingPx: number;
+  readonly position: number;
+  readonly isActive: boolean;
+}
+
 export type BioLinkNode =
   | SectionDividerNode
   | StandardLinkNode
   | MediaEmbedNode
   | ContactBlockNode
-  | SocialGroupNode;
+  | SocialGroupNode
+  | DividerNode;
 
 export interface PublicProfileReadModel {
   readonly profile: UserProfileSummary;
@@ -176,4 +190,8 @@ export function asContactBlock(node: BioLinkNode): ContactBlockNode | undefined 
 
 export function asSocialGroup(node: BioLinkNode): SocialGroupNode | undefined {
   return node.kind === 'SOCIAL_GROUP' ? node : undefined;
+}
+
+export function asDividerBlock(node: BioLinkNode): DividerNode | undefined {
+  return node.kind === 'DIVIDER' ? node : undefined;
 }

@@ -16,6 +16,7 @@
 
 .stats-topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sl-space-4);
@@ -68,7 +69,7 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: var(--sl-space-4);
 }
 
@@ -81,6 +82,13 @@
   border: var(--sl-border-width) solid var(--sl-color-border);
   border-radius: var(--sl-radius-lg);
   box-shadow: var(--sl-shadow-card);
+  transition: border-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+@media (hover: hover) {
+  .kpi-card:hover {
+    border-color: var(--sl-color-border-strong);
+  }
 }
 
 .kpi-card__label {

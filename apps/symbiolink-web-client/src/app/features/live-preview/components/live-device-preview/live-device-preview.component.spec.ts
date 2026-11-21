@@ -115,4 +115,32 @@ describe('LiveDevicePreviewComponent', () => {
     expect(root.getAttribute('role')).toBe('complementary');
     expect(root.getAttribute('aria-label')).toBe('Previsualizador móvil en tiempo real');
   });
+
+  it('Given interactive mode and Desktop toggle, When clicked, Then viewport expands and quick actions appear on selected node', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveDevicePreviewComponent],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const theme = TestBed.inject(ThemeEngineService).findById('minimal');
+    const fixture = TestBed.createComponent(LiveDevicePreviewComponent);
+    fixture.componentRef.setInput('profile', PROFILE);
+    fixture.componentRef.setInput('nodes', [LINK]);
+    fixture.componentRef.setInput('theme', theme);
+    fixture.componentRef.setInput('themeVariables', toThemeCssVariables(theme.tokens));
+    fixture.componentRef.setInput('interactive', true);
+    fixture.componentRef.setInput('selectedItemId', 'l1');
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const phone = root.querySelector('[data-ui="phone-viewport"]');
+    expect(phone?.hasAttribute('inert')).toBe(false);
+    expect(root.querySelector('.stage-quick-bar')).not.toBeNull();
+
+    const desktopBtn = Array.from(root.querySelectorAll('.viewport-btn')).find((b) =>
+      b.textContent?.includes('Desktop'),
+    ) as HTMLButtonElement | undefined;
+    desktopBtn?.click();
+    fixture.detectChanges();
+    expect(phone?.classList.contains('phone--desktop')).toBe(true);
+  });
 });

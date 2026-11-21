@@ -48,26 +48,85 @@ const SOCIAL: BioLinkNode = {
 describe('toPreviewRows', () => {
   it('Given a section, When mapped, Then it becomes a heading row', () => {
     expect(toPreviewRows([SECTION])).toEqual([
-      { kind: 'heading', id: 's1', title: 'Publicaciones' },
+      { kind: 'heading', id: 's1', sourceId: 's1', sourceKind: 'BLOCK', title: 'Publicaciones' },
     ]);
   });
 
   it('Given a link, When mapped, Then it becomes a link row with its slug and action label', () => {
     expect(toPreviewRows([LINK])).toEqual([
-      { kind: 'link', id: 'l1', href: '/go/1', title: 'Guía hexagonal', actionLabel: 'Leer guía' },
+      {
+        kind: 'link',
+        id: 'l1',
+        sourceId: 'l1',
+        sourceKind: 'LINK',
+        href: '/go/1',
+        title: 'Guía hexagonal',
+        actionLabel: 'Leer guía',
+      },
     ]);
   });
 
   it('Given a media embed, When mapped, Then it becomes a link row labelled Escuchar', () => {
     expect(toPreviewRows([MEDIA])).toEqual([
-      { kind: 'link', id: 'm1', href: '/go/ep42', title: 'Episodio 42', actionLabel: 'Escuchar' },
+      {
+        kind: 'link',
+        id: 'm1',
+        sourceId: 'm1',
+        sourceKind: 'BLOCK',
+        href: '/go/ep42',
+        title: 'Episodio 42',
+        actionLabel: 'Escuchar',
+      },
     ]);
   });
 
   it('Given a social group, When mapped, Then it yields one Abrir row per channel', () => {
     expect(toPreviewRows([SOCIAL])).toEqual([
-      { kind: 'link', id: 'g1-0', href: '/go/gh', title: 'GitHub', actionLabel: 'Abrir' },
-      { kind: 'link', id: 'g1-1', href: '/go/li', title: 'LinkedIn', actionLabel: 'Abrir' },
+      {
+        kind: 'link',
+        id: 'g1-0',
+        sourceId: 'g1',
+        sourceKind: 'SOCIAL',
+        href: '/go/gh',
+        title: 'GitHub',
+        actionLabel: 'Abrir',
+      },
+      {
+        kind: 'link',
+        id: 'g1-1',
+        sourceId: 'g1',
+        sourceKind: 'SOCIAL',
+        href: '/go/li',
+        title: 'LinkedIn',
+        actionLabel: 'Abrir',
+      },
+    ]);
+  });
+
+  it('Given a divider node, When mapped, Then it yields a divider row preserving style and spacing', () => {
+    expect(
+      toPreviewRows([
+        {
+          id: 'd1',
+          kind: 'DIVIDER',
+          title: 'Sección',
+          label: 'Sección',
+          style: 'DASHED',
+          spacingPx: 24,
+          position: 5,
+          isActive: true,
+        },
+      ]),
+    ).toEqual([
+      {
+        kind: 'divider',
+        id: 'd1',
+        sourceId: 'd1',
+        sourceKind: 'BLOCK',
+        style: 'DASHED',
+        label: 'Sección',
+        spacingPx: 24,
+      },
     ]);
   });
 
