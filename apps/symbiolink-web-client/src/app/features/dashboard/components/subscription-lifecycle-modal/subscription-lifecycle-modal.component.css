@@ -23,6 +23,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-5);
+  /* Con la cancelación programada y el reembolso el contenido supera la ventana: que haga scroll dentro del
+     diálogo y no deje el botón de cierre fuera de pantalla. */
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .lifecycle-dialog__header {

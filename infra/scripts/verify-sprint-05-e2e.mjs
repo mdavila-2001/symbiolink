@@ -336,13 +336,12 @@ async function stepFlowBDynamicTemplatesOutbox(ctx) {
     "rebajar template dinamico a gratuito",
   );
 
-  await pollUntil(
-    () => call(ctx.api, `/profiles/${ctx.flowA.profileId}/template`, {
-      method: "PATCH", token: ctx.flowA.accessToken, body: { themeId: dynamicId },
-    }),
-    (r) => r.status === 200,
-    "sincronizacion template.policy.changed (isPremium=false) hacia ms-profile",
-  );
+  // BASICO solo usa los dos temas gratuitos por defecto (minimal y dark): rebajar una plantilla a no premium
+  // no la libera para esa cuenta. Se comprueba que sigue rechazada y que el rechazo es el de la regla de BASICO.
+  const stillDenied = await call(ctx.api, `/profiles/${ctx.flowA.profileId}/template`, {
+    method: "PATCH", token: ctx.flowA.accessToken, body: { themeId: dynamicId },
+  });
+  flow.assertProblem(stillDenied, 403, flow.PROBLEM_TEMPLATE_SELECTION, "BASICO no usa plantillas fuera de minimal y dark");
 
   flow.expectStatus(
     await call(ctx.api, `/admin/templates/${dynamicId}/deactivate`, { method: "PATCH", token: ctx.adminToken }),
@@ -350,11 +349,13 @@ async function stepFlowBDynamicTemplatesOutbox(ctx) {
     "desactivar template dinamico",
   );
   await pollUntil(
-    () => call(ctx.api, `/public/profiles/${ctx.identityA.username}`),
-    (r) => r.status === 200 && (r.body?.themeId ?? r.body?.templateId) === flow.DEFAULT_FALLBACK_THEME_ID,
-    "reset a minimal tras template.deactivated",
+    () => call(ctx.api, `/profiles/${ctx.flowA.profileId}/template`, {
+      method: "PATCH", token: ctx.flowA.accessToken, body: { themeId: dynamicId },
+    }),
+    (r) => r.status === 422 && r.body?.code === flow.PROBLEM_VALIDATION,
+    "sincronizacion template.deactivated hacia ms-profile (plantilla inactiva -> 422)",
   );
-  return `template '${dynamicId}' publicado -> aplicado en BASICO -> desactivado -> reset a minimal`;
+  return `template '${dynamicId}' publicado premium (403) -> rebajado (BASICO sigue en 403) -> desactivado (422)`;
 }
 
 async function stepFlowCAnalyticsCqrs(ctx) {
@@ -436,11 +437,13 @@ async function stepFlowCAnalyticsCqrs(ctx) {
 }
 
 async function stepFlowDAdminTierLimits(ctx) {
-  const plansRes = await call(ctx.api, "/plans");
-  flow.expectStatus(plansRes, 200, "GET /plans catalogo publico");
-  if (!Array.isArray(plansRes.body) || plansRes.body.length < 3) {
+  const plansRes = await call(ctx.api, "/plans", { token: ctx.adminToken });
+  flow.expectStatus(plansRes, 200, "GET /plans catalogo (requiere sesion)");
+  const tiers = Array.isArray(plansRes.body) ? plansRes.body : plansRes.body?.items;
+  if (!Array.isArray(tiers) || tiers.length < 3) {
     throw new Error(`catalogo /plans incompleto: ${JSON.stringify(plansRes.body)}`);
   }
+  flow.expectStatus(await call(ctx.api, "/plans"), 401, "GET /plans sin token");
 
   const adminTemplates = await call(ctx.api, "/admin/templates", { token: ctx.adminToken });
   flow.expectStatus(adminTemplates, 200, "GET /admin/templates");
