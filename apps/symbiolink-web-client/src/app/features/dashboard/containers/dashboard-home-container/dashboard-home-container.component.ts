@@ -54,7 +54,6 @@ import {
 } from '../../../profiles/components/create-profile-modal/create-profile-modal.component';
 import { ProfileDetailsFormComponent } from '../../../profiles/components/profile-details-form/profile-details-form.component';
 import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
-import { BrandingControlCardComponent } from '../../../themes/components/branding-control-card/branding-control-card.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
 import { PlanQuotaSummaryCardComponent } from '../../components/plan-quota-summary-card/plan-quota-summary-card.component';
@@ -86,7 +85,6 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     CreateProfileModalComponent,
     ProfileDetailsFormComponent,
     SocialLinksEditorComponent,
-    BrandingControlCardComponent,
     TemplateSelectorComponent,
     SkeletonLoaderComponent,
     EmptyStateCardComponent,
@@ -162,13 +160,25 @@ export class DashboardHomeContainerComponent implements OnInit {
   );
 
   protected readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
+  protected readonly isTwoColumnTab = computed<boolean>(
+    () => this.activeTab() === 'THEMES' || this.activeTab() === 'PROFILE',
+  );
+  protected readonly showInspector = computed<boolean>(
+    () => this.activeTab() === 'BLOCKS' || this.activeTab() === 'DESIGN',
+  );
+  protected readonly displayedPreviewTheme = computed<ThemeTemplate>(
+    () => this.facade.previewingTemplate() ?? this.facade.activeTheme(),
+  );
+  protected readonly previewActiveDesignName = computed<string | null>(() =>
+    this.facade.previewingTemplate() ? null : (this.facade.activeCustomTemplate()?.name ?? null),
+  );
 
   protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() =>
     this.themeEngine.toCssVariablesMap(this.facade.effectiveThemeTokens()),
   );
 
-  protected readonly filteredTemplates = computed<readonly ThemeTemplate[]>(() =>
-    this.themeEngine.filterByCategory(this.categoryFilter()),
+  protected readonly catalogTemplates = computed<readonly ThemeTemplate[]>(() =>
+    this.themeEngine.catalog(),
   );
 
   protected readonly remainingLinksQuota = computed<number>(() =>
@@ -194,6 +204,12 @@ export class DashboardHomeContainerComponent implements OnInit {
   }
 
   protected selectStudioTab(tab: StudioSectionTab): void {
+    if (tab !== 'THEMES') {
+      if (this.facade.previewingTemplate()) {
+        this.facade.clearTemplatePreview();
+      }
+      this.facade.dismissThemeNotice();
+    }
     this.activeTab.set(tab);
     if (tab === 'THEMES') {
       void this.themeEngine.syncCatalog();

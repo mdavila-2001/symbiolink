@@ -106,7 +106,7 @@ describe('DashboardHomeContainerComponent', () => {
     );
   });
 
-  it('Given the Themes nav button, When clicked, Then the theme selector replaces the editor', async () => {
+  it('Given the Themes nav button, When clicked, Then 2-column layout renders catalog and stage without inspector or duplicate branding card', async () => {
     const { fixture } = await render();
     const root = fixture.nativeElement as HTMLElement;
     const themesButton = Array.from(root.querySelectorAll('button.nav__item')).find((button) =>
@@ -115,9 +115,74 @@ describe('DashboardHomeContainerComponent', () => {
     (themesButton as HTMLButtonElement | undefined)?.click();
     fixture.detectChanges();
 
+    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--two-col')).toBe(
+      true,
+    );
     expect(root.querySelector('app-template-selector')).not.toBeNull();
     expect(root.querySelector('app-link-create-form')).toBeNull();
     expect(root.querySelector('app-live-device-preview')).not.toBeNull();
+    expect(root.querySelector('app-studio-inspector')).toBeNull();
+    expect(root.querySelector('app-branding-control-card')).toBeNull();
+  });
+
+  it('Given BASICO user in THEMES, When previewing PRO theme, restoring, locking PRO apply, and applying free theme, Then stage and state behave cleanly', async () => {
+    const { fixture, facade } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const clickNav = (label: string) => {
+      const btn = Array.from(root.querySelectorAll('button.nav__item')).find((b) =>
+        b.textContent?.includes(label),
+      ) as HTMLButtonElement | undefined;
+      btn?.click();
+      fixture.detectChanges();
+    };
+    const findCard = (name: string) =>
+      Array.from(root.querySelectorAll('app-template-card')).find((card) =>
+        card.textContent?.includes(name),
+      );
+    clickNav('Catálogo de temas');
+
+    findCard('Creator Vibrant')
+      ?.querySelector<HTMLButtonElement>('app-button[data-action="preview"] button')
+      ?.click();
+    fixture.detectChanges();
+
+    const phone = root.querySelector('[data-ui="phone-viewport"]') as HTMLElement | null;
+    expect(facade.activeProfile().activeTemplateId).toBe('minimal');
+    expect(facade.previewingTemplate()?.id).toBe('creator');
+    expect(facade.viewState()).toBe('LOADED');
+    expect(phone?.style.getPropertyValue('--theme-bg')).toBe('#FFF1F2');
+    expect(root.querySelector('.stage-preview-banner')?.textContent).toContain('Creator Vibrant');
+
+    const restoreBannerBtn = Array.from(root.querySelectorAll('.stage-preview-banner button')).find(
+      (b) => b.textContent?.includes('Restaurar'),
+    ) as HTMLButtonElement | undefined;
+    restoreBannerBtn?.click();
+    fixture.detectChanges();
+    expect(facade.previewingTemplate()).toBeNull();
+    expect(phone?.style.getPropertyValue('--theme-bg')).toBe('#FAF9F5');
+
+    findCard('Dark Mode')
+      ?.querySelector<HTMLButtonElement>('app-button[data-action="apply"] button')
+      ?.click();
+    fixture.detectChanges();
+    expect(facade.activeProfile().activeTemplateId).toBe('dark');
+    expect(root.querySelector('.theme-notice')?.textContent).toContain('Dark Mode');
+
+    findCard('Creator Vibrant')
+      ?.querySelector<HTMLButtonElement>('app-button[data-action="preview"] button')
+      ?.click();
+    fixture.detectChanges();
+    clickNav('Árbol de enlaces');
+    expect(facade.previewingTemplate()).toBeNull();
+    expect(facade.customTemplateDraftTokens()).toBeNull();
+
+    clickNav('Catálogo de temas');
+    findCard('Creator Vibrant')
+      ?.querySelector<HTMLButtonElement>('app-button[data-action="apply"] button')
+      ?.click();
+    fixture.detectChanges();
+    expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+    expect(facade.activeProfile().activeTemplateId).toBe('dark');
   });
 
   it('Given the dashboard, When rendered, Then no inline styles remain in the markup', async () => {
@@ -209,7 +274,7 @@ describe('DashboardHomeContainerComponent', () => {
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
-  it('Given the Profile tab button, When clicked, Then profile details form and social links editor render', async () => {
+  it('Given the Profile tab button, When clicked, Then 2-column layout renders profile details form, social links editor and preview without inspector', async () => {
     const { fixture } = await render();
     const root = fixture.nativeElement as HTMLElement;
     const profileBtn = Array.from(root.querySelectorAll('button.nav__item')).find((button) =>
@@ -218,7 +283,28 @@ describe('DashboardHomeContainerComponent', () => {
     profileBtn?.click();
     fixture.detectChanges();
 
+    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--two-col')).toBe(
+      true,
+    );
     expect(root.querySelector('app-profile-details-form')).not.toBeNull();
     expect(root.querySelector('app-social-links-editor')).not.toBeNull();
+    expect(root.querySelector('app-live-device-preview')).not.toBeNull();
+    expect(root.querySelector('app-studio-inspector')).toBeNull();
+  });
+
+  it('Given the Blocks tab button, When clicked, Then 3-column layout preserves editor, stage and inspector', async () => {
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const blocksBtn = Array.from(root.querySelectorAll('button.nav__item')).find((button) =>
+      button.textContent?.includes('Bloques de contenido'),
+    ) as HTMLButtonElement | undefined;
+    blocksBtn?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--two-col')).toBe(
+      false,
+    );
+    expect(root.querySelector('app-live-device-preview')).not.toBeNull();
+    expect(root.querySelector('app-studio-inspector')).not.toBeNull();
   });
 });

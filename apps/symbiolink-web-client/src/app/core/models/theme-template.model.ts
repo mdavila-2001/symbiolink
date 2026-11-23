@@ -107,8 +107,38 @@ export interface TemplateCategoryTab {
   readonly label: string;
 }
 
+const FILTER_ALL = 'ALL' as const;
+const DEFAULT_FONT_LABEL = 'Sans-serif';
+
+export type ThemeToneFilter = typeof FILTER_ALL | 'LIGHT' | 'DARK';
+export type ThemePlanFilter = typeof FILTER_ALL | 'FREE' | 'PRO';
+
+export interface ThemeFilterOption<T extends string> {
+  readonly id: T;
+  readonly label: string;
+}
+
+export interface ThemeFilterCriteria {
+  readonly category: TemplateCategoryFilter;
+  readonly tone: ThemeToneFilter;
+  readonly plan: ThemePlanFilter;
+  readonly query: string;
+}
+
+export const THEME_TONE_FILTER_OPTIONS: readonly ThemeFilterOption<ThemeToneFilter>[] = [
+  { id: FILTER_ALL, label: 'Todos los tonos' },
+  { id: 'LIGHT', label: 'Claros' },
+  { id: 'DARK', label: 'Oscuros' },
+];
+
+export const THEME_PLAN_FILTER_OPTIONS: readonly ThemeFilterOption<ThemePlanFilter>[] = [
+  { id: FILTER_ALL, label: 'Todos los planes' },
+  { id: 'FREE', label: 'Incluido en Básico' },
+  { id: 'PRO', label: 'Plan Pro' },
+];
+
 export const TEMPLATE_CATEGORY_TABS: readonly TemplateCategoryTab[] = [
-  { id: 'ALL', label: 'Todos los temas' },
+  { id: FILTER_ALL, label: 'Todos los temas' },
   { id: 'MINIMAL', label: 'Minimal' },
   { id: 'DARK', label: 'Dark' },
   { id: 'CREATOR', label: 'Creator' },
@@ -168,6 +198,56 @@ function isLightHexColor(hex: string): boolean {
   const g = parseInt(clean.slice(3, 5), 16);
   const b = parseInt(clean.slice(5, 7), 16);
   return (r * 299 + g * 587 + b * 114) / 1000 >= 150;
+}
+
+/** Clasifica un tema por la luminancia de su fondo global para filtrado Claro/Oscuro. */
+export function resolveThemeTone(theme: ThemeTemplate): 'LIGHT' | 'DARK' {
+  return isLightHexColor(theme.tokens.global.backgroundColor) ? 'LIGHT' : 'DARK';
+}
+
+/** Nombre primario legible de la familia tipográfica configurada en el tema. */
+export function formatThemeFontLabel(fontFamily: string): string {
+  const primary = fontFamily.split(',')[0]?.trim().replace(/['"]/g, '') ?? '';
+  return primary.length > 0 ? primary : DEFAULT_FONT_LABEL;
+}
+
+function matchesPlanFilter(theme: ThemeTemplate, plan: ThemePlanFilter): boolean {
+  if (plan === FILTER_ALL) {
+    return true;
+  }
+  return plan === 'PRO' ? theme.isPremium : !theme.isPremium;
+}
+
+function matchesSearchQuery(theme: ThemeTemplate, rawQuery: string): boolean {
+  const query = rawQuery.trim().toLowerCase();
+  if (query.length === 0) {
+    return true;
+  }
+  const fields = [
+    theme.name,
+    theme.studioAlias,
+    theme.description,
+    theme.category,
+    formatThemeFontLabel(theme.tokens.global.fontFamily),
+  ];
+  return fields.some((field) => field.toLowerCase().includes(query));
+}
+
+/** Evalúa si una plantilla satisface categoría, tono claro/oscuro, plan y término de búsqueda. */
+export function matchesThemeFilters(
+  theme: ThemeTemplate,
+  criteria: ThemeFilterCriteria,
+): boolean {
+  if (criteria.category !== FILTER_ALL && theme.category !== criteria.category) {
+    return false;
+  }
+  if (criteria.tone !== FILTER_ALL && resolveThemeTone(theme) !== criteria.tone) {
+    return false;
+  }
+  if (!matchesPlanFilter(theme, criteria.plan)) {
+    return false;
+  }
+  return matchesSearchQuery(theme, criteria.query);
 }
 
 function resolveButtonInkVar(

@@ -1,0 +1,29 @@
+<header class="preview-stage__bar">
+  <span class="preview-stage__status">
+    <span class="preview-stage__dot" aria-hidden="true"></span>
+    {{ panelTitle() }}
+  </span>
+  <div class="stage-actions">
+    <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
+      <button
+        type="button"
+        class="viewport-btn"
+        [attr.aria-pressed]="viewport() === 'mobile'"
+        (click)="selectViewport('mobile')"
+      >
+        Móvil
+      </button>
+      <button
+        type="button"
+        class="viewport-btn"
+        [attr.aria-pressed]="viewport() === 'desktop'"
+        (click)="selectViewport('desktop')"
+      >
+        Desktop
+      </button>
+    </div>
+    <app-link-button variant="secondary" size="sm" [routerLink]="['/', username()]"
+      >Abrir perfil ↗</app-link-button
+    >
+  </div>
+</header>

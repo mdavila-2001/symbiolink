@@ -298,6 +298,8 @@ export class WorkspaceFacadeService {
   readonly customTemplatesLoaded = signal<boolean>(false);
   readonly savingCustomTemplate = signal<boolean>(false);
   readonly customTemplateDraftTokens = signal<TemplateTokens | null>(null);
+  readonly previewingTemplate = signal<ThemeTemplate | null>(null);
+  readonly themeNotice = signal<string | null>(null);
   readonly analyticsDashboard = signal<AnalyticsDashboardDto | undefined>(undefined);
   readonly savingProfileDetails = signal<boolean>(false);
   readonly uploadingAvatar = signal<boolean>(false);
@@ -423,18 +425,35 @@ export class WorkspaceFacadeService {
   }
 
   selectTemplate(template: ThemeTemplate): void {
+    this.themeNotice.set(null);
     if (!this.auth.isAuthenticated()) {
       if (template.isPremium && this.quota().planCode === 'BASICO') {
         this.openQuotaLockForTheme(template);
         return;
       }
-      this.applyTemplateId(template.id);
+      this.applyTemplateId(template.id, template.name);
       return;
     }
     void this.runApiMutation(async () => {
       await firstValueFrom(this.profileApi.selectTemplate(this.activeProfileId(), template.id));
-      this.applyTemplateId(template.id);
+      this.applyTemplateId(template.id, template.name);
     });
+  }
+
+  /** Previsualiza un tema sobre LiveDevicePreviewComponent sin mutar perfil ni cuota. */
+  previewCatalogTemplate(template: ThemeTemplate): void {
+    this.themeNotice.set(null);
+    this.previewingTemplate.set(template);
+    this.customTemplateDraftTokens.set(template.tokens);
+  }
+
+  /** Restaura el tema persistido cancelando cualquier vista previa efímera del catálogo. */
+  clearTemplatePreview(): void {
+    this.clearEphemeralPreviewState();
+  }
+
+  dismissThemeNotice(): void {
+    this.themeNotice.set(null);
   }
 
   toggleHideBranding(hideBranding: boolean): void {
@@ -614,7 +633,8 @@ export class WorkspaceFacadeService {
 
   selectProfile(profileId: ProfileId): void {
     // An unsaved design draft belongs to the profile it was made on: never carry it (or its selection) over.
-    this.customTemplateDraftTokens.set(null);
+    this.clearEphemeralPreviewState();
+    this.themeNotice.set(null);
     this.activeProfileId.set(profileId);
     if (this.auth.isAuthenticated()) {
       void this.runApiMutation(() => this.loadProfileLinks(profileId));
@@ -631,6 +651,9 @@ export class WorkspaceFacadeService {
     if (reason === undefined) {
       this.viewState.set('ERROR');
       return;
+    }
+    if (reason === 'PREMIUM_THEME_REQUIRED') {
+      this.clearEphemeralPreviewState();
     }
     this.quotaLockContext.set(this.quotaContextFor(reason, problem));
     this.viewState.set(QUOTA_LOCKED_STATE);
@@ -800,7 +823,8 @@ export class WorkspaceFacadeService {
     this.blocks.set([]);
     this.customTemplates.set([]);
     this.customTemplatesLoaded.set(false);
-    this.customTemplateDraftTokens.set(null);
+    this.clearEphemeralPreviewState();
+    this.themeNotice.set(null);
     this.analyticsDashboard.set(undefined);
     this.lastUploadedBlockImageUrl.set(null);
     this.avatarNotice.set(null);
@@ -1018,6 +1042,7 @@ export class WorkspaceFacadeService {
   }
 
   previewCustomTokens(tokens: TemplateTokens | null): void {
+    this.previewingTemplate.set(null);
     this.customTemplateDraftTokens.set(tokens);
   }
 
@@ -1180,8 +1205,13 @@ export class WorkspaceFacadeService {
     };
   }
 
-  private applyTemplateId(templateId: TemplateId): void {
+  private clearEphemeralPreviewState(): void {
     this.customTemplateDraftTokens.set(null);
+    this.previewingTemplate.set(null);
+  }
+
+  private applyTemplateId(templateId: TemplateId, templateName?: string): void {
+    this.clearEphemeralPreviewState();
     this.profiles.update((list) =>
       list.map((item) =>
         item.id === this.activeProfileId()
@@ -1189,6 +1219,7 @@ export class WorkspaceFacadeService {
           : item,
       ),
     );
+    this.themeNotice.set(templateName ? `Tema "${templateName}" aplicado.` : 'Tema aplicado.');
     this.viewState.set('LOADED');
   }
 
@@ -1255,6 +1286,7 @@ export class WorkspaceFacadeService {
   }
 
   private openQuotaLockForTheme(template: ThemeTemplate): void {
+    this.clearEphemeralPreviewState();
     this.quotaLockContext.set({
       reason: 'PREMIUM_THEME_REQUIRED',
       currentPlan: this.quota().planCode,
@@ -1262,7 +1294,7 @@ export class WorkspaceFacadeService {
       detail: `Los temas de categoría ${template.category} incluyen tokens avanzados exclusivos de la suscripción Pro.`,
       currentUsageLabel: 'Suscripción activa: Plan Básico ($0.00)',
       proBenefitLabel:
-        'Desbloquea los 4 temas fundacionales, tipografías editoriales y hasta 5 perfiles.',
+        'Desbloquea todos los temas premium del catálogo, tipografías editoriales y hasta 5 perfiles.',
     });
     this.viewState.set(QUOTA_LOCKED_STATE);
   }

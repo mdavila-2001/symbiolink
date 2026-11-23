@@ -22,11 +22,15 @@
 
 .channels {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--sl-channel-min-width), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--sl-channel-min-width)), 1fr));
   gap: var(--sl-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.channels > li {
+  min-width: 0;
 }
 
 .block__body {

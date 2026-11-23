@@ -2,13 +2,33 @@
   display: block;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--sl-space-3-5);
+.preview-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-2-5) var(--sl-space-3-5);
+  border-radius: var(--sl-radius-md);
+  border: var(--sl-border-width) solid var(--sl-color-primary-border);
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-ink);
+  font-size: var(--sl-text-sm);
 }
 
-@media (max-width: 768px) {
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sl-space-3);
+}
+
+.selector-more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--sl-space-2);
+}
+
+@media (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }

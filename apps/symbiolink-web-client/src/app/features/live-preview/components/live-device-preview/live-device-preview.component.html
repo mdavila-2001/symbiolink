@@ -1,36 +1,10 @@
 <div class="preview-stage">
-  <header class="preview-stage__bar">
-    <span class="preview-stage__status">
-      <span class="preview-stage__dot" aria-hidden="true"></span>
-      {{ panelTitle() }}
-    </span>
-    <div class="stage-actions">
-      <div class="viewport-switch" role="group" aria-label="Formato del lienzo">
-        <button
-          type="button"
-          class="viewport-btn"
-          [attr.aria-pressed]="viewport() === 'mobile'"
-          (click)="setViewport('mobile')"
-        >
-          Móvil
-        </button>
-        <button
-          type="button"
-          class="viewport-btn"
-          [attr.aria-pressed]="viewport() === 'desktop'"
-          (click)="setViewport('desktop')"
-        >
-          Desktop
-        </button>
-      </div>
-      <app-link-button
-        variant="secondary"
-        size="sm"
-        [routerLink]="['/', profile().username]"
-        >Abrir perfil ↗</app-link-button
-      >
-    </div>
-  </header>
+  <app-preview-stage-bar
+    [panelTitle]="panelTitle()"
+    [viewport]="viewport()"
+    [username]="profile().username"
+    (viewportChanged)="setViewport($event)"
+  />
 
   <p class="sl-visually-hidden">
     Vista previa de {{ profile().displayName }} con {{ activeCount() }} nodos activos y el tema
@@ -136,52 +110,15 @@
               </button>
 
               @if (isRowSelected(row) && actionableCategory(row); as category) {
-                <div class="stage-quick-bar" role="toolbar" aria-label="Acciones rápidas del elemento">
-                  <button
-                    type="button"
-                    class="quick-btn"
-                    [disabled]="saving()"
-                    aria-label="Mover arriba"
-                    (click)="quickMoveUp.emit({ id: row.sourceId ?? row.id, category })"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    class="quick-btn"
-                    [disabled]="saving()"
-                    aria-label="Mover abajo"
-                    (click)="quickMoveDown.emit({ id: row.sourceId ?? row.id, category })"
-                  >
-                    ↓
-                  </button>
-                  @if (category === 'LINK') {
-                    <button
-                      type="button"
-                      class="quick-btn"
-                      [disabled]="saving()"
-                      (click)="quickDuplicateLink.emit(row.sourceId ?? row.id)"
-                    >
-                      Duplicar
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    class="quick-btn"
-                    [disabled]="saving()"
-                    (click)="quickToggleHide.emit({ id: row.sourceId ?? row.id, category })"
-                  >
-                    Ocultar
-                  </button>
-                  <button
-                    type="button"
-                    class="quick-btn quick-btn--danger"
-                    [disabled]="saving()"
-                    (click)="quickDelete.emit({ id: row.sourceId ?? row.id, category })"
-                  >
-                    Eliminar
-                  </button>
-                </div>
+                <app-stage-quick-bar
+                  [category]="category"
+                  [disabled]="saving()"
+                  (moveUp)="quickMoveUp.emit({ id: row.sourceId ?? row.id, category })"
+                  (moveDown)="quickMoveDown.emit({ id: row.sourceId ?? row.id, category })"
+                  (duplicate)="quickDuplicateLink.emit(row.sourceId ?? row.id)"
+                  (toggleHide)="quickToggleHide.emit({ id: row.sourceId ?? row.id, category })"
+                  (remove)="quickDelete.emit({ id: row.sourceId ?? row.id, category })"
+                />
               }
             } @else {
               @if (row.kind === 'heading') {

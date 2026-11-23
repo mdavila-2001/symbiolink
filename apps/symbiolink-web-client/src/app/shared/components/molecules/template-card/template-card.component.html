@@ -1,12 +1,23 @@
-<article class="template-card" [class.template-card--active]="isActive()">
-  <div class="template-card__summary">
+<article
+  class="template-card"
+  [class.template-card--active]="isActive()"
+  [class.template-card--previewing]="isPreviewing() && !isActive()"
+>
+  <div class="template-card__head">
     <header class="template-card__header">
       <h3 class="template-card__title">{{ template().name }}</h3>
-      @if (template().isPremium) {
-        <app-badge tone="warning" label="Plan Pro" />
-      } @else {
-        <app-badge tone="success" label="Incluido en Básico" />
-      }
+      <div class="template-card__badges">
+        @if (isActive()) {
+          <app-badge tone="accent" label="Activo" />
+        } @else if (isPreviewing()) {
+          <app-badge tone="accent" label="En prueba" />
+        }
+        @if (template().isPremium) {
+          <app-badge tone="warning" label="Plan Pro" />
+        } @else {
+          <app-badge tone="success" label="Incluido en Básico" />
+        }
+      </div>
     </header>
     <p class="template-card__description">
       {{ template().studioAlias }} · {{ template().description }}
@@ -14,43 +25,60 @@
   </div>
 
   <div class="template-card__preview" [style]="previewVariables()" aria-hidden="true">
-    <span class="template-card__notch"></span>
-    <span class="template-card__avatar"></span>
-    <span class="template-card__line template-card__line--title"></span>
-    <span class="template-card__line template-card__line--bio"></span>
-    <span class="template-card__mock-row">
-      <span class="template-card__preview-label">{{ template().studioAlias }}</span>
-    </span>
-    <span class="template-card__pill">Destacado ↗</span>
+    <div class="template-card__specimen-card">
+      <span class="template-card__specimen-aa">Aa</span>
+      <span class="template-card__specimen-font">{{ fontLabel() }}</span>
+      <span class="template-card__specimen-dot"></span>
+    </div>
+    <span class="template-card__specimen-btn">Botón {{ template().tokens.button.variant }}</span>
   </div>
 
-  <div class="template-card__tokens" aria-hidden="true">
-    <span
-      class="template-card__swatch"
-      [style.background-color]="template().tokens.global.backgroundColor"
-    ></span>
-    <span
-      class="template-card__swatch"
-      [style.background-color]="template().tokens.card.backgroundColor"
-    ></span>
-    <span
-      class="template-card__swatch"
-      [style.background-color]="template().tokens.button.backgroundColor"
-    ></span>
-    <span
-      class="template-card__swatch"
-      [style.background-color]="template().tokens.global.accentColor"
-    ></span>
-    <span class="template-card__variant">Botón {{ template().tokens.button.variant }}</span>
+  <div class="template-card__tokens">
+    <div class="template-card__swatches" aria-hidden="true">
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.global.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.card.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.button.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.global.accentColor"
+      ></span>
+    </div>
+    <span class="template-card__meta">{{ toneLabel() }} · {{ fontLabel() }}</span>
   </div>
 
   <footer class="template-card__footer">
+    @if (!isActive()) {
+      <app-button
+        data-action="preview"
+        size="sm"
+        variant="secondary"
+        [ariaPressed]="isPreviewing()"
+        [ariaLabel]="
+          (isPreviewing() ? 'Restaurar tema guardado desde ' : 'Probar tema ') + template().name
+        "
+        (pressed)="handlePreviewToggle()"
+      >
+        {{ isPreviewing() ? 'Restaurar' : 'Probar' }}
+      </app-button>
+    }
     <app-button
+      data-action="apply"
       size="sm"
       [variant]="isActive() ? 'secondary' : 'primary'"
+      [state]="isActive() ? 'disabled' : 'idle'"
       [ariaLabel]="actionLabel() + ' ' + template().name"
-      (pressed)="templateSelected.emit(template())"
-      >{{ actionLabel() }}</app-button
+      (pressed)="handleApply()"
     >
+      {{ actionLabel() }}
+    </app-button>
   </footer>
 </article>

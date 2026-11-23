@@ -1,6 +1,13 @@
 import { BioLinkNode, DividerStyle } from '../../../../core/models/bio-link.model';
 
+export type StageViewportMode = 'mobile' | 'desktop';
+export type StageActionCategory = 'LINK' | 'BLOCK';
 export type PreviewSourceKind = 'LINK' | 'BLOCK' | 'SOCIAL';
+
+export interface StageItemActionEvent {
+  readonly id: string;
+  readonly category: StageActionCategory;
+}
 
 export interface PreviewHeadingRow {
   readonly kind: 'heading';
