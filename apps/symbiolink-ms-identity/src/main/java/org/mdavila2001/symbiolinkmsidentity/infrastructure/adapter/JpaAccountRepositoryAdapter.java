@@ -86,7 +86,8 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
             filter.searchQuery().ifPresent(term -> {
                 String pattern = "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%";
                 Predicate byEmail = cb.like(cb.lower(root.get("email")), pattern, '\\');
-                Predicate byId = cb.like(cb.lower(root.get("id").as(String.class)), pattern, '\\');
+                // as(String.class) on a UUID attribute emits no cast and Postgres rejects lower(uuid): str() casts.
+                Predicate byId = cb.like(cb.lower(cb.function("str", String.class, root.get("id"))), pattern, '\\');
                 predicates.add(cb.or(byEmail, byId));
             });
             return cb.and(predicates.toArray(Predicate[]::new));

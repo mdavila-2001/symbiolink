@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { fillRegisterWizard } from './auth-wizard';
 import { randomUUID } from 'node:crypto';
 
 const PLAN_BASIC = 'Plan BASICO · $0.00 / mes';
@@ -24,10 +25,7 @@ function freshIdentity(prefix = 's4'): Identity {
 
 async function registerCreator(page: Page, identity: Identity): Promise<void> {
   await page.goto('/auth');
-  await page.locator('#reg-display-name').fill(identity.displayName);
-  await page.locator('#reg-username').fill(identity.username);
-  await page.locator('#reg-email').fill(identity.email);
-  await page.locator('#reg-password').fill(identity.password);
+  await fillRegisterWizard(page, identity);
   await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText(PLAN_BASIC)).toBeVisible();
@@ -65,7 +63,6 @@ async function enableHideBrandingOnceProPropagated(page: Page): Promise<void> {
 
 async function loginExistingAccount(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/auth');
-  await page.getByText('Ya tengo una cuenta').click();
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
   await page.locator('button[type=submit]').click();
@@ -197,8 +194,14 @@ test.describe('Sprint 04 · subscription lifecycle, refund recovery and admin gu
       timeout: 10_000,
     });
 
-    const suspendedResponse = await victimPage.goto(`/${victim.username}`);
-    expect(suspendedResponse?.status()).toBe(410);
+    // La suspension de la cuenta llega a ms-profile por un evento asincrono: se espera a que el perfil publico
+    // pase a 410 en vez de asumir que el cambio ya se aplico.
+    await expect
+      .poll(async () => (await victimPage.goto(`/${victim.username}`))?.status(), {
+        timeout: 30_000,
+        intervals: [1_000, 2_000],
+      })
+      .toBe(410);
     await expect(
       victimPage.getByRole('heading', { level: 1, name: 'Este perfil digital ya no se encuentra disponible' }),
     ).toBeVisible();
