@@ -28,6 +28,7 @@ import { ButtonComponent } from '../../../../shared/components/atoms/button/butt
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states';
+import { MockTestCardsComponent } from '../../components/mock-test-cards/mock-test-cards.component';
 
 const FALLBACK_PLAN: PaidPlanCode = 'PRO';
 const FALLBACK_CURRENCY = 'USD';
@@ -51,6 +52,7 @@ const CARD_DIGITS_MAX = 19;
     BadgeComponent,
     ButtonComponent,
     ProblemDetailsBannerComponent,
+    MockTestCardsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mock-checkout-page-container.component.html',

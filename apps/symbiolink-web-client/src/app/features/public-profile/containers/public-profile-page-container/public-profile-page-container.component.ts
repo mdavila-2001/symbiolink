@@ -17,6 +17,7 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import {
   BioLinkNode,
   PublicProfileReadModel,
+  type SocialChannelItem,
   asSocialGroup,
   UserProfileSummary,
 } from '../../../../core/models/bio-link.model';
@@ -53,6 +54,7 @@ import { buildProfileJsonLd, JSON_LD_SCRIPT_ID } from './profile-json-ld.model';
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
+const SHARE_FEEDBACK_TIMEOUT_MS = 2500;
 
 type UnavailableKind = 'NONE' | 'NOT_FOUND' | 'SUSPENDED';
 
@@ -122,6 +124,7 @@ export class PublicProfilePageContainerComponent implements OnInit {
 
   readonly state = signal<ViewState>('LOADING');
   readonly unavailableKind = signal<UnavailableKind>('NONE');
+  protected readonly copiedShareUrl = signal<boolean>(false);
   private readonly requestedUsername = signal<string>(DEFAULT_PUBLIC_USERNAME);
   protected readonly profileModel = signal<PublicProfileReadModel>(
     unavailableModel(DEFAULT_PUBLIC_USERNAME),
@@ -129,6 +132,21 @@ export class PublicProfilePageContainerComponent implements OnInit {
 
   protected readonly visibleNodes = computed<readonly BioLinkNode[]>(() =>
     this.profileModel().nodes.filter((item) => item.isActive),
+  );
+
+  protected readonly heroSocialChannels = computed<readonly SocialChannelItem[]>(() =>
+    this.visibleNodes()
+      .map((node) => asSocialGroup(node))
+      .filter((group) => group !== undefined)
+      .flatMap((group) => group.channels),
+  );
+
+  protected readonly contentNodes = computed<readonly BioLinkNode[]>(() =>
+    this.visibleNodes().filter((node) => node.kind !== 'SOCIAL_GROUP'),
+  );
+
+  protected readonly firstLinkId = computed<string | null>(
+    () => this.contentNodes().find((node) => node.kind === 'LINK')?.id ?? null,
   );
 
   protected readonly activeTheme = computed<ThemeTemplate>(() =>
@@ -154,6 +172,23 @@ export class PublicProfilePageContainerComponent implements OnInit {
 
   protected restorePublicView(): void {
     this.loadPublicProfile(this.requestedUsername());
+  }
+
+  protected async shareProfile(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const profile = this.profileModel().profile;
+    const url = this.document.location?.href || publicProfileUrl(profile.username);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title: profile.displayName, url }).catch(() => undefined);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+      await navigator.clipboard.writeText(url).catch(() => undefined);
+    }
+    this.copiedShareUrl.set(true);
+    setTimeout(() => this.copiedShareUrl.set(false), SHARE_FEEDBACK_TIMEOUT_MS);
   }
 
   private loadPublicProfile(username: string): void {

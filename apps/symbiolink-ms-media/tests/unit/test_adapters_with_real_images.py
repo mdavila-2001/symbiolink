@@ -5,7 +5,10 @@ from PIL import Image
 
 from media_assets.domain.exceptions import InvalidMediaPayloadException
 from media_assets.domain.models.asset_category import AssetCategory
-from media_assets.infrastructure.adapters.libmagic_mime_detector import LibmagicMimeDetector
+from media_assets.infrastructure.adapters.libmagic_mime_detector import (
+    LibmagicMimeDetector,
+    is_libmagic_available,
+)
 from media_assets.infrastructure.adapters.pillow_webp_converter import (
     MAX_ANIMATION_FRAMES,
     MAX_IMAGE_PIXELS,
@@ -17,6 +20,10 @@ AVATAR = AssetCategory.AVATAR.bounds
 EXIF_DESCRIPTION_TAG = 0x010E
 
 
+@pytest.mark.skipif(
+    not is_libmagic_available(),
+    reason="libmagic native library unavailable on host; verified in Linux/Docker",
+)
 @pytest.mark.parametrize(
     ("data", "expected"),
     [
@@ -34,6 +41,10 @@ def test_given_real_bytes_when_detected_then_type_comes_from_the_signature(
     assert LibmagicMimeDetector().detect(data) == expected
 
 
+@pytest.mark.skipif(
+    not is_libmagic_available(),
+    reason="libmagic native library unavailable on host; verified in Linux/Docker",
+)
 def test_given_script_renamed_as_png_when_detected_then_it_is_not_an_image() -> None:
     assert not LibmagicMimeDetector().detect(b"GIF-not-really\nalert(1)").startswith("image/")
 

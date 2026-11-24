@@ -33,30 +33,11 @@
       <p>Importe simulado: <strong class="sl-tabular">{{ amountLabel() }}</strong></p>
     </div>
 
-    <section class="test-cards" aria-label="Guía de tarjetas de prueba">
-      <div class="test-cards__head">
-        <h2 class="test-cards__title">Guía de tarjetas de prueba</h2>
-        <button type="button" class="test-cards__clear" (click)="clearCardForm()">Limpiar formulario</button>
-      </div>
-      <div class="test-cards__grid">
-        @for (preset of testCards; track preset.id) {
-          <div class="test-card" [class.test-card--danger]="preset.id === 'declined'">
-            <div class="test-card__meta">
-              <span class="test-card__label">{{ preset.label }}</span>
-              <code class="test-card__number sl-tabular">{{ preset.formattedNumber }}</code>
-              <span class="test-card__hint">{{ preset.outcomeHint }}</span>
-            </div>
-            <app-button
-              variant="secondary"
-              size="sm"
-              (pressed)="applyTestCardPreset(preset)"
-            >
-              Usar {{ preset.id === 'approved' ? 'aprobada' : 'rechazada' }}
-            </app-button>
-          </div>
-        }
-      </div>
-    </section>
+    <app-mock-test-cards
+      [cards]="testCards"
+      (presetSelected)="applyTestCardPreset($event)"
+      (clearRequested)="clearCardForm()"
+    />
 
     <form class="card-form" [formGroup]="cardForm" novalidate aria-label="Formulario de tarjeta simulada">
       <div class="card-form__header">

@@ -67,4 +67,22 @@ describe('ProfileDetailsFormComponent', () => {
     expect(emitSpy).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('obligatorio');
   });
+
+  it('Given edited fields, When Descartar is pressed, Then fields revert to persisted profile values', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const nameInput = root.querySelector('#profile-display-name') as HTMLInputElement;
+    nameInput.value = 'Nombre Temporal';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Cambios sin guardar');
+    const discardBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Descartar'),
+    ) as HTMLButtonElement | undefined;
+    discardBtn?.click();
+    fixture.detectChanges();
+
+    expect(nameInput.value).toBe('Ana Dev');
+    expect(root.textContent).toContain('Sincronizado');
+  });
 });

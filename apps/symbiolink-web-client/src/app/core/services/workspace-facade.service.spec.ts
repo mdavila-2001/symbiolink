@@ -1,6 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { CreateLinkCommand } from '../models/bio-link.model';
+import { AuthStateService } from './auth-state.service';
 import { WorkspaceFacadeService } from './workspace-facade.service';
 
 const FIRST_INITIAL_LINK_ID = 'lnk-hexagonal-book';
@@ -187,5 +190,58 @@ describe('WorkspaceFacadeService ephemeral theme preview', () => {
     expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
     expect(facade.previewingTemplate()).toBeNull();
     expect(facade.activeProfile().activeTemplateId).toBe('minimal');
+  });
+});
+
+function fakeJwtFor(sub: string): string {
+  const header = btoa(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const payload = btoa(
+    JSON.stringify({ sub, jti: 'jti-1', role: 'ROLE_USER', exp: Math.floor(Date.now() / 1000) + 900 }),
+  );
+  return `${header}.${payload}.sig`;
+}
+
+describe('WorkspaceFacadeService plan request deduplication', () => {
+  it('Given a fresh signIn, When syncAccountPlan runs immediately, Then GET /plans/me is not duplicated', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    const auth = TestBed.inject(AuthStateService);
+    const http = TestBed.inject(HttpTestingController);
+    auth.establishSession(
+      { accessToken: fakeJwtFor('acc-dedup'), refreshToken: 'ref-1', tokenType: 'Bearer', expiresIn: 900 },
+      'a@b.io',
+    );
+
+    const loadPromise = facade.loadAccountPlan();
+    const planReq = http.expectOne('/api/v1/plans/me');
+    planReq.flush({
+      subscriptionId: 'sub-1',
+      accountId: 'acc-dedup',
+      tier: 'BASICO',
+      name: 'Plan Básico',
+      status: 'ACTIVE',
+      price: 0,
+      currency: 'USD',
+      currentPeriodStart: '2026-11-01T00:00:00Z',
+      currentPeriodEnd: null,
+      entitlements: {
+        maxProfiles: 1,
+        maxActiveLinks: 5,
+        premiumTemplates: false,
+        removeBranding: false,
+        scheduledLinks: false,
+        advancedAnalytics: false,
+      },
+    });
+    await loadPromise;
+
+    const syncPromise = facade.syncAccountPlan();
+    http.expectNone('/api/v1/plans/me');
+    const profilesReq = http.expectOne('/api/v1/profiles');
+    profilesReq.flush([]);
+    await syncPromise;
+    http.verify();
   });
 });

@@ -33,6 +33,7 @@ const CHANNEL_ACTION_LABEL = 'Abrir';
 export class CompositeBlockRendererComponent {
   readonly node = input.required<BioLinkNode>();
   readonly index = input<number>(0);
+  readonly featured = input<boolean>(false);
 
   protected readonly sectionDivider = computed(() => asSectionDivider(this.node()));
   protected readonly standardLink = computed(() => asStandardLink(this.node()));

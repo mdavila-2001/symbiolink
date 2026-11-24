@@ -32,10 +32,17 @@
             [reason]="unavailableKind() === 'NOT_FOUND' ? 'NOT_FOUND' : 'SUSPENDED'"
           />
         } @else {
-          <app-public-profile-header [profile]="profileModel().profile" />
+          <app-public-profile-header
+            [profile]="profileModel().profile"
+            [socialChannels]="heroSocialChannels()"
+          />
           <div class="stage__blocks">
-            @for (node of visibleNodes(); track node.id; let idx = $index) {
-              <app-composite-block-renderer [node]="node" [index]="idx" />
+            @for (node of contentNodes(); track node.id; let idx = $index) {
+              <app-composite-block-renderer
+                [node]="node"
+                [index]="idx"
+                [featured]="node.id === firstLinkId()"
+              />
             }
           </div>
         }
@@ -50,6 +57,9 @@
             · Presencia verificada en SymbioLink
           }
         </span>
+        <button type="button" class="stage__share" (click)="shareProfile()">
+          {{ copiedShareUrl() ? 'Enlace copiado' : 'Compartir' }}
+        </button>
         @if (!profileModel().profile.hideBranding) {
           <a class="stage__claim" routerLink="/auth">Reclamar mi perfil</a>
         }

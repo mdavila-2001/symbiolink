@@ -305,6 +305,14 @@ describe('PublicProfilePageContainerComponent', () => {
     expect(anchors).toHaveLength(2);
     expect(anchors[0].getAttribute('rel')).toBe('noopener noreferrer');
     expect(anchors[0].getAttribute('href')).toBe('https://github.com/custom');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        'app-public-profile-header ul.channels--hero a',
+      ),
+    ).toHaveLength(2);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('app-composite-block-renderer a.row--featured'),
+    ).not.toBeNull();
     const jsonLd = document.getElementById('symbiolink-jsonld');
     expect(jsonLd?.textContent).toContain('https://github.com/custom');
     const stage = (fixture.nativeElement as HTMLElement).querySelector('main.stage') as HTMLElement;

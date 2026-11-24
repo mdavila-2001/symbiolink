@@ -1,22 +1,33 @@
-<main class="stats-page">
-  <header class="stats-topbar">
-    <app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" />
-    <div class="stats-topbar__actions">
+<div class="studio">
+  <app-dashboard-navbar
+    [profiles]="facade.profiles()"
+    [activeProfile]="facade.activeProfile()"
+    [quota]="facade.quota()"
+    activeTab="LINKS"
+    activeRoute="STATS"
+    [catalogSize]="catalogSize()"
+    [socialLinksCount]="facade.socialLinks().length"
+    [blocksCount]="facade.blocks().length"
+    [customTemplatesCount]="facade.customTemplates().length"
+    [isAdmin]="isAdmin()"
+    (tabSelected)="goToStudioTab($event)"
+    (profileSelected)="onProfileChanged($event)"
+    (createProfileRequested)="goToStudio()"
+    (planChangeRequested)="handleUpgradeRequested($event)"
+    (manageSubscriptionRequested)="goToStudio()"
+    (logoutRequested)="handleLogout()"
+  />
+
+  <main class="stats-page">
+    <app-page-header
+      title="Analíticas de visitas y clics"
+      subtitle="Monitorea el rendimiento de tu perfil, visitas diarias y enlaces con mayor interacción."
+    >
+      <app-badge tone="accent" [label]="planBadgeLabel()" />
       <app-link-button variant="secondary" size="sm" routerLink="/dashboard">
         Volver al estudio
       </app-link-button>
-      <app-button variant="tertiary" size="sm" (pressed)="handleLogout()">
-        Cerrar sesión
-      </app-button>
-    </div>
-  </header>
-
-  <app-page-header
-    title="Analíticas de visitas y clics"
-    subtitle="Monitorea el rendimiento de tu perfil, visitas diarias y enlaces con mayor interacción."
-  >
-    <app-badge tone="accent" [label]="planBadgeLabel()" />
-  </app-page-header>
+    </app-page-header>
 
   <app-panel title="Filtros de reporte" description="Selecciona el perfil y la ventana temporal UTC.">
     <div class="filters">
@@ -162,4 +173,5 @@
       }
     }
   }
-</main>
+  </main>
+</div>

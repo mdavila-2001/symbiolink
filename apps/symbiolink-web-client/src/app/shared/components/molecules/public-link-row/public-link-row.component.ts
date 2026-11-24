@@ -24,6 +24,7 @@ export class PublicLinkRowComponent {
   readonly actionLabel = input<string>('');
   readonly density = input<LinkRowDensity>('comfortable');
   readonly external = input<boolean>(false);
+  readonly featured = input<boolean>(false);
   readonly iconKey = input<string | null | undefined>(null);
   readonly iconUrl = input<string | null | undefined>(null);
   readonly brandColor = input<string | null | undefined>(null);

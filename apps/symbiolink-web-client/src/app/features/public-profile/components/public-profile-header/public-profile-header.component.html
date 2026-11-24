@@ -5,9 +5,31 @@
     [name]="profile().displayName"
     [alt]="'Fotografía de ' + profile().displayName"
   />
-  <span class="hero__handle">@{{ profile().username }}</span>
   <h1 class="hero__title">{{ profile().displayName }}</h1>
   @if (bioLine(); as summary) {
     <p class="hero__bio">{{ summary }}</p>
+  }
+  @if (socialChannels().length > 0) {
+    <ul class="channels channels--hero" aria-label="Canales sociales">
+      @for (channel of socialChannels(); track channel.redirectSlug) {
+        <li>
+          <a
+            class="channel-icon"
+            [href]="channel.redirectSlug"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="channel.platformName + ' (' + channel.handleLabel + ')'"
+            [title]="channel.platformName"
+          >
+            <app-source-icon
+              [iconKey]="channel.iconKey ?? channel.sourceCode ?? channel.platformName"
+              [iconUrl]="channel.iconUrl"
+              [brandColor]="channel.brandColor"
+              size="sm"
+            />
+          </a>
+        </li>
+      }
+    </ul>
   }
 </header>

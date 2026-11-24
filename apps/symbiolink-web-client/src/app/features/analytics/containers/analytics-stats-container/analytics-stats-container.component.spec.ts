@@ -164,4 +164,20 @@ describe('AnalyticsStatsContainerComponent', () => {
 
     expect(navSpy).toHaveBeenCalledWith('/dashboard');
   });
+
+  it('Given unified sidebar on /dashboard/stats, When clicking Catálogo de temas, Then router navigates to /dashboard with tab query', async () => {
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const themesBtn = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button.nav__item'),
+    ).find((b) => b.textContent?.includes('Catálogo de temas')) as HTMLButtonElement | undefined;
+    themesBtn?.click();
+
+    expect(navSpy).toHaveBeenCalledWith(['/dashboard'], { queryParams: { tab: 'THEMES' } });
+  });
 });

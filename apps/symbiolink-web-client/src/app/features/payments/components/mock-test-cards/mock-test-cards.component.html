@@ -1,0 +1,26 @@
+<section class="test-cards" aria-label="Guía de tarjetas de prueba">
+  <div class="test-cards__head">
+    <h2 class="test-cards__title">Guía de tarjetas de prueba</h2>
+    <button type="button" class="test-cards__clear" (click)="clearRequested.emit()">
+      Limpiar formulario
+    </button>
+  </div>
+  <div class="test-cards__grid">
+    @for (preset of cards(); track preset.id) {
+      <div class="test-card" [class.test-card--danger]="preset.id === 'declined'">
+        <div class="test-card__meta">
+          <span class="test-card__label">{{ preset.label }}</span>
+          <code class="test-card__number sl-tabular">{{ preset.formattedNumber }}</code>
+          <span class="test-card__hint">{{ preset.outcomeHint }}</span>
+        </div>
+        <app-button
+          variant="secondary"
+          size="sm"
+          (pressed)="presetSelected.emit(preset)"
+        >
+          Usar {{ preset.id === 'approved' ? 'aprobada' : 'rechazada' }}
+        </app-button>
+      </div>
+    }
+  </div>
+</section>

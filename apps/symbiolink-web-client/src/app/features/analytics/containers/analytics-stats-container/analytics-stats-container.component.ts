@@ -30,7 +30,6 @@ import { DateInputComponent } from '../../../../shared/components/atoms/date-inp
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { SelectComponent } from '../../../../shared/components/atoms/select/select.component';
 import type { SelectOption } from '../../../../shared/components/atoms/atoms.model';
-import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import {
@@ -43,6 +42,7 @@ import { StudioSectionTab } from '../../../../core/models/studio.model';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { AnalyticsDailyChartComponent } from '../../components/analytics-daily-chart/analytics-daily-chart.component';
 import { AnalyticsTopLinksComponent } from '../../components/analytics-top-links/analytics-top-links.component';
+import { DashboardNavbarComponent } from '../../../dashboard/components/dashboard-navbar/dashboard-navbar.component';
 import { DashboardQuickActionsComponent } from '../../../dashboard/components/dashboard-quick-actions/dashboard-quick-actions.component';
 
 const PAGE_TITLE = 'Analíticas y Rendimiento | SymbioLink Studio';
@@ -53,7 +53,7 @@ const ROBOTS_NOINDEX = 'noindex, nofollow';
   standalone: true,
   imports: [
     RouterLink,
-    BrandComponent,
+    DashboardNavbarComponent,
     PageHeaderComponent,
     PanelComponent,
     BadgeComponent,
@@ -92,6 +92,8 @@ export class AnalyticsStatsContainerComponent implements OnInit {
   readonly problem = signal<ProblemDetails | null>(null);
   readonly upgradeContext = signal<QuotaLockContext | undefined>(undefined);
 
+  protected readonly isAdmin = computed<boolean>(() => this.auth.userRole() === 'ROLE_ADMIN');
+  protected readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
   protected readonly hasAdvancedAnalytics = computed<boolean>(
     () => this.facade.accountPlan()?.entitlements.advancedAnalytics === true,
   );

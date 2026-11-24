@@ -35,7 +35,7 @@ El contenedor inteligente `DashboardHomeContainerComponent` mantiene permanente 
 
 | Pestaña (`StudioSectionTab`) | Etiqueta UI | Distribución Aprobada | Preview (`app-live-device-preview`) | Inspector / Estudio Derecho |
 | :--- | :--- | :--- | :---: | :---: |
-| **`LINKS`** | *Árbol de enlaces* | **1 columna única** (`studio__grid--single`) | **No** *(decisión fijada en PR #81)* | **No** *(decisión fijada en PR #81)* |
+| **`LINKS`** | *Árbol de enlaces* | **2 columnas amplias**: `[Editor Enlaces \| Stage Preview]` + botón copiar URL pública | Sí (sticky en desktop, toggle en móvil) | **No** *(libera ancho para filas de enlace)* |
 | **`BLOCKS`** | *Bloques de contenido* | Editor + Stage + Inspector contextual | Sí (`interactive`) | Sí (`StudioInspector` / `Estilo`) |
 | **`THEMES`** | *Catálogo de temas* | **2 columnas amplias**: `[Editor Catálogo \| Stage Preview]` | Sí (sticky a la derecha) | **No** *(libera ancho para galería 2-up)* |
 | **`PROFILE`** | *Perfil y redes* | **2 columnas amplias**: `[Editor Sub-pestañas \| Stage Preview]` | Sí (sticky a la derecha) | **No** *(evita formularios duplicados)* |
@@ -224,9 +224,10 @@ Adicionalmente, todo módulo del estudio (**Temas**, **Perfil**, **Redes sociale
 ---
 
 ### 3.4. Editor de Enlaces Composite, Live Preview y Fachada SSR `/:username`
-- **Módulo 3 · Editor de Enlaces (`LINKS`):** conserva layout `studio__grid--single` (1 columna sin preview ni inspector derecho), barra `LinkCreateFormComponent` y filas `LinkItemCardComponent` con CQS (`moveUp`, `moveDown`, `activate`, `deactivate`, `delete`, programación horaria PRO).
-- **Módulo 4 · Live Device Preview (`LiveDevicePreviewComponent`):** dividido desde PR #81 en `PreviewStageBarComponent` (`preview-stage-bar.component.*`) + `StageQuickBarComponent` (`stage-quick-bar.component.*`) + `LiveDevicePreviewComponent` (`live-device-preview.component.css` estrictamente `< 4.00 kB`).
-- **Módulo 8 (Zona A SSR) · Fachada Pública `/:username` (`PublicProfilePageContainerComponent`):** renderiza en servidor con OpenGraph y JSON-LD (`sameAs` con redes sociales guardadas), muestra bloques `CompositeBlockRendererComponent` (`SOCIAL_GROUP` truncado en 1 línea con elipsis + botón `Abrir` intacto y `/go/:id` real), y responde estado `SUSPENDED` con `SuspendedProfileNoticeComponent` + `noindex, nofollow`.
+- **Módulo 3 · Editor de Enlaces (`LINKS`):** layout 2 columnas (`studio__grid--two-col`) con `LinkCreateFormComponent`, `LinkItemCardComponent` (CQS + drag & drop + programación PRO) y `LiveDevicePreviewComponent` sticky a la derecha (toggle móvil `<= 1024 px`).
+- **Módulo 4 · Live Device Preview (`LiveDevicePreviewComponent`):** dividido desde PR #81 en `PreviewStageBarComponent` + `StageQuickBarComponent` + `LiveDevicePreviewComponent` (`< 4.00 kB` CSS), reflejando iconos sociales compactos bajo la biografía.
+- **Módulo 8 (Zona A SSR) · Fachada Pública `/:username` (`PublicProfilePageContainerComponent`):** renderiza en servidor con OpenGraph y JSON-LD (`sameAs` con redes sociales guardadas), muestra iconos sociales táctiles (`44x44px`) en `PublicProfileHeaderComponent` (`/go/:id`), destaque sutil en el primer enlace (`row--featured`), botón discreto `Compartir`, bloques `CompositeBlockRendererComponent` y estado `SUSPENDED` con `SuspendedProfileNoticeComponent` + `noindex, nofollow`.
+- **Navegación unificada (`/dashboard` y `/dashboard/stats`):** ambos comparten `DashboardNavbarComponent` Obsidian (`244 px`) con ruta activa marcada en Electric Lime.
 
 ---
 
@@ -261,25 +262,26 @@ src/app/
 └── features/
     ├── dashboard/
     │   ├── components/
-    │   │   ├── dashboard-navbar/          # Sidebar Obsidian v4.2 (244px)
-    │   │   ├── studio-inspector/          # Activo en BLOCKS/DESIGN (retirado de THEMES/PROFILE)
+    │   │   ├── dashboard-navbar/          # Sidebar Obsidian v4.2 (244px, compartido con /dashboard/stats)
+    │   │   ├── studio-inspector/          # Activo en BLOCKS/DESIGN (retirado de LINKS/THEMES/PROFILE)
     │   │   └── studio-design-panel/       # Editor visual Canva de tokens
     │   └── containers/
-    │       └── dashboard-home-container/  # LINKS 1-col; THEMES/PROFILE 2-col [Editor | Preview]
+    │       └── dashboard-home-container/  # LINKS/THEMES/PROFILE 2-col [Editor | Preview]; BLOCKS/DESIGN 3-col
     ├── live-preview/components/
-    │   ├── live-device-preview/           # Stage CSS < 4 kB
+    │   ├── live-device-preview/           # Stage CSS < 4 kB + barra de iconos sociales bajo bio
     │   ├── preview-stage-bar/             # Cabecera Móvil/Desktop + Abrir perfil
     │   └── stage-quick-bar/               # Barra rápida de elemento en modo interactive
     ├── themes/components/
-    │   ├── template-selector/             # A actualizar: 2-up, filtros color/plan, Mostrar más
-    │   ├── branding-control-card/         # Switch marca PRO (ubicar en PROFILE -> Visibilidad y marca)
-    │   └── [Propuesto] theme-filter-bar/  # Barra modular de búsqueda + filtros categoría/tono/plan
+    │   ├── template-selector/             # 2-up, filtros color/plan, Mostrar más y preview efímero
+    │   ├── branding-control-card/         # Switch marca PRO (PROFILE -> Visibilidad y marca)
+    │   └── theme-filter-bar/              # Barra modular de búsqueda + filtros categoría/tono/plan
+    ├── payments/components/
+    │   └── mock-test-cards/               # Selector Dumb OnPush de tarjetas simuladas (< 4 kB CSS)
     └── profiles/components/
         ├── profile-switcher-dropdown/     # Selector multi-perfil 244px
-        ├── profile-details-form/          # A actualizar: sub-tab Identidad, textarea, avatar on-demand, dirty bar
-        ├── social-links-editor/           # A actualizar: lista primero, chips rápidos, edición inline
-        ├── [Propuesto] social-link-row/   # Fila Dumb OnPush con edición inline manteniendo item.id
-        └── [Propuesto] profile-visibility-card/ # Sub-tab Visibilidad y marca + enlace público
+        ├── profile-details-form/          # Sub-tab Identidad, app-textarea, isDirty/Descartar y avisos
+        ├── social-links-editor/           # Lista primero, chips rápidos, edición inline
+        └── social-link-row/               # Fila Dumb OnPush con edición inline manteniendo item.id
 ```
 
 ---
@@ -289,5 +291,5 @@ src/app/
 | Área / Sub-tarea | Responsable / Hito | Pantallas Stitch / ADR | Componentes Clave | Estado |
 | :--- | :--- | :--- | :--- | :---: |
 | **1.1a Fundacional** | Laura (`Sprint 01`) | `0b33df8a…` · `21496c33…` · `3dfcf7de…` · `082fdb78…` | Tokens `styles.css`, 5 estados (`view-states/`), Auth (`RegisterForm`, `LoginForm`, `AuthPageContainer`), base de `TemplateSelector` | Implementado |
-| **1.1b Estudio y SSR** | Sebastián (`Sprint 01–05`) | `6013a6d7…` · `246dcf02…` · `52b157eb…` · `6f1d2ca0…` · `244e5f1b…` + `ADR-018` | `DashboardNavbar`, `ProfileSwitcherDropdown`, `LinkItemCard`, `LiveDevicePreview` (+ `PreviewStageBar`, `StageQuickBar` en PR #81), `PublicProfilePageContainer` | Implementado |
-| **v4.2 Rediseño Dashboard** *(Planificado)* | PR #81 + siguiente iteración | `DESIGN-v4-2-Proposal.md` + aprobación UX/UI | Layout 2 columnas (`THEMES`/`PROFILE`), galería 2-up + preview efímero PRO, Perfil en 3 sub-pestañas + `isDirty`, Redes lista-primero + edición inline preservando `item.id` | Especificado en `DESIGN.md` *(pendiente de implementación)* |
+| **1.1b Estudio y SSR** | Sebastián (`Sprint 01–05`) | `6013a6d7…` · `246dcf02…` · `52b157eb…` · `6f1d2ca0…` · `244e5f1b…` + `ADR-018` | `DashboardNavbar`, `ProfileSwitcherDropdown`, `LinkItemCard`, `LiveDevicePreview` (+ `PreviewStageBar`, `StageQuickBar`), `PublicProfilePageContainer` | Implementado |
+| **v4.2 Rediseño Dashboard y Cierre UX** | PR #81 + cierre v4.2 | `DESIGN.md` v4.2 + `ADR-018` | Tokens Warm Light, 8 temas + preview efímero, `LINKS` 2 columnas + copiar URL, `PROFILE` en sub-secciones + `isDirty`, `SocialLinkRowComponent` inline preservando `item.id`, iconos sociales en hero `/:username`, sidebar compartido en `/dashboard/stats` y `MockTestCardsComponent` (`0` warnings CSS) | Implementado |

@@ -1,6 +1,7 @@
 <a
   class="row"
   [class.row--compact]="density() === 'compact'"
+  [class.row--featured]="featured()"
   [href]="href()"
   [attr.target]="external() ? '_blank' : null"
   [attr.rel]="external() ? 'noopener noreferrer' : null"

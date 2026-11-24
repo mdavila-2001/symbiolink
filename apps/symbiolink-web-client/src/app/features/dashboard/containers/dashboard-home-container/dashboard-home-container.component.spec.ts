@@ -94,16 +94,36 @@ describe('DashboardHomeContainerComponent', () => {
     );
   });
 
-  it('Given the default LINKS tab, When rendered, Then the editor shows and the theme selector and right live preview do not', async () => {
+  it('Given the default LINKS tab, When rendered, Then 2-column layout renders editor and sticky live preview without inspector', async () => {
     const { fixture } = await render();
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('app-link-create-form')).not.toBeNull();
     expect(root.querySelector('app-template-selector')).toBeNull();
-    expect(root.querySelector('app-live-device-preview')).toBeNull();
-    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--single')).toBe(
+    expect(root.querySelector('app-live-device-preview')).not.toBeNull();
+    expect(root.querySelector('app-studio-inspector')).toBeNull();
+    expect(root.querySelector('.studio__grid')?.classList.contains('studio__grid--two-col')).toBe(
       true,
     );
+  });
+
+  it('Given the header Copy Link action, When pressed, Then live status confirms public URL copy', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const { fixture } = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const copyBtn = Array.from(root.querySelectorAll('app-page-header button')).find((b) =>
+      b.textContent?.includes('Copiar enlace'),
+    ) as HTMLButtonElement | undefined;
+    copyBtn?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(writeText).toHaveBeenCalledWith('https://symbiolink.io/valeria.arch');
+    expect(root.querySelector('app-page-header')?.textContent).toContain('Enlace copiado');
   });
 
   it('Given the Themes nav button, When clicked, Then 2-column layout renders catalog and stage without inspector or duplicate branding card', async () => {
