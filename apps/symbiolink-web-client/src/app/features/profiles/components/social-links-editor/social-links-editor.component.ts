@@ -21,10 +21,39 @@ import {
 import { LinkSourceCatalogService } from '../../../../core/services/link-source-catalog.service';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { SourceIconComponent } from '../../../../shared/components/atoms/source-icon/source-icon.component';
 import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
+import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { LinkSourcePickerComponent } from '../../../../shared/components/molecules/link-source-picker/link-source-picker.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+import { SocialLinkRowComponent } from '../social-link-row/social-link-row.component';
+
+interface DraftSocialLink {
+  readonly draftKey: string;
+  readonly link: SocialLinkDto;
+}
+
+const POPULAR_SOURCE_CODES: ReadonlySet<string> = new Set([
+  'github',
+  'instagram',
+  'linkedin',
+  'x',
+  'youtube',
+  'tiktok',
+  'whatsapp',
+  'website',
+]);
+
+function serializeSocialLinks(links: readonly SocialLinkDto[]): string {
+  return JSON.stringify(
+    links.map((item) => ({
+      id: item.id ?? '',
+      code: (item.sourceCode ?? item.platform).toLowerCase(),
+      url: item.url.trim(),
+    })),
+  );
+}
 
 @Component({
   selector: 'app-social-links-editor',
@@ -32,10 +61,13 @@ import { PanelComponent } from '../../../../shared/components/molecules/panel/pa
   imports: [
     PanelComponent,
     BadgeComponent,
+    ChipComponent,
     TextInputComponent,
     ButtonComponent,
     SourceIconComponent,
     LinkSourcePickerComponent,
+    FormActionsComponent,
+    SocialLinkRowComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './social-links-editor.component.html',
@@ -43,9 +75,11 @@ import { PanelComponent } from '../../../../shared/components/molecules/panel/pa
 })
 export class SocialLinksEditorComponent implements OnInit {
   private readonly catalog = inject(LinkSourceCatalogService);
+  private draftSequence = 0;
 
   readonly socialLinks = input<readonly SocialLinkDto[]>([]);
   readonly saving = input<boolean>(false);
+  readonly saveNotice = input<string | null>(null);
   readonly clicksByTargetId = input<Readonly<Record<string, number>>>({});
   readonly totalProfileClicks = input<number>(0);
   readonly topTargetId = input<string | null>(null);
@@ -53,29 +87,45 @@ export class SocialLinksEditorComponent implements OnInit {
   readonly socialLinksSaved = output<readonly SocialLinkDto[]>();
 
   protected readonly catalogSources = this.catalog.sources;
-  protected readonly draftLinks = signal<readonly SocialLinkDto[]>([]);
+  protected readonly draftItems = signal<readonly DraftSocialLink[]>([]);
+  protected readonly composerOpen = signal<boolean>(true);
   protected readonly selectedSource = signal<LinkSourceDto>(
     DEFAULT_CATALOG_LINK_SOURCES.find((item) => item.code === 'github') ?? DEFAULT_CATALOG_LINK_SOURCES[0],
   );
   protected readonly urlInput = signal<string>('');
   protected readonly formError = signal<string>('');
 
+  protected readonly quickSources = computed<readonly LinkSourceDto[]>(() =>
+    this.catalogSources().filter((source) => POPULAR_SOURCE_CODES.has(source.code)),
+  );
   protected readonly countBadge = computed<string>(
-    () => `${this.draftLinks().length}/${MAX_SOCIAL_LINKS}`,
+    () => `${this.draftItems().length}/${MAX_SOCIAL_LINKS}`,
   );
   protected readonly atMaxCapacity = computed<boolean>(
-    () => this.draftLinks().length >= MAX_SOCIAL_LINKS,
+    () => this.draftItems().length >= MAX_SOCIAL_LINKS,
+  );
+  protected readonly isDirty = computed<boolean>(
+    () =>
+      serializeSocialLinks(this.draftItems().map((entry) => entry.link)) !==
+      serializeSocialLinks(this.socialLinks()),
   );
 
   constructor() {
     effect(() => {
-      this.draftLinks.set([...this.socialLinks()]);
-      this.formError.set('');
+      this.resetDraftFromInput();
     });
   }
 
   ngOnInit(): void {
     void this.catalog.ensureLoaded();
+  }
+
+  protected toggleComposer(): void {
+    this.composerOpen.update((open) => !open);
+  }
+
+  protected discardChanges(): void {
+    this.resetDraftFromInput();
   }
 
   protected selectSource(source: LinkSourceDto): void {
@@ -109,26 +159,22 @@ export class SocialLinksEditorComponent implements OnInit {
       this.formError.set(`Solo puedes configurar hasta ${MAX_SOCIAL_LINKS} redes sociales.`);
       return;
     }
-    const source = this.selectedSource();
     const urlError = validateHttpsSocialUrl(this.urlInput());
     if (urlError !== null) {
       this.formError.set(urlError);
       return;
     }
     this.formError.set('');
-    this.draftLinks.update((list) => [
-      ...list,
-      {
-        platform: source.code,
-        sourceCode: source.code,
-        sourceName: source.name,
-        iconKey: source.iconKey,
-        iconUrl: source.iconUrl ?? null,
-        brandColor: source.brandColor ?? null,
-        url: this.urlInput().trim(),
-      },
-    ]);
+    this.draftItems.update((list) => [...list, this.createDraftEntry(this.selectedSource(), this.urlInput())]);
     this.urlInput.set('');
+  }
+
+  protected updateUrlAt(index: number, nextUrl: string): void {
+    this.draftItems.update((list) =>
+      list.map((entry, idx) =>
+        idx === index ? { ...entry, link: { ...entry.link, url: nextUrl } } : entry,
+      ),
+    );
   }
 
   protected moveUp(index: number): void {
@@ -140,7 +186,7 @@ export class SocialLinksEditorComponent implements OnInit {
   }
 
   protected removeAt(index: number): void {
-    this.draftLinks.update((list) => list.filter((_, idx) => idx !== index));
+    this.draftItems.update((list) => list.filter((_, idx) => idx !== index));
     this.formError.set('');
   }
 
@@ -156,23 +202,43 @@ export class SocialLinksEditorComponent implements OnInit {
 
   protected saveChanges(): void {
     this.socialLinksSaved.emit(
-      this.draftLinks().map((item) => ({
-        ...(item.id ? { id: item.id } : {}),
-        platform: item.sourceCode ?? item.platform,
-        sourceCode: item.sourceCode ?? item.platform,
-        url: item.url,
+      this.draftItems().map(({ link }) => ({
+        ...(link.id ? { id: link.id } : {}),
+        platform: link.sourceCode ?? link.platform,
+        sourceCode: link.sourceCode ?? link.platform,
+        url: link.url,
       })),
     );
   }
 
+  private resetDraftFromInput(): void {
+    this.draftItems.set(this.socialLinks().map((link) => this.wrapLink(link)));
+    this.formError.set('');
+  }
+
+  private createDraftEntry(source: LinkSourceDto, rawUrl: string): DraftSocialLink {
+    return this.wrapLink({
+      platform: source.code,
+      sourceCode: source.code,
+      sourceName: source.name,
+      iconKey: source.iconKey,
+      iconUrl: source.iconUrl ?? null,
+      brandColor: source.brandColor ?? null,
+      url: rawUrl.trim(),
+    });
+  }
+
+  private wrapLink(link: SocialLinkDto): DraftSocialLink {
+    this.draftSequence += 1;
+    return { draftKey: link.id ?? `draft-${this.draftSequence}`, link };
+  }
+
   private swapItems(fromIndex: number, toIndex: number): void {
-    const current = [...this.draftLinks()];
+    const current = [...this.draftItems()];
     if (fromIndex < 0 || toIndex < 0 || fromIndex >= current.length || toIndex >= current.length) {
       return;
     }
-    const temp = current[fromIndex];
-    current[fromIndex] = current[toIndex];
-    current[toIndex] = temp;
-    this.draftLinks.set(current);
+    [current[fromIndex], current[toIndex]] = [current[toIndex], current[fromIndex]];
+    this.draftItems.set(current);
   }
 }

@@ -1,129 +1,142 @@
 <app-panel
   title="Redes y canales sociales del perfil"
-  description="Busca cualquier fuente del catálogo en BD y añade hasta 8 enlaces HTTPS en el orden exacto de tu fachada SSR."
+  description="Conecta hasta 8 canales HTTPS, reordénalos o edita su URL sin perder el historial de clics."
 >
   <app-badge slot="actions" [label]="countBadge()" />
 
-  <div class="social-picker-box">
-    <app-link-source-picker
-      fieldId="social-source-search"
-      label="Buscar fuente o plataforma"
-      placeholder="Ej. Instagram, Spotify, Snapchat, Portafolio, Behance..."
-      [sources]="catalogSources()"
-      [selectedCode]="selectedSource().code"
-      [disabled]="atMaxCapacity()"
-      (sourceSelected)="selectSource($event)"
-      (searchChanged)="onSearch($event)"
-    />
+  <div class="social-toolbar">
+    <span class="social-toolbar__sync">
+      {{ isDirty() ? 'Cambios sin guardar' : 'Sincronizado' }}
+    </span>
+    <app-button
+      variant="secondary"
+      size="sm"
+      [ariaPressed]="composerOpen()"
+      (pressed)="toggleComposer()"
+    >
+      {{ composerOpen() ? 'Ocultar selector' : '+ Añadir red' }}
+    </app-button>
   </div>
 
-  <div class="social-add">
-    <div class="social-add__selected">
-      <app-source-icon
-        [iconKey]="selectedSource().iconKey"
-        [iconUrl]="selectedSource().iconUrl"
-        [brandColor]="selectedSource().brandColor"
-        size="md"
-      />
-      <div class="social-add__selected-info">
-        <span class="social-add__selected-label">Fuente seleccionada</span>
-        <strong class="social-add__selected-name">{{ selectedSource().name }}</strong>
-      </div>
-    </div>
+  @if (saveNotice(); as notice) {
+    <p class="social-notice" role="status" aria-live="polite">{{ notice }}</p>
+  }
 
-    <div class="social-add__url">
-      <app-text-input
-        [(value)]="urlInput"
-        fieldId="social-url-input"
-        label="URL pública HTTPS"
-        type="url"
-        [placeholder]="selectedSource().urlPlaceholder"
-        [disabled]="atMaxCapacity()"
-        [error]="formError()"
-      />
-    </div>
-    <div class="social-add__btn">
-      <app-button
-        variant="secondary"
-        size="md"
-        [state]="atMaxCapacity() ? 'disabled' : 'idle'"
-        (pressed)="addSocialLink()"
-      >
-        Añadir red
-      </app-button>
-    </div>
-  </div>
-
-  @if (draftLinks().length === 0) {
+  @if (draftItems().length === 0) {
     <p class="social-empty">
-      No tienes redes sociales configuradas. Al guardar una lista vacía se limpia el bloque público.
+      No tienes redes sociales configuradas. Elige una plataforma debajo para añadir tu primer canal.
     </p>
   } @else {
     <ul class="social-list" aria-label="Lista ordenada de redes sociales">
-      @for (item of draftLinks(); track $index; let idx = $index; let count = $count) {
-        <li class="social-item">
-          <div class="social-item__info">
-            <app-source-icon
-              [iconKey]="sourceIconKeyFor(item)"
-              [iconUrl]="item.iconUrl"
-              [brandColor]="item.brandColor"
-              size="sm"
-            />
-            <app-badge tone="accent" [label]="sourceNameFor(item)" />
-            <span class="social-item__url">{{ item.url }}</span>
-            @if (item.id && clicksFor(item.id) > 0) {
-              <span class="social-item__metrics sl-tabular">
-                {{ clicksFor(item.id) }} clics · {{ sharePctFor(item.id) }} %
-                @if (topTargetId() === item.id) {
-                  <app-badge tone="accent" label="Top #1" />
-                }
-              </span>
-              <div class="social-item__bar" aria-hidden="true">
-                <div class="social-item__bar-fill" [style.width.%]="sharePctFor(item.id)"></div>
-              </div>
-            }
-          </div>
-          <div class="social-item__actions">
-            <app-button
-              variant="secondary"
-              size="sm"
-              [state]="idx === 0 ? 'disabled' : 'idle'"
-              [ariaLabel]="'Subir ' + sourceNameFor(item)"
-              (pressed)="moveUp(idx)"
-            >
-              Subir
-            </app-button>
-            <app-button
-              variant="secondary"
-              size="sm"
-              [state]="idx === count - 1 ? 'disabled' : 'idle'"
-              [ariaLabel]="'Bajar ' + sourceNameFor(item)"
-              (pressed)="moveDown(idx)"
-            >
-              Bajar
-            </app-button>
-            <app-button
-              variant="danger"
-              size="sm"
-              [ariaLabel]="'Eliminar ' + sourceNameFor(item)"
-              (pressed)="removeAt(idx)"
-            >
-              Eliminar
-            </app-button>
-          </div>
+      @for (entry of draftItems(); track entry.link.id ?? entry.draftKey; let idx = $index; let count = $count) {
+        <li>
+          <app-social-link-row
+            [item]="entry.link"
+            [sourceName]="sourceNameFor(entry.link)"
+            [iconKey]="sourceIconKeyFor(entry.link)"
+            [isFirst]="idx === 0"
+            [isLast]="idx === count - 1"
+            [clicks]="entry.link.id ? clicksFor(entry.link.id) : 0"
+            [sharePct]="entry.link.id ? sharePctFor(entry.link.id) : 0"
+            [isTop]="!!entry.link.id && topTargetId() === entry.link.id"
+            (moveUpRequested)="moveUp(idx)"
+            (moveDownRequested)="moveDown(idx)"
+            (urlUpdated)="updateUrlAt(idx, $event)"
+            (removeRequested)="removeAt(idx)"
+          />
         </li>
       }
     </ul>
   }
 
+  @if (composerOpen()) {
+    <section class="social-composer" aria-label="Añadir nueva red social">
+      @if (quickSources().length > 0) {
+        <div class="social-quick" role="group" aria-label="Accesos rápidos populares">
+          @for (quick of quickSources(); track quick.code) {
+            <app-chip
+              [label]="quick.name"
+              [selectable]="true"
+              [selected]="selectedSource().code === quick.code"
+              [state]="atMaxCapacity() ? 'disabled' : 'idle'"
+              (toggleRequested)="selectSource(quick)"
+            />
+          }
+        </div>
+      }
+
+      <div class="social-picker-box">
+        <app-link-source-picker
+          fieldId="social-source-search"
+          label="Buscar fuente o plataforma"
+          placeholder="Ej. Instagram, Spotify, Snapchat, Portafolio, Behance..."
+          [sources]="catalogSources()"
+          [selectedCode]="selectedSource().code"
+          [disabled]="atMaxCapacity()"
+          (sourceSelected)="selectSource($event)"
+          (searchChanged)="onSearch($event)"
+        />
+      </div>
+
+      <div class="social-add">
+        <div class="social-add__selected">
+          <app-source-icon
+            [iconKey]="selectedSource().iconKey"
+            [iconUrl]="selectedSource().iconUrl"
+            [brandColor]="selectedSource().brandColor"
+            size="md"
+          />
+          <div class="social-add__selected-info">
+            <span class="social-add__selected-label">Fuente seleccionada</span>
+            <strong class="social-add__selected-name">{{ selectedSource().name }}</strong>
+          </div>
+        </div>
+
+        <div class="social-add__url">
+          <app-text-input
+            [(value)]="urlInput"
+            fieldId="social-url-input"
+            label="URL pública HTTPS"
+            type="url"
+            [placeholder]="selectedSource().urlPlaceholder"
+            [disabled]="atMaxCapacity()"
+            [error]="formError()"
+          />
+        </div>
+        <div class="social-add__btn">
+          <app-button
+            variant="secondary"
+            size="md"
+            [state]="atMaxCapacity() ? 'disabled' : 'idle'"
+            (pressed)="addSocialLink()"
+          >
+            Añadir red
+          </app-button>
+        </div>
+      </div>
+    </section>
+  }
+
   <div class="social-footer">
-    <app-button
-      variant="primary"
-      [state]="saving() ? 'loading' : 'idle'"
-      loadingLabel="Guardando redes"
-      (pressed)="saveChanges()"
-    >
-      Guardar redes sociales
-    </app-button>
+    <app-form-actions align="end">
+      @if (isDirty()) {
+        <app-button
+          variant="secondary"
+          size="md"
+          [state]="saving() ? 'disabled' : 'idle'"
+          (pressed)="discardChanges()"
+        >
+          Descartar
+        </app-button>
+      }
+      <app-button
+        variant="primary"
+        [state]="saving() ? 'loading' : 'idle'"
+        loadingLabel="Guardando redes"
+        (pressed)="saveChanges()"
+      >
+        Guardar redes sociales
+      </app-button>
+    </app-form-actions>
   </div>
 </app-panel>

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { BioLinkNode, UserProfileSummary } from '../../../../core/models/bio-link.model';
+import { BioLinkNode, type SocialChannelItem, UserProfileSummary } from '../../../../core/models/bio-link.model';
 import { toPublicBlockNode, type ContentBlockDto } from '../../../../core/models/blocks-api.model';
 import { toSocialChannelItem, type SocialLinkDto } from '../../../../core/models/profile-api.model';
 import { publicProfileLabel } from '../../../../core/models/public-site.model';
 import { ThemeTemplate } from '../../../../core/models/theme-template.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
+import { SourceIconComponent } from '../../../../shared/components/atoms/source-icon/source-icon.component';
 import { PublicLinkRowComponent } from '../../../../shared/components/molecules/public-link-row/public-link-row.component';
 import { PreviewStageBarComponent } from '../preview-stage-bar/preview-stage-bar.component';
 import { StageQuickBarComponent } from '../stage-quick-bar/stage-quick-bar.component';
@@ -30,7 +31,13 @@ export interface StageSelectionEvent {
 @Component({
   selector: 'app-live-device-preview',
   standalone: true,
-  imports: [PreviewStageBarComponent, StageQuickBarComponent, AvatarComponent, PublicLinkRowComponent],
+  imports: [
+    PreviewStageBarComponent,
+    StageQuickBarComponent,
+    AvatarComponent,
+    SourceIconComponent,
+    PublicLinkRowComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'complementary',
@@ -64,31 +71,22 @@ export class LiveDevicePreviewComponent {
   protected readonly viewport = signal<StageViewportMode>('mobile');
   protected readonly draggingLinkId = signal<string | null>(null);
 
+  protected readonly heroSocialChannels = computed<readonly SocialChannelItem[]>(() =>
+    this.socialLinks().map(toSocialChannelItem),
+  );
+
   protected readonly effectiveNodes = computed<readonly BioLinkNode[]>(() => {
     const customNodes = this.blocks()
       .filter((b) => b.active)
       .map((b) => toPublicBlockNode(b))
       .filter((node): node is BioLinkNode => node !== undefined);
-    const combined = [...customNodes, ...this.nodes()];
-    const socials = this.socialLinks();
-    if (socials.length === 0) {
-      return combined;
-    }
-    return [
-      ...combined,
-      {
-        id: 'soc-live-preview',
-        kind: 'SOCIAL_GROUP',
-        title: 'Redes sociales',
-        channels: socials.map(toSocialChannelItem),
-        position: combined.length + 1,
-        isActive: true,
-      },
-    ];
+    return [...customNodes, ...this.nodes()];
   });
 
   protected readonly activeCount = computed(
-    () => this.effectiveNodes().filter((node) => node.isActive).length,
+    () =>
+      this.effectiveNodes().filter((node) => node.isActive).length +
+      (this.heroSocialChannels().length > 0 ? 1 : 0),
   );
   protected readonly rows = computed(() => toPreviewRows(this.effectiveNodes()));
   protected readonly publicLabel = computed(() => publicProfileLabel(this.profile().username));

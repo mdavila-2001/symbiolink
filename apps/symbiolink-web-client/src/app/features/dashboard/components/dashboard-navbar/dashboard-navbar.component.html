@@ -17,7 +17,7 @@
             <button
               type="button"
               class="nav__item"
-              [attr.aria-current]="item.id === activeTab() ? 'page' : null"
+              [attr.aria-current]="activeRoute() === 'STUDIO' && item.id === activeTab() ? 'page' : null"
               (click)="tabSelected.emit(item.id)"
             >
               <span>{{ item.label }}</span>
@@ -35,7 +35,11 @@
         >Panel de administración</app-link-button
       >
     }
-    <app-link-button variant="secondary" size="sm" layout="block" [routerLink]="['/dashboard/stats']"
+    <app-link-button
+      [variant]="activeRoute() === 'STATS' ? 'primary' : 'secondary'"
+      size="sm"
+      layout="block"
+      [routerLink]="['/dashboard/stats']"
       >Analíticas y estadísticas</app-link-button
     >
     <app-link-button

@@ -1,0 +1,84 @@
+<article class="social-item">
+  <div class="social-item__info">
+    <app-source-icon
+      [iconKey]="iconKey()"
+      [iconUrl]="item().iconUrl"
+      [brandColor]="item().brandColor"
+      size="sm"
+    />
+    <app-badge tone="accent" [label]="sourceName()" />
+
+    @if (!editing()) {
+      <span class="social-item__url" [attr.title]="item().url">{{ item().url }}</span>
+    }
+
+    @if (clicks() > 0) {
+      <span class="social-item__metrics sl-tabular">
+        {{ clicks() }} clics · {{ sharePct() }} %
+        @if (isTop()) {
+          <app-badge tone="accent" label="Top #1" />
+        }
+      </span>
+      <div class="social-item__bar" aria-hidden="true">
+        <div class="social-item__bar-fill" [style.width.%]="sharePct()"></div>
+      </div>
+    }
+  </div>
+
+  @if (editing()) {
+    <form class="social-item__edit" (submit)="confirmEdit($event)" novalidate>
+      <input
+        type="url"
+        class="social-item__input"
+        [attr.aria-label]="'Nueva URL para ' + sourceName()"
+        [value]="draftUrl()"
+        (input)="onDraftInput($event)"
+        placeholder="https://..."
+      />
+      @if (editError(); as errorText) {
+        <p class="social-item__error" role="alert">{{ errorText }}</p>
+      }
+      <div class="social-item__edit-actions">
+        <app-button type="submit" size="sm">Confirmar</app-button>
+        <app-button variant="secondary" size="sm" (pressed)="cancelEdit()">Cancelar</app-button>
+      </div>
+    </form>
+  } @else {
+    <div class="social-item__actions">
+      <app-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="'Editar URL de ' + sourceName()"
+        (pressed)="startEdit()"
+      >
+        Editar
+      </app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        [state]="isFirst() ? 'disabled' : 'idle'"
+        [ariaLabel]="'Subir ' + sourceName()"
+        (pressed)="moveUpRequested.emit()"
+      >
+        Subir
+      </app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        [state]="isLast() ? 'disabled' : 'idle'"
+        [ariaLabel]="'Bajar ' + sourceName()"
+        (pressed)="moveDownRequested.emit()"
+      >
+        Bajar
+      </app-button>
+      <app-button
+        variant="danger"
+        size="sm"
+        [ariaLabel]="'Eliminar ' + sourceName()"
+        (pressed)="removeRequested.emit()"
+      >
+        Eliminar
+      </app-button>
+    </div>
+  }
+</article>

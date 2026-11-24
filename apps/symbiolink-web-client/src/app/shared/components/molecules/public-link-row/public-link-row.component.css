@@ -30,6 +30,13 @@
   padding: var(--sl-space-2-5) var(--sl-space-3-5);
 }
 
+.row--featured {
+  border-color: var(--theme-accent);
+  box-shadow:
+    inset var(--sl-space-1) 0 0 var(--theme-accent),
+    var(--theme-card-shadow, none);
+}
+
 .row__lead {
   display: flex;
   align-items: center;

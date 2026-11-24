@@ -57,6 +57,19 @@
   color: var(--sl-color-venom-ink);
 }
 
+.stage__share {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sl-space-1) var(--sl-space-2-5);
+  border-radius: var(--sl-radius-pill);
+  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  background: var(--sl-color-obsidian-surface);
+  color: var(--sl-color-venom-ink);
+  font-size: var(--sl-text-xs);
+  font-weight: var(--sl-weight-semibold);
+  cursor: pointer;
+}
+
 .stage__claim {
   display: inline-flex;
   align-items: center;

@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import type { UserProfileSummary } from '../../../../core/models/bio-link.model';
 import { AvatarComponent } from '../../../../shared/components/atoms/avatar/avatar.component';
+import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { FileInputComponent } from '../../../../shared/components/atoms/file-input/file-input.component';
 import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
+import { TextareaComponent } from '../../../../shared/components/atoms/textarea/textarea.component';
+import { FormActionsComponent } from '../../../../shared/components/molecules/form-actions/form-actions.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 
 const MAX_DISPLAY_NAME_LENGTH = 80;
@@ -19,7 +22,16 @@ export interface ProfileDetailsUpdateEvent {
 @Component({
   selector: 'app-profile-details-form',
   standalone: true,
-  imports: [PanelComponent, AvatarComponent, TextInputComponent, FileInputComponent, ButtonComponent],
+  imports: [
+    PanelComponent,
+    AvatarComponent,
+    BadgeComponent,
+    TextInputComponent,
+    TextareaComponent,
+    FileInputComponent,
+    FormActionsComponent,
+    ButtonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-details-form.component.html',
   styleUrl: './profile-details-form.component.css',
@@ -29,6 +41,7 @@ export class ProfileDetailsFormComponent {
   readonly savingDetails = input<boolean>(false);
   readonly uploadingAvatar = input<boolean>(false);
   readonly avatarNotice = input<string | null>(null);
+  readonly saveNotice = input<string | null>(null);
 
   readonly detailsSaved = output<ProfileDetailsUpdateEvent>();
   readonly avatarFileSelected = output<File>();
@@ -43,6 +56,10 @@ export class ProfileDetailsFormComponent {
   protected readonly maxDisplayNameLength = MAX_DISPLAY_NAME_LENGTH;
 
   protected readonly bioCounter = computed<string>(() => `${this.bio().length}/${MAX_BIO_LENGTH}`);
+  protected readonly isDirty = computed<boolean>(
+    () =>
+      this.displayName() !== this.profile().displayName || this.bio() !== this.profile().bio,
+  );
 
   constructor() {
     effect(() => {
@@ -53,11 +70,11 @@ export class ProfileDetailsFormComponent {
     });
   }
 
-  protected onBioInput(event: Event): void {
-    const target = event.target;
-    if (target instanceof HTMLTextAreaElement) {
-      this.bio.set(target.value.slice(0, MAX_BIO_LENGTH));
-    }
+  protected discardChanges(): void {
+    const current = this.profile();
+    this.displayName.set(current.displayName);
+    this.bio.set(current.bio);
+    this.validationError.set('');
   }
 
   protected submitDetails(event: Event): void {
@@ -70,7 +87,7 @@ export class ProfileDetailsFormComponent {
     this.validationError.set('');
     this.detailsSaved.emit({
       displayName: trimmedName,
-      bio: this.bio().trim(),
+      bio: this.bio().trim().slice(0, MAX_BIO_LENGTH),
     });
   }
 

@@ -39,6 +39,7 @@ export class DashboardNavbarComponent {
   readonly activeProfile = input.required<UserProfileSummary>();
   readonly quota = input.required<AccountQuotaSummary>();
   readonly activeTab = input.required<StudioSectionTab>();
+  readonly activeRoute = input<'STUDIO' | 'STATS'>('STUDIO');
   readonly catalogSize = input.required<number>();
   readonly socialLinksCount = input<number>(0);
   readonly blocksCount = input<number>(0);

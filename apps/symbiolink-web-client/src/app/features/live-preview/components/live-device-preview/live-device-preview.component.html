@@ -58,6 +58,21 @@
         <p class="phone__bio">{{ profile().bio }}</p>
       }
 
+      @if (heroSocialChannels().length > 0) {
+        <ul class="phone__socials" aria-label="Canales sociales">
+          @for (ch of heroSocialChannels(); track ch.id ?? ch.redirectSlug) {
+            <li class="phone__social-dot" [attr.title]="ch.platformName">
+              <app-source-icon
+                [iconKey]="ch.iconKey ?? ch.sourceCode ?? ch.platformName"
+                [iconUrl]="ch.iconUrl"
+                [brandColor]="ch.brandColor"
+                size="sm"
+              />
+            </li>
+          }
+        </ul>
+      }
+
       <div class="phone__rows">
         @for (row of rows(); track row.id) {
           <div

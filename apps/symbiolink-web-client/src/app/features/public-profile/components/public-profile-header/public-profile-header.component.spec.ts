@@ -54,4 +54,20 @@ describe('PublicProfileHeaderComponent', () => {
     expect(root.querySelector('button')).toBeNull();
     expect(root.querySelector('a')).toBeNull();
   });
+
+  it('Given socialChannels, When rendered, Then hero renders 44x44 icon anchors under bio', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PublicProfileHeaderComponent],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PublicProfileHeaderComponent);
+    fixture.componentRef.setInput('profile', PROFILE);
+    fixture.componentRef.setInput('socialChannels', [
+      { platformName: 'GitHub', handleLabel: 'https://github.com/val', redirectSlug: '/go/gh-1', iconKey: 'github' },
+    ]);
+    fixture.detectChanges();
+
+    const anchor = (fixture.nativeElement as HTMLElement).querySelector('ul.channels--hero a.channel-icon');
+    expect(anchor?.getAttribute('href')).toBe('/go/gh-1');
+    expect(anchor?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
 });

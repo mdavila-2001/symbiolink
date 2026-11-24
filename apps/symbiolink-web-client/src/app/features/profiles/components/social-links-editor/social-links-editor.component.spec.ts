@@ -87,4 +87,40 @@ describe('SocialLinksEditorComponent', () => {
 
     expect(saved[0].map((item) => item.platform)).toEqual(['x', 'github']);
   });
+
+  it('Given an item with id, When edited inline and saved, Then item.id is preserved in emitted payload', () => {
+    fixture.componentRef.setInput('socialLinks', [
+      { id: 'soc-uuid-99', platform: 'github', sourceCode: 'github', url: 'https://github.com/alice' },
+    ]);
+    fixture.detectChanges();
+
+    const saved: SocialLinkDto[][] = [];
+    fixture.componentInstance.socialLinksSaved.subscribe((items) => saved.push([...items]));
+    const root = fixture.nativeElement as HTMLElement;
+
+    (root.querySelector('button[aria-label="Editar URL de GitHub"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const editInput = root.querySelector('form.social-item__edit input[type="url"]') as HTMLInputElement;
+    editInput.value = 'https://github.com/alice-v2';
+    editInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (root.querySelector('form.social-item__edit') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    const saveBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Guardar redes sociales'),
+    ) as HTMLButtonElement;
+    saveBtn.click();
+
+    expect(saved[0]).toEqual([
+      {
+        id: 'soc-uuid-99',
+        platform: 'github',
+        sourceCode: 'github',
+        url: 'https://github.com/alice-v2',
+      },
+    ]);
+  });
 });

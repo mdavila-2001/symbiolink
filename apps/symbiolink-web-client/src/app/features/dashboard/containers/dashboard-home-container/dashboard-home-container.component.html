@@ -23,6 +23,17 @@
       subtitle="Diseña tu página pública, organiza tus enlaces y personaliza tu tema visual en tiempo real."
     >
       <app-badge tone="accent" [label]="planLabel()" />
+      <app-button
+        variant="secondary"
+        size="sm"
+        ariaLabel="Copiar URL pública de tu perfil"
+        (pressed)="copyPublicUrl()"
+      >
+        {{ copiedPublicUrl() ? 'Enlace copiado' : 'Copiar enlace' }}
+      </app-button>
+      <span class="sl-visually-hidden" role="status" aria-live="polite">
+        {{ copiedPublicUrl() ? 'Enlace público copiado al portapapeles' : '' }}
+      </span>
       <app-switch
         fieldId="studio-hide-branding"
         label="Ocultar marca de SymbioLink"
@@ -81,11 +92,18 @@
         />
       }
       @case ('LOADED') {
-        <div
-          class="studio__grid"
-          [class.studio__grid--single]="activeTab() === 'LINKS'"
-          [class.studio__grid--two-col]="isTwoColumnTab()"
-        >
+        <div class="mobile-preview-bar">
+          <app-button
+            variant="secondary"
+            size="sm"
+            [ariaPressed]="showMobilePreview()"
+            (pressed)="toggleMobilePreview()"
+          >
+            {{ showMobilePreview() ? 'Ocultar vista previa' : 'Vista previa móvil' }}
+          </app-button>
+        </div>
+
+        <div class="studio__grid" [class.studio__grid--two-col]="isTwoColumnTab()">
           <div class="studio__column">
             @switch (activeTab()) {
               @case ('LINKS') {
@@ -204,29 +222,77 @@
                 />
               }
               @case ('PROFILE') {
-                <app-profile-details-form
-                  [profile]="facade.activeProfile()"
-                  [savingDetails]="facade.savingProfileDetails()"
-                  [uploadingAvatar]="facade.uploadingAvatar()"
-                  [avatarNotice]="facade.avatarNotice()"
-                  (detailsSaved)="facade.updateProfileDetails($event)"
-                  (avatarFileSelected)="facade.uploadAndApplyAvatar($event)"
-                  (avatarRemoved)="facade.removeAvatar()"
+                <app-tab-list
+                  [tabs]="profileSubTabs()"
+                  [activeId]="profileSection()"
+                  ariaLabel="Sub-secciones de perfil"
+                  (tabSelected)="selectProfileSection($event)"
                 />
-                <app-social-links-editor
-                  [socialLinks]="facade.socialLinks()"
-                  [saving]="facade.savingSocialLinks()"
-                  [clicksByTargetId]="facade.clicksByTargetId()"
-                  [totalProfileClicks]="facade.totalRecordedClicks()"
-                  [topTargetId]="facade.topTargetId()"
-                  (socialLinksSaved)="facade.saveSocialLinks($event)"
-                />
+                @if (profileSection() === 'ALL' || profileSection() === 'IDENTITY') {
+                  <app-profile-details-form
+                    [profile]="facade.activeProfile()"
+                    [savingDetails]="facade.savingProfileDetails()"
+                    [uploadingAvatar]="facade.uploadingAvatar()"
+                    [avatarNotice]="facade.avatarNotice()"
+                    [saveNotice]="facade.profileNotice()"
+                    (detailsSaved)="facade.updateProfileDetails($event)"
+                    (avatarFileSelected)="facade.uploadAndApplyAvatar($event)"
+                    (avatarRemoved)="facade.removeAvatar()"
+                  />
+                }
+                @if (profileSection() === 'ALL' || profileSection() === 'SOCIALS') {
+                  <app-social-links-editor
+                    [socialLinks]="facade.socialLinks()"
+                    [saving]="facade.savingSocialLinks()"
+                    [saveNotice]="facade.socialNotice()"
+                    [clicksByTargetId]="facade.clicksByTargetId()"
+                    [totalProfileClicks]="facade.totalRecordedClicks()"
+                    [topTargetId]="facade.topTargetId()"
+                    (socialLinksSaved)="facade.saveSocialLinks($event)"
+                  />
+                }
+                @if (profileSection() === 'ALL' || profileSection() === 'VISIBILITY') {
+                  <app-branding-control-card
+                    fieldId="profile-hide-branding"
+                    [hideBranding]="!!facade.activeProfile().hideBranding"
+                    [currentPlan]="facade.quota().planCode"
+                    (brandingToggleRequested)="facade.toggleHideBranding($event)"
+                    (upgradeRequested)="changePlan('PRO')"
+                  />
+                  <app-panel
+                    title="Publicación y múltiples perfiles"
+                    [description]="publicUrlText()"
+                  >
+                    <app-badge
+                      slot="actions"
+                      [tone]="facade.activeProfile().status === 'ACTIVE' ? 'success' : 'warning'"
+                      [label]="facade.activeProfile().status"
+                    />
+                    <div class="visibility-row">
+                      <span class="sl-tabular">{{ profileQuotaText() }}</span>
+                      <div class="visibility-row__actions">
+                        <app-link-button
+                          variant="secondary"
+                          size="sm"
+                          [routerLink]="['/', facade.activeProfile().username]"
+                        >
+                          Abrir perfil SSR ↗
+                        </app-link-button>
+                        <app-button variant="primary" size="sm" (pressed)="openCreateProfileFlow()">
+                          Crear otro perfil
+                        </app-button>
+                      </div>
+                    </div>
+                  </app-panel>
+                }
               }
             }
           </div>
 
-          @if (activeTab() !== 'LINKS') {
-            <div class="studio__stage-column">
+          <div
+            class="studio__stage-column"
+            [class.studio__stage-column--open]="showMobilePreview()"
+          >
               @if (activeTab() === 'THEMES' && facade.previewingTemplate(); as previewTheme) {
                 <div class="stage-preview-banner" role="status" aria-live="polite">
                   <div class="stage-preview-banner__info">
@@ -338,7 +404,6 @@
               />
               </aside>
             }
-          }
         </div>
       }
     }

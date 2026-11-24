@@ -19,6 +19,8 @@ import {
 } from '../../../../core/models/bio-link.model';
 import type { ContentBlockDto } from '../../../../core/models/blocks-api.model';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
+import { publicProfileUrl } from '../../../../core/models/public-site.model';
+import { quotaLimitLabel } from '../../../../core/models/plan.model';
 import {
   TemplateCategoryFilter,
   type TemplateTokens,
@@ -29,9 +31,12 @@ import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { MediaApiClient } from '../../../../core/services/media-api.client';
 import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { ChangeablePlan, WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
+import type { TabItem } from '../../../../shared/components/atoms/atoms.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
+import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
 import { SwitchComponent } from '../../../../shared/components/atoms/switch/switch.component';
+import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
 import { PageHeaderComponent } from '../../../../shared/components/molecules/page-header/page-header.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import {
@@ -54,6 +59,7 @@ import {
 } from '../../../profiles/components/create-profile-modal/create-profile-modal.component';
 import { ProfileDetailsFormComponent } from '../../../profiles/components/profile-details-form/profile-details-form.component';
 import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
+import { BrandingControlCardComponent } from '../../../themes/components/branding-control-card/branding-control-card.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
 import { PlanQuotaSummaryCardComponent } from '../../components/plan-quota-summary-card/plan-quota-summary-card.component';
@@ -61,6 +67,10 @@ import { StudioDesignPanelComponent } from '../../components/studio-design-panel
 import { StudioInspectorComponent } from '../../components/studio-inspector/studio-inspector.component';
 import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
 import { SubscriptionLifecycleModalComponent } from '../../components/subscription-lifecycle-modal/subscription-lifecycle-modal.component';
+
+type ProfileSectionFilter = 'ALL' | 'IDENTITY' | 'SOCIALS' | 'VISIBILITY';
+const COPY_FEEDBACK_TIMEOUT_MS = 2500;
+const STUDIO_TAB_SET: ReadonlySet<string> = new Set(['LINKS', 'BLOCKS', 'THEMES', 'DESIGN', 'PROFILE']);
 
 @Component({
   selector: 'app-dashboard-home-container',
@@ -75,7 +85,9 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     PanelComponent,
     BadgeComponent,
     ButtonComponent,
+    LinkButtonComponent,
     SwitchComponent,
+    TabListComponent,
     LinkCreateFormComponent,
     LinkItemCardComponent,
     LiveDevicePreviewComponent,
@@ -85,6 +97,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
     CreateProfileModalComponent,
     ProfileDetailsFormComponent,
     SocialLinksEditorComponent,
+    BrandingControlCardComponent,
     TemplateSelectorComponent,
     SkeletonLoaderComponent,
     EmptyStateCardComponent,
@@ -108,6 +121,9 @@ export class DashboardHomeContainerComponent implements OnInit {
   protected readonly state = this.facade.viewState;
   protected readonly isAdmin = computed<boolean>(() => this.auth.userRole() === 'ROLE_ADMIN');
   protected readonly activeTab = signal<StudioSectionTab>('LINKS');
+  protected readonly profileSection = signal<ProfileSectionFilter>('ALL');
+  protected readonly showMobilePreview = signal<boolean>(false);
+  protected readonly copiedPublicUrl = signal<boolean>(false);
   protected readonly categoryFilter = signal<TemplateCategoryFilter>('ALL');
   protected readonly sortByClicks = signal<boolean>(false);
   protected readonly draggedNodeId = signal<LinkId | undefined>(undefined);
@@ -161,11 +177,26 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   protected readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
   protected readonly isTwoColumnTab = computed<boolean>(
-    () => this.activeTab() === 'THEMES' || this.activeTab() === 'PROFILE',
+    () =>
+      this.activeTab() === 'LINKS' ||
+      this.activeTab() === 'THEMES' ||
+      this.activeTab() === 'PROFILE',
   );
   protected readonly showInspector = computed<boolean>(
     () => this.activeTab() === 'BLOCKS' || this.activeTab() === 'DESIGN',
   );
+  protected readonly publicUrlText = computed<string>(() =>
+    publicProfileUrl(this.facade.activeProfile().username),
+  );
+  protected readonly profileQuotaText = computed<string>(
+    () => `${this.facade.quota().usedProfiles} / ${quotaLimitLabel(this.facade.quota().maxProfiles)} perfiles activos`,
+  );
+  protected readonly profileSubTabs = computed<readonly TabItem[]>(() => [
+    { id: 'ALL', label: 'Todo' },
+    { id: 'IDENTITY', label: 'Identidad' },
+    { id: 'SOCIALS', label: `Redes sociales (${this.facade.socialLinks().length}/8)` },
+    { id: 'VISIBILITY', label: 'Visibilidad y marca' },
+  ]);
   protected readonly displayedPreviewTheme = computed<ThemeTemplate>(
     () => this.facade.previewingTemplate() ?? this.facade.activeTheme(),
   );
@@ -198,9 +229,28 @@ export class DashboardHomeContainerComponent implements OnInit {
 
   private applyRequestedTabFromQuery(): void {
     const requested = this.route?.snapshot.queryParamMap.get('tab');
-    if (requested === 'LINKS' || requested === 'BLOCKS' || requested === 'THEMES' || requested === 'PROFILE') {
-      this.selectStudioTab(requested);
+    if (requested && STUDIO_TAB_SET.has(requested)) {
+      this.selectStudioTab(requested as StudioSectionTab);
     }
+  }
+
+  protected selectProfileSection(tabId: string): void {
+    if (tabId === 'ALL' || tabId === 'IDENTITY' || tabId === 'SOCIALS' || tabId === 'VISIBILITY') {
+      this.profileSection.set(tabId);
+    }
+  }
+
+  protected toggleMobilePreview(): void {
+    this.showMobilePreview.update((current) => !current);
+  }
+
+  protected async copyPublicUrl(): Promise<void> {
+    const url = this.publicUrlText();
+    if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+      await navigator.clipboard.writeText(url).catch(() => undefined);
+    }
+    this.copiedPublicUrl.set(true);
+    setTimeout(() => this.copiedPublicUrl.set(false), COPY_FEEDBACK_TIMEOUT_MS);
   }
 
   protected selectStudioTab(tab: StudioSectionTab): void {

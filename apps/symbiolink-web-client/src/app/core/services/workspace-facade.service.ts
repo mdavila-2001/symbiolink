@@ -83,6 +83,7 @@ const UNEXPECTED_CLIENT_CODE = 'ERR_UNEXPECTED_CLIENT';
 const HTTP_INTERNAL_ERROR = 500;
 const CHECKOUT_POLL_ATTEMPTS = 12;
 const CHECKOUT_POLL_INTERVAL_MS = 500;
+const PLAN_FRESH_WINDOW_MS = 2000;
 const MOCK_CHECKOUT_PATH = '/dashboard/payments/mock-checkout';
 
 export type ChangeablePlan = PlanCode;
@@ -241,6 +242,9 @@ export class WorkspaceFacadeService {
   private readonly paymentApi = inject(PaymentApiClient);
   private readonly router = inject(Router, { optional: true });
   private linkSequence = 0;
+  private pendingPlanRequest: Promise<void> | null = null;
+  private lastPlanLoadedAt = 0;
+  private lastPlanAccountId: string | null = null;
 
   readonly viewState = signal<ViewState>('LOADED');
   readonly profiles = signal<readonly UserProfileSummary[]>([INITIAL_PROFILE]);
@@ -302,9 +306,11 @@ export class WorkspaceFacadeService {
   readonly themeNotice = signal<string | null>(null);
   readonly analyticsDashboard = signal<AnalyticsDashboardDto | undefined>(undefined);
   readonly savingProfileDetails = signal<boolean>(false);
+  readonly profileNotice = signal<string | null>(null);
   readonly uploadingAvatar = signal<boolean>(false);
   readonly avatarNotice = signal<string | null>(null);
   readonly savingSocialLinks = signal<boolean>(false);
+  readonly socialNotice = signal<string | null>(null);
   readonly savingBlocks = signal<boolean>(false);
   readonly uploadingBlockImage = signal<boolean>(false);
   readonly lastUploadedBlockImageUrl = signal<string | null>(null);
@@ -454,6 +460,14 @@ export class WorkspaceFacadeService {
 
   dismissThemeNotice(): void {
     this.themeNotice.set(null);
+  }
+
+  dismissProfileNotice(): void {
+    this.profileNotice.set(null);
+  }
+
+  dismissSocialNotice(): void {
+    this.socialNotice.set(null);
   }
 
   toggleHideBranding(hideBranding: boolean): void {
@@ -635,6 +649,8 @@ export class WorkspaceFacadeService {
     // An unsaved design draft belongs to the profile it was made on: never carry it (or its selection) over.
     this.clearEphemeralPreviewState();
     this.themeNotice.set(null);
+    this.profileNotice.set(null);
+    this.socialNotice.set(null);
     this.activeProfileId.set(profileId);
     if (this.auth.isAuthenticated()) {
       void this.runApiMutation(() => this.loadProfileLinks(profileId));
@@ -687,10 +703,29 @@ export class WorkspaceFacadeService {
     this.viewState.set('LOADED');
   }
 
-  async loadAccountPlan(): Promise<void> {
+  loadAccountPlan(): Promise<void> {
+    this.pendingPlanRequest ??= this.fetchAndApplyAccountPlan().finally(() => {
+      this.pendingPlanRequest = null;
+    });
+    return this.pendingPlanRequest;
+  }
+
+  async ensureFreshAccountPlan(): Promise<void> {
+    const accountId = this.auth.accountId() ?? null;
+    const isSameAccount = this.lastPlanAccountId === accountId;
+    const isFresh = Date.now() - this.lastPlanLoadedAt < PLAN_FRESH_WINDOW_MS;
+    if (this.accountPlan() !== undefined && isSameAccount && isFresh) {
+      return;
+    }
+    await this.loadAccountPlan();
+  }
+
+  private async fetchAndApplyAccountPlan(): Promise<void> {
     const previousTier = this.accountPlan()?.tier;
     const plan = await retryWhileNotReady(() => firstValueFrom(this.planApi.getMyPlan()));
     this.accountPlan.set(plan);
+    this.lastPlanLoadedAt = Date.now();
+    this.lastPlanAccountId = this.auth.accountId() ?? null;
     this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
     if (previousTier !== undefined && previousTier !== 'BASICO' && plan.tier === 'BASICO') {
       this.downgradeCascadeNotice.set(
@@ -706,7 +741,7 @@ export class WorkspaceFacadeService {
     }
     this.nodes.set([]);
     this.viewState.set('LOADING');
-    await Promise.all([this.loadAccountPlan(), this.loadWorkspaceProfilesAndLinks()]);
+    await Promise.all([this.ensureFreshAccountPlan(), this.loadWorkspaceProfilesAndLinks()]);
     this.viewState.set('LOADED');
   }
 
@@ -738,6 +773,7 @@ export class WorkspaceFacadeService {
     try {
       const plan = await firstValueFrom(this.planApi.cancel());
       this.accountPlan.set(plan);
+      this.lastPlanLoadedAt = Date.now();
       this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
     } finally {
       this.lifecycleActionPending.set(false);
@@ -748,6 +784,7 @@ export class WorkspaceFacadeService {
     if (!this.auth.isAuthenticated()) {
       return;
     }
+    this.lastPlanLoadedAt = 0;
     this.lifecycleActionPending.set(true);
     try {
       await this.ensureLatestPaidPaymentLoaded();
@@ -769,6 +806,7 @@ export class WorkspaceFacadeService {
     if (target === 'BASICO') {
       const plan = await firstValueFrom(this.planApi.downgrade());
       this.accountPlan.set(plan);
+      this.lastPlanLoadedAt = Date.now();
       this.quota.set(toAccountQuotaSummary(plan, this.currentUsage()));
       this.viewState.set('LOADED');
       return;
@@ -799,6 +837,7 @@ export class WorkspaceFacadeService {
     if (!this.auth.isAuthenticated()) {
       return;
     }
+    this.lastPlanLoadedAt = 0;
     const status = await this.pollPaymentUntilFinalized(paymentId);
     this.lastPayment.set(status);
     await this.syncAccountPlan();
@@ -816,6 +855,9 @@ export class WorkspaceFacadeService {
 
   async signOut(): Promise<void> {
     await this.auth.logout();
+    this.pendingPlanRequest = null;
+    this.lastPlanLoadedAt = 0;
+    this.lastPlanAccountId = null;
     this.accountPlan.set(undefined);
     this.lastPayment.set(undefined);
     this.downgradeCascadeNotice.set(undefined);
@@ -825,6 +867,8 @@ export class WorkspaceFacadeService {
     this.customTemplatesLoaded.set(false);
     this.clearEphemeralPreviewState();
     this.themeNotice.set(null);
+    this.profileNotice.set(null);
+    this.socialNotice.set(null);
     this.analyticsDashboard.set(undefined);
     this.lastUploadedBlockImageUrl.set(null);
     this.avatarNotice.set(null);
@@ -941,12 +985,14 @@ export class WorkspaceFacadeService {
 
   async updateProfileDetails(payload: { readonly displayName: string; readonly bio: string }): Promise<void> {
     const profileId = this.activeProfileId();
+    this.profileNotice.set(null);
     if (!this.auth.isAuthenticated()) {
       this.profiles.update((list) =>
         list.map((item) =>
           item.id === profileId ? { ...item, displayName: payload.displayName, bio: payload.bio } : item,
         ),
       );
+      this.profileNotice.set('Perfil guardado correctamente.');
       return;
     }
     this.savingProfileDetails.set(true);
@@ -958,6 +1004,7 @@ export class WorkspaceFacadeService {
         }),
       );
       this.mergeUpdatedProfileDto(updated);
+      this.profileNotice.set('Perfil guardado correctamente.');
     } catch (error) {
       this.recordProblem(error);
     } finally {
@@ -1019,14 +1066,17 @@ export class WorkspaceFacadeService {
 
   async saveSocialLinks(links: readonly SocialLinkDto[]): Promise<void> {
     const profileId = this.activeProfileId();
+    this.socialNotice.set(null);
     if (!this.auth.isAuthenticated()) {
       this.socialLinks.set([...links]);
+      this.socialNotice.set('Redes sociales guardadas.');
       return;
     }
     this.savingSocialLinks.set(true);
     try {
       const res = await firstValueFrom(this.profileApi.replaceSocialLinks(profileId, links));
       this.socialLinks.set(res.socialLinks);
+      this.socialNotice.set('Redes sociales guardadas.');
     } catch (error) {
       this.recordProblem(error);
     } finally {
