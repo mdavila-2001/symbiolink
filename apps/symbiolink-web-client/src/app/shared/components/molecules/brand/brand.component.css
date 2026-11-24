@@ -23,8 +23,8 @@
 }
 
 .brand__mark--logo {
-  background-color: var(--sl-color-obsidian-surface);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  background-color: var(--sl-color-primary);
+  border: var(--sl-border-width) solid var(--sl-color-border);
   padding: var(--sl-space-0-5);
 }
 

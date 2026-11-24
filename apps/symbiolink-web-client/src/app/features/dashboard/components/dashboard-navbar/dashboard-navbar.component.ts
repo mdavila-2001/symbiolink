@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {
   AccountQuotaSummary,
   ProfileId,
@@ -19,7 +26,7 @@ interface NavItem {
   readonly detail: string;
 }
 
-/** Barra lateral del estudio: marca, perfil activo, secciones, cambio de plan, cierre de sesión y enlaces de salida. */
+/** Barra lateral arquitectónica del estudio: marca, perfil activo, secciones, plan y cierre de sesión. */
 @Component({
   selector: 'app-dashboard-navbar',
   standalone: true,
@@ -53,6 +60,8 @@ export class DashboardNavbarComponent {
   readonly manageSubscriptionRequested = output<void>();
   readonly logoutRequested = output<void>();
 
+  protected readonly mobileMenuOpen = signal(false);
+
   protected readonly navItems = computed<readonly NavItem[]>(() => {
     const customQuota = this.quota().maxCustomTemplates;
     const designDetail =
@@ -80,4 +89,13 @@ export class DashboardNavbarComponent {
   protected readonly showUltraOption = computed<boolean>(
     () => this.quota().planCode !== 'ULTRA',
   );
+
+  protected toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((open) => !open);
+  }
+
+  protected selectTab(tab: StudioSectionTab): void {
+    this.mobileMenuOpen.set(false);
+    this.tabSelected.emit(tab);
+  }
 }

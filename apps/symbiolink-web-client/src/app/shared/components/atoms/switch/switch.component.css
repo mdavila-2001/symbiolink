@@ -14,7 +14,8 @@
 }
 
 .switch__text {
-  font-size: var(--sl-text-base);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
   color: var(--sl-color-ink);
 }
 
@@ -39,6 +40,7 @@
   height: calc(var(--sl-switch-track-height) - 2 * var(--sl-space-0-5));
   border-radius: var(--sl-radius-pill);
   background-color: var(--sl-color-ink-inverse);
+  box-shadow: 0 1px 3px rgba(17, 17, 19, 0.25);
   transition: transform var(--sl-duration-base) var(--sl-ease-out);
 }
 

@@ -1,65 +1,122 @@
-<aside class="sidebar" aria-label="Navegación principal del estudio">
-  <div class="sidebar__top">
-    <app-brand name="SymbioLink Studio" homeLink="/dashboard" [showLogo]="true" />
-
-    <app-profile-switcher-dropdown
-      [profiles]="profiles()"
-      [activeProfile]="activeProfile()"
-      [quota]="quota()"
-      (profileSelected)="profileSelected.emit($event)"
-      (createProfileRequested)="createProfileRequested.emit()"
-    />
-
-    <nav aria-label="Secciones del estudio">
-      <ul class="nav">
-        @for (item of navItems(); track item.id) {
-          <li>
-            <button
-              type="button"
-              class="nav__item"
-              [attr.aria-current]="activeRoute() === 'STUDIO' && item.id === activeTab() ? 'page' : null"
-              (click)="tabSelected.emit(item.id)"
-            >
-              <span>{{ item.label }}</span>
-              <app-badge [label]="item.detail" />
-            </button>
-          </li>
-        }
-      </ul>
-    </nav>
+<aside class="sidebar" aria-label="Estudio y cuenta">
+  <div class="sidebar__mobile-bar">
+    <app-brand name="SymbioLink" homeLink="/dashboard" [showLogo]="true" />
+    <button
+      type="button"
+      class="sidebar__toggle"
+      aria-controls="studio-sidebar-panel"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      (click)="toggleMobileMenu()"
+    >
+      {{ mobileMenuOpen() ? 'Cerrar' : 'Menú' }}
+    </button>
   </div>
 
-  <div class="sidebar__footer">
-    @if (isAdmin()) {
-      <app-link-button variant="secondary" size="sm" layout="block" [routerLink]="['/admin']"
-        >Panel de administración</app-link-button
+  <div
+    id="studio-sidebar-panel"
+    class="sidebar__panel"
+    [class.sidebar__panel--open]="mobileMenuOpen()"
+  >
+    <div class="sidebar__top">
+      <div class="sidebar__brand-desktop">
+        <app-brand name="SymbioLink" homeLink="/dashboard" [showLogo]="true" />
+      </div>
+
+      <app-profile-switcher-dropdown
+        [profiles]="profiles()"
+        [activeProfile]="activeProfile()"
+        [quota]="quota()"
+        (profileSelected)="profileSelected.emit($event)"
+        (createProfileRequested)="createProfileRequested.emit()"
+      />
+
+      <nav aria-label="Estudio">
+        <p class="sidebar__section-label">Mi página</p>
+        <ul class="nav">
+          @for (item of navItems(); track item.id) {
+            <li>
+              <button
+                type="button"
+                class="nav__item"
+                [attr.aria-current]="activeRoute() === 'STUDIO' && item.id === activeTab() ? 'page' : null"
+                (click)="selectTab(item.id)"
+              >
+                <span class="nav__lead">
+                  <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @switch (item.id) {
+                      @case ('LINKS') {
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      }
+                      @case ('BLOCKS') {
+                        <rect width="7" height="7" x="3" y="3" rx="1" />
+                        <rect width="7" height="7" x="14" y="3" rx="1" />
+                        <rect width="7" height="7" x="14" y="14" rx="1" />
+                        <rect width="7" height="7" x="3" y="14" rx="1" />
+                      }
+                      @case ('THEMES') {
+                        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z" />
+                      }
+                      @case ('DESIGN') {
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      }
+                      @default {
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M20 21a8 8 0 0 0-16 0" />
+                      }
+                    }
+                  </svg>
+                  <span>{{ item.label }}</span>
+                </span>
+                <app-badge [label]="item.detail" />
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+    </div>
+
+    <div class="sidebar__footer">
+      <p class="sidebar__section-label">Publicación y cuenta</p>
+      @if (isAdmin()) {
+        <app-link-button variant="secondary" size="sm" layout="block" [routerLink]="['/admin']"
+          >Panel de administración</app-link-button
+        >
+      }
+      <app-link-button
+        [variant]="activeRoute() === 'STATS' ? 'primary' : 'secondary'"
+        size="sm"
+        layout="block"
+        [routerLink]="['/dashboard/stats']"
+        >Analíticas y estadísticas</app-link-button
       >
-    }
-    <app-link-button
-      [variant]="activeRoute() === 'STATS' ? 'primary' : 'secondary'"
-      size="sm"
-      layout="block"
-      [routerLink]="['/dashboard/stats']"
-      >Analíticas y estadísticas</app-link-button
-    >
-    <app-link-button
-      variant="secondary"
-      size="sm"
-      layout="block"
-      [routerLink]="['/', activeProfile().username]"
-      >Ver perfil ↗</app-link-button
-    >
-    <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
-      planChangeLabel()
-    }}</app-button>
-    @if (showUltraOption()) {
-      <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit('ULTRA')"
-        >Pasar a Plan Ultra</app-button
+      <app-link-button
+        variant="secondary"
+        size="sm"
+        layout="block"
+        [routerLink]="['/', activeProfile().username]"
+        >Ver perfil ↗</app-link-button
       >
-    }
-    <app-button variant="secondary" size="sm" layout="block" (pressed)="manageSubscriptionRequested.emit()"
-      >Ciclo de vida y reembolsos</app-button
-    >
-    <app-button variant="tertiary" size="sm" layout="block" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
+
+      <div class="sidebar__divider" aria-hidden="true"></div>
+
+      <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
+        planChangeLabel()
+      }}</app-button>
+      @if (showUltraOption()) {
+        <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit('ULTRA')"
+          >Pasar a Plan Ultra</app-button
+        >
+      }
+      <app-button variant="tertiary" size="sm" layout="block" (pressed)="manageSubscriptionRequested.emit()"
+        >Ciclo de vida y reembolsos</app-button
+      >
+      <app-button variant="tertiary" size="sm" layout="block" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
+    </div>
   </div>
 </aside>

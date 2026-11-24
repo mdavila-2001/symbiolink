@@ -28,7 +28,7 @@ export function nextEnabledId(tabs: readonly TabItem[], current: string, step: n
 }
 
 function edgeEnabledId(tabs: readonly TabItem[], fromEnd: boolean): string | undefined {
-  const ordered = fromEnd ? [...tabs].reverse() : tabs;
+  const ordered = fromEnd ? tabs.toReversed() : tabs;
   return ordered.find((tab) => tab.disabled !== true)?.id;
 }
 

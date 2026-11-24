@@ -95,7 +95,7 @@ const INITIAL_PROFILE: UserProfileSummary = {
   displayName: 'Valeria Montes',
   roleTitle: 'Arquitecta Principal de Sistemas Distribuidos',
   bio: 'Diseño infraestructuras resilientes con Java 27, arquitectura hexagonal, RabbitMQ Transactional Outbox y Angular SSR.',
-  avatarUrl: '/assets/valeria-portrait.svg',
+  avatarUrl: '',
   locationLabel: 'Madrid · Sistemas Distribuidos',
   status: 'ACTIVE',
   activeTemplateId: DEFAULT_TEMPLATE_ID,

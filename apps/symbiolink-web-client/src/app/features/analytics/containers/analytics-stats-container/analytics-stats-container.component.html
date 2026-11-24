@@ -1,4 +1,5 @@
 <div class="studio">
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
   <app-dashboard-navbar
     [profiles]="facade.profiles()"
     [activeProfile]="facade.activeProfile()"
@@ -18,7 +19,7 @@
     (logoutRequested)="handleLogout()"
   />
 
-  <main class="stats-page">
+  <main id="main-content" tabindex="-1" class="stats-page">
     <app-page-header
       title="Analíticas de visitas y clics"
       subtitle="Monitorea el rendimiento de tu perfil, visitas diarias y enlaces con mayor interacción."

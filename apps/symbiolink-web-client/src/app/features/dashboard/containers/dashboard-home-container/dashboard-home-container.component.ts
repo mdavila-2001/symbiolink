@@ -162,7 +162,7 @@ export class DashboardHomeContainerComponent implements OnInit {
     if (!this.sortByClicks()) {
       return list;
     }
-    return [...list].sort(
+    return list.toSorted(
       (a, b) => (asStandardLink(b)?.clicksCount ?? 0) - (asStandardLink(a)?.clicksCount ?? 0),
     );
   });

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   DESIGN TOKENS DE SYMBIOLINK (fuente única de valores de diseño)
+   DESIGN TOKENS DE SYMBIOLINK v5.0 · LINKTREE MODERN CREATOR
    --------------------------------------------------------------------------
-   - Todo valor de diseño reutilizable vive aquí; las clases de styles.css y los
+   - Fuente única de valores de diseño; las clases de styles.css y los
      componentes lo consumen con var(--sl-*). No se escriben px/rem/hex sueltos.
    - Prefijos: --sl-* = estudio y base (Zona B); --theme-* = tema del creador
      (Zona A), proyectado por ThemeEngineService desde el catálogo de ms-template.
@@ -9,74 +9,78 @@
    ========================================================================== */
 
 :root {
-  /* ---- Color: superficies (Gallery Stone Architectural · Zona B) ---- */
-  --sl-color-canvas: #f6f7f9;
+  /* ---- Color: superficies (Linktree Modern Creator · Zona B) ---- */
+  --sl-color-canvas: #f3f3f1;
   --sl-color-surface: #ffffff;
-  --sl-color-surface-subtle: #eff1f5;
-  --sl-color-surface-muted: #e5e8ef;
-  --sl-color-surface-disabled: #e2e6ed;
+  --sl-color-surface-subtle: #f8f8f6;
+  --sl-color-surface-muted: #eaeae6;
+  --sl-color-surface-disabled: #e5e5e0;
 
-  /* ---- Color: tinta tipográfica (todas cumplen WCAG AA 4.5:1 sobre surface y canvas) ---- */
-  --sl-color-ink: #0f172a;
-  --sl-color-ink-secondary: #3e4c5e;
-  --sl-color-ink-tertiary: #526071;
+  /* ---- Color: navegación lateral blanca arquitectónica ---- */
+  --sl-color-sidebar: #ffffff;
+  --sl-color-sidebar-hover: #f3f3f1;
+  --sl-color-sidebar-active: #f3eeff;
+  --sl-color-sidebar-border: #e5e5e1;
+
+  /* ---- Color: tinta tipográfica (WCAG AA >= 4.5:1 sobre surface, canvas y sidebar) ---- */
+  --sl-color-ink: #111113;
+  --sl-color-ink-secondary: #52525b;
+  --sl-color-ink-tertiary: #5b5b66;
   --sl-color-ink-inverse: #ffffff;
 
   /* ---- Color: bordes ---- */
-  --sl-color-border: #dce1ea;
-  --sl-color-border-subtle: #e8ecf2;
-  --sl-color-border-focus: #0f4c81;
-  --sl-color-border-strong: #7b8798; /* borde de controles en reposo (>= 3:1 sobre surface) */
-  --sl-color-border-hover: #526071;
+  --sl-color-border: #e4e4e0;
+  --sl-color-border-subtle: #efefe9;
+  --sl-color-border-focus: #6d28d9;
+  --sl-color-border-strong: #76767e; /* borde de controles en reposo (>= 3:1 sobre surface) */
+  --sl-color-border-hover: #3f3f46;
 
-  /* ---- Color: escalera de acento primario (Deep Marine Cobalt) ---- */
-  --sl-color-primary: #0f4c81;
-  --sl-color-primary-hover: #0a3963;
-  --sl-color-primary-subtle: #edf4fb;
-  --sl-color-primary-border: #bfd7ed;
+  /* ---- Color: acento primario (Creator Violet) ---- */
+  --sl-color-primary: #6d28d9;
+  --sl-color-primary-hover: #5b21b6;
+  --sl-color-primary-subtle: #f3eeff;
+  --sl-color-primary-border: #d8b4fe;
 
-  /* ---- Color: acento secundario (Lime funcional en sidebar · siempre con tinta #0f172a) ---- */
-  --sl-color-lime: #c8f169;
-  --sl-color-lime-ink: #0f172a;
-  --sl-color-lime-border: #a3d944;
-  --sl-color-lime-surface: #eef9d4;
+  /* ---- Color: acento secundario (Editorial Pitch Ink) ---- */
+  --sl-color-accent: #111113;
+  --sl-color-accent-hover: #27272a;
+  --sl-color-accent-surface: #f3eeff;
+  --sl-color-accent-border: #d4d4d8;
+  --sl-color-accent-ink: #ffffff;
+
+  /* ---- Color: Auth Split-Screen Showcase ---- */
+  --sl-color-showcase-bg: #161124;
+  --sl-color-showcase-surface: #231b38;
+  --sl-color-showcase-border: #382b59;
+  --sl-color-showcase-ink: #f8f7fc;
+  --sl-color-showcase-muted: #c4b5fd;
 
   /* ---- Color: estados semánticos ---- */
-  --sl-color-success: #047857;
-  --sl-color-success-surface: #ecfdf5;
-  --sl-color-success-border: #a7f3d0;
+  --sl-color-success: #166534;
+  --sl-color-success-surface: #f0fdf4;
+  --sl-color-success-border: #bbf7d0;
 
-  --sl-color-warning: #b45309;
+  --sl-color-warning: #9a3412;
   --sl-color-warning-surface: #fffbeb;
-  --sl-color-warning-border: #fcd34d;
+  --sl-color-warning-border: #fde68a;
 
   --sl-color-danger: #b91c1c;
   --sl-color-danger-surface: #fef2f2;
   --sl-color-danger-border: #fecaca;
   --sl-color-danger-hover: #991b1b;
 
-  /* ---- Color: sidebar Obsidian, capa modal y elevación ---- */
-  --sl-color-obsidian: #0d131c;
-  --sl-color-obsidian-deep: #090e15;
-  --sl-color-obsidian-surface: #16202e;
-  --sl-color-obsidian-border: #243244;
-  --sl-color-venom-blue: #0f4c81;
-  --sl-color-venom-cyan: #c8f169;
-  --sl-color-venom-ink: #f6f7f9;
-  --sl-color-venom-muted: #94a3b8;
-  --sl-color-venom-glow: #1b2838;
-  --sl-shadow-venom: 0 16px 32px -12px rgba(9, 14, 21, 0.32);
-  --sl-color-overlay: #090e1599;
-  --sl-shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
-  --sl-shadow-card-hover: 0 8px 20px -8px rgba(15, 23, 42, 0.1);
-  --sl-shadow-device: 0 24px 48px -16px rgba(9, 14, 21, 0.2);
-  --sl-shadow-dialog: 0 20px 48px -12px rgba(9, 14, 21, 0.28);
+  /* ---- Color: capa modal y elevación sutil ---- */
+  --sl-color-overlay: rgba(17, 17, 19, 0.52);
+  --sl-shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 4px 12px -4px rgba(17, 17, 19, 0.04);
+  --sl-shadow-card-hover: 0 10px 24px -10px rgba(109, 40, 217, 0.16), 0 2px 6px rgba(17, 17, 19, 0.05);
+  --sl-shadow-device: 0 24px 56px -14px rgba(17, 17, 19, 0.2), 0 0 0 1px rgba(17, 17, 19, 0.06);
+  --sl-shadow-dialog: 0 20px 48px -12px rgba(17, 17, 19, 0.2);
 
-  /* ---- Tipografía: familias (máximo 2) ---- */
+  /* ---- Tipografía: familias (Outfit Display + DM Sans + Newsreader) ---- */
+  --sl-font-display: 'Outfit', 'DM Sans', system-ui, sans-serif;
   --sl-font-sans:
-    'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
-  --sl-font-serif: 'Merriweather', Georgia, serif;
+    'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sl-font-serif: 'Newsreader', Georgia, serif;
 
   /* ---- Tipografía: escala de tamaños ---- */
   --sl-text-xs: 0.75rem; /* 12px */
@@ -96,7 +100,7 @@
   --sl-weight-semibold: 600;
   --sl-weight-bold: 700;
 
-  --sl-leading-display: 1.05;
+  --sl-leading-display: 1.08;
   --sl-leading-tight: 1.2;
   --sl-leading-base: 1.5;
   --sl-leading-relaxed: 1.55;
@@ -126,12 +130,12 @@
   --sl-space-24: 96px;
   --sl-space-30: 120px;
 
-  /* ---- Radios ---- */
-  --sl-radius-xs: 4px;
-  --sl-radius-sm: 6px;
-  --sl-radius-md: 8px;
-  --sl-radius-lg: 12px;
-  --sl-radius-xl: 16px;
+  /* ---- Radios (táctil Linktree / Beacons) ---- */
+  --sl-radius-xs: 6px;
+  --sl-radius-sm: 10px;
+  --sl-radius-md: 14px;
+  --sl-radius-lg: 20px;
+  --sl-radius-xl: 24px;
   --sl-radius-pill: 9999px;
 
   /* ---- Bordes y anillo de foco ---- */
@@ -148,31 +152,31 @@
   --sl-touch-target: 44px;
   --sl-chip-height-sm: 24px;
   --sl-choice-size: 20px;
-  --sl-switch-track-width: 40px;
+  --sl-switch-track-width: 42px;
   --sl-switch-track-height: 24px;
   --sl-thumbnail-size: 96px;
   --sl-avatar-size-sm: 52px;
   --sl-avatar-size-lg: 88px;
   --sl-brand-mark-size: 28px;
   --sl-list-row-height: 64px;
-  --sl-public-row-height: 56px;
+  --sl-public-row-height: 58px;
   --sl-preview-min-height: 540px;
   --sl-channel-min-width: 220px;
   --sl-strength-segment-height: 6px;
   --sl-dialog-width-sm: 340px;
 
   /* ---- Layout ---- */
-  --sl-sidebar-width: 244px;
+  --sl-sidebar-width: 240px;
   --sl-aside-width: 360px;
   --sl-content-max-width: 1280px;
-  --sl-public-column-width: 520px;
+  --sl-public-column-width: 540px;
 
   /* ---- Movimiento ---- */
   --sl-duration-fast: 120ms;
-  --sl-duration-base: 150ms;
-  --sl-duration-slow: 180ms;
-  --sl-duration-enter: 520ms;
-  --sl-stagger-step: 60ms;
+  --sl-duration-base: 160ms;
+  --sl-duration-slow: 200ms;
+  --sl-duration-enter: 380ms;
+  --sl-stagger-step: 45ms;
   --sl-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -180,24 +184,24 @@
   --sl-opacity-disabled: 0.55;
   --sl-opacity-muted: 0.82;
 
-  /* ---- Tema por defecto de Zona A (Minimalist Clean · Gallery Stone + Marine Cobalt) ---- */
-  --theme-bg: #f6f7f9;
-  --theme-ink: #0f172a;
-  --theme-accent: #0f4c81;
+  /* ---- Tema por defecto de Zona A (Minimalist Clean · Creator Studio) ---- */
+  --theme-bg: #ffffff;
+  --theme-ink: #111113;
+  --theme-accent: #6d28d9;
   --theme-font: var(--sl-font-sans);
   --theme-card-bg: #ffffff;
-  --theme-card-ink: #0f172a;
-  --theme-card-border: #dce1ea;
-  --theme-card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05);
+  --theme-card-ink: #111113;
+  --theme-card-border: #e4e4e0;
+  --theme-card-shadow: 0 2px 6px rgba(17, 17, 19, 0.05);
   --theme-card-radius: 16px;
-  --theme-btn-bg: #0f4c81;
+  --theme-btn-bg: #111113;
   --theme-btn-ink: #ffffff;
-  --theme-btn-border: #0f4c81;
-  --theme-btn-hover-bg: #0a3963;
+  --theme-btn-border: #111113;
+  --theme-btn-hover-bg: #6d28d9;
   --theme-btn-hover-ink: #ffffff;
-  --theme-btn-radius: 14px;
+  --theme-btn-radius: 9999px;
   --theme-avatar-radius: 9999px;
-  --theme-avatar-border: #dce1ea;
+  --theme-avatar-border: #e4e4e0;
 }
 
 *,
@@ -245,24 +249,52 @@ textarea {
   outline-offset: var(--sl-focus-ring-offset);
 }
 
+/* Prevención nativa de scroll chaining detrás de modales nativos <dialog> */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 .sl-tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.sl-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.sl-visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+.sl-skip-link:focus-visible {
+  position: fixed;
+  top: var(--sl-space-3);
+  left: var(--sl-space-3);
+  z-index: 2000;
+  padding: var(--sl-space-2) var(--sl-space-4);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  text-decoration: none;
+  box-shadow: var(--sl-shadow-dialog);
 }
 
 /* Utilidad de movimiento: entrada escalonada de la fachada pública (el retardo lo fija cada bloque). */
 @keyframes slRiseIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;

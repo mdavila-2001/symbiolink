@@ -33,30 +33,32 @@
       </div>
     }
     @case ('LOADED') {
-      <div class="auth__grid">
+      <div class="auth__split">
         <section class="auth__access">
-          <header class="auth__hero">
-            <app-brand class="auth__brand" [showLogo]="true" />
-            <app-page-header
-              title="Tu presencia digital en un enlace"
-              subtitle="Reclama tu URL única, organiza bloques multimedia y mide cada visita."
-            />
-          </header>
+          <div class="auth__access-inner">
+            <header class="auth__hero">
+              <app-brand class="auth__brand" [showLogo]="true" />
+              <app-page-header
+                title="Tu presencia digital en un enlace"
+                subtitle="Reclama tu URL única, organiza bloques multimedia y mide cada visita."
+              />
+            </header>
 
-          <div class="auth__form-wrap">
-            @if (mode() === 'REGISTER') {
-              <app-register-form
-                [submitting]="submitting()"
-                (registerSubmitted)="handleRegistration($event)"
-                (switchToLoginRequested)="mode.set('LOGIN')"
-              />
-            } @else {
-              <app-login-form
-                [submitting]="submitting()"
-                (loginSubmitted)="handleLogin($event)"
-                (switchToRegisterRequested)="mode.set('REGISTER')"
-              />
-            }
+            <div class="auth__form-wrap">
+              @if (mode() === 'REGISTER') {
+                <app-register-form
+                  [submitting]="submitting()"
+                  (registerSubmitted)="handleRegistration($event)"
+                  (switchToLoginRequested)="mode.set('LOGIN')"
+                />
+              } @else {
+                <app-login-form
+                  [submitting]="submitting()"
+                  (loginSubmitted)="handleLogin($event)"
+                  (switchToRegisterRequested)="mode.set('REGISTER')"
+                />
+              }
+            </div>
           </div>
         </section>
 
@@ -65,21 +67,38 @@
           aria-label="Recorrido de publicación en SymbioLink"
           data-ui="auth-pipeline-preview"
         >
-          <div class="auth__guide-head">
-            <h2 class="auth__guide-title">Publica tu página en 3 pasos</h2>
-            <p class="auth__guide-copy">
-              Un flujo directo desde el registro hasta tu página pública indexable.
-            </p>
-          </div>
+          <div class="auth__guide-inner">
+            <div class="auth__preview" aria-hidden="true">
+              <div class="auth__preview-head">
+                <span class="auth__preview-avatar">SL</span>
+                <div>
+                  <strong class="auth__preview-handle">@tu.marca</strong>
+                  <span class="auth__preview-sub">symbiolink.io/tu.marca</span>
+                </div>
+              </div>
+              <div class="auth__preview-links">
+                <span class="auth__preview-pill">Portafolio &amp; Proyectos</span>
+                <span class="auth__preview-pill">Tienda Digital</span>
+                <span class="auth__preview-pill auth__preview-pill--cta">Agenda una sesión</span>
+              </div>
+            </div>
 
-          <ol class="auth__steps">
-            @for (step of pipelineSteps; track step.title) {
-              <li class="auth__step">
-                <strong class="auth__step-title">{{ step.title }}</strong>
-                <span class="auth__step-detail">{{ step.detail }}</span>
-              </li>
-            }
-          </ol>
+            <div class="auth__guide-head">
+              <h2 class="auth__guide-title">Publica tu página en 3 pasos</h2>
+              <p class="auth__guide-copy">
+                Un flujo directo desde el registro hasta tu página pública indexable.
+              </p>
+            </div>
+
+            <ol class="auth__steps">
+              @for (step of pipelineSteps; track step.title) {
+                <li class="auth__step">
+                  <strong class="auth__step-title">{{ step.title }}</strong>
+                  <span class="auth__step-detail">{{ step.detail }}</span>
+                </li>
+              }
+            </ol>
+          </div>
         </aside>
       </div>
     }

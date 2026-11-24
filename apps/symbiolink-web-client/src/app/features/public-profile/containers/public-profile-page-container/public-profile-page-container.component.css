@@ -48,23 +48,23 @@
   gap: var(--sl-space-3);
   width: fit-content;
   margin: var(--sl-space-14) auto 0;
-  padding: var(--sl-space-2-5) var(--sl-space-5);
+  padding: var(--sl-space-2) var(--sl-space-4);
   border-radius: var(--sl-radius-pill);
-  background-color: var(--sl-color-obsidian);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
+  background-color: var(--sl-color-surface);
+  border: var(--sl-border-width) solid var(--sl-color-border);
   box-shadow: var(--sl-shadow-card);
   font-size: var(--sl-text-sm);
-  color: var(--sl-color-venom-ink);
+  color: var(--sl-color-ink-secondary);
 }
 
 .stage__share {
   display: inline-flex;
   align-items: center;
-  padding: var(--sl-space-1) var(--sl-space-2-5);
+  padding: var(--sl-space-1) var(--sl-space-3);
   border-radius: var(--sl-radius-pill);
-  border: var(--sl-border-width) solid var(--sl-color-obsidian-border);
-  background: var(--sl-color-obsidian-surface);
-  color: var(--sl-color-venom-ink);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  background: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink);
   font-size: var(--sl-text-xs);
   font-weight: var(--sl-weight-semibold);
   cursor: pointer;
@@ -73,24 +73,27 @@
 .stage__claim {
   display: inline-flex;
   align-items: center;
-  padding: var(--sl-space-1) var(--sl-space-3);
+  padding: var(--sl-space-1-5) var(--sl-space-3-5);
   border-radius: var(--sl-radius-pill);
-  background-color: var(--sl-color-lime);
-  color: var(--sl-color-lime-ink);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
   font-size: var(--sl-text-xs);
   font-weight: var(--sl-weight-bold);
   text-decoration: none;
-  transition: transform var(--sl-duration-fast) var(--sl-ease-standard);
+  transition:
+    background-color var(--sl-duration-fast) var(--sl-ease-standard),
+    transform var(--sl-duration-fast) var(--sl-ease-standard);
 }
 
 .stage__claim:focus-visible {
-  outline: 2px solid var(--sl-color-lime);
+  outline: 2px solid var(--sl-color-border-focus);
   outline-offset: 3px;
   border-radius: var(--sl-radius-pill);
 }
 
 @media (hover: hover) {
   .stage__claim:hover {
+    background-color: var(--sl-color-primary-hover);
     transform: translateY(-1px);
   }
 }

@@ -10,9 +10,10 @@
 }
 
 .preview-stage__status {
+  font-family: var(--sl-font-display);
   font-size: var(--sl-text-sm);
-  font-weight: var(--sl-weight-semibold);
-  color: var(--sl-color-ink-secondary);
+  font-weight: var(--sl-weight-bold);
+  color: var(--sl-color-ink);
 }
 
 .stage-actions {
@@ -24,14 +25,14 @@
 
 .viewport-switch {
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   border-radius: var(--sl-radius-pill);
   border: var(--sl-border-width) solid var(--sl-color-border);
-  background: var(--sl-color-surface-subtle);
+  background: var(--sl-color-surface-muted);
 }
 
 .viewport-btn {
-  padding: var(--sl-space-1) var(--sl-space-2-5);
+  padding: var(--sl-space-1) var(--sl-space-3);
   border: 0;
   border-radius: var(--sl-radius-pill);
   background: transparent;
@@ -42,6 +43,7 @@
 }
 
 .viewport-btn[aria-pressed='true'] {
-  background: var(--sl-color-primary);
-  color: var(--sl-color-surface);
+  background: var(--sl-color-surface);
+  color: var(--sl-color-primary);
+  box-shadow: var(--sl-shadow-card);
 }

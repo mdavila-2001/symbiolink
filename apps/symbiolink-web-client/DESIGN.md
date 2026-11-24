@@ -2,9 +2,9 @@
 
 **Proyecto:** SymbioLink — Enterprise Bio-Link & Digital Presence (`apps/symbiolink-web-client`)  
 **Stitch Project ID:** `projects/17511111020017948289`  
-**Versión vigente:** v4.3 · **Gallery Stone + Marine Cobalt** (continuidad de v4.2 + `gemini-frontend-design` anti-slop + Sidebar Obsidian en `/admin`)  
+**Versión vigente:** v5.0 · **Linktree Modern Creator** (Rediseño integral desde cero con `ui-ux-pro-max` + `modern-web-guidance`: lienzo `#F3F3F1`, rail blanco `#FFFFFF` con íconos SVG, acento **Creator Violet** `#6D28D9`, tarjetas pill `20px`, auth split-screen y preview en marco realista sobre dot-grid)  
 **Framework:** Angular 22+ (`standalone: true`, Signals `input()` / `output()` / `signal()` / `computed()`, `ChangeDetectionStrategy.OnPush`, SSR/CSR Híbrido)  
-**Estándar Estético:** `gemini-frontend-design` + `design-taste-frontend` + `impeccable` + `stitch-angular-architect`
+**Estándar Estético:** `ui-ux-pro-max` + `modern-web-guidance` + `design-taste-frontend`
 
 ---
 
@@ -15,7 +15,7 @@ El sistema visual de SymbioLink se divide estrictamente en **dos zonas de render
 | Zona | Rutas | Motor | Dirección Visual | Reglas Aplicadas |
 | :--- | :--- | :--- | :--- | :--- |
 | **Zona A (Fachada Pública)** | `/:username` | **Angular SSR** (`RenderMode.Server`) | **`quiet-instrument`** (*seed `335689828`*) | Columna única centrada (`--sl-public-column-width: 520px`), un solo `<h1>` claro en primera pantalla, titulares $\le 2$ líneas, **cero eyebrows**, **cero numeración 01/02/03**, **cero gradientes SaaS**, **cero sombras pesadas en reposo**, **cero glass/blur**, **cero monospace** fuera de `<code>`, separación por bloques de tono y ritmo vertical limpio. |
-| **Zona B (Estudio del Creador y Admin)** | `/auth/**`, `/dashboard/**`, `/admin/**` | **Angular CSR Puro** (`RenderMode.Client` + `<meta name="robots" content="noindex, nofollow">`) | **Gallery Stone + Marine Cobalt** | Sidebar lateral **Obsidian** fija (`--sl-sidebar-width: 244px`, `#0D131C`, compartida por `/dashboard`, `/dashboard/stats` y `/admin`) sobre lienzo arquitectónico frío (**Gallery Stone** `--sl-color-canvas: #F6F7F9`), tarjetas limpias (`1px solid #DCE1EA`), acento primario **Deep Marine Cobalt** (`--sl-color-primary: #0F4C81`, tinte `--sl-color-primary-subtle: #EDF4FB`), **cero cápsulas decorativas ni puntos sintéticos LIVE**, jerarquía tipográfica pura (`Plus Jakarta Sans` + `.sl-tabular`) y bordes funcionales sin sombras pesadas. |
+| **Zona B (Estudio del Creador y Admin)** | `/auth/**`, `/dashboard/**`, `/admin/**` | **Angular CSR Puro** (`RenderMode.Client` + `<meta name="robots" content="noindex, nofollow">`) | **Linktree Modern Creator** | Rail lateral blanco (`--sl-color-sidebar-width: 240px`, `#FFFFFF`, compartido por `/dashboard`, `/dashboard/stats` y `/admin`) con íconos SVG y píldoras activas violeta (`#F3EEFF` / `#6D28D9`), lienzo cálido `#F3F3F1`, barra superior sticky con URL pill, tarjetas táctiles `20px` (`--sl-radius-lg`), tipografía **`Outfit` + `DM Sans`** con `.sl-tabular`, auth split-screen (`#161124`) y device preview realista sobre dot-grid. |
 
 > [!IMPORTANT]
 > **Prohibiciones estéticas permanentes:**

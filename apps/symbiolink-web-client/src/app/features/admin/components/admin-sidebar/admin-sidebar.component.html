@@ -1,53 +1,101 @@
-<aside class="sidebar" aria-label="Navegación del panel de administración">
-  <div class="sidebar__top">
+<aside class="sidebar" aria-label="Consola administrativa">
+  <div class="sidebar__mobile-bar">
     <app-brand name="SymbioLink Admin" homeLink="/admin" [showLogo]="true" />
-
-    <div class="sidebar__account">
-      <p class="sidebar__role">Consola de administración</p>
-      @if (adminEmail(); as email) {
-        <p class="sidebar__email" [attr.title]="email">{{ email }}</p>
-      }
-    </div>
-
-    <div
-      class="nav"
-      role="tablist"
-      aria-orientation="vertical"
-      aria-label="Secciones del panel de administración"
+    <button
+      type="button"
+      class="sidebar__toggle"
+      aria-controls="admin-sidebar-panel"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      (click)="toggleMobileMenu()"
     >
-      @for (tab of tabs(); track tab.id) {
-        <button
-          type="button"
-          role="tab"
-          class="nav__item"
-          [id]="'tab-' + tab.id.toLowerCase()"
-          [attr.aria-selected]="activeTab() === tab.id"
-          (click)="tabSelected.emit(tab.id)"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
+      {{ mobileMenuOpen() ? 'Cerrar' : 'Menú' }}
+    </button>
   </div>
 
-  <div class="sidebar__footer">
-    <app-button
-      variant="secondary"
-      size="sm"
-      layout="block"
-      ariaLabel="Volver al panel personal"
-      (pressed)="backToDashboardRequested.emit()"
-    >
-      Volver al estudio
-    </app-button>
-    <app-button
-      variant="tertiary"
-      size="sm"
-      layout="block"
-      ariaLabel="Cerrar sesión"
-      (pressed)="logoutRequested.emit()"
-    >
-      Cerrar sesión
-    </app-button>
+  <div
+    id="admin-sidebar-panel"
+    class="sidebar__panel"
+    [class.sidebar__panel--open]="mobileMenuOpen()"
+  >
+    <div class="sidebar__top">
+      <div class="sidebar__brand-desktop">
+        <app-brand name="SymbioLink Admin" homeLink="/admin" [showLogo]="true" />
+      </div>
+
+      <div class="sidebar__account">
+        <p class="sidebar__role">Consola administrativa</p>
+        @if (adminEmail(); as email) {
+          <p class="sidebar__email" [attr.title]="email">{{ email }}</p>
+        }
+      </div>
+
+      <nav aria-label="Administración">
+        <p class="sidebar__section-label">Módulos</p>
+        <div
+          class="nav"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Módulos administrativos"
+        >
+          @for (tab of tabs(); track tab.id) {
+            <button
+              type="button"
+              role="tab"
+              class="nav__item"
+              [id]="'tab-' + tab.id.toLowerCase()"
+              [attr.aria-selected]="activeTab() === tab.id"
+              (click)="selectTab(tab.id)"
+            >
+              <svg class="nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (tab.id) {
+                  @case ('TEMPLATES') {
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M3 9h18M9 21V9" />
+                  }
+                  @case ('ACCOUNTS') {
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                  }
+                  @case ('TIERS') {
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  }
+                  @case ('PAYMENTS') {
+                    <rect width="20" height="14" x="2" y="5" rx="2" />
+                    <path d="M2 10h20" />
+                  }
+                  @default {
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  }
+                }
+              </svg>
+              <span>{{ tab.label }}</span>
+            </button>
+          }
+        </div>
+      </nav>
+    </div>
+
+    <div class="sidebar__footer">
+      <app-button
+        variant="secondary"
+        size="sm"
+        layout="block"
+        ariaLabel="Volver al panel personal"
+        (pressed)="backToDashboardRequested.emit()"
+      >
+        Volver al estudio
+      </app-button>
+      <app-button
+        variant="tertiary"
+        size="sm"
+        layout="block"
+        ariaLabel="Cerrar sesión"
+        (pressed)="logoutRequested.emit()"
+      >
+        Cerrar sesión
+      </app-button>
+    </div>
   </div>
 </aside>
