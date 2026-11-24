@@ -4,8 +4,8 @@
 // Uso: node infra/scripts/verify-fast.mjs [--concurrency 4] [--service ms-identity]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, posix, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT_DIR = fileURLToPath(new URL("../../", import.meta.url));
@@ -104,16 +104,30 @@ function resolveVenvBin(appDir, venvSlug) {
   return candidates.map((root) => join(root, sub)).find((dir) => existsSync(join(dir, exe)));
 }
 
+export function resolvePythonExecutable(localBin, platform = process.platform, existsFn = existsSync) {
+  const pathImpl = platform === "win32" ? win32 : posix;
+  const candidates = platform === "win32" ? ["python.exe", "python"] : ["python3", "python"];
+  for (const name of candidates) {
+    const candidate = pathImpl.join(localBin, name);
+    if (existsFn(candidate)) {
+      return candidate;
+    }
+  }
+  return pathImpl.join(localBin, candidates[0]);
+}
+
 function pythonTask(name, dirName, venvSlug) {
   const appDir = join(APPS_DIR, dirName);
   const localBin = resolveVenvBin(appDir, venvSlug);
   if (localBin) {
-    const cache = `${MYPY_CACHE_ROOT}-${name}`;
+    const pythonExe = resolvePythonExecutable(localBin);
+    const cache =
+      process.platform === "win32" ? join(tmpdir(), `symbiolink-mypy-${name}`) : `${MYPY_CACHE_ROOT}-${name}`;
     return {
       name,
       commands: [
-        { cmd: join(localBin, "mypy"), args: ["--strict", "--cache-dir", cache, "."], cwd: appDir },
-        { cmd: join(localBin, "pytest"), args: ["-m", "not integration", "-n", "auto", "-q"], cwd: appDir },
+        { cmd: pythonExe, args: ["-m", "mypy", "--strict", "--cache-dir", cache, "."], cwd: appDir },
+        { cmd: pythonExe, args: ["-m", "pytest", "-m", "not integration", "-n", "auto", "-q"], cwd: appDir },
       ],
     };
   }

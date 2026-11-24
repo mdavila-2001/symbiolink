@@ -4,6 +4,7 @@ import {
   buildWslPythonScript,
   parseFastArgs,
   resolveJdk27Home,
+  resolvePythonExecutable,
   runInPool,
   toWslPath,
 } from "./verify-fast.mjs";
@@ -40,6 +41,19 @@ describe("toWslPath & buildWslPythonScript", () => {
     const cmd = buildWslPythonScript("D:\\repo\\apps\\symbiolink-ms-plan", "ms-plan", "symbiolink-plan");
     assert.equal(cmd.includes("/mnt/d/repo/apps/symbiolink-ms-plan"), true);
     assert.equal(cmd.includes("-m 'not integration' -n auto"), true);
+  });
+});
+
+describe("resolvePythonExecutable", () => {
+  it("picks python.exe on Windows and python3 on POSIX when available", () => {
+    assert.equal(
+      resolvePythonExecutable("C:\\repo\\.venv\\Scripts", "win32", (p) => p.endsWith("python.exe")),
+      "C:\\repo\\.venv\\Scripts\\python.exe",
+    );
+    assert.equal(
+      resolvePythonExecutable("/repo/.venv/bin", "linux", (p) => p.endsWith("python3")),
+      "/repo/.venv/bin/python3",
+    );
   });
 });
 
