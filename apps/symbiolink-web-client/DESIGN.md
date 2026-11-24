@@ -2,25 +2,26 @@
 
 **Proyecto:** SymbioLink — Enterprise Bio-Link & Digital Presence (`apps/symbiolink-web-client`)  
 **Stitch Project ID:** `projects/17511111020017948289`  
-**Versión vigente:** v4.2 · **HYBRID WARM LIGHT** (continuidad de Sprint 01 · Hito 1, Sub-tareas **1.1a Laura** y **1.1b Sebastián** + ADR-018)  
+**Versión vigente:** v5.0 · **Linktree Modern Creator** (Rediseño integral desde cero con `ui-ux-pro-max` + `modern-web-guidance`: lienzo `#F3F3F1`, rail blanco `#FFFFFF` con íconos SVG, acento **Creator Violet** `#6D28D9`, tarjetas pill `20px`, auth split-screen y preview en marco realista sobre dot-grid)  
 **Framework:** Angular 22+ (`standalone: true`, Signals `input()` / `output()` / `signal()` / `computed()`, `ChangeDetectionStrategy.OnPush`, SSR/CSR Híbrido)  
-**Estándar Estético:** `design-taste-frontend` + `impeccable` + `stitch-angular-architect`
+**Estándar Estético:** `ui-ux-pro-max` + `modern-web-guidance` + `design-taste-frontend`
 
 ---
 
-## 1. Filosofía Estética, Tokens v4.2 y Arquitectura del Dashboard
+## 1. Filosofía Estética, Tokens v4.3 y Arquitectura del Dashboard
 
-El sistema visual de SymbioLink se divide estrictamente en **dos zonas de renderizado** y obedece las leyes anti-slop del repositorio:
+El sistema visual de SymbioLink se divide estrictamente en **dos zonas de renderizado** y obedece las leyes anti-slop de `gemini-frontend-design`:
 
 | Zona | Rutas | Motor | Dirección Visual | Reglas Aplicadas |
 | :--- | :--- | :--- | :--- | :--- |
 | **Zona A (Fachada Pública)** | `/:username` | **Angular SSR** (`RenderMode.Server`) | **`quiet-instrument`** (*seed `335689828`*) | Columna única centrada (`--sl-public-column-width: 520px`), un solo `<h1>` claro en primera pantalla, titulares $\le 2$ líneas, **cero eyebrows**, **cero numeración 01/02/03**, **cero gradientes SaaS**, **cero sombras pesadas en reposo**, **cero glass/blur**, **cero monospace** fuera de `<code>`, separación por bloques de tono y ritmo vertical limpio. |
-| **Zona B (Estudio del Creador)** | `/auth/**`, `/dashboard/**`, `/admin/**` | **Angular CSR Puro** (`RenderMode.Client` + `<meta name="robots" content="noindex, nofollow">`) | **HYBRID WARM LIGHT v4.2** (`accent-ladder` + `open-plane`) | Sidebar lateral **Obsidian** fija (`--sl-sidebar-width: 244px`, `#0B0E17` $\rightarrow$ `#070A12`) sobre lienzo cálido **Alabaster** (`--sl-color-canvas: #FAF9F5`), tarjetas blancas (`--sl-color-surface: #FFFFFF`) con borde tranquilo (`1px solid #E4E2DA`), acento primario **Electric Indigo** (`--sl-color-primary: #4F46E5`, tinte `--sl-color-primary-subtle: #EEF2FF`), acento secundario **Electric Lime** (`--sl-color-lime: #BEF264` siempre con tinta `#14181F`) para badges de cuota/estado en vivo, y cifras numéricas con `.sl-tabular` (`font-variant-numeric: tabular-nums`). |
+| **Zona B (Estudio del Creador y Admin)** | `/auth/**`, `/dashboard/**`, `/admin/**` | **Angular CSR Puro** (`RenderMode.Client` + `<meta name="robots" content="noindex, nofollow">`) | **Linktree Modern Creator** | Rail lateral blanco (`--sl-color-sidebar-width: 240px`, `#FFFFFF`, compartido por `/dashboard`, `/dashboard/stats` y `/admin`) con íconos SVG y píldoras activas violeta (`#F3EEFF` / `#6D28D9`), lienzo cálido `#F3F3F1`, barra superior sticky con URL pill, tarjetas táctiles `20px` (`--sl-radius-lg`), tipografía **`Outfit` + `DM Sans`** con `.sl-tabular`, auth split-screen (`#161124`) y device preview realista sobre dot-grid. |
 
 > [!IMPORTANT]
 > **Prohibiciones estéticas permanentes:**
-> - **Cero fondos o degradados violetas genéricos de SaaS** en el estudio. `--sl-color-primary` (`#4F46E5`) actúa únicamente como acento puntual (acciones primarias, estado activo y foco), nunca como superficie decorativa dominante.
-> - **Cero `px`, `rem` o `#hex` sueltos** en estilos de componente cuando exista o proceda definir un token `--sl-*` en `:root` de [`src/styles.css`](file:///c:/Users/LAURA/Desktop/symbiolink/apps/symbiolink-web-client/src/styles.css).
+> - **Cero fondos beige/indigo SaaS ni halos neón** en el estudio. `--sl-color-primary` (`#0F4C81`) actúa únicamente como acento puntual (acciones primarias, estado activo y foco), nunca como superficie decorativa dominante.
+> - **Cero badges decorativos ni puntos LIVE sintéticos:** la metadata de filas, plantillas, redes y planes se expresa con jerarquía tipográfica limpia, reservando badges exclusivamente para estado semántico en tarjetas o controles reales.
+> - **Cero `px`, `rem` o `#hex` sueltos** en estilos de componente cuando exista o proceda definir un token `--sl-*` en `:root` de [`src/styles.css`](file:///c:/NUR/Web%20III/symbiolink/apps/symbiolink-web-client/src/styles.css).
 > - **Cero fuentes monospace** en badges, slugs o contadores; usar `--sl-font-sans` (`Plus Jakarta Sans`, `Inter`) con `.sl-tabular`.
 
 ### 1.1. La Idea y el Dispositivo en Vivo (*One Live Thing*)
@@ -59,13 +60,13 @@ El contenedor inteligente `DashboardHomeContainerComponent` mantiene permanente 
 
 | Grupo | Prefijo / Variables | Responsabilidad |
 | :--- | :--- | :--- |
-| Superficies e Ink | `--sl-color-canvas`, `--sl-color-surface*`, `--sl-color-ink*`, `--sl-color-obsidian*` | Jerarquía Hybrid Warm Light + sidebar Obsidian con contraste AA validado |
-| Acentos y Estados | `--sl-color-primary*`, `--sl-color-lime*`, `--sl-color-success*`, `--sl-color-warning*`, `--sl-color-danger*` | Electric Indigo, Electric Lime y estados semánticos coherentes |
+| Superficies e Ink | `--sl-color-canvas`, `--sl-color-surface*`, `--sl-color-ink*`, `--sl-color-obsidian*` | Jerarquía Gallery Stone (`#F6F7F9`) + sidebar Obsidian (`#0D131C`) con contraste AA validado |
+| Acentos y Estados | `--sl-color-primary*`, `--sl-color-lime*`, `--sl-color-success*`, `--sl-color-warning*`, `--sl-color-danger*` | Deep Marine Cobalt (`#0F4C81`), Lime de barra lateral y estados semánticos coherentes |
 | Tipografía | `--sl-font-sans`, `--sl-font-serif`, `--sl-text-xs` (`12px`) a `--sl-text-display`, `--sl-weight-*`, `--sl-leading-*` | Piso de lectura secundaria `--sl-text-sm` (`13px`); `.sl-tabular` para cifras |
 | Espaciado y Geometría | `--sl-space-0-5` (`2px`) a `--sl-space-30` (`120px`), `--sl-radius-*`, `--sl-border-width*` | Retícula base 4 px y elevaciones suaves (`--sl-shadow-card`, `--sl-shadow-device`) |
 | Controles y Layout | `--sl-control-xs` (`32px`) a `--sl-control-lg` (`40px`), `--sl-touch-target` (`44px`), `--sl-sidebar-width` (`244px`) | Objetivos táctiles móviles obligatorios `>= 44x44px` |
 | Movimiento | `--sl-duration-*`, `--sl-ease-*`, `--sl-stagger-step` | Desactivado automáticamente bajo `@media (prefers-reduced-motion: reduce)` |
-| Tema Público Zona A | `--theme-*` | Valores por defecto (*Warm Alabaster + Electric Indigo*) reemplazados por `ThemeEngineService` |
+| Tema Público Zona A | `--theme-*` | Valores por defecto (*Gallery Stone + Marine Cobalt*) reemplazados por `ThemeEngineService` |
 
 ---
 

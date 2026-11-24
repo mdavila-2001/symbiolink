@@ -6,7 +6,7 @@
       [brandColor]="item().brandColor"
       size="sm"
     />
-    <app-badge tone="accent" [label]="sourceName()" />
+    <strong class="social-item__name">{{ sourceName() }}</strong>
 
     @if (!editing()) {
       <span class="social-item__url" [attr.title]="item().url">{{ item().url }}</span>
@@ -16,7 +16,7 @@
       <span class="social-item__metrics sl-tabular">
         {{ clicks() }} clics · {{ sharePct() }} %
         @if (isTop()) {
-          <app-badge tone="accent" label="Top #1" />
+          · Top #1
         }
       </span>
       <div class="social-item__bar" aria-hidden="true">

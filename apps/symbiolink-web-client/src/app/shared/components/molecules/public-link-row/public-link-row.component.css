@@ -89,8 +89,8 @@
   margin-top: var(--sl-space-1);
   padding: var(--sl-space-0-5) var(--sl-space-2-5);
   border-radius: var(--sl-radius-pill);
-  background-color: var(--sl-color-lime);
-  color: var(--sl-color-lime-ink);
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-primary);
   font-size: var(--sl-text-xs);
   font-weight: var(--sl-weight-bold);
 }

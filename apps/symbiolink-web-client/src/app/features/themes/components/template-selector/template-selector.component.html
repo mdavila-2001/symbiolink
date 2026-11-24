@@ -2,7 +2,7 @@
   title="Catálogo de temas visuales"
   description="Explora por categoría, tono o plan; prueba cualquier tema en vivo antes de aplicarlo a tu perfil público."
 >
-  <app-badge slot="actions" tone="accent" [label]="'Activo: ' + activeTemplateLabel()" />
+  <span slot="actions">Activo: {{ activeTemplateLabel() }}</span>
 
   @if (previewingTemplate(); as previewTheme) {
     <div class="preview-strip" role="status" aria-live="polite">

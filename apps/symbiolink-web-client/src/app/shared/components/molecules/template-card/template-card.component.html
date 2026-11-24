@@ -3,34 +3,32 @@
   [class.template-card--active]="isActive()"
   [class.template-card--previewing]="isPreviewing() && !isActive()"
 >
-  <div class="template-card__head">
-    <header class="template-card__header">
-      <h3 class="template-card__title">{{ template().name }}</h3>
-      <div class="template-card__badges">
-        @if (isActive()) {
-          <app-badge tone="accent" label="Activo" />
-        } @else if (isPreviewing()) {
-          <app-badge tone="accent" label="En prueba" />
-        }
-        @if (template().isPremium) {
-          <app-badge tone="warning" label="Plan Pro" />
-        } @else {
-          <app-badge tone="success" label="Incluido en Básico" />
-        }
-      </div>
-    </header>
-    <p class="template-card__description">
-      {{ template().studioAlias }} · {{ template().description }}
-    </p>
-  </div>
-
   <div class="template-card__preview" [style]="previewVariables()" aria-hidden="true">
+    <div class="template-card__mini-avatar"></div>
     <div class="template-card__specimen-card">
       <span class="template-card__specimen-aa">Aa</span>
       <span class="template-card__specimen-font">{{ fontLabel() }}</span>
       <span class="template-card__specimen-dot"></span>
     </div>
+    <div class="template-card__mini-bar"></div>
     <span class="template-card__specimen-btn">Botón {{ template().tokens.button.variant }}</span>
+  </div>
+
+  <div class="template-card__head">
+    <header class="template-card__header">
+      <h3 class="template-card__title">{{ template().name }}</h3>
+      <span class="template-card__status">
+        @if (isActive()) {
+          <strong>Activo</strong> ·
+        } @else if (isPreviewing()) {
+          <strong>En prueba</strong> ·
+        }
+        {{ template().isPremium ? 'Plan Pro' : 'Incluido en Básico' }}
+      </span>
+    </header>
+    <p class="template-card__description">
+      {{ template().studioAlias }} · {{ template().description }}
+    </p>
   </div>
 
   <div class="template-card__tokens">

@@ -50,6 +50,7 @@ symbiolink/
 │       ├── executing-plans/                # Plan execution with task-level tracking
 │       ├── finishing-a-development-branch/ # Branch wrap-up: verification, merge or PR handoff
 │       ├── frontend-design/                # Distinctive, intentional visual design
+│       ├── gemini-frontend-design/         # Anti-AI-slop architectural craft, typography discipline & visual critique
 │       ├── git-flow/                       # Standard Git Flow: dev base, feat/fix naming, own remote, PRs
 │       ├── impeccable/                     # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── investigate-first/              # Evidence-ranked hypotheses before editing a failing system
@@ -74,6 +75,7 @@ symbiolink/
 │       ├── subagent-driven-development/    # Implementer/reviewer subagent loop
 │       ├── systematic-debugging/           # Root cause first: trace, isolate, condition-based waiting
 │       ├── test-driven-development/        # Red-green-refactor: minimal code to pass
+│       ├── ui-ux-pro-max/                  # Comprehensive UI/UX design intelligence, palettes, typography & layout rules
 │       ├── ultracave/                      # Extreme token compression on top of caveman mode
 │       ├── using-git-worktrees/            # Isolated worktrees for parallel work
 │       ├── using-superpowers/              # Index and routing of the disciplined-engineering skill set

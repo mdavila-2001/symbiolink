@@ -2,7 +2,7 @@
   title="Redes y canales sociales del perfil"
   description="Conecta hasta 8 canales HTTPS, reordénalos o edita su URL sin perder el historial de clics."
 >
-  <app-badge slot="actions" [label]="countBadge()" />
+  <span slot="actions" class="sl-tabular">{{ countBadge() }}</span>
 
   <div class="social-toolbar">
     <span class="social-toolbar__sync">

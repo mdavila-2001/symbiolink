@@ -1,4 +1,8 @@
 <main class="checkout">
+  <nav class="checkout__nav" aria-label="Ruta de retorno">
+    <a class="checkout__breadcrumb" routerLink="/dashboard">← Volver al Estudio</a>
+  </nav>
+
   <app-page-header
     title="Pasarela de pago simulada (Checkout Mensual)"
     subtitle="Entorno de prueba sin cobros reales. Nunca guardamos números de tarjeta ni códigos CVV."
@@ -58,7 +62,8 @@
             class="card-field__input"
             formControlName="cardHolderName"
             placeholder="Ej. Demo SymbioLink"
-            autocomplete="off"
+            autocomplete="cc-name"
+            enterkeyhint="next"
           />
         </label>
 
@@ -72,12 +77,14 @@
             formControlName="cardNumber"
             (input)="onCardNumberInput($event)"
             placeholder="4242 4242 4242 4242"
-            autocomplete="off"
+            autocomplete="cc-number"
+            enterkeyhint="next"
           />
         </label>
 
         <label class="card-field" for="sim-card-expiry">
-          <span class="card-field__label">Expiración (MM/AA)</span>
+          <span class="card-field__label">Expiración</span>
+          <span id="sim-card-expiry-hint" class="card-field__hint">Formato: MM/AA</span>
           <input
             id="sim-card-expiry"
             type="text"
@@ -87,12 +94,15 @@
             (input)="onExpiryInput($event)"
             placeholder="12/28"
             maxlength="5"
-            autocomplete="off"
+            autocomplete="cc-exp"
+            aria-describedby="sim-card-expiry-hint"
+            enterkeyhint="next"
           />
         </label>
 
         <label class="card-field" for="sim-card-cvv">
           <span class="card-field__label">CVV ficticio</span>
+          <span id="sim-card-cvv-hint" class="card-field__hint">3 o 4 dígitos</span>
           <input
             id="sim-card-cvv"
             type="text"
@@ -101,7 +111,9 @@
             formControlName="cvv"
             placeholder="424"
             maxlength="4"
-            autocomplete="off"
+            autocomplete="cc-csc"
+            aria-describedby="sim-card-cvv-hint"
+            enterkeyhint="done"
           />
         </label>
       </div>

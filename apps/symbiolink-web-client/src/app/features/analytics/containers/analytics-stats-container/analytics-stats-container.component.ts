@@ -24,7 +24,6 @@ import {
 import { AnalyticsApiClient } from '../../../../core/services/analytics-api.client';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { WorkspaceFacadeService } from '../../../../core/services/workspace-facade.service';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { DateInputComponent } from '../../../../shared/components/atoms/date-input/date-input.component';
 import { LinkButtonComponent } from '../../../../shared/components/atoms/link-button/link-button.component';
@@ -56,7 +55,6 @@ const ROBOTS_NOINDEX = 'noindex, nofollow';
     DashboardNavbarComponent,
     PageHeaderComponent,
     PanelComponent,
-    BadgeComponent,
     ButtonComponent,
     LinkButtonComponent,
     SelectComponent,

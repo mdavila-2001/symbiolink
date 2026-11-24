@@ -36,8 +36,8 @@
 }
 
 .reg-stepper__item--done {
-  background-color: var(--sl-color-lime);
-  color: var(--sl-color-lime-ink);
+  background-color: var(--sl-color-success-surface);
+  color: var(--sl-color-success);
 }
 
 .reg-stepper__num {

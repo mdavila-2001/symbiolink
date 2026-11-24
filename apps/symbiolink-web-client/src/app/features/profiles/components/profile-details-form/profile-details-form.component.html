@@ -2,7 +2,7 @@
   title="Identidad y avatar público"
   description="Personaliza tu nombre visible, biografía y fotografía de portada."
 >
-  <app-badge slot="actions" [label]="'@' + profile().username" />
+  <span slot="actions">@{{ profile().username }}</span>
 
   <div class="avatar-row">
     <div class="avatar-row__media">

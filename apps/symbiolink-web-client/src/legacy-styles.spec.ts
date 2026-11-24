@@ -12,7 +12,12 @@ const DEFINED_CLASS = /\.(sl-[a-z0-9-]+)/g;
 const SL_CLASS = /^sl-[a-z0-9-]+$/;
 
 /** Utilidades globales que se quedan para siempre. */
-const ALLOWED: readonly string[] = ['sl-motion-item', 'sl-tabular', 'sl-visually-hidden'];
+const ALLOWED: readonly string[] = [
+  'sl-motion-item',
+  'sl-skip-link',
+  'sl-tabular',
+  'sl-visually-hidden',
+];
 
 /**
  * Clases de componente que todavía viven en styles.css. Cada commit de migración borra de aquí los

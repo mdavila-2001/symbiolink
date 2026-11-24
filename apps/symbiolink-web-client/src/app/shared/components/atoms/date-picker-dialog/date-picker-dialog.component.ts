@@ -136,16 +136,37 @@ export class DatePickerDialogComponent {
     return FULL_DATE_FORMAT.format(new Date(`${iso}T00:00:00Z`));
   }
 
-  /** El clic en el fondo se escucha aquí: Esc ya cierra de forma nativa, así que no hace falta un equivalente de teclado. */
+  /** Fallback progresivo para navegadores sin `<dialog closedby="any">`: exige pointerdown y pointerup fuera del cuadro. */
   private listenForBackdropClicks(): void {
+    if ('closedBy' in HTMLDialogElement.prototype) {
+      return;
+    }
     const element = this.dialog().nativeElement;
-    const onClick = (event: MouseEvent): void => {
-      if (event.target === element) {
+    const isOutside = (event: PointerEvent): boolean => {
+      const rect = element.getBoundingClientRect();
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+    let pressedOutside = false;
+    const onPointerDown = (event: PointerEvent): void => {
+      pressedOutside = isOutside(event);
+    };
+    const onPointerUp = (event: PointerEvent): void => {
+      if (pressedOutside && isOutside(event)) {
         this.close();
       }
+      pressedOutside = false;
     };
-    element.addEventListener('click', onClick);
-    this.destroyRef.onDestroy(() => element.removeEventListener('click', onClick));
+    element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('pointerup', onPointerUp);
+    this.destroyRef.onDestroy(() => {
+      element.removeEventListener('pointerdown', onPointerDown);
+      element.removeEventListener('pointerup', onPointerUp);
+    });
   }
 
   private targetFor(key: string): string | undefined {

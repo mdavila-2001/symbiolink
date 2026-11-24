@@ -176,8 +176,12 @@ describe('DatePickerDialogComponent', () => {
   it('Given an open dialog, When the backdrop is clicked, Then it is dismissed', async () => {
     const { open, dialog, events } = await render();
     open();
+    expect(dialog.getAttribute('closedby')).toBe('any');
+    dialog.getBoundingClientRect = () =>
+      ({ left: 100, right: 300, top: 100, bottom: 300 }) as DOMRect;
 
-    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    dialog.dispatchEvent(new PointerEvent('pointerdown', { clientX: 10, clientY: 10, bubbles: true }));
+    dialog.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 10, bubbles: true }));
 
     expect(events.dismissed).toBe(1);
   });
@@ -185,8 +189,12 @@ describe('DatePickerDialogComponent', () => {
   it('Given an open dialog, When the body is clicked, Then it stays open', async () => {
     const { open, root, dialog, events } = await render();
     open();
+    dialog.getBoundingClientRect = () =>
+      ({ left: 100, right: 300, top: 100, bottom: 300 }) as DOMRect;
 
-    root.querySelector('.picker__body')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const body = root.querySelector('.picker__body');
+    body?.dispatchEvent(new PointerEvent('pointerdown', { clientX: 150, clientY: 150, bubbles: true }));
+    body?.dispatchEvent(new PointerEvent('pointerup', { clientX: 150, clientY: 150, bubbles: true }));
 
     expect(events.dismissed).toBe(0);
     expect(dialog.hasAttribute('open')).toBe(true);

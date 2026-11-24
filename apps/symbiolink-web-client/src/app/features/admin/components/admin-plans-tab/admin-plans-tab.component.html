@@ -14,7 +14,7 @@
             <h3 class="tier-name">{{ tier.name }}</h3>
             <span class="tier-price">{{ tier.priceLabel }}</span>
           </div>
-          <app-badge [tone]="tier.code === 'BASICO' ? 'neutral' : 'accent'" [label]="tier.code" />
+          <span class="tier-code">{{ tier.code }}</span>
         </header>
 
         <ul class="tier-features" aria-label="Límites del nivel">

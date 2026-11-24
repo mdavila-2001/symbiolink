@@ -11,12 +11,11 @@
             <div class="top-links__meta">
               <span class="top-links__rank sl-tabular">#{{ row.rank }}</span>
               <span class="top-links__name">{{ row.title }}</span>
-              <app-badge
-                [tone]="row.targetType === 'SOCIAL' ? 'accent' : 'neutral'"
-                [label]="row.targetType === 'SOCIAL' ? 'Red social' : 'Enlace'"
-              />
+              <span class="top-links__type">
+                · {{ row.targetType === 'SOCIAL' ? 'Red social' : 'Enlace' }}
+              </span>
               @if (row.rank === 1 && row.clicks > 0) {
-                <app-badge tone="accent" label="Más interactuado · Top #1" />
+                <strong class="top-links__winner">· Más interactuado · Top #1</strong>
               }
             </div>
             <div class="top-links__metrics sl-tabular">

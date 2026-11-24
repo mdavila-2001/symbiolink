@@ -20,15 +20,11 @@ describe('environment (production)', () => {
 });
 
 describe('environment.development', () => {
-  it('Given the development file, When routes are read, Then exactly one lazy dev/ui route exists', () => {
-    expect(devOnlyRoutes).toHaveLength(1);
-    expect(devOnlyRoutes[0].path).toBe('dev/ui');
-    expect(devOnlyRoutes[0].loadComponent).toBeTypeOf('function');
-  });
+  it('Given the development file, When routes are read, Then no mockup or showcase routes are declared', () => {
+    const source = read('environment.development.ts');
 
-  it('Given the development file, When server routes are read, Then dev/ui renders on the client', () => {
-    expect(devOnlyServerRoutes).toHaveLength(1);
-    expect(devOnlyServerRoutes[0].path).toBe('dev/ui');
-    expect(devOnlyServerRoutes[0].renderMode).toBeDefined();
+    expect(devOnlyRoutes).toEqual([]);
+    expect(devOnlyServerRoutes).toEqual([]);
+    expect(source).not.toContain('ui-showcase');
   });
 });

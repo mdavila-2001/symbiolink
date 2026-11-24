@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { AnalyticsTopLinkDto, ClickTargetType } from '../../../../core/models/analytics-api.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 
 const PERCENT_SCALE = 100;
 
@@ -17,7 +16,7 @@ export interface RankedLinkRow {
 @Component({
   selector: 'app-analytics-top-links',
   standalone: true,
-  imports: [BadgeComponent],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './analytics-top-links.component.html',
   styleUrl: './analytics-top-links.component.css',

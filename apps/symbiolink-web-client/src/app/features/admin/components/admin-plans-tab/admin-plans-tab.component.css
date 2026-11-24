@@ -58,6 +58,12 @@
   color: var(--sl-color-ink-secondary);
 }
 
+.tier-code {
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-primary);
+}
+
 .tier-features {
   list-style: none;
   padding: 0;

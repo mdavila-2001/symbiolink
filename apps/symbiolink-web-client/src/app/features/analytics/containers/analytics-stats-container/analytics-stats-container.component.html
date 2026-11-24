@@ -1,4 +1,5 @@
 <div class="studio">
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
   <app-dashboard-navbar
     [profiles]="facade.profiles()"
     [activeProfile]="facade.activeProfile()"
@@ -18,12 +19,12 @@
     (logoutRequested)="handleLogout()"
   />
 
-  <main class="stats-page">
+  <main id="main-content" tabindex="-1" class="stats-page">
     <app-page-header
       title="Analíticas de visitas y clics"
       subtitle="Monitorea el rendimiento de tu perfil, visitas diarias y enlaces con mayor interacción."
     >
-      <app-badge tone="accent" [label]="planBadgeLabel()" />
+      <span class="stats-plan">{{ planBadgeLabel() }}</span>
       <app-link-button variant="secondary" size="sm" routerLink="/dashboard">
         Volver al estudio
       </app-link-button>
@@ -135,17 +136,17 @@
             <strong class="kpi-card__value sl-tabular">{{ report.todayClicks }}</strong>
           </article>
           <article class="kpi-card">
-            <span class="kpi-card__label">Clics enlaces / redes</span>
-            <strong class="kpi-card__value sl-tabular">
-              {{ report.standardLinkClicks ?? report.totalClicks }} e · {{ report.socialLinkClicks ?? 0 }} r
+            <span class="kpi-card__label">Clics enlaces y redes</span>
+            <strong class="kpi-card__value kpi-card__value--compact sl-tabular">
+              {{ report.standardLinkClicks ?? report.totalClicks }} enlaces · {{ report.socialLinkClicks ?? 0 }} redes
             </strong>
           </article>
           <article class="kpi-card">
             <span class="kpi-card__label">
               Período ({{ report.period.from }} → {{ report.period.to }})
             </span>
-            <strong class="kpi-card__value sl-tabular">
-              {{ report.period.totalVisits }} v · {{ report.period.totalClicks }} c
+            <strong class="kpi-card__value kpi-card__value--compact sl-tabular">
+              {{ report.period.totalVisits }} visitas · {{ report.period.totalClicks }} clics
             </strong>
           </article>
         </section>

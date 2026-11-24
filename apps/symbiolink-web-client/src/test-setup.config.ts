@@ -4,6 +4,26 @@
  */
 import { beforeEach } from 'vitest';
 
+interface HappyDomWindow {
+  readonly happyDOM?: {
+    settings: {
+      enableImageFileLoading: boolean;
+      fetch: { interceptor: unknown };
+    };
+  };
+}
+
+function isolateHappyDomNetwork(): void {
+  if (typeof window === 'undefined') return;
+  const happyDOM = (window as unknown as HappyDomWindow).happyDOM;
+  if (!happyDOM) return;
+  happyDOM.settings.enableImageFileLoading = false;
+  happyDOM.settings.fetch.interceptor = {
+    beforeAsyncRequest: async ({ window: win }: { window: { Response: typeof Response } }) =>
+      new win.Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }),
+  };
+}
+
 function clearBrowserStorage(): void {
   if (typeof window === 'undefined') return;
   window.sessionStorage?.clear();
@@ -37,10 +57,12 @@ function normalizeTextareaRows(): void {
 }
 
 beforeEach(() => {
+  isolateHappyDomNetwork();
   clearBrowserStorage();
   resetNavigatorBeacon();
 });
 
+isolateHappyDomNetwork();
 normalizeTextareaRows();
 
 if (

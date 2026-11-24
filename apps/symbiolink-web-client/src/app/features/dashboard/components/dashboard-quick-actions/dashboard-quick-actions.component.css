@@ -14,15 +14,14 @@
   align-items: flex-start;
   gap: var(--sl-space-2);
   padding: var(--sl-space-4);
-  border-radius: var(--sl-radius-lg);
-  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  border: var(--sl-border-width) solid var(--sl-color-border-subtle);
   background-color: var(--sl-color-surface-subtle);
   color: var(--sl-color-ink);
   text-align: left;
   cursor: pointer;
   transition:
     border-color var(--sl-duration-base) var(--sl-ease-standard),
-    transform var(--sl-duration-base) var(--sl-ease-standard),
     background-color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
@@ -40,6 +39,12 @@
   color: var(--sl-color-ink);
 }
 
+.quick-card__count {
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-primary);
+}
+
 .quick-card__subtitle {
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
@@ -49,7 +54,6 @@
   .quick-card:hover {
     border-color: var(--sl-color-primary);
     background-color: var(--sl-color-surface);
-    transform: translateY(-1px);
   }
 }
 

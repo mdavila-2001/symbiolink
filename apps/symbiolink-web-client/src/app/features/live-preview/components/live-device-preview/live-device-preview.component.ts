@@ -91,7 +91,7 @@ export class LiveDevicePreviewComponent {
   protected readonly rows = computed(() => toPreviewRows(this.effectiveNodes()));
   protected readonly publicLabel = computed(() => publicProfileLabel(this.profile().username));
   protected readonly panelTitle = computed(() =>
-    this.interactive() ? 'Lienzo interactivo en vivo' : 'Espejo móvil en vivo',
+    this.interactive() ? 'Lienzo interactivo' : 'Vista previa',
   );
   protected readonly panelDescription = computed(() => {
     const customName = this.activeDesignName()?.trim();

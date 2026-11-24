@@ -2,15 +2,17 @@
 .control {
   width: 100%;
   min-height: var(--sl-control-lg);
-  padding: var(--sl-space-2) var(--sl-space-3);
-  border: var(--sl-border-width-strong) solid var(--sl-color-border-strong);
-  border-radius: var(--sl-radius-sm);
-  background-color: var(--sl-color-surface);
+  padding: var(--sl-space-2) var(--sl-space-3-5);
+  border: var(--sl-border-width) solid var(--sl-color-border-strong);
+  border-radius: var(--sl-radius-md);
+  background-color: var(--sl-color-surface-subtle);
   color: var(--sl-color-ink);
   font: inherit;
   font-size: var(--sl-text-md);
   caret-color: var(--sl-color-primary);
-  transition: border-color var(--sl-duration-base) var(--sl-ease-standard);
+  transition:
+    border-color var(--sl-duration-base) var(--sl-ease-standard),
+    background-color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 .control::placeholder {
@@ -24,15 +26,18 @@
 @media (hover: hover) {
   .control:hover:not(:disabled) {
     border-color: var(--sl-color-border-hover);
+    background-color: var(--sl-color-surface);
   }
 }
 
 :host([data-preview='hover']) .control {
   border-color: var(--sl-color-border-hover);
+  background-color: var(--sl-color-surface);
 }
 
 .control:focus-visible,
 :host([data-preview='focus']) .control {
+  background-color: var(--sl-color-surface);
   border-color: var(--sl-color-border-focus);
   outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
   outline-offset: var(--sl-focus-ring-offset);
@@ -42,7 +47,6 @@
   border-color: var(--sl-color-danger);
 }
 
-/* En error, el foco conserva el color de la variante (danger) en vez de volver al azul. */
 .control[aria-invalid='true']:focus-visible,
 :host([data-preview='focus']) .control[aria-invalid='true'] {
   border-color: var(--sl-color-danger);

@@ -19,7 +19,6 @@ import {
   type SocialLinkDto,
 } from '../../../../core/models/profile-api.model';
 import { LinkSourceCatalogService } from '../../../../core/services/link-source-catalog.service';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { ChipComponent } from '../../../../shared/components/atoms/chip/chip.component';
 import { SourceIconComponent } from '../../../../shared/components/atoms/source-icon/source-icon.component';
@@ -60,7 +59,6 @@ function serializeSocialLinks(links: readonly SocialLinkDto[]): string {
   standalone: true,
   imports: [
     PanelComponent,
-    BadgeComponent,
     ChipComponent,
     TextInputComponent,
     ButtonComponent,

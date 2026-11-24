@@ -6,7 +6,6 @@ import {
   ThemeTemplate,
   toThemeCssVariables,
 } from '../../../../core/models/theme-template.model';
-import { BadgeComponent } from '../../atoms/badge/badge.component';
 import { ButtonComponent } from '../../atoms/button/button.component';
 
 const ACTION_LABELS: Readonly<Record<TemplateAvailability, string>> = {
@@ -24,7 +23,7 @@ const TONE_LABELS: Readonly<Record<'LIGHT' | 'DARK', string>> = {
 @Component({
   selector: 'app-template-card',
   standalone: true,
-  imports: [BadgeComponent, ButtonComponent],
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './template-card.component.html',
   styleUrl: './template-card.component.css',

@@ -1,4 +1,5 @@
 <div class="studio">
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
   <app-dashboard-navbar
     [profiles]="facade.profiles()"
     [activeProfile]="facade.activeProfile()"
@@ -17,30 +18,35 @@
     (logoutRequested)="handleLogout()"
   />
 
-  <main class="studio__main">
-    <app-page-header
-      [title]="pageTitle()"
-      subtitle="Diseña tu página pública, organiza tus enlaces y personaliza tu tema visual en tiempo real."
-    >
-      <app-badge tone="accent" [label]="planLabel()" />
-      <app-button
-        variant="secondary"
-        size="sm"
-        ariaLabel="Copiar URL pública de tu perfil"
-        (pressed)="copyPublicUrl()"
+  <main id="main-content" tabindex="-1" class="studio__main">
+    <div class="studio__topbar">
+      <app-page-header
+        [title]="pageTitle()"
+        subtitle="Organiza tus enlaces, personaliza tu diseño y visualiza los cambios en tiempo real."
       >
-        {{ copiedPublicUrl() ? 'Enlace copiado' : 'Copiar enlace' }}
-      </app-button>
-      <span class="sl-visually-hidden" role="status" aria-live="polite">
-        {{ copiedPublicUrl() ? 'Enlace público copiado al portapapeles' : '' }}
-      </span>
-      <app-switch
-        fieldId="studio-hide-branding"
-        label="Ocultar marca de SymbioLink"
-        [checked]="!!facade.activeProfile().hideBranding"
-        (toggleRequested)="facade.toggleHideBranding(!facade.activeProfile().hideBranding)"
-      />
-    </app-page-header>
+        <app-badge tone="accent" [label]="planLabel()" />
+        <div class="share-pill">
+          <span class="share-pill__url">{{ publicUrlText() }}</span>
+          <app-button
+            variant="secondary"
+            size="sm"
+            ariaLabel="Copiar URL pública de tu perfil"
+            (pressed)="copyPublicUrl()"
+          >
+            {{ copiedPublicUrl() ? 'Enlace copiado' : 'Copiar enlace' }}
+          </app-button>
+        </div>
+        <span class="sl-visually-hidden" role="status" aria-live="polite">
+          {{ copiedPublicUrl() ? 'Enlace público copiado al portapapeles' : '' }}
+        </span>
+        <app-switch
+          fieldId="studio-hide-branding"
+          label="Ocultar marca de SymbioLink"
+          [checked]="!!facade.activeProfile().hideBranding"
+          (toggleRequested)="facade.toggleHideBranding(!facade.activeProfile().hideBranding)"
+        />
+      </app-page-header>
+    </div>
 
     <app-subscription-alert-banner
       [isPastDue]="facade.isPastDue()"
@@ -115,7 +121,7 @@
                   title="Enlaces publicados"
                   description="Arrastra o usa las flechas para ordenar tus enlaces y controla su visibilidad en tiempo real."
                 >
-                  <app-badge slot="actions" [label]="facade.nodes().length + ' activos en árbol'" />
+                  <span slot="actions" class="sl-tabular">{{ facade.nodes().length }} activos</span>
                   @if (facade.nodes().length > 0) {
                     <div class="clicks-summary">
                       <span class="sl-tabular">

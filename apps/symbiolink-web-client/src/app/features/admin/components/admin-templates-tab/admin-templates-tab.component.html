@@ -255,11 +255,9 @@
               <h3 class="template-name">{{ tmpl.name }}</h3>
               <span class="studio-alias">({{ tmpl.studioAlias }})</span>
             </div>
-            <div class="badge-group">
-              <app-badge [tone]="tmpl.active ? 'success' : 'neutral'" [label]="tmpl.active ? 'Publicado' : 'Borrador'" />
-              <app-badge [tone]="tmpl.isPremium ? 'accent' : 'neutral'" [label]="tmpl.isPremium ? 'PRO' : 'Gratis'" />
-              <app-badge tone="neutral" [label]="tmpl.category" />
-            </div>
+            <p class="card-meta">
+              {{ tmpl.active ? 'Publicado' : 'Borrador' }} · {{ tmpl.isPremium ? 'PRO' : 'Gratis' }} · {{ tmpl.category }}
+            </p>
           </header>
 
           <p class="template-desc">{{ tmpl.description || 'Sin descripción detallada.' }}</p>

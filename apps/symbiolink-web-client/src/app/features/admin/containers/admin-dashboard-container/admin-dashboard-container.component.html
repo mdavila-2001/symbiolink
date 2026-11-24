@@ -1,43 +1,15 @@
 <div class="admin-shell">
-  <header class="admin-navbar">
-    <div class="nav-brand-group">
-      <app-brand />
-      <span class="nav-divider" aria-hidden="true">/</span>
-      <h1 class="nav-title">Administración</h1>
-      <app-badge tone="accent" label="ROLE_ADMIN" />
-    </div>
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
+  <app-admin-sidebar
+    [tabs]="adminTabs"
+    [activeTab]="activeTab()"
+    [adminEmail]="adminEmail()"
+    (tabSelected)="onTabSelected($event)"
+    (backToDashboardRequested)="navigateToDashboard()"
+    (logoutRequested)="handleLogout()"
+  />
 
-    <div class="nav-user-actions">
-      <span class="user-email">{{ adminEmail() }}</span>
-      <app-button
-        variant="secondary"
-        size="sm"
-        (pressed)="navigateToDashboard()"
-        ariaLabel="Volver al panel personal"
-      >
-        Volver al Dashboard
-      </app-button>
-      <app-button
-        variant="tertiary"
-        size="sm"
-        (pressed)="handleLogout()"
-        ariaLabel="Cerrar sesión"
-      >
-        Cerrar sesión
-      </app-button>
-    </div>
-  </header>
-
-  <nav class="admin-tabs-nav" aria-label="Secciones del panel de administración">
-    <app-tab-list
-      [tabs]="adminTabs"
-      [activeId]="activeTab()"
-      ariaLabel="Secciones del panel de administración"
-      (tabSelected)="onTabSelected($event)"
-    />
-  </nav>
-
-  <main class="admin-content">
+  <main id="main-content" tabindex="-1" class="admin-content">
     @if (successNotice(); as notice) {
       <div class="success-banner" role="status" aria-live="polite">
         <span>{{ notice }}</span>

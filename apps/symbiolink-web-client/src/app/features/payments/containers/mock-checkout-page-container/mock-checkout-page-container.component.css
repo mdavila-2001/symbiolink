@@ -10,6 +10,30 @@
   gap: var(--sl-space-5);
 }
 
+.checkout__nav {
+  display: flex;
+  align-items: center;
+}
+
+.checkout__breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sl-control-sm);
+  padding: var(--sl-space-1) var(--sl-space-3);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  background-color: var(--sl-color-surface);
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
+  text-decoration: none;
+}
+
+.checkout__breadcrumb:hover {
+  background-color: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink);
+}
+
 .sim-banner {
   display: flex;
   align-items: flex-start;
@@ -108,6 +132,11 @@
   font-size: var(--sl-text-xs);
   font-weight: var(--sl-weight-medium);
   color: var(--sl-color-ink-secondary);
+}
+
+.card-field__hint {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-tertiary);
 }
 
 .card-field__input {
