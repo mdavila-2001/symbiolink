@@ -50,6 +50,7 @@ symbiolink/
 │       ├── executing-plans/                # Plan execution with task-level tracking
 │       ├── finishing-a-development-branch/ # Branch wrap-up: verification, merge or PR handoff
 │       ├── frontend-design/                # Distinctive, intentional visual design
+│       ├── gemini-frontend-design/         # Anti-AI-slop architectural craft, typography discipline & visual critique
 │       ├── git-flow/                       # Standard Git Flow: dev base, feat/fix naming, own remote, PRs
 │       ├── impeccable/                     # Frontend design, polish, critique & craft (out-of-distribution UI)
 │       ├── investigate-first/              # Evidence-ranked hypotheses before editing a failing system
