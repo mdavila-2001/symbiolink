@@ -38,8 +38,15 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+application-local.properties
+**/application-local.properties
+.gradle/
 *.pem
 *.key
+
+# Spring Boot: configuracion local con credenciales de cada desarrollador (nunca se versiona).
+# Lo versionado es application.properties (solo ${VARIABLE}) y application.properties.example.
+application-local.properties
 *.cert
 *.crt
 
@@ -114,3 +121,10 @@ pids/
 # Preserves vault configurations, rules, and notes, but ignores transient window tab states
 SymbioLinkBrain/.obsidian/workspace.json
 SymbioLinkBrain/.obsidian/workspace-mobile.json
+
+# --- SonarQube scanner (maven/gradle/CLI) work directories ---
+.sonar/
+.scannerwork/
+
+# --- Git worktrees ---
+.worktrees/

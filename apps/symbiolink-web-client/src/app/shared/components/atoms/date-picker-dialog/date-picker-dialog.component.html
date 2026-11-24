@@ -1,0 +1,63 @@
+<dialog #dialog class="picker" closedby="any" [attr.aria-labelledby]="titleId" (close)="onClose()">
+  <div class="picker__body">
+    <h2 class="picker__title" [id]="titleId">{{ title() }}</h2>
+
+    <div class="picker__header">
+      <label class="picker__field">
+        <span class="picker__field-label">Mes</span>
+        <select class="picker__month" (change)="onMonthChange($event)">
+          @for (name of monthNames; track $index) {
+            <option [value]="$index" [selected]="$index === view().monthIndex">{{ name }}</option>
+          }
+        </select>
+      </label>
+      <label class="picker__field">
+        <span class="picker__field-label">Año</span>
+        <select class="picker__year" (change)="onYearChange($event)">
+          @for (year of years(); track year) {
+            <option [value]="year" [selected]="year === view().year">{{ year }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <table class="picker__grid">
+      <thead>
+        <tr>
+          @for (header of headers; track $index) {
+            <th scope="col">{{ header }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (week of grid(); track week[0].iso) {
+          <tr>
+            @for (day of week; track day.iso) {
+              <td>
+                <button
+                  type="button"
+                  class="day"
+                  [class.day--outside]="!day.inCurrentMonth"
+                  [attr.data-iso]="day.iso"
+                  [attr.tabindex]="day.iso === focused() ? 0 : -1"
+                  [attr.aria-label]="dayLabel(day.iso)"
+                  [attr.aria-current]="day.iso === today() ? 'date' : null"
+                  [attr.aria-pressed]="day.iso === value()"
+                  [disabled]="day.iso > today()"
+                  (click)="selectDay(day.iso)"
+                  (keydown)="onGridKeydown($event)"
+                >
+                  {{ day.dayOfMonth }}
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="picker__footer">
+      <app-button variant="secondary" size="sm" (pressed)="close()">Cancelar</app-button>
+    </div>
+  </div>
+</dialog>

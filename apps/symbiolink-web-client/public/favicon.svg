@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="favVenomGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="50%" stop-color="#0052FF" />
+      <stop offset="100%" stop-color="#00144D" />
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Obsidian Mask Base -->
+  <rect width="64" height="64" rx="14" fill="#030509" stroke="#0052FF" stroke-width="2" />
+
+  <!-- Outer Lashing Tendrils -->
+  <path d="M 12 12 Q 22 18 28 26" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M 52 12 Q 42 18 36 26" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M 10 38 Q 20 36 28 34" stroke="#0052FF" stroke-width="2" stroke-linecap="round" />
+  <path d="M 54 38 Q 44 36 36 34" stroke="#0052FF" stroke-width="2" stroke-linecap="round" />
+  <path d="M 16 52 Q 24 46 30 42" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M 48 52 Q 40 46 34 42" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" />
+
+  <!-- The Interlocking Bio-Link Core in Chest -->
+  <!-- Upper Link -->
+  <rect x="23" y="24" width="12" height="20" rx="6" fill="#04060C" stroke="#00E5FF" stroke-width="2.5" transform="rotate(-30 29 34)" />
+  <!-- Lower Link Interlocked -->
+  <rect x="29" y="26" width="12" height="20" rx="6" fill="#04060C" stroke="#0052FF" stroke-width="2.5" transform="rotate(30 35 36)" />
+  <!-- Joint gleam -->
+  <circle cx="32" cy="35" r="1.8" fill="#FFFFFF" />
+
+  <!-- ICONIC JAGGED VENOM WHITE EYES (Unmistakable 90s Silhouette) -->
+  <!-- Left Eye -->
+  <path d="M 29 18 C 24 18, 19 22, 16 27 C 14 31, 15 36, 18 35 C 21 34, 23 30, 26 27 C 28 25, 30 21, 29 18 Z"
+        fill="#FFFFFF"
+        stroke="#00E5FF"
+        stroke-width="0.8" />
+
+  <!-- Right Eye -->
+  <path d="M 35 18 C 40 18, 45 22, 48 27 C 50 31, 49 36, 46 35 C 43 34, 41 30, 38 27 C 36 25, 34 21, 35 18 Z"
+        fill="#FFFFFF"
+        stroke="#00E5FF"
+        stroke-width="0.8" />
+</svg>

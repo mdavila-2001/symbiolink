@@ -1,0 +1,33 @@
+<section class="top-links" aria-labelledby="top-links-heading">
+  <h2 id="top-links-heading" class="top-links__title">Enlaces y redes con más clics</h2>
+
+  @if (rows().length === 0) {
+    <p class="top-links__empty">Ningún enlace ha acumulado clics todavía.</p>
+  } @else {
+    <ol class="top-links__list">
+      @for (row of rows(); track row.linkId) {
+        <li class="top-links__row" [class.top-links__row--winner]="row.rank === 1 && row.clicks > 0">
+          <div class="top-links__head">
+            <div class="top-links__meta">
+              <span class="top-links__rank sl-tabular">#{{ row.rank }}</span>
+              <span class="top-links__name">{{ row.title }}</span>
+              <span class="top-links__type">
+                · {{ row.targetType === 'SOCIAL' ? 'Red social' : 'Enlace' }}
+              </span>
+              @if (row.rank === 1 && row.clicks > 0) {
+                <strong class="top-links__winner">· Más interactuado · Top #1</strong>
+              }
+            </div>
+            <div class="top-links__metrics sl-tabular">
+              <strong>{{ row.clicks }} clics</strong>
+              <span class="top-links__share">{{ row.sharePct }} %</span>
+            </div>
+          </div>
+          <div class="top-links__bar" aria-hidden="true">
+            <div class="top-links__bar-fill" [style.width.%]="row.barWidthPct"></div>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

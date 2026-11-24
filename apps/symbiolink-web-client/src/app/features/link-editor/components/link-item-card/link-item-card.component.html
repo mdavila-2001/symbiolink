@@ -1,0 +1,165 @@
+<article
+  class="card"
+  [class.card--dragging]="isDragging()"
+  draggable="true"
+  (dragstart)="handleDragStart($event)"
+  (dragover)="handleDragOver($event)"
+  (drop)="handleDrop($event)"
+  (dragend)="dragEnded.emit()"
+>
+  <span class="card__drag-handle" aria-hidden="true" title="Arrastrar para reordenar">⋮⋮</span>
+  <div class="card__main">
+    <div class="card__heading">
+      @if (standardLink(); as link) {
+        @if (link.iconKey || link.sourceCode) {
+          <app-source-icon
+            [iconKey]="link.iconKey ?? link.sourceCode"
+            [iconUrl]="link.iconUrl"
+            size="sm"
+          />
+        }
+      }
+      <h3 class="card__title">{{ node().title }}</h3>
+      @if (node().isActive) {
+        <app-badge tone="success" label="Visible" />
+      } @else {
+        <app-badge tone="warning" label="Pausado" />
+      }
+    </div>
+
+    <p class="card__meta">
+      @if (standardLink(); as link) {
+        {{ link.subtitle }} · Redirección {{ link.redirectSlug }} ·
+        <span class="sl-tabular">{{ link.clicksCount }} clics registrados</span>
+        @if (totalProfileClicks() > 0 && link.clicksCount > 0) {
+          <span class="sl-tabular"> · {{ clickSharePct() }} % del total</span>
+        }
+        @if (scheduleBadge(); as badgeText) {
+          <span> · {{ badgeText }}</span>
+        }
+        @if (isTopPerformed()) {
+          <strong class="card__top-tag"> · Más interactuado · Top #1</strong>
+        }
+      } @else if (mediaEmbed(); as media) {
+        {{ media.episodeLabel }} · {{ media.durationLabel }}
+      } @else if (socialGroup(); as social) {
+        Grupo de canales verificados ({{ social.channels.length }} destinos activos)
+      } @else {
+        Divisor de sección temática en la fachada pública
+      }
+    </p>
+
+    @if (standardLink() && totalProfileClicks() > 0 && (standardLink()?.clicksCount ?? 0) > 0) {
+      <div class="card__bar" aria-hidden="true">
+        <div class="card__bar-fill" [style.width.%]="clickSharePct()"></div>
+      </div>
+    }
+
+    @if (editing() && standardLink()) {
+      <form class="card__edit-form" (submit)="submitEdit($event)">
+        <input
+          class="card__edit-input"
+          type="text"
+          aria-label="Editar título"
+          [value]="editTitle()"
+          (input)="editTitle.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="text"
+          aria-label="Editar subtítulo"
+          [value]="editSubtitle()"
+          (input)="editSubtitle.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="url"
+          aria-label="Editar URL de destino"
+          [value]="editTargetUrl()"
+          (input)="editTargetUrl.set(readInputValue($event))"
+        />
+        <div class="card__edit-actions">
+          <app-button type="submit" size="sm" [state]="canSaveEdit() ? 'idle' : 'disabled'">
+            Guardar
+          </app-button>
+          <app-button variant="secondary" size="sm" (pressed)="cancelEdit()">
+            Cancelar
+          </app-button>
+        </div>
+      </form>
+    }
+
+    @if (scheduling() && standardLink()) {
+      <form class="card__edit-form" (submit)="submitSchedule($event)">
+        <input
+          class="card__edit-input"
+          type="datetime-local"
+          aria-label="Inicio de programación"
+          [value]="scheduleStartInput()"
+          (input)="scheduleStartInput.set(readInputValue($event))"
+        />
+        <input
+          class="card__edit-input"
+          type="datetime-local"
+          aria-label="Fin de programación"
+          [value]="scheduleEndInput()"
+          (input)="scheduleEndInput.set(readInputValue($event))"
+        />
+        <div class="card__edit-actions">
+          <app-button type="submit" size="sm">Guardar horario</app-button>
+          <app-button variant="secondary" size="sm" (pressed)="clearSchedule()">
+            Limpiar horario
+          </app-button>
+          <app-button variant="tertiary" size="sm" (pressed)="cancelSchedule()">
+            Cancelar
+          </app-button>
+        </div>
+      </form>
+    }
+  </div>
+
+  <div class="card__actions">
+    @if (standardLink() && !editing() && !scheduling()) {
+      <app-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="'Editar ' + node().title"
+        (pressed)="startEdit()"
+        >Editar</app-button
+      >
+      <app-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="'Programar ' + node().title"
+        (pressed)="startSchedule()"
+        >Programar</app-button
+      >
+    }
+    <app-button
+      variant="secondary"
+      size="sm"
+      [state]="isFirst() ? 'disabled' : 'idle'"
+      [ariaLabel]="'Subir posición de ' + node().title"
+      (pressed)="moveUpRequested.emit(node().id)"
+      >Subir</app-button
+    >
+    <app-button
+      variant="secondary"
+      size="sm"
+      [state]="isLast() ? 'disabled' : 'idle'"
+      [ariaLabel]="'Bajar posición de ' + node().title"
+      (pressed)="moveDownRequested.emit(node().id)"
+      >Bajar</app-button
+    >
+    <app-button variant="secondary" size="sm" (pressed)="requestToggle()">{{
+      node().isActive ? 'Pausar' : 'Activar'
+    }}</app-button>
+    <app-button
+      variant="danger"
+      size="sm"
+      [ariaLabel]="'Eliminar ' + node().title"
+      (pressed)="deleteRequested.emit(node().id)"
+      >Eliminar</app-button
+    >
+  </div>
+</article>

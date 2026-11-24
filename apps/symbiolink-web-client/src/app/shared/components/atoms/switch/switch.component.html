@@ -1,0 +1,20 @@
+<div class="switch">
+  <label class="switch__label" [for]="fieldId()">
+    <button
+      type="button"
+      role="switch"
+      class="switch__track"
+      [id]="fieldId()"
+      [attr.aria-checked]="checked()"
+      [attr.aria-busy]="isLoading() ? 'true' : null"
+      [disabled]="isDisabled()"
+      (click)="requestToggle()"
+    >
+      <span class="switch__thumb" aria-hidden="true"></span>
+    </button>
+    <span class="switch__text">{{ label() }}</span>
+  </label>
+  @if (isLoading()) {
+    <app-spinner size="xs" />
+  }
+</div>

@@ -1,0 +1,33 @@
+{
+  "name": "symbiolink-infra-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Aplicador y verificador de bases de datos (NeonDB PostgreSQL + MongoDB Atlas)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "health": "node verify-health.mjs",
+    "health:test": "node --test health-targets.test.mjs",
+    "e2e:sprint-01": "node verify-sprint-01-e2e.mjs",
+    "e2e:sprint-01:test": "node --test sprint-01-e2e-flow.test.mjs",
+    "e2e:sprint-02": "node verify-sprint-02-e2e.mjs",
+    "e2e:sprint-02:test": "node --test sprint-02-e2e-flow.test.mjs",
+    "e2e:sprint-03": "node verify-sprint-03-e2e.mjs",
+    "e2e:sprint-03:test": "node --test sprint-03-e2e-flow.test.mjs",
+    "e2e:sprint-04": "node verify-sprint-04-e2e.mjs",
+    "e2e:sprint-04:test": "node --test sprint-04-e2e-flow.test.mjs",
+    "e2e:sprint-05": "node verify-sprint-05-e2e.mjs",
+    "e2e:sprint-05:test": "node --test sprint-05-e2e-flow.test.mjs",
+    "db:apply": "node apply-migrations.mjs",
+    "db:verify": "node verify-databases.mjs",
+    "db:backfill-analytics-mappings": "node backfill-analytics-mappings.mjs",
+    "backfill:test": "node --test analytics-mappings-backfill.test.mjs",
+    "db:rotate-app-password": "node rotate-app-password.mjs",
+    "db:rotate-neon-owners": "node rotate-neon-owners.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^7.7.0",
+    "pg": "^8.23.1"
+  }
+}

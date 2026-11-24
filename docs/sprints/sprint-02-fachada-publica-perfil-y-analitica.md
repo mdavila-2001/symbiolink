@@ -1,0 +1,217 @@
+---
+title: "Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica"
+type: sprint
+status: active
+sprint: 2
+goal: "Un usuario autenticado gestiona su perfil y sus enlaces (creación, edición, activación y reordenamiento con bloqueo pesimista y anti-IDOR), sube avatares optimizados WebP con deduplicación en MinIO, y su fachada pública /:username se renderiza en SSR con metadatos OpenGraph registrando analítica no bloqueante (202 Accepted) y redirección /go/:linkId."
+start: 2026-11-16
+end: 2026-11-29
+committed_points: 26
+done_points: 0
+tags:
+  - project/sprint-02
+  - service/ms-profile
+  - service/ms-analytics
+  - service/ms-media
+  - frontend/angular
+  - gateway/routing
+aliases:
+  - "Sprint 2"
+  - "Sprint 02"
+  - "Sprint 02: Perfil, Enlaces y Fachada Pública"
+date: 2026-11-05
+updated: 2026-11-10
+related:
+  - "[[Product-Backlog]]"
+  - "[[MOC-SymbioLink]]"
+  - "[[Sprint-01-identidad-planes-diseno-componentes]]"
+  - "[[Fase-2-Personalizacion-Perfil-y-Bloques]]"
+  - "[[Fase-3-Gestion-de-Enlaces-y-Programacion]]"
+  - "[[Fase-5-Visita-Publica-SSR-y-Analiticas]]"
+  - "[[Catalogo-Contratos-Endpoints-REST]]"
+  - "[[ADR-005-Gateway-Redis-Fail-Closed-y-Layerbase]]"
+  - "[[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]"
+  - "[[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]"
+  - "[[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]"
+  - "[[Identidad-Visual-Logo-Simbionte-Venom-90s]]"
+  - "[[Sprints.base]]"
+---
+
+# 🏃 Sprint 02: Perfil, Enlaces, Fachada Pública y Analítica
+
+> [!IMPORTANT]
+> **Sprint Goal Oficial:** Un usuario autenticado gestiona su perfil y sus enlaces (creación, edición, activación y reordenamiento con bloqueo pesimista y anti-IDOR), sube avatares optimizados WebP con deduplicación en MinIO, y su fachada pública `/:username` se renderiza en SSR con metadatos OpenGraph registrando analítica no bloqueante (`202 Accepted`) y redirección `/go/:linkId`.
+
+---
+
+## 📍 Estado de entrada (Cierre formal de Sprint 01 y Branding en `dev`)
+
+- **Sprint 00:** 10/10 pts. Infraestructura Zero-Trust ([[US-01]]) y API Gateway ([[US-02]]) cerrados con SonarQube Rating A.
+- **Sprint 01:** 18/18 pts Done. Integrado y verificado en `dev`:
+  - `ms-identity` ([[US-03]], 8 pts): Registro Argon2id, JWT RS256, rotación de refresh tokens, logout en Redis y Outbox Relay.
+  - `ms-plan` ([[US-04]], 5 pts): Estrategias (`BASICO`, `PRO`, `ENTERPRISE`), Inbox consumer idempotente, `GET /plans/me`, Upgrade/Downgrade con Outbox transaccional.
+  - `ms-template`, `ms-profile` y `web-client` ([[US-05]], 5 pts): Catálogo de temas con `$jsonSchema` en MongoDB Atlas y outbox ([[ADR-015-ms-template-Arquitectura-Hexagonal-y-Outbox]]); alta inicial de perfil con bloqueo pesimista y anti-IDOR ([[ADR-013-ms-profile-Identidad-por-Cabecera-y-Cuota-No-Lista]]); componentes Angular 21+ `OnPush` con Signals y servicios HTTP ([[ADR-012-web-client-Sesion-con-Signals-Interceptores-RFC-9457-y-Guard]]).
+  - Walking Skeleton E2E 10/10 verificado en Docker Compose ([[ADR-014-Integracion-E2E-Proxy-SSR-ms-profile-en-Compose-y-Postgres-Desechable]]).
+- **Identidad de Marca y Favicon:** Sistema de identidad visual del simbionte Venom de los 90s, vector SVG y favicon multirresolución integrados en `dev` ([[Identidad-Visual-Logo-Simbionte-Venom-90s]]).
+- **Historial de velocidad:** 2 sprints cerrados (10 pts + 18 pts). **Promedio histórico: 14 pts/sprint**.
+- **Compromiso Sprint 02:** **26 puntos de historia** distribuidos en 4 microservicios y el cliente web.
+
+---
+
+## 👥 Dinámica de Equipo (4 Desarrolladores — Distribución Full-Stack Cruzada)
+
+El equipo de 4 ingenieros asume responsabilidades full-stack cruzadas coordinadas por hitos para eliminar cuellos de botella:
+
+### 1. Sebastián (Backend `ms-profile` — Lead de Dominio de Perfil)
+- **Semana 1 (Núcleo de Dominio & Enlaces):**
+  - Implementación del patrón Composite para enlaces y bloques de contenido en `ms-profile` (**US-07a**, **US-07b**).
+  - Consumidor AMQP de `profile.entitlements-changed.queue` para actualizar cuotas dinámicamente con bloqueo pesimista `PESSIMISTIC_WRITE`.
+  - Endpoints protegidos con verificación obligatoria anti-IDOR `(id, accountId)`: `POST /links`, `PATCH /links/:linkId`, `DELETE /links/:linkId`, `PUT /links/reorder`.
+- **Semana 2 (Consulta Pública & Redirección):**
+  - Implementación del endpoint público `GET /api/v1/public/profiles/:username` (**US-07c**) con DTO sanitizado (sin datos privados de cuenta).
+  - Endpoint de redirección corta `GET /go/:linkId` (HTTP 302 Found) hacia la URL destino emitiendo telemetría hacia `ms-analytics`.
+
+### 2. Mario (Backend `api-gateway` y `ms-analytics` — Lead de Enrutamiento y Telemetría)
+- **Semana 1 (Gateway & Ingesta Asíncrona):**
+  - Apertura de rutas públicas en `symbiolink-api-gateway` sin exigir token JWT (`GET /api/v1/public/**`, `POST /api/v1/analytics/visits`, `GET /go/:linkId`).
+  - Desarrollo de **US-08** en `ms-analytics`: Endpoint de ingesta no bloqueante `POST /api/v1/analytics/visits` respondiendo de inmediato con `202 Accepted` e inserción en tabla raw.
+- **Semana 2 (CQRS Rollups & Analytics API):**
+  - Proceso de agregación de métricas a la tabla `daily_profile_metrics` (visitas y clics únicos por perfil/enlace).
+  - Endpoint de consulta O(1) `GET /api/v1/analytics/profiles/:id/dashboard`.
+  - Asistencia a Sebastián en la captura del evento de redirección en `/go/:linkId`.
+
+### 3. Laura (Backend `ms-media` & QA de Integración — Lead de Multimedia)
+- **Semana 1 (Aduana Multimedia — US-06):**
+  - Desarrollo en Python 3.12 / Django Clean de la aduana multimedia: inspección binaria de Magic Numbers (primeros 2048 bytes), deduplicación por hash SHA-256 en chunks de 64KB, optimización y compresión a WebP (calidad 85) con Pillow.
+  - Almacenamiento S3 presigned en MinIO local (`symbiolink-media`).
+- **Semana 2 (Endpoints & Conexión de Perfil):**
+  - Endpoint `POST /api/v1/media/upload` con tipado estricto `mypy --strict` al 100% y tests con `pytest`.
+  - Integración del avatar de perfil entre `ms-profile` y las URLs de `ms-media`.
+
+### 4. Marcelo (Frontend `symbiolink-web-client` — Lead de Frontend Angular)
+- **Semana 1 (Dashboard de Enlaces CSR):**
+  - Contenedor y Smart Component de gestión de enlaces en `/dashboard/links` (Zona B CSR).
+  - Integración de los componentes Stitch creados en Sprint 01, drag-and-drop para reordenamiento y feedback visual de cuota reactiva con Signals (`computed()`).
+- **Semana 2 (Fachada Pública SSR & Beacon):**
+  - Implementación de la vista pública `/:username` en Zona A SSR con `@angular/ssr`, inyección de meta-tags OpenGraph y JSON-LD (**US-09a**).
+  - Emisión de beacon asíncrono no bloqueante hacia `POST /api/v1/analytics/visits` sin degradar el First Contentful Paint (FCP).
+
+---
+
+## 📋 Sprint Backlog Comprometido (26 Puntos)
+
+| ID | Historia de Usuario | Pts | Responsable | Servicio Principal | Estado |
+| :--- | :--- | :---: | :--- | :--- | :---: |
+| **US-07** | **Núcleo de Perfil Multi-Perfil 1:N y Anti-IDOR**<br>Composite de enlaces y bloques, bloqueo pesimista de cuotas, listener AMQP `entitlements.changed` y anti-IDOR `(id, accountId)`. | 8 | Sebastián | `apps/symbiolink-ms-profile` | `in-progress` |
+| **US-09** | **Frontend Web Angular SSR Público y Dashboard CSR**<br>Fachada SSR en `/:username` con OpenGraph/JSON-LD, beacon analítico y Dashboard CSR de gestión de enlaces con drag-and-drop. | 8 | Marcelo | `apps/symbiolink-web-client` | `in-progress` |
+| **US-08** | **Ingesta 202 y Rollups Analíticos CQRS**<br>Ingesta no bloqueante `202 Accepted` de visitas/clics en Postgres y rollups diarios agregados para consulta O(1). | 5 | Mario | `apps/symbiolink-ms-analytics` | `in-progress` |
+| **US-06** | **Procesamiento y Deduplicación Multimedia**<br>Magic numbers (2048 B), hash SHA-256 en chunks 64KB, compresión WebP con Pillow y upload S3 en MinIO. | 5 | Laura | `apps/symbiolink-ms-media` | `in-progress` |
+
+### División Funcional de Historias (Sub-historias)
+
+| Código | Descripción y Alcance | Contratos HTTP / AMQP Relacionados |
+| :--- | :--- | :--- |
+| **US-07a** | Gestión de enlaces: crear, actualizar, activar, desactivar, reordenar y borrar. | `POST /api/v1/profiles/:id/links`, `PATCH …/links/:linkId`, `…/activate`, `…/deactivate`, `PUT …/links/reorder`, `DELETE …/links/:linkId` |
+| **US-07b** | Bloques de contenido, personalización y sincronización de cuotas. | `PATCH /api/v1/profiles/:id/details`, `POST …/blocks`, `PATCH …/template`, `profile.entitlements-changed.queue` |
+| **US-07c** | Lectura pública desinfectada y política de perfil. | `GET /api/v1/public/profiles/:username` |
+| **US-09a** | Fachada SSR pública `/:username` y beacon de visita. | `POST /api/v1/analytics/visits`, metadatos OpenGraph y schema.org JSON-LD |
+| **US-09b** | Dashboard CSR del editor de enlaces con Signals. | Consume endpoints de **US-07a** con manejo reactivo de cuota |
+
+---
+
+## 🛠️ Desglose de Tareas, Orden de Ejecución y Dependencias
+
+```mermaid
+flowchart TD
+    subgraph Hito1 ["Hito 1 (Días 1-6): Núcleo de Backend y Datos"]
+        T1["1.1 Gateway: Apertura de Rutas Públicas (Mario)"]
+        T2["1.2 ms-profile: US-07a CRUD Enlaces + US-07b Listener Cuotas (Sebastián)"]
+        T3["1.3 ms-analytics: US-08 Ingesta 202 y Rollups (Mario)"]
+        T4["1.4 ms-media: US-06 Magic Numbers, WebP y MinIO (Laura)"]
+    end
+
+    subgraph Hito2 ["Hito 2 (Días 7-12): Fachada Pública y Dashboard Web"]
+        T5["2.1 ms-profile: US-07c Lectura Pública GET /public/profiles/:username (Sebastián)"]
+        T6["2.2 web-client: US-09a Fachada Pública SSR /:username + Beacon (Marcelo)"]
+        T7["2.3 web-client: US-09b Dashboard CSR Editor de Enlaces (Marcelo)"]
+        T8["2.4 ms-profile / ms-analytics: Redirección /go/:linkId (302) (Sebastián + Mario)"]
+    end
+
+    subgraph Hito3 ["Hito 3 (Días 13-14): E2E y Quality Gate"]
+        T9["3.1 Runner E2E Completo: Visita SSR -> Clic -> Analítica -> Rollup (Equipo)"]
+        T10["3.2 Quality Gate Final: SonarQube A, 0 warnings, Vitest/JUnit (Equipo)"]
+    end
+
+    T1 --> T5
+    T2 --> T5
+    T2 --> T7
+    T5 --> T6
+    T3 --> T6
+    T2 --> T8
+    T3 --> T8
+    T6 --> T9
+    T7 --> T9
+    T8 --> T9
+    T4 --> T9
+    T9 --> T10
+```
+
+### Matriz Detallada de Tareas (T-02.1 a T-02.10)
+
+| ID Tarea | Alcance y Entregables | Responsable | Pre-requisitos | Bloquea a |
+| :---: | :--- | :--- | :--- | :--- |
+| **T-02.1** | **API Gateway: Apertura de Rutas Públicas**<br>Configurar `ReverseProxyController` para permitir sin token JWT: `GET /api/v1/public/**`, `POST /api/v1/analytics/visits`, `GET /go/:linkId`. | **Mario** | Ninguna (Inicia Día 1) | T-02.5, T-02.6 |
+| **T-02.2** | **`ms-profile` (US-07a): CRUD de Enlaces y Composite**<br>Entidades de dominio puro `Link` y composite `ContentBlock`. Casos de uso con anti-IDOR `(id, accountId)`: `CreateLink`, `UpdateLink`, `ActivateLink`, `DeactivateLink`, `ReorderLinks`, `DeleteLink`. | **Sebastián** | Ninguna (Inicia Día 1) | T-02.5, T-02.7 |
+| **T-02.3** | **`ms-profile` (US-07b): Consumer AMQP de Cuotas**<br>Listener idempotente en `profile.entitlements-changed.queue` para actualizar proyección de cuotas (`max_active_links`, `max_profiles`) con bloqueo pesimista `PESSIMISTIC_WRITE`. | **Sebastián** | Eventos emitidos por `ms-plan` (Sprint 01) | T-02.2, T-02.7 |
+| **T-02.4** | **`ms-analytics` (US-08): Ingesta 202 y Rollup**<br>Recepción no bloqueante en NestJS `POST /api/v1/analytics/visits` respondiendo `202 Accepted` de inmediato con almacenamiento en `analytics_raw.event_logs`. Rollups periódicos a `daily_profile_metrics`. | **Mario** | Ninguna (Inicia Día 1) | T-02.6, T-02.8 |
+| **T-02.5** | **`ms-media` (US-06): Aduana Multimedia**<br>Inspección MIME con Magic Numbers (2048 B), hash SHA-256 en chunks 64KB, pipeline WebP con Pillow y presigned URLs hacia MinIO local. Endpoint `POST /api/v1/media/upload`. | **Laura** | MinIO local (infraestructura) | T-02.9 |
+| **T-02.6** | **`ms-profile` (US-07c): Consulta Pública de Perfil**<br>Endpoint `GET /api/v1/public/profiles/:username` resolviendo perfil activo, plantilla asociada y enlaces ordenados (excluyendo datos sensibles). Retorna `404` si está suspendido o no existe. | **Sebastián** | T-02.1, T-02.2 | T-02.6 |
+| **T-02.7** | **`web-client` (US-09a): Fachada Pública SSR**<br>Ruta Angular 21+ `/:username` renderizada en servidor (`@angular/ssr`), inyección dinámica de meta-tags OpenGraph y JSON-LD, diseño mobile-first y beacon no bloqueante a `ms-analytics`. | **Marcelo** | T-02.1, T-02.6 | T-02.9 |
+| **T-02.8** | **`web-client` (US-09b): Dashboard CSR de Enlaces**<br>Ruta `/dashboard/links` en Zona B CSR: listado reactivo con Signals, switch de activación, drag-and-drop de reordenamiento e indicador visual de cuota (ej. 3/5 enlaces). | **Marcelo** | T-02.2 | T-02.9 |
+| **T-02.9** | **Redirección `/go/:linkId` (302) y Telemetría de Clics**<br>Resolución de enlace por ID en `ms-profile`, redirección HTTP 302 Found al destino real y disparo de evento asíncrono de clic hacia `ms-analytics`. | **Sebastián + Mario** | T-02.2, T-02.4 | T-02.9 |
+| **T-02.10** | **Integración E2E Completa y Quality Gate**<br>Ejecución del runner `infra/scripts/verify-sprint-02-e2e.mjs` contra Docker Compose real. Verificación de Quality Gates (`AGENTS.md` §6): SonarQube Rating A, 0 warnings, cobertura F.I.R.S.T. | **Todo el equipo** | Todas las anteriores | Cierre Sprint 02 |
+
+---
+
+## 🚧 Riesgos Identificados y Estrategias de Mitigación
+
+1. **Riesgo: Bloqueo de la Fachada Pública SSR por latencia de analítica.**
+   - *Mitigación:* `ms-analytics` responde estrictamente `202 Accepted` de forma asíncrona. En el frontend, el beacon se emite mediante `navigator.sendBeacon` o `fetch(..., { keepalive: true })` en segundo plano sin bloquear el render inicial.
+2. **Riesgo: Carrera de concurrencia en la cuota de enlaces.**
+   - *Mitigación:* Bloqueo pesimista `PESSIMISTIC_WRITE` en `profile_infra.entitlements_projections` al crear o activar enlaces (`ActivateLinkUseCase`), respondiendo `403 LinkLimitReached` si se sobrepasa la cuota.
+3. **Riesgo: Vulnerabilidad IDOR en operaciones de enlaces.**
+   - *Mitigación:* Toda mutación y lectura en `ms-profile` valida obligatoriamente la tupla `(profileId, accountId)` obtenida de la cabecera confiable `X-Account-Id` inyectada por el Gateway.
+4. **Riesgo: Archivos maliciosos camuflados por extensión.**
+   - *Mitigación:* Validación binaria estricta de Magic Numbers (primeros 2048 bytes) descartando la extensión declarada en `ms-media`.
+
+---
+
+## ❓ Decisiones del Product Owner
+
+- [x] Sprint Goal aprobado y formalizado (PO, 2026-11-10).
+- [x] Backlog de Sprint 02 comprometido en 26 puntos (US-06, US-07, US-08, US-09).
+- [x] Rutas públicas del Gateway (`/public/**`, `/analytics/**`, `/go/**`) aprobadas sin autenticación JWT obligatoria.
+- [x] Se mantiene la programación temporal de enlaces (`PATCH /links/:id/schedule`) y `HideBranding` para el **Sprint 03** (Fase 4 Avanzada / Planes PRO).
+
+---
+
+## 📅 Registro Diario de Actividades
+
+- **2026-11-05:** Creación del borrador inicial de planificación.
+- **2026-11-08:** Consolidación de aprendizajes tras el cierre del Sprint 01 con 18/18 pts en `dev`. Fusión de identidad de marca Venom 90s.
+- **2026-11-10:** Aprobación oficial del plan de ejecución y distribución del Sprint 02 con 26 puntos comprometidos. Creación de la rama `docs/sprint-02-execution-plan-and-team-division` y apertura de PR hacia `dev`.
+
+## 🔍 Review
+- **Incremento:** Pendiente de desarrollo.
+- **Feedback:** Pendiente de sesión de review.
+- **Cambios propuestos al backlog:** Pendiente.
+
+## 🔁 Retrospectiva
+- **Funcionó:** Pendiente.
+- **Dolió:** Pendiente.
+- **Acciones (máx. 3, con responsable):** Pendiente (Revisar acciones heredadas de Sprint 01).
+
+---
+
+## 🔗 Navegación
+- [[Product-Backlog]] · [[MOC-SymbioLink]] · [[Sprint-01-identidad-planes-diseno-componentes]] · [[Fase-2-Personalizacion-Perfil-y-Bloques]] · [[Fase-3-Gestion-de-Enlaces-y-Programacion]] · [[Fase-5-Visita-Publica-SSR-y-Analiticas]] · [[Sprints.base]]

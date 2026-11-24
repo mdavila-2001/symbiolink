@@ -13,11 +13,11 @@ Applies to all DDL/DML migration scripts, `.sql` files, and configurations withi
 ## 1. DATABASE-PER-SERVICE PATTERN
 
 - **MANDATORY:** Each microservice manages its own independent logical database store:
-  - `ms-identity`: Dedicated PostgreSQL database on NeonDB (`symbio_identity_db`).
-  - `ms-profile`: Dedicated PostgreSQL database on NeonDB (`symbio_profile_db`).
-  - `ms-plan`: Dedicated PostgreSQL database on NeonDB (`symbio_plan_db`).
-  - `ms-template`: Dedicated MongoDB Atlas database (`symbio_template_db`).
-  - `ms-analytics`: Dedicated partitioned PostgreSQL / ClickHouse database on NeonDB (`symbio_analytics_db`).
+  - `ms-identity`: Dedicated PostgreSQL database on NeonDB (`symbiolink_identity_db`).
+  - `ms-profile`: Dedicated PostgreSQL database on NeonDB (`symbiolink_profile_db`).
+  - `ms-plan`: Dedicated PostgreSQL database on NeonDB (`symbiolink_plan_db`).
+  - `ms-template`: Dedicated MongoDB Atlas database (`symbiolink_template_db`).
+  - `ms-analytics`: Dedicated partitioned PostgreSQL / ClickHouse database on NeonDB (`symbiolink_analytics_db`).
 - **ABSOLUTE PROHIBITION:** Cross-database joins (`CROSS-DATABASE JOINS`) or microservices connecting directly to another service's database. All inter-service communication must occur via REST/gRPC APIs or asynchronous events through RabbitMQ.
 
 ---
@@ -49,21 +49,21 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
 ```
 
 ### 2.3. Principle of Least Privilege (DML Only at Runtime)
-- **ABSOLUTE PROHIBITION:** Granting DDL privileges (`CREATE`, `DROP`, `ALTER`, `TRUNCATE`) to the production runtime application user (`symbio_app_user`).
-- **MANDATORY:** DDL migrations must execute strictly in CI/CD pipelines via an administrative migration role (`migrator_admin`). Runtime application users must be constrained strictly to DML operations:
+- **ABSOLUTE PROHIBITION:** Granting DDL privileges (`CREATE`, `DROP`, `ALTER`, `TRUNCATE`) to the production runtime application users (one role per service: `<service>_app_user`, e.g. `profile_app_user`; a role must never hold privileges on another service's database).
+- **MANDATORY:** DDL migrations must execute strictly in CI/CD pipelines via an administrative migration role (`migrator_admin`; until CI exists, the database owner `neondb_owner` acts as `migrator_admin` via `infra/scripts/apply-migrations.mjs` — see [[ADR-003-Rol-DML-de-Aplicacion-y-Nomenclatura-BD]]). Runtime application users must be constrained strictly to DML operations:
 
 ```sql
--- Strict runtime privilege assignment for application user
-GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO symbio_app_user;
+-- Strict runtime privilege assignment for the service application user (example: ms-profile)
+GRANT USAGE ON SCHEMA profile_core, profile_infra, extensions TO profile_app_user;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO symbio_app_user;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_infra TO symbio_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_core TO profile_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA profile_infra TO profile_app_user;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA profile_core 
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO symbio_app_user;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra 
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO symbio_app_user;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO profile_app_user;
 ```
 
 ---
@@ -77,7 +77,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA profile_infra
 
 ```sql
 -- Configure search_path for application role
-ALTER ROLE symbio_app_user SET search_path = profile_core, profile_infra, extensions, public;
+ALTER ROLE profile_app_user SET search_path = profile_core, profile_infra, extensions;
 ```
 
 ---

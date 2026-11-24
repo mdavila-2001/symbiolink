@@ -1,0 +1,10 @@
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+}
+
+.control-row .control {
+  flex: 1 1 auto;
+  min-width: 0;
+}

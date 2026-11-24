@@ -1,0 +1,20 @@
+# Nothing here may reach the image: secrets, dependencies, build output and VCS data.
+.env
+.env.*
+!.env.example
+.git/
+.yarn/
+node_modules/
+dist/
+coverage/
+test/
+*.md
+Dockerfile
+.dockerignore
+.gitignore
+.gitkeep
+.prettierrc
+.oxlintrc.json
+sonar-project.properties
+vitest.config.ts
+vitest.config.e2e.ts

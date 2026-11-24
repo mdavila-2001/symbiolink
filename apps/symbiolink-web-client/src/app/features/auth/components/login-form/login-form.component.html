@@ -1,0 +1,43 @@
+<form (submit)="submitLogin($event)" novalidate>
+  <app-panel
+    title="Iniciar sesión"
+    description="Ingresa con tu cuenta para editar tu página, bloques multimedia y analíticas."
+  >
+    <app-badge slot="actions" tone="accent" label="Acceso seguro" />
+    <div class="fields">
+      <app-text-input
+        [(value)]="email"
+        fieldId="login-email"
+        label="Correo electrónico"
+        hint="Introduce el correo asociado a tu cuenta de SymbioLink."
+        type="email"
+        autocomplete="email"
+        [required]="true"
+      />
+      <app-password-field
+        [(value)]="password"
+        fieldId="login-password"
+        label="Contraseña"
+        hint="Mínimo 8 caracteres. Puedes mostrar u ocultar el texto con el botón del campo."
+        [required]="true"
+      />
+      <div class="login-options">
+        <app-checkbox
+          fieldId="login-remember"
+          label="Mantener sesión activa"
+          [checked]="rememberSession()"
+          (toggleRequested)="toggleRememberSession()"
+        />
+        <span class="login-options__recovery" title="Contacta al administrador de tu organización para restablecer tu acceso">
+          ¿Olvidaste tu contraseña?
+        </span>
+      </div>
+    </div>
+    <app-form-actions align="between">
+      <app-button type="submit" [state]="submitState()">Entrar al panel de creador</app-button>
+      <app-button variant="secondary" (pressed)="switchToRegisterRequested.emit()"
+        >Crear nueva cuenta</app-button
+      >
+    </app-form-actions>
+  </app-panel>
+</form>

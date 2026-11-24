@@ -1,0 +1,122 @@
+@switch (node().kind) {
+  @case ('SECTION') {
+    @if (sectionDivider(); as section) {
+      <section class="block">
+        <h2 class="block__heading">{{ section.title }}</h2>
+        @if (section.body) {
+          <p class="block__body">{{ section.body }}</p>
+        }
+      </section>
+    }
+  }
+  @case ('LINK') {
+    @if (standardLink(); as link) {
+      <app-public-link-row
+        [href]="link.redirectSlug"
+        [title]="link.title"
+        [subtitle]="link.subtitle"
+        [meta]="link.scheduleLabel ?? ''"
+        [actionLabel]="link.actionLabel"
+        [featured]="featured()"
+        [iconKey]="link.iconKey ?? link.sourceCode"
+        [iconUrl]="link.iconUrl"
+      />
+    }
+  }
+  @case ('MEDIA_EMBED') {
+    @if (mediaEmbed(); as media) {
+      <section class="block">
+        @if (media.imageUrl) {
+          <figure class="block__media">
+            <img [src]="media.imageUrl" [alt]="media.altText || media.title" loading="lazy" />
+            <figcaption class="block__caption">{{ media.title }}</figcaption>
+          </figure>
+          @if (media.linkUrl) {
+            <a class="block__media-link" [href]="media.linkUrl" target="_blank" rel="noopener noreferrer">
+              {{ channelActionLabel }}
+            </a>
+          }
+        } @else {
+          <h2 class="block__heading">{{ media.title }}</h2>
+          <app-public-link-row
+            [href]="media.redirectSlug"
+            [title]="media.episodeLabel"
+            [subtitle]="media.durationLabel"
+            [actionLabel]="mediaActionLabel"
+          />
+        }
+      </section>
+    }
+  }
+  @case ('CONTACT') {
+    @if (contactBlock(); as contact) {
+      <section class="block block--contact">
+        <h2 class="block__heading">{{ contact.title }}</h2>
+        <ul class="contact-list">
+          @if (contact.email) {
+            <li>
+              <a class="contact-item" [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+            </li>
+          }
+          @if (contact.phone) {
+            <li>
+              <a class="contact-item" [href]="'tel:' + contact.phone">{{ contact.phone }}</a>
+            </li>
+          }
+          @if (contact.location) {
+            <li>
+              <span class="contact-item">{{ contact.location }}</span>
+            </li>
+          }
+          @if (contact.website) {
+            <li>
+              <a class="contact-item" [href]="contact.website" target="_blank" rel="noopener noreferrer">
+                {{ contact.website }}
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+  @case ('DIVIDER') {
+    @if (dividerBlock(); as divider) {
+      <div
+        class="block-divider"
+        [attr.data-style]="divider.style"
+        [style.--divider-space]="divider.spacingPx + 'px'"
+      >
+        @if (divider.style !== 'SPACE') {
+          <hr class="block-divider__line" />
+        }
+        @if (divider.label) {
+          <span class="block-divider__label">{{ divider.label }}</span>
+        }
+      </div>
+    }
+  }
+  @case ('SOCIAL_GROUP') {
+    @if (socialGroup(); as social) {
+      <section class="block">
+        <h2 class="block__heading">{{ social.title }}</h2>
+        <ul class="channels">
+          @for (channel of social.channels; track channel.platformName) {
+            <li>
+              <app-public-link-row
+                density="compact"
+                [external]="true"
+                [href]="channel.redirectSlug"
+                [title]="channel.platformName"
+                [subtitle]="channel.handleLabel"
+                [iconKey]="channel.iconKey ?? channel.sourceCode"
+                [iconUrl]="channel.iconUrl"
+                [brandColor]="channel.brandColor"
+                [actionLabel]="channelActionLabel"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

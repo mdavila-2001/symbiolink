@@ -1,0 +1,73 @@
+/* Estilos compartidos por text-input, number-input, textarea y select (se incluyen con styleUrls). */
+.control {
+  width: 100%;
+  min-height: var(--sl-control-lg);
+  padding: var(--sl-space-2) var(--sl-space-3-5);
+  border: var(--sl-border-width) solid var(--sl-color-border-strong);
+  border-radius: var(--sl-radius-md);
+  background-color: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink);
+  font: inherit;
+  font-size: var(--sl-text-md);
+  caret-color: var(--sl-color-primary);
+  transition:
+    border-color var(--sl-duration-base) var(--sl-ease-standard),
+    background-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.control::placeholder {
+  color: var(--sl-color-ink-tertiary);
+}
+
+.control::selection {
+  background-color: var(--sl-color-primary-subtle);
+}
+
+@media (hover: hover) {
+  .control:hover:not(:disabled) {
+    border-color: var(--sl-color-border-hover);
+    background-color: var(--sl-color-surface);
+  }
+}
+
+:host([data-preview='hover']) .control {
+  border-color: var(--sl-color-border-hover);
+  background-color: var(--sl-color-surface);
+}
+
+.control:focus-visible,
+:host([data-preview='focus']) .control {
+  background-color: var(--sl-color-surface);
+  border-color: var(--sl-color-border-focus);
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--sl-color-danger);
+}
+
+.control[aria-invalid='true']:focus-visible,
+:host([data-preview='focus']) .control[aria-invalid='true'] {
+  border-color: var(--sl-color-danger);
+  outline-color: var(--sl-color-danger);
+}
+
+.control:disabled {
+  background-color: var(--sl-color-surface-disabled);
+  color: var(--sl-color-ink-secondary);
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .control {
+    min-height: var(--sl-touch-target);
+    font-size: var(--sl-text-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control {
+    transition: none;
+  }
+}

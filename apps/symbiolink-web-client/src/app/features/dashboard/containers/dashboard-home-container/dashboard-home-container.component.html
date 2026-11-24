@@ -1,0 +1,440 @@
+<div class="studio">
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
+  <app-dashboard-navbar
+    [profiles]="facade.profiles()"
+    [activeProfile]="facade.activeProfile()"
+    [quota]="facade.quota()"
+    [activeTab]="activeTab()"
+    [catalogSize]="catalogSize()"
+    [socialLinksCount]="facade.socialLinks().length"
+    [blocksCount]="facade.blocks().length"
+    [customTemplatesCount]="facade.customTemplates().length"
+    [isAdmin]="isAdmin()"
+    (tabSelected)="selectStudioTab($event)"
+    (profileSelected)="facade.selectProfile($event)"
+    (createProfileRequested)="openCreateProfileFlow()"
+    (planChangeRequested)="changePlan($event)"
+    (manageSubscriptionRequested)="openLifecycleModal()"
+    (logoutRequested)="handleLogout()"
+  />
+
+  <main id="main-content" tabindex="-1" class="studio__main">
+    <div class="studio__topbar">
+      <app-page-header
+        [title]="pageTitle()"
+        subtitle="Organiza tus enlaces, personaliza tu diseño y visualiza los cambios en tiempo real."
+      >
+        <app-badge tone="accent" [label]="planLabel()" />
+        <div class="share-pill">
+          <span class="share-pill__url">{{ publicUrlText() }}</span>
+          <app-button
+            variant="secondary"
+            size="sm"
+            ariaLabel="Copiar URL pública de tu perfil"
+            (pressed)="copyPublicUrl()"
+          >
+            {{ copiedPublicUrl() ? 'Enlace copiado' : 'Copiar enlace' }}
+          </app-button>
+        </div>
+        <span class="sl-visually-hidden" role="status" aria-live="polite">
+          {{ copiedPublicUrl() ? 'Enlace público copiado al portapapeles' : '' }}
+        </span>
+        <app-switch
+          fieldId="studio-hide-branding"
+          label="Ocultar marca de SymbioLink"
+          [checked]="!!facade.activeProfile().hideBranding"
+          (toggleRequested)="facade.toggleHideBranding(!facade.activeProfile().hideBranding)"
+        />
+      </app-page-header>
+    </div>
+
+    <app-subscription-alert-banner
+      [isPastDue]="facade.isPastDue()"
+      [pastDueDaysRemaining]="facade.pastDueDaysRemaining()"
+      [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
+      [currentPeriodEnd]="facade.currentPeriodEnd()"
+      (manageSubscriptionRequested)="openLifecycleModal()"
+      (renewRequested)="renewSubscription()"
+    />
+
+    @if (facade.downgradeCascadeNotice(); as notice) {
+      <section class="studio__notice" role="status" aria-live="polite">
+        <app-panel tone="subtle" title="Cambio al Plan Básico aplicado" [description]="notice">
+          <app-button
+            slot="footer"
+            variant="secondary"
+            size="sm"
+            (pressed)="facade.dismissDowngradeCascadeNotice()"
+          >
+            Entendido
+          </app-button>
+        </app-panel>
+      </section>
+    }
+
+    @switch (state()) {
+      @case ('LOADING') {
+        <app-skeleton-loader [rows]="4" title="Sincronizando nodos y catálogo de temas" />
+      }
+      @case ('EMPTY') {
+        <app-empty-state-card
+          title="Tu árbol de enlaces no tiene nodos publicados"
+          description="Restaura los recursos de ejemplo o agrega tu primer enlace verificado para publicarlo en tu fachada SSR."
+          actionLabel="Restaurar árbol de enlaces inicial"
+          (actionTriggered)="facade.restoreDefaultNodes()"
+        />
+      }
+      @case ('QUOTA_LOCKED_403') {
+        <app-quota-upgrade-modal
+          [quotaContext]="facade.quotaLockContext()"
+          (upgradeRequested)="changePlan($event)"
+          (dismissed)="facade.viewState.set('LOADED')"
+        />
+      }
+      @case ('ERROR') {
+        <app-problem-details-banner
+          [problem]="facade.lastProblemDetails()"
+          (retryRequested)="facade.viewState.set('LOADED')"
+        />
+      }
+      @case ('LOADED') {
+        <div class="mobile-preview-bar">
+          <app-button
+            variant="secondary"
+            size="sm"
+            [ariaPressed]="showMobilePreview()"
+            (pressed)="toggleMobilePreview()"
+          >
+            {{ showMobilePreview() ? 'Ocultar vista previa' : 'Vista previa móvil' }}
+          </app-button>
+        </div>
+
+        <div class="studio__grid" [class.studio__grid--two-col]="isTwoColumnTab()">
+          <div class="studio__column">
+            @switch (activeTab()) {
+              @case ('LINKS') {
+                <app-link-create-form
+                  [remainingLinksQuota]="remainingLinksQuota()"
+                  (linkCreated)="facade.addLinkNode($event)"
+                />
+                <app-panel
+                  title="Enlaces publicados"
+                  description="Arrastra o usa las flechas para ordenar tus enlaces y controla su visibilidad en tiempo real."
+                >
+                  <span slot="actions" class="sl-tabular">{{ facade.nodes().length }} activos</span>
+                  @if (facade.nodes().length > 0) {
+                    <div class="clicks-summary">
+                      <span class="sl-tabular">
+                        <strong>{{ facade.totalRecordedClicks() }} clics registrados</strong>
+                        · {{ facade.standardLinkClicks() }} enlaces · {{ facade.socialLinkClicks() }} redes
+                      </span>
+                      <div class="clicks-summary__actions">
+                        <app-button variant="secondary" size="sm" (pressed)="toggleSortByClicks()">
+                          {{ sortByClicks() ? 'Orden editorial' : 'Ordenar por clics' }}
+                        </app-button>
+                        <a class="clicks-summary__link" routerLink="/dashboard/stats">Ver analíticas</a>
+                      </div>
+                    </div>
+                  }
+                  @if (facade.nodes().length === 0) {
+                    <p class="nodes__empty">
+                      Aún no tienes enlaces publicados. Usa el formulario superior para agregar tu primer enlace real.
+                    </p>
+                  } @else {
+                    <ul class="nodes">
+                      @for (
+                        node of displayedNodes();
+                        track node.id;
+                        let idx = $index;
+                        let count = $count
+                      ) {
+                        <li>
+                          <app-link-item-card
+                            [node]="node"
+                            [isFirst]="idx === 0"
+                            [isLast]="idx === count - 1"
+                            [isDragging]="draggedNodeId() === node.id"
+                            [totalProfileClicks]="facade.totalRecordedClicks()"
+                            [isTopPerformed]="facade.topTargetId() === node.id"
+                            (moveUpRequested)="facade.moveNodeUp($event)"
+                            (moveDownRequested)="facade.moveNodeDown($event)"
+                            (activationRequested)="facade.activateNode($event)"
+                            (deactivationRequested)="facade.deactivateNode($event)"
+                            (updateRequested)="handleUpdateLink($event)"
+                            (scheduleRequested)="handleScheduleLink($event)"
+                            (deleteRequested)="facade.removeNode($event)"
+                            (dragStarted)="handleDragStart($event)"
+                            (dragDroppedOn)="handleDropOn($event)"
+                            (dragEnded)="handleDragEnd()"
+                          />
+                        </li>
+                      }
+                    </ul>
+                  }
+                </app-panel>
+              }
+              @case ('BLOCKS') {
+                <app-content-blocks-editor
+                  [blocks]="facade.blocks()"
+                  [saving]="facade.savingBlocks()"
+                  [uploadingImage]="facade.uploadingBlockImage()"
+                  [uploadedImageUrl]="facade.lastUploadedBlockImageUrl()"
+                  (blockCreated)="facade.createContentBlock($event)"
+                  (blockUpdated)="facade.updateContentBlock($event.id, $event.request)"
+                  (blockDeleted)="facade.deleteContentBlock($event)"
+                  (blocksReordered)="facade.reorderContentBlocks($event)"
+                  (imageUploadRequested)="facade.uploadBlockImage($event)"
+                />
+              }
+              @case ('THEMES') {
+                @if (facade.themeNotice(); as themeNotice) {
+                  <div class="theme-notice" role="status" aria-live="polite">
+                    <span>{{ themeNotice }}</span>
+                    <app-button variant="tertiary" size="sm" (pressed)="facade.dismissThemeNotice()">
+                      Entendido
+                    </app-button>
+                  </div>
+                }
+                <app-template-selector
+                  [templates]="catalogTemplates()"
+                  [activeTemplateId]="facade.activeProfile().activeTemplateId"
+                  [activeCategory]="categoryFilter()"
+                  [currentPlan]="facade.quota().planCode"
+                  [previewingTemplateId]="facade.previewingTemplate()?.id ?? null"
+                  (categorySelected)="categoryFilter.set($event)"
+                  (templatePreviewed)="facade.previewCatalogTemplate($event)"
+                  (previewCleared)="facade.clearTemplatePreview()"
+                  (templateSelected)="facade.selectTemplate($event)"
+                />
+              }
+              @case ('DESIGN') {
+                <app-studio-design-panel
+                  [baseTheme]="facade.activeTheme()"
+                  [activeTokens]="facade.effectiveThemeTokens()"
+                  [customTemplates]="facade.customTemplates()"
+                  [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
+                  [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
+                  [saving]="facade.savingCustomTemplate()"
+                  [uploadingImage]="uploadingStudioBg()"
+                  [uploadedBgUrl]="studioBgUploadUrl()"
+                  [currentPlan]="facade.quota().planCode"
+                  (tokensPreviewed)="handlePreviewTokens($event)"
+                  (customTemplateSaved)="handleSaveCustomTemplate($event)"
+                  (customTemplateApplied)="facade.applyCustomTemplate($event)"
+                  (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
+                  (resetToBaseRequested)="facade.resetToBaseTemplate()"
+                  (backgroundUploadRequested)="handleStudioBgUpload($event)"
+                  (upgradeRequested)="changePlan($event)"
+                />
+              }
+              @case ('PROFILE') {
+                <app-tab-list
+                  [tabs]="profileSubTabs()"
+                  [activeId]="profileSection()"
+                  ariaLabel="Sub-secciones de perfil"
+                  (tabSelected)="selectProfileSection($event)"
+                />
+                @if (profileSection() === 'ALL' || profileSection() === 'IDENTITY') {
+                  <app-profile-details-form
+                    [profile]="facade.activeProfile()"
+                    [savingDetails]="facade.savingProfileDetails()"
+                    [uploadingAvatar]="facade.uploadingAvatar()"
+                    [avatarNotice]="facade.avatarNotice()"
+                    [saveNotice]="facade.profileNotice()"
+                    (detailsSaved)="facade.updateProfileDetails($event)"
+                    (avatarFileSelected)="facade.uploadAndApplyAvatar($event)"
+                    (avatarRemoved)="facade.removeAvatar()"
+                  />
+                }
+                @if (profileSection() === 'ALL' || profileSection() === 'SOCIALS') {
+                  <app-social-links-editor
+                    [socialLinks]="facade.socialLinks()"
+                    [saving]="facade.savingSocialLinks()"
+                    [saveNotice]="facade.socialNotice()"
+                    [clicksByTargetId]="facade.clicksByTargetId()"
+                    [totalProfileClicks]="facade.totalRecordedClicks()"
+                    [topTargetId]="facade.topTargetId()"
+                    (socialLinksSaved)="facade.saveSocialLinks($event)"
+                  />
+                }
+                @if (profileSection() === 'ALL' || profileSection() === 'VISIBILITY') {
+                  <app-branding-control-card
+                    fieldId="profile-hide-branding"
+                    [hideBranding]="!!facade.activeProfile().hideBranding"
+                    [currentPlan]="facade.quota().planCode"
+                    (brandingToggleRequested)="facade.toggleHideBranding($event)"
+                    (upgradeRequested)="changePlan('PRO')"
+                  />
+                  <app-panel
+                    title="Publicación y múltiples perfiles"
+                    [description]="publicUrlText()"
+                  >
+                    <app-badge
+                      slot="actions"
+                      [tone]="facade.activeProfile().status === 'ACTIVE' ? 'success' : 'warning'"
+                      [label]="facade.activeProfile().status"
+                    />
+                    <div class="visibility-row">
+                      <span class="sl-tabular">{{ profileQuotaText() }}</span>
+                      <div class="visibility-row__actions">
+                        <app-link-button
+                          variant="secondary"
+                          size="sm"
+                          [routerLink]="['/', facade.activeProfile().username]"
+                        >
+                          Abrir perfil SSR ↗
+                        </app-link-button>
+                        <app-button variant="primary" size="sm" (pressed)="openCreateProfileFlow()">
+                          Crear otro perfil
+                        </app-button>
+                      </div>
+                    </div>
+                  </app-panel>
+                }
+              }
+            }
+          </div>
+
+          <div
+            class="studio__stage-column"
+            [class.studio__stage-column--open]="showMobilePreview()"
+          >
+              @if (activeTab() === 'THEMES' && facade.previewingTemplate(); as previewTheme) {
+                <div class="stage-preview-banner" role="status" aria-live="polite">
+                  <div class="stage-preview-banner__info">
+                    <strong>{{ previewTheme.name }}</strong>
+                    <span>
+                      {{ previewTheme.isPremium ? 'Tema Pro · vista previa' : 'Incluido en Básico' }} ·
+                      Guardado: {{ facade.activeTheme().name }}
+                    </span>
+                  </div>
+                  <div class="stage-preview-banner__actions">
+                    <app-button variant="secondary" size="sm" (pressed)="facade.clearTemplatePreview()">
+                      Restaurar
+                    </app-button>
+                    <app-button variant="primary" size="sm" (pressed)="facade.selectTemplate(previewTheme)">
+                      {{ previewTheme.isPremium && facade.quota().planCode === 'BASICO' ? 'Activar con Pro' : 'Aplicar tema' }}
+                    </app-button>
+                  </div>
+                </div>
+              }
+              <app-live-device-preview
+                class="studio__stage"
+                [profile]="facade.activeProfile()"
+                [nodes]="facade.nodes()"
+                [blocks]="facade.blocks()"
+                [socialLinks]="facade.socialLinks()"
+                [theme]="displayedPreviewTheme()"
+                [themeVariables]="themeVariables()"
+                [activeDesignName]="previewActiveDesignName()"
+                [interactive]="showInspector()"
+                [selectedItemId]="selectedStageItem()?.id ?? null"
+                [clicksByTargetId]="facade.clicksByTargetId()"
+                [saving]="facade.savingBlocks() || facade.savingProfileDetails()"
+                (itemSelected)="handleStageSelect($event)"
+                (quickMoveUp)="handleStageMove($event, -1)"
+                (quickMoveDown)="handleStageMove($event, 1)"
+                (quickToggleHide)="handleStageToggleHide($event)"
+                (quickDuplicateLink)="facade.duplicateLinkNode($event)"
+                (quickDelete)="handleStageDelete($event)"
+                (quickReorderLinks)="facade.reorderNodes($event.sourceId, $event.targetId)"
+              />
+            </div>
+
+            @if (showInspector()) {
+              <aside class="studio__inspector" aria-label="Inspector y estudio visual">
+              <div class="inspector-tabs" role="tablist" aria-label="Modo del panel derecho">
+                <button
+                  type="button"
+                  role="tab"
+                  class="inspector-tab"
+                  [attr.aria-selected]="rightInspectorMode() === 'ELEMENT' || activeTab() === 'DESIGN'"
+                  (click)="setInspectorMode('ELEMENT')"
+                >
+                  Inspector de elemento
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="inspector-tab"
+                  [attr.aria-selected]="rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN'"
+                  (click)="setInspectorMode('STYLE')"
+                >
+                  Estilo Canva
+                </button>
+              </div>
+
+              @if (rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN') {
+                <app-studio-design-panel
+                  [baseTheme]="facade.activeTheme()"
+                  [activeTokens]="facade.effectiveThemeTokens()"
+                  [customTemplates]="facade.customTemplates()"
+                  [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
+                  [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
+                  [saving]="facade.savingCustomTemplate()"
+                  [uploadingImage]="uploadingStudioBg()"
+                  [uploadedBgUrl]="studioBgUploadUrl()"
+                  [currentPlan]="facade.quota().planCode"
+                  (tokensPreviewed)="handlePreviewTokens($event)"
+                  (customTemplateSaved)="handleSaveCustomTemplate($event)"
+                  (customTemplateApplied)="facade.applyCustomTemplate($event)"
+                  (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
+                  (resetToBaseRequested)="facade.resetToBaseTemplate()"
+                  (backgroundUploadRequested)="handleStudioBgUpload($event)"
+                  (upgradeRequested)="changePlan($event)"
+                />
+              } @else {
+                <app-studio-inspector
+                  [selectedCategory]="selectedStageItem()?.category ?? null"
+                  [profile]="facade.activeProfile()"
+                  [selectedLink]="selectedLink()"
+                  [selectedBlock]="selectedBlock()"
+                  [socialLinksCount]="facade.socialLinks().length"
+                  [clicksCount]="selectedClicksCount()"
+                  [saving]="facade.savingProfileDetails() || facade.savingBlocks()"
+                  (openSectionRequested)="selectStudioTab($event)"
+                  (profileSaved)="facade.updateProfileDetails($event)"
+                  (linkSaved)="handleUpdateLink($event)"
+                  (linkToggledActive)="$event.currentlyActive ? facade.deactivateNode($event.id) : facade.activateNode($event.id)"
+                  (linkDeleted)="facade.removeNode($event)"
+                  (blockToggledActive)="facade.updateContentBlock($event.id, { active: !$event.currentlyActive })"
+                  (blockDeleted)="facade.deleteContentBlock($event)"
+                  (selectionCleared)="selectedStageItem.set(null)"
+                />
+              }
+
+              <app-plan-quota-summary-card
+                [quota]="facade.quota()"
+                (planChangeRequested)="changePlan($event)"
+                (manageSubscriptionRequested)="openLifecycleModal()"
+              />
+              </aside>
+            }
+        </div>
+      }
+    }
+
+    <app-create-profile-modal
+      [isOpen]="isCreateProfileModalOpen()"
+      [submitting]="facade.creatingProfile()"
+      [maxProfiles]="facade.quota().maxProfiles"
+      [usedProfiles]="facade.quota().usedProfiles"
+      [errorMessage]="createProfileError()"
+      (createSubmitted)="handleCreateProfileSubmit($event)"
+      (closed)="closeCreateProfileModal()"
+    />
+
+    <app-subscription-lifecycle-modal
+      [isOpen]="isLifecycleModalOpen()"
+      [currentPlan]="facade.quota().planCode"
+      [currentPeriodEnd]="facade.currentPeriodEnd()"
+      [isCancelAtPeriodEnd]="facade.isCancelAtPeriodEnd()"
+      [refundEstimate]="facade.refundEstimate()"
+      [isSubmitting]="facade.lifecycleActionPending()"
+      [isLoadingPayment]="facade.loadingLatestPayment()"
+      (cancelSubscriptionRequested)="handleCancelSubscription()"
+      (refundRequested)="handleRequestRefund()"
+      (closed)="closeLifecycleModal()"
+    />
+  </main>
+</div>

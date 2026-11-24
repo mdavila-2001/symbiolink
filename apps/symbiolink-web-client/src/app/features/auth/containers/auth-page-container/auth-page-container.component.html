@@ -1,0 +1,106 @@
+<main class="auth">
+  @switch (state()) {
+    @case ('LOADING') {
+      <div class="auth__status">
+        <app-skeleton-loader [rows]="3" title="Verificando sesión y preparando formulario" />
+      </div>
+    }
+    @case ('EMPTY') {
+      <div class="auth__status">
+        <app-empty-state-card
+          title="Sin cuentas activas en esta sesión"
+          description="Inicia el registro para crear tu cuenta y aprovisionar el Plan Básico."
+          actionLabel="Abrir formulario de registro"
+          (actionTriggered)="state.set('LOADED')"
+        />
+      </div>
+    }
+    @case ('QUOTA_LOCKED_403') {
+      <div class="auth__status">
+        <app-quota-upgrade-modal
+          [quotaContext]="facade.quotaLockContext()"
+          (upgradeRequested)="state.set('LOADED')"
+          (dismissed)="state.set('LOADED')"
+        />
+      </div>
+    }
+    @case ('ERROR') {
+      <div class="auth__status">
+        <app-problem-details-banner
+          [problem]="facade.lastProblemDetails()"
+          (retryRequested)="state.set('LOADED')"
+        />
+      </div>
+    }
+    @case ('LOADED') {
+      <div class="auth__split">
+        <section class="auth__access">
+          <div class="auth__access-inner">
+            <header class="auth__hero">
+              <app-brand class="auth__brand" [showLogo]="true" />
+              <app-page-header
+                title="Tu presencia digital en un enlace"
+                subtitle="Reclama tu URL única, organiza bloques multimedia y mide cada visita."
+              />
+            </header>
+
+            <div class="auth__form-wrap">
+              @if (mode() === 'REGISTER') {
+                <app-register-form
+                  [submitting]="submitting()"
+                  (registerSubmitted)="handleRegistration($event)"
+                  (switchToLoginRequested)="mode.set('LOGIN')"
+                />
+              } @else {
+                <app-login-form
+                  [submitting]="submitting()"
+                  (loginSubmitted)="handleLogin($event)"
+                  (switchToRegisterRequested)="mode.set('REGISTER')"
+                />
+              }
+            </div>
+          </div>
+        </section>
+
+        <aside
+          class="auth__guide"
+          aria-label="Recorrido de publicación en SymbioLink"
+          data-ui="auth-pipeline-preview"
+        >
+          <div class="auth__guide-inner">
+            <div class="auth__preview" aria-hidden="true">
+              <div class="auth__preview-head">
+                <span class="auth__preview-avatar">SL</span>
+                <div>
+                  <strong class="auth__preview-handle">@tu.marca</strong>
+                  <span class="auth__preview-sub">symbiolink.io/tu.marca</span>
+                </div>
+              </div>
+              <div class="auth__preview-links">
+                <span class="auth__preview-pill">Portafolio &amp; Proyectos</span>
+                <span class="auth__preview-pill">Tienda Digital</span>
+                <span class="auth__preview-pill auth__preview-pill--cta">Agenda una sesión</span>
+              </div>
+            </div>
+
+            <div class="auth__guide-head">
+              <h2 class="auth__guide-title">Publica tu página en 3 pasos</h2>
+              <p class="auth__guide-copy">
+                Un flujo directo desde el registro hasta tu página pública indexable.
+              </p>
+            </div>
+
+            <ol class="auth__steps">
+              @for (step of pipelineSteps; track step.title) {
+                <li class="auth__step">
+                  <strong class="auth__step-title">{{ step.title }}</strong>
+                  <span class="auth__step-detail">{{ step.detail }}</span>
+                </li>
+              }
+            </ol>
+          </div>
+        </aside>
+      </div>
+    }
+  }
+</main>

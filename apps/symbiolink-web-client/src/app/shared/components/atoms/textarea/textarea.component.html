@@ -1,0 +1,21 @@
+<app-field-shell
+  [fieldId]="fieldId()"
+  [label]="label()"
+  [hint]="hint()"
+  [error]="error()"
+  [required]="required()"
+>
+  <textarea
+    class="control"
+    [id]="fieldId()"
+    [rows]="rows()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [required]="required()"
+    [placeholder]="placeholder()"
+    [attr.maxlength]="maxLength()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+  ></textarea>
+</app-field-shell>

@@ -1,0 +1,113 @@
+.sources-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-5);
+}
+
+.sources-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sl-space-4);
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  gap: var(--sl-space-2);
+}
+
+.tab-title {
+  font-size: var(--sl-text-2xl);
+  font-weight: var(--sl-weight-bold);
+  color: var(--sl-color-ink);
+}
+
+.tab-description {
+  margin-top: var(--sl-space-1);
+  font-size: var(--sl-text-md);
+  color: var(--sl-color-ink-secondary);
+}
+
+.create-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-4);
+  padding: var(--sl-space-4);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  background: var(--sl-color-surface);
+}
+
+.create-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--sl-space-3);
+}
+
+.preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1-5);
+  justify-content: flex-end;
+}
+
+.muted-label {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+.form-error {
+  margin: 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-danger);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.table-container {
+  overflow-x: auto;
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  background: var(--sl-color-surface);
+}
+
+.sources-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--sl-text-sm);
+}
+
+.sources-table th,
+.sources-table td {
+  padding: var(--sl-space-3) var(--sl-space-4);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border-subtle);
+  vertical-align: middle;
+}
+
+.sources-table th {
+  background: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink-secondary);
+  font-weight: var(--sl-weight-semibold);
+}
+
+.source-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2-5);
+}
+
+.url-cell {
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-xs);
+  word-break: break-all;
+}
+
+.actions-col {
+  text-align: right;
+  white-space: nowrap;
+}

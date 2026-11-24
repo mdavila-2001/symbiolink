@@ -1,0 +1,245 @@
+# ==============================================================================
+# SymbioLink - Override local / E2E completo (9 microservicios + BD/Storage)
+#
+# Añade Postgres desechable (01..05, 07), MongoDB replica set `rs0` (06) y MinIO
+# para levantar los 9 servicios localmente con 100 % de paridad frente a produccion,
+# sin credenciales reales ni `apps/*/.env`. Nada de esto es para produccion.
+#
+# Atajo recomendado (autogenera keys/ si faltan):
+#   node infra/scripts/local-stack.mjs up
+#   node infra/scripts/local-stack.mjs seed
+#   node infra/scripts/local-stack.mjs verify
+#   node infra/scripts/local-stack.mjs down
+#
+# Semantica de fusion de Compose: `environment` y `depends_on` son mapas -> se fusionan por clave y este archivo
+# gana sobre `env_file`; los servicios heredan `profiles: ["apps"]` del base (hay que pasar `--profile apps`).
+# ==============================================================================
+
+x-ms-plan-e2e-env: &ms-plan-e2e-env
+  DB_HOST: e2e-pg
+  DB_PORT: "5432"
+  DB_NAME: symbiolink_plan_db
+  DB_USER: plan_app_user
+  DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  DB_SSLMODE: disable
+  DJANGO_SECRET_KEY: "${E2E_DJANGO_SECRET_KEY:-e2e-only-not-a-secret-e2e-only-not-a-secret-e2e-only-not-a-secret}"
+  DEBUG: "False"
+
+# ms-media contra el Postgres desechable y un MinIO local. En produccion el almacenamiento es Neon Storage
+# (AWS_ENDPOINT_URL_S3 en apps/symbiolink-ms-media/.env); aqui solo cambia el endpoint, el codigo es el mismo.
+x-ms-media-e2e-env: &ms-media-e2e-env
+  DB_HOST: e2e-pg
+  DB_PORT: "5432"
+  DB_NAME: symbiolink_media_db
+  DB_USER: media_app_user
+  DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  DB_SSLMODE: disable
+  DJANGO_SECRET_KEY: "${E2E_DJANGO_SECRET_KEY:-e2e-only-not-a-secret-e2e-only-not-a-secret-e2e-only-not-a-secret}"
+  AWS_ENDPOINT_URL_S3: http://minio:9000
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: "${MINIO_ROOT_USER:?MINIO_ROOT_USER es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  AWS_SECRET_ACCESS_KEY: "${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+  AWS_STORAGE_BUCKET_NAME: symbiolink-media
+
+services:
+  e2e-pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${E2E_PG_SUPERUSER_PASSWORD:-e2e-postgres}"
+      POSTGRES_DB: postgres
+      E2E_APP_USER_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      PGPASSWORD: "${E2E_PG_SUPERUSER_PASSWORD:-e2e-postgres}"
+    expose:
+      - "5432"
+    # Sin volumen: cada `up` parte de un cluster vacio y ejecuta los scripts de initdb.
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./e2e/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+      - ../database/migrations:/migrations:ro
+    healthcheck:
+      # Por TCP y con el seed del plan: durante initdb el servidor temporal solo escucha en el socket unix,
+      # asi que un `pg_isready` local daria "sano" antes de que los DDL terminen y de que el puerto 5432 exista.
+      test:
+        - CMD-SHELL
+        - "psql -h 127.0.0.1 -U postgres -d symbiolink_plan_db -tAc 'SELECT 1 FROM plan_core.plan_definitions LIMIT 1' | grep -q 1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - internal-tier
+
+  api-gateway:
+    environment:
+      # El navegador llega al gateway desde la IP del contenedor web-client (proxy SSR): un solo cubo de rate limit.
+      THROTTLE_LIMIT: "600"
+
+  ms-identity:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_identity_db
+      SPRING_DATASOURCE_USERNAME: identity_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      # REDIS_URL del e2e.env es redis:// (sin TLS); el .env de Neon/Layerbase suele activar SSL.
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-profile:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_profile_db
+      SPRING_DATASOURCE_USERNAME: profile_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-payment:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://e2e-pg:5432/symbiolink_payments_db
+      SPRING_DATASOURCE_USERNAME: payments_app_user
+      SPRING_DATASOURCE_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET es obligatoria (usa --env-file infra/docker/e2e.env)}"
+      PAYMENT_CARD_FINGERPRINT_SECRET: "${PAYMENT_CARD_FINGERPRINT_SECRET:?PAYMENT_CARD_FINGERPRINT_SECRET es obligatoria (usa --env-file infra/docker/e2e.env)}"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-consumer:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-payment-consumer:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-relay:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  ms-plan-expiry:
+    environment: *ms-plan-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  # MinIO local (misma imagen y credenciales que el perfil `minio-offline`), activo tambien con `--profile apps`.
+  minio:
+    profiles: !override ["apps"]
+
+  # Un solo uso: espera a MinIO y crea el bucket (idempotente). Usa la imagen de ms-media, que ya trae boto3.
+  e2e-minio-init:
+    profiles: ["apps"]
+    image: symbiolink-ms-media:local
+    environment: *ms-media-e2e-env
+    command:
+      - python
+      - -c
+      - |
+        import os, time, boto3
+        from botocore.exceptions import ClientError, EndpointConnectionError
+        s3 = boto3.client("s3", endpoint_url=os.environ["AWS_ENDPOINT_URL_S3"], region_name=os.environ["AWS_REGION"])
+        bucket = os.environ["AWS_STORAGE_BUCKET_NAME"]
+        for _ in range(60):
+            try:
+                s3.create_bucket(Bucket=bucket)
+                break
+            except ClientError as error:
+                if error.response["Error"]["Code"] in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+                    break
+                time.sleep(1)
+            except EndpointConnectionError:
+                time.sleep(1)
+        else:
+            raise SystemExit("MinIO no respondio a tiempo")
+        print("bucket listo:", bucket)
+    restart: "no"
+    depends_on:
+      - minio
+    networks:
+      - internal-tier
+
+  ms-media:
+    environment: *ms-media-e2e-env
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+      e2e-minio-init:
+        condition: service_completed_successfully
+
+  ms-analytics:
+    environment:
+      DATABASE_URL: "postgresql://analytics_app_user:${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria}@e2e-pg:5432/symbiolink_analytics_db?sslmode=disable"
+      DB_HOST: e2e-pg
+      DB_PORT: "5432"
+      DB_USER: analytics_app_user
+      DB_PASSWORD: "${E2E_APP_USER_PASSWORD:?E2E_APP_USER_PASSWORD es obligatoria}"
+      DB_NAME: symbiolink_analytics_db
+      DB_SSL: "false"
+    depends_on:
+      e2e-pg:
+        condition: service_healthy
+
+  # MongoDB 7 desechable en replica set `rs0` para transacciones multi-documento de ms-template.
+  e2e-mongo:
+    profiles: ["apps"]
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    expose:
+      - "27017"
+    tmpfs:
+      - /data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "mongosh --quiet --eval \"try { rs.status().myState } catch (e) { rs.initiate({_id:'rs0', members:[{_id:0, host:'e2e-mongo:27017'}]}); } rs.status().myState\" | grep -q '^1$'"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    networks:
+      - internal-tier
+
+  e2e-mongo-init:
+    profiles: ["apps"]
+    image: mongo:7
+    volumes:
+      - ../database/migrations/06_symbiolink_template_mongo.js:/init/06_symbiolink_template_mongo.js:ro
+    entrypoint:
+      - bash
+      - -c
+      - "mongosh 'mongodb://e2e-mongo:27017/symbiolink_template_db?replicaSet=rs0' --file /init/06_symbiolink_template_mongo.js"
+    restart: "no"
+    depends_on:
+      e2e-mongo:
+        condition: service_healthy
+    networks:
+      - internal-tier
+
+  ms-template:
+    profiles: !override ["apps"]
+    environment:
+      MONGODB_URI: "mongodb://e2e-mongo:27017/symbiolink_template_db?replicaSet=rs0"
+      MONGODB_DB_NAME: "symbiolink_template_db"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      e2e-mongo-init:
+        condition: service_completed_successfully
+
+  web-client:
+    environment:
+      LOCAL_MEDIA_ORIGIN: "http://minio:9000"

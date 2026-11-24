@@ -1,0 +1,96 @@
+<app-panel
+  title="Identidad y avatar público"
+  description="Personaliza tu nombre visible, biografía y fotografía de portada."
+>
+  <span slot="actions">@{{ profile().username }}</span>
+
+  <div class="avatar-row">
+    <div class="avatar-row__media">
+      <app-avatar
+        size="lg"
+        [src]="profile().avatarUrl"
+        [name]="profile().displayName"
+        [alt]="'Avatar actual de ' + profile().displayName"
+      />
+      <app-badge
+        [tone]="profile().status === 'ACTIVE' ? 'success' : 'warning'"
+        [label]="profile().status === 'ACTIVE' ? 'Publicado' : 'Suspendido'"
+      />
+    </div>
+
+    <div class="avatar-row__controls">
+      <app-file-input
+        fieldId="profile-avatar-upload"
+        label="Subir nuevo avatar (PNG, JPEG o WebP, máx. 5 MB)"
+        hint="Formatos aceptados: PNG, JPEG o WebP con optimización automática."
+        [accept]="avatarAccept"
+        [maxSizeBytes]="maxAvatarBytes"
+        [disabled]="uploadingAvatar()"
+        buttonLabel="Subir avatar"
+        (fileSelected)="onFileSelected($event)"
+      />
+      @if (avatarNotice(); as notice) {
+        <p class="status-notice" role="status" aria-live="polite">{{ notice }}</p>
+      }
+      <div class="avatar-row__actions">
+        <app-button
+          variant="secondary"
+          size="sm"
+          [state]="uploadingAvatar() ? 'loading' : 'idle'"
+          loadingLabel="Procesando"
+          (pressed)="avatarRemoved.emit()"
+        >
+          Restaurar avatar por defecto
+        </app-button>
+      </div>
+    </div>
+  </div>
+
+  <form class="details-form" (submit)="submitDetails($event)" novalidate>
+    <app-text-input
+      [(value)]="displayName"
+      fieldId="profile-display-name"
+      label="Nombre público"
+      [maxLength]="maxDisplayNameLength"
+      [required]="true"
+      [error]="validationError()"
+    />
+
+    <app-textarea
+      [(value)]="bio"
+      fieldId="profile-bio-input"
+      label="Biografía breve"
+      [rows]="3"
+      [maxLength]="maxBioLength"
+      [hint]="bioCounter() + ' caracteres'"
+      placeholder="Describe tu trabajo, proyectos o comunidad en pocas líneas."
+    />
+
+    @if (saveNotice(); as notice) {
+      <p class="status-notice" role="status" aria-live="polite">{{ notice }}</p>
+    }
+
+    <app-form-actions align="between">
+      <span class="details-form__sync">
+        {{ isDirty() ? 'Cambios sin guardar' : 'Sincronizado' }}
+      </span>
+      <div class="details-form__buttons">
+        <app-button
+          variant="secondary"
+          size="sm"
+          [state]="isDirty() && !savingDetails() ? 'idle' : 'disabled'"
+          (pressed)="discardChanges()"
+        >
+          Descartar
+        </app-button>
+        <app-button
+          type="submit"
+          [state]="savingDetails() ? 'loading' : 'idle'"
+          loadingLabel="Guardando perfil"
+        >
+          Guardar perfil
+        </app-button>
+      </div>
+    </app-form-actions>
+  </form>
+</app-panel>

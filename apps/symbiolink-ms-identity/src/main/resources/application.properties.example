@@ -1,0 +1,12 @@
+# Plantilla de referencia: la configuración real está en application.properties y se alimenta
+# con las variables de .env.example. Copia a application-local.properties solo para valores locales
+# (ese archivo está en .gitignore).
+spring.datasource.url=jdbc:postgresql://localhost:5432/symbiolink_identity_db
+spring.datasource.username=identity_app_user
+spring.datasource.password=change-me
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+spring.rabbitmq.host=localhost
+spring.rabbitmq.virtual-host=/symbiolink
+jwt.private-key-path=../../keys/private.key
+jwt.public-key-path=../../keys/public.key

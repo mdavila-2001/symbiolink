@@ -26,14 +26,14 @@ Whenever an agent or developer invokes framework CLI generators, the following b
 
 ## 2. ANGULAR 21+ CLI SCAFFOLDING (`ng generate` / `ng g`)
 
-Governs frontend scaffolding in `apps/web-client` (or `apps/symbiolink-web-client`). Default Angular CLI schematics often generate outdated module patterns or missing change detection strategies; all CLI generations must adhere to the following flags and structure:
+Governs frontend scaffolding in `apps/symbiolink-web-client`. Default Angular CLI schematics often generate outdated module patterns or missing change detection strategies; all CLI generations must adhere to the following flags and structure:
 
 ### 2.1. Dumb (Presentation) Component Generation
 Dumb components are purely presentational, isolated from HTTP, and driven by immutable reactive inputs.
 
 - **Mandatory CLI Command:**
   ```bash
-  # Run from within apps/web-client:
+  # Run from within apps/symbiolink-web-client:
   npx ng g c features/<feature-name>/components/<component-name> \
     --standalone \
     --change-detection=OnPush \
@@ -106,7 +106,7 @@ When invoking the NestJS CLI from outside the specific service folder, always pa
 
 ```bash
 # Correct execution examples:
-cd apps/api-gateway && nest g mo modules/auth --flat=false
+cd apps/symbiolink-api-gateway && nest g mo modules/auth --flat=false
 # OR from root with project flag:
 npx nest g co modules/auth/controllers/auth --project=api-gateway --no-spec --flat=false
 ```
@@ -160,7 +160,7 @@ npx nest g co modules/auth/controllers/auth --project=api-gateway --no-spec --fl
   nest g pi common/pipes/<pipe-name> --no-spec
   nest g f common/filters/<filter-name> --no-spec
   ```
-- Exception filters must format responses strictly compliant with RFC 7807 (`ProblemDetails`).
+- Exception filters must format responses strictly compliant with RFC 9457 (`ProblemDetails`, obsoleting RFC 7807).
 
 ---
 

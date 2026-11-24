@@ -158,10 +158,10 @@ try {
 
 ### 4.3. Prohibition of Exposing Internal Schemas and Stack Traces via HTTP
 - **ABSOLUTE PROHIBITION:** Returning stack traces, SQL table names, driver/library versions, or internal database errors in HTTP responses (4xx / 5xx).
-- **MANDATORY:** Uniform error response format based on the **RFC 7807 / RFC 9457 Problem Details** standard. All unhandled exceptions must be intercepted by global filters generating an anonymous, auditable incident identifier (`traceId` / `correlationId`).
+- **MANDATORY:** Uniform error response format based on the **RFC 9457 Problem Details** standard (which officially obsoletes RFC 7807). All unhandled exceptions must be intercepted by global filters generating an anonymous, auditable incident identifier (`traceId` / `correlationId`).
 
 ```json
-/* ✅ MANDATORY ERROR RESPONSE FORMAT (RFC 7807) */
+/* ✅ MANDATORY ERROR RESPONSE FORMAT (RFC 9457) */
 {
   "type": "https://errors.symbiolink.io/v1/resource-locked",
   "title": "Account Quota Exceeded",

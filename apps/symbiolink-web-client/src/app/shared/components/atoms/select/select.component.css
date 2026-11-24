@@ -1,0 +1,13 @@
+.select {
+  position: relative;
+  display: block;
+}
+
+.control {
+  padding-right: var(--sl-space-4);
+  cursor: pointer;
+}
+
+.control[data-empty='true'] {
+  color: var(--sl-color-ink-tertiary);
+}

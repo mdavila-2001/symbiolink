@@ -1,0 +1,56 @@
+<div class="filter-bar">
+  <app-tab-list
+    ariaLabel="Filtrar temas por categoría"
+    [tabs]="categoryTabs"
+    [activeId]="activeCategory()"
+    (tabSelected)="selectCategory($event)"
+  />
+
+  <div class="filter-bar__search-row">
+    <div class="filter-bar__search">
+      <app-text-input
+        fieldId="themes-search-input"
+        label="Buscar tema o tipografía"
+        placeholder="Ej. Dark, Serif, Editorial, Minimal..."
+        [value]="searchQuery()"
+        (valueChange)="searchChanged.emit($event)"
+      />
+    </div>
+    <div class="filter-bar__meta">
+      <span class="filter-bar__count sl-tabular" role="status" aria-live="polite">
+        {{ totalMatches() }} de {{ totalCatalog() }} temas
+      </span>
+      @if (hasActiveFilters()) {
+        <app-button variant="tertiary" size="sm" (pressed)="filtersReset.emit()">
+          Limpiar filtros
+        </app-button>
+      }
+    </div>
+  </div>
+
+  <div class="filter-bar__facets">
+    <div class="filter-bar__group" role="group" aria-label="Filtrar temas por tono">
+      <span class="filter-bar__group-label">Tono</span>
+      @for (option of toneOptions; track option.id) {
+        <app-chip
+          [label]="option.label"
+          [selectable]="true"
+          [selected]="activeTone() === option.id"
+          (toggleRequested)="toneSelected.emit(option.id)"
+        />
+      }
+    </div>
+
+    <div class="filter-bar__group" role="group" aria-label="Filtrar temas por plan">
+      <span class="filter-bar__group-label">Plan</span>
+      @for (option of planOptions; track option.id) {
+        <app-chip
+          [label]="option.label"
+          [selectable]="true"
+          [selected]="activePlan() === option.id"
+          (toggleRequested)="planSelected.emit(option.id)"
+        />
+      }
+    </div>
+  </div>
+</div>

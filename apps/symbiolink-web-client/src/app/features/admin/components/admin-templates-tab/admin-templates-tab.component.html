@@ -1,0 +1,312 @@
+<section class="templates-tab" aria-labelledby="templates-heading">
+  <div class="templates-header">
+    <div>
+      <h2 id="templates-heading" class="tab-title">Catálogo de Plantillas</h2>
+      <p class="tab-description">
+        Estudio visual completo con vista previa en vivo, tokens tipográficos, carga WebP y validación JSON (ms-template).
+      </p>
+    </div>
+    <div class="header-actions">
+      <app-button variant="primary" size="sm" (pressed)="openCreateForm()">
+        Nueva plantilla
+      </app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        (pressed)="refreshRequested.emit()"
+        [state]="loading() ? 'loading' : 'idle'"
+        loadingLabel="Actualizando..."
+      >
+        Actualizar catálogo
+      </app-button>
+    </div>
+  </div>
+
+  @if (isStudioOpen()) {
+    <section class="studio-drawer" aria-label="Estudio visual de plantilla">
+      <form
+        class="template-form-card"
+        (submit)="submitStudio($event)"
+        [attr.aria-label]="editingId() ? 'Editar plantilla' : 'Crear plantilla'"
+      >
+        <div class="studio-form-head">
+          <h3 class="confirmation-title">
+            {{ editingId() ? 'Editar plantilla: ' + editingId() : 'Nueva plantilla visual' }}
+          </h3>
+          <div class="section-pills" role="tablist" aria-label="Bloques de diseño">
+            <button type="button" class="pill-btn" [class.is-active]="activeSection() === 'IDENTITY'" (click)="setSection('IDENTITY')">Identidad</button>
+            <button type="button" class="pill-btn" [class.is-active]="activeSection() === 'PALETTE'" (click)="setSection('PALETTE')">Paleta y Tarjeta</button>
+            <button type="button" class="pill-btn" [class.is-active]="activeSection() === 'INTERACTION'" (click)="setSection('INTERACTION')">Botón y Avatar</button>
+            <button type="button" class="pill-btn" [class.is-active]="activeSection() === 'JSON'" (click)="setSection('JSON')">JSON</button>
+          </div>
+        </div>
+
+        @switch (activeSection()) {
+          @case ('IDENTITY') {
+            <div class="form-grid">
+              @if (!editingId()) {
+                <label class="form-field">
+                  <span>Código (slug)</span>
+                  <input type="text" [value]="draft().id" (input)="updateDraftText('id', $event)" placeholder="ej. ocean-slate" required />
+                </label>
+              }
+              <label class="form-field">
+                <span>Nombre visible</span>
+                <input type="text" [value]="draft().name" (input)="updateDraftText('name', $event)" placeholder="Ocean Slate" required />
+              </label>
+              <label class="form-field">
+                <span>Alias estudio</span>
+                <input type="text" [value]="draft().studioAlias" (input)="updateDraftText('studioAlias', $event)" placeholder="Atlantic Mint" />
+              </label>
+              <label class="form-field">
+                <span>Categoría</span>
+                <select [value]="draft().category" (change)="updateDraftText('category', $event)">
+                  @for (cat of categories; track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </label>
+              <label class="form-field form-field--wide">
+                <span>Descripción</span>
+                <input type="text" [value]="draft().description" (input)="updateDraftText('description', $event)" />
+              </label>
+              <label class="form-field form-field--wide">
+                <span>URL portada (previewImageUrl)</span>
+                <div class="media-input-row">
+                  <input type="text" [value]="draft().previewImageUrl" (input)="updateDraftText('previewImageUrl', $event)" />
+                  <label class="upload-trigger">
+                    {{ uploadingMediaTarget() === 'preview' ? 'Subiendo...' : 'Subir WebP' }}
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" (change)="handleMediaFileSelected('preview', $event)" [disabled]="uploadingMediaTarget() !== null" />
+                  </label>
+                </div>
+              </label>
+              <label class="form-check">
+                <input type="checkbox" [checked]="draft().isPremium" (change)="updateDraftCheck('isPremium', $event)" />
+                <span>Exclusiva PRO / Plan Ultra</span>
+              </label>
+              <label class="form-check">
+                <input type="checkbox" [checked]="draft().backgroundMediaEnabled" (change)="updateDraftCheck('backgroundMediaEnabled', $event)" />
+                <span>Activar fondo decorativo</span>
+              </label>
+              @if (draft().backgroundMediaEnabled) {
+                <label class="form-field">
+                  <span>Tipo fondo</span>
+                  <select [value]="draft().backgroundMediaType" (change)="updateDraftText('backgroundMediaType', $event)">
+                    <option value="GRADIENT">GRADIENT</option>
+                    <option value="IMAGE">IMAGE</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>Opacidad (0-1)</span>
+                  <input type="text" [value]="draft().backgroundMediaOpacity" (input)="updateDraftText('backgroundMediaOpacity', $event)" />
+                </label>
+                <label class="form-field">
+                  <span>Desenfoque (px)</span>
+                  <input type="text" [value]="draft().backgroundMediaBlur" (input)="updateDraftText('backgroundMediaBlur', $event)" />
+                </label>
+                <label class="form-field form-field--wide">
+                  <span>Gradiente CSS o URL imagen fondo</span>
+                  <div class="media-input-row">
+                    <input type="text" [value]="draft().backgroundMediaUrl" (input)="updateDraftText('backgroundMediaUrl', $event)" />
+                    <label class="upload-trigger">
+                      {{ uploadingMediaTarget() === 'background' ? 'Subiendo...' : 'Subir fondo' }}
+                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" (change)="handleMediaFileSelected('background', $event)" [disabled]="uploadingMediaTarget() !== null" />
+                    </label>
+                  </div>
+                </label>
+              }
+            </div>
+          }
+          @case ('PALETTE') {
+            <div class="form-grid">
+              <label class="form-field form-field--wide">
+                <span>Tipografía</span>
+                <select [value]="draft().fontFamily" (change)="updateDraftText('fontFamily', $event)">
+                  @for (font of fontOptions; track font) {
+                    <option [value]="font">{{ font }}</option>
+                  }
+                </select>
+              </label>
+              <label class="form-field"><span>Fondo lienzo</span><input type="color" [value]="draft().backgroundColor" (input)="updateDraftText('backgroundColor', $event)" /></label>
+              <label class="form-field"><span>Texto base</span><input type="color" [value]="draft().textColor" (input)="updateDraftText('textColor', $event)" /></label>
+              <label class="form-field"><span>Acento</span><input type="color" [value]="draft().accentColor" (input)="updateDraftText('accentColor', $event)" /></label>
+              <label class="form-field"><span>Fondo tarjeta</span><input type="color" [value]="draft().cardBackgroundColor" (input)="updateDraftText('cardBackgroundColor', $event)" /></label>
+              <label class="form-field"><span>Texto tarjeta</span><input type="color" [value]="draft().cardTextColor" (input)="updateDraftText('cardTextColor', $event)" /></label>
+              <label class="form-field"><span>Borde tarjeta</span><input type="color" [value]="draft().cardBorderColor" (input)="updateDraftText('cardBorderColor', $event)" /></label>
+              <label class="form-field"><span>Grosor borde</span><input type="text" [value]="draft().cardBorderWidth" (input)="updateDraftText('cardBorderWidth', $event)" /></label>
+              <label class="form-field"><span>Radio tarjeta</span><input type="text" [value]="draft().cardBorderRadius" (input)="updateDraftText('cardBorderRadius', $event)" /></label>
+              <label class="form-field form-field--wide"><span>Sombra tarjeta</span><input type="text" [value]="draft().cardShadow" (input)="updateDraftText('cardShadow', $event)" /></label>
+            </div>
+          }
+          @case ('INTERACTION') {
+            <div class="form-grid">
+              <label class="form-field">
+                <span>Variante botón</span>
+                <select [value]="draft().buttonVariant" (change)="updateDraftText('buttonVariant', $event)">
+                  @for (variant of buttonVariants; track variant) {
+                    <option [value]="variant">{{ variant }}</option>
+                  }
+                </select>
+              </label>
+              <label class="form-field"><span>Fondo botón</span><input type="color" [value]="draft().buttonBackgroundColor" (input)="updateDraftText('buttonBackgroundColor', $event)" /></label>
+              <label class="form-field"><span>Texto botón</span><input type="color" [value]="draft().buttonTextColor" (input)="updateDraftText('buttonTextColor', $event)" /></label>
+              <label class="form-field"><span>Borde botón</span><input type="color" [value]="draft().buttonBorderColor" (input)="updateDraftText('buttonBorderColor', $event)" /></label>
+              <label class="form-field"><span>Hover fondo</span><input type="color" [value]="draft().buttonHoverBackgroundColor" (input)="updateDraftText('buttonHoverBackgroundColor', $event)" /></label>
+              <label class="form-field"><span>Hover texto</span><input type="color" [value]="draft().buttonHoverTextColor" (input)="updateDraftText('buttonHoverTextColor', $event)" /></label>
+              <label class="form-field"><span>Hover borde</span><input type="color" [value]="draft().buttonHoverBorderColor" (input)="updateDraftText('buttonHoverBorderColor', $event)" /></label>
+              <label class="form-field"><span>Radio botón</span><input type="text" [value]="draft().buttonBorderRadius" (input)="updateDraftText('buttonBorderRadius', $event)" /></label>
+              <label class="form-field"><span>Escala hover</span><input type="text" [value]="draft().buttonHoverScale" (input)="updateDraftText('buttonHoverScale', $event)" /></label>
+              <label class="form-field"><span>Radio avatar</span><input type="text" [value]="draft().avatarBorderRadius" (input)="updateDraftText('avatarBorderRadius', $event)" /></label>
+              <label class="form-field"><span>Grosor avatar</span><input type="text" [value]="draft().avatarBorderWidth" (input)="updateDraftText('avatarBorderWidth', $event)" /></label>
+              <label class="form-field"><span>Color avatar</span><input type="color" [value]="draft().avatarBorderColor" (input)="updateDraftText('avatarBorderColor', $event)" /></label>
+              <label class="form-check">
+                <input type="checkbox" [checked]="draft().animationEnabled" (change)="updateDraftCheck('animationEnabled', $event)" />
+                <span>Micro-animación</span>
+              </label>
+              <label class="form-field">
+                <span>Efecto</span>
+                <select [value]="draft().animationType" (change)="updateDraftText('animationType', $event)">
+                  @for (anim of animationTypes; track anim) {
+                    <option [value]="anim">{{ anim }}</option>
+                  }
+                </select>
+              </label>
+              <label class="form-field"><span>Duración (ms)</span><input type="text" [value]="draft().animationDurationMs" (input)="updateDraftText('animationDurationMs', $event)" /></label>
+            </div>
+          }
+          @case ('JSON') {
+            <div class="json-import-box">
+              <label class="form-field form-field--wide">
+                <span>Pega un JSON de plantilla o bloque <code>tokens</code></span>
+                <textarea rows="8" [value]="jsonInput()" (input)="updateJsonInput($event)" placeholder='{ "global": { "backgroundColor": "#05070E", ... } }'></textarea>
+              </label>
+              <div class="confirmation-actions">
+                <app-button variant="secondary" size="sm" (pressed)="importJsonDraft()">Aplicar JSON al estudio</app-button>
+              </div>
+              @if (jsonStatus(); as status) {
+                <p class="json-status" role="status">{{ status }}</p>
+              }
+            </div>
+          }
+        }
+
+        <div class="confirmation-actions">
+          <app-button variant="secondary" size="sm" (pressed)="closeEditorForm()">Cancelar</app-button>
+          <app-button type="submit" variant="primary" size="sm">
+            {{ editingId() ? 'Guardar cambios' : 'Crear borrador' }}
+          </app-button>
+        </div>
+      </form>
+
+      <app-admin-template-preview
+        [tokens]="previewTokens()"
+        [themeName]="draft().name || 'Nueva plantilla'"
+        [categoryLabel]="draft().category"
+      />
+    </section>
+  }
+
+  @if (pendingAction(); as pending) {
+    <div class="confirmation-banner" role="alertdialog" aria-modal="true" aria-labelledby="template-confirm-title">
+      <div class="confirmation-body">
+        <h3 id="template-confirm-title" class="confirmation-title">
+          {{ pending.kind === 'DEACTIVATE' ? 'Confirmar desactivación de plantilla' : 'Confirmar publicación de plantilla' }}
+        </h3>
+        <p class="confirmation-text">
+          @if (pending.kind === 'DEACTIVATE') {
+            Desactivar "{{ pending.template.name }}" migrará automáticamente los perfiles que la usan al tema minimal.
+          } @else {
+            Se publicará "{{ pending.template.name }}" como tema {{ pending.isPremium ? 'PRO' : 'Gratuito' }} en el catálogo.
+          }
+        </p>
+      </div>
+      <div class="confirmation-actions">
+        <app-button variant="secondary" size="sm" (pressed)="cancelPendingAction()">Cancelar</app-button>
+        <app-button
+          [variant]="pending.kind === 'DEACTIVATE' ? 'danger' : 'primary'"
+          size="sm"
+          (pressed)="confirmPendingAction()"
+        >
+          {{ pending.kind === 'DEACTIVATE' ? 'Confirmar desactivación' : 'Confirmar publicación' }}
+        </app-button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && templates().length === 0) {
+    <div class="skeleton-grid">
+      <app-skeleton-loader variant="card" />
+      <app-skeleton-loader variant="card" />
+      <app-skeleton-loader variant="card" />
+    </div>
+  } @else if (!loading() && templates().length === 0) {
+    <app-empty-state-card
+      title="No hay plantillas disponibles"
+      description="El microservicio ms-template no devolvió ninguna plantilla en el catálogo."
+      actionLabel="Reintentar carga"
+      (actionTriggered)="refreshRequested.emit()"
+    />
+  } @else {
+    <div class="templates-grid">
+      @for (tmpl of templates(); track tmpl.id) {
+        <article class="template-card" [class.is-inactive]="!tmpl.active">
+          <header class="card-header">
+            <div class="title-group">
+              <h3 class="template-name">{{ tmpl.name }}</h3>
+              <span class="studio-alias">({{ tmpl.studioAlias }})</span>
+            </div>
+            <p class="card-meta">
+              {{ tmpl.active ? 'Publicado' : 'Borrador' }} · {{ tmpl.isPremium ? 'PRO' : 'Gratis' }} · {{ tmpl.category }}
+            </p>
+          </header>
+
+          <p class="template-desc">{{ tmpl.description || 'Sin descripción detallada.' }}</p>
+
+          <footer class="card-actions">
+            <app-button
+              variant="secondary"
+              size="sm"
+              [state]="buttonStateFor(tmpl.id)"
+              (pressed)="openEditForm(tmpl)"
+              [ariaLabel]="'Editar ' + tmpl.name"
+            >
+              Editar
+            </app-button>
+            @if (tmpl.active) {
+              <app-button
+                variant="danger"
+                size="sm"
+                [state]="buttonStateFor(tmpl.id)"
+                (pressed)="requestDeactivate(tmpl)"
+                [ariaLabel]="'Desactivar ' + tmpl.name"
+              >
+                Desactivar tema
+              </app-button>
+            } @else {
+              <div class="publish-actions">
+                <app-button
+                  variant="secondary"
+                  size="sm"
+                  [state]="buttonStateFor(tmpl.id)"
+                  (pressed)="requestPublish(tmpl, false)"
+                  [ariaLabel]="'Publicar ' + tmpl.name + ' como gratuito'"
+                >
+                  Publicar Gratis
+                </app-button>
+                <app-button
+                  variant="primary"
+                  size="sm"
+                  [state]="buttonStateFor(tmpl.id)"
+                  (pressed)="requestPublish(tmpl, true)"
+                  [ariaLabel]="'Publicar ' + tmpl.name + ' como PRO'"
+                >
+                  Publicar PRO
+                </app-button>
+              </div>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>

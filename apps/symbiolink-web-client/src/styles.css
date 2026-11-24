@@ -1,1 +1,318 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   DESIGN TOKENS DE SYMBIOLINK v5.0 · LINKTREE MODERN CREATOR
+   --------------------------------------------------------------------------
+   - Fuente única de valores de diseño; las clases de styles.css y los
+     componentes lo consumen con var(--sl-*). No se escriben px/rem/hex sueltos.
+   - Prefijos: --sl-* = estudio y base (Zona B); --theme-* = tema del creador
+     (Zona A), proyectado por ThemeEngineService desde el catálogo de ms-template.
+   - Breakpoints (una media query no admite var()): 1024px tablet, 768px móvil.
+   ========================================================================== */
+
+:root {
+  /* ---- Color: superficies (Linktree Modern Creator · Zona B) ---- */
+  --sl-color-canvas: #f3f3f1;
+  --sl-color-surface: #ffffff;
+  --sl-color-surface-subtle: #f8f8f6;
+  --sl-color-surface-muted: #eaeae6;
+  --sl-color-surface-disabled: #e5e5e0;
+
+  /* ---- Color: navegación lateral blanca arquitectónica ---- */
+  --sl-color-sidebar: #ffffff;
+  --sl-color-sidebar-hover: #f3f3f1;
+  --sl-color-sidebar-active: #f3eeff;
+  --sl-color-sidebar-border: #e5e5e1;
+
+  /* ---- Color: tinta tipográfica (WCAG AA >= 4.5:1 sobre surface, canvas y sidebar) ---- */
+  --sl-color-ink: #111113;
+  --sl-color-ink-secondary: #52525b;
+  --sl-color-ink-tertiary: #5b5b66;
+  --sl-color-ink-inverse: #ffffff;
+
+  /* ---- Color: bordes ---- */
+  --sl-color-border: #e4e4e0;
+  --sl-color-border-subtle: #efefe9;
+  --sl-color-border-focus: #6d28d9;
+  --sl-color-border-strong: #76767e; /* borde de controles en reposo (>= 3:1 sobre surface) */
+  --sl-color-border-hover: #3f3f46;
+
+  /* ---- Color: acento primario (Creator Violet) ---- */
+  --sl-color-primary: #6d28d9;
+  --sl-color-primary-hover: #5b21b6;
+  --sl-color-primary-subtle: #f3eeff;
+  --sl-color-primary-border: #d8b4fe;
+
+  /* ---- Color: acento secundario (Editorial Pitch Ink) ---- */
+  --sl-color-accent: #111113;
+  --sl-color-accent-hover: #27272a;
+  --sl-color-accent-surface: #f3eeff;
+  --sl-color-accent-border: #d4d4d8;
+  --sl-color-accent-ink: #ffffff;
+
+  /* ---- Color: Auth Split-Screen Showcase ---- */
+  --sl-color-showcase-bg: #161124;
+  --sl-color-showcase-surface: #231b38;
+  --sl-color-showcase-border: #382b59;
+  --sl-color-showcase-ink: #f8f7fc;
+  --sl-color-showcase-muted: #c4b5fd;
+
+  /* ---- Color: estados semánticos ---- */
+  --sl-color-success: #166534;
+  --sl-color-success-surface: #f0fdf4;
+  --sl-color-success-border: #bbf7d0;
+
+  --sl-color-warning: #9a3412;
+  --sl-color-warning-surface: #fffbeb;
+  --sl-color-warning-border: #fde68a;
+
+  --sl-color-danger: #b91c1c;
+  --sl-color-danger-surface: #fef2f2;
+  --sl-color-danger-border: #fecaca;
+  --sl-color-danger-hover: #991b1b;
+
+  /* ---- Color: capa modal y elevación sutil ---- */
+  --sl-color-overlay: rgba(17, 17, 19, 0.52);
+  --sl-shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 4px 12px -4px rgba(17, 17, 19, 0.04);
+  --sl-shadow-card-hover: 0 10px 24px -10px rgba(109, 40, 217, 0.16), 0 2px 6px rgba(17, 17, 19, 0.05);
+  --sl-shadow-device: 0 24px 56px -14px rgba(17, 17, 19, 0.2), 0 0 0 1px rgba(17, 17, 19, 0.06);
+  --sl-shadow-dialog: 0 20px 48px -12px rgba(17, 17, 19, 0.2);
+
+  /* ---- Tipografía: familias (Outfit Display + DM Sans + Newsreader) ---- */
+  --sl-font-display: 'Outfit', 'DM Sans', system-ui, sans-serif;
+  --sl-font-sans:
+    'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sl-font-serif: 'Newsreader', Georgia, serif;
+
+  /* ---- Tipografía: escala de tamaños ---- */
+  --sl-text-xs: 0.75rem; /* 12px */
+  --sl-text-sm: 0.8125rem; /* 13px · piso para texto secundario */
+  --sl-text-md: 0.875rem; /* 14px · controles de Zona B */
+  --sl-text-base: 0.9375rem; /* 15px */
+  --sl-text-lg: 1rem; /* 16px · mínimo para texto corrido en Zona A */
+  --sl-text-xl: 1.0625rem; /* 17px */
+  --sl-text-2xl: 1.25rem; /* 20px */
+  --sl-text-3xl: 1.375rem; /* 22px */
+  --sl-text-4xl: 1.5rem; /* 24px */
+  --sl-text-5xl: 1.75rem; /* 28px */
+  --sl-text-display: clamp(2rem, 4.5vw, 2.75rem);
+
+  /* ---- Tipografía: peso, interlineado y tracking ---- */
+  --sl-weight-medium: 500;
+  --sl-weight-semibold: 600;
+  --sl-weight-bold: 700;
+
+  --sl-leading-display: 1.08;
+  --sl-leading-tight: 1.2;
+  --sl-leading-base: 1.5;
+  --sl-leading-relaxed: 1.55;
+
+  --sl-tracking-tight: -0.02em;
+  --sl-tracking-tighter: -0.03em;
+
+  /* ---- Espaciado: base de 4px; el sufijo es px / 4 (1-5 = 1.5 pasos = 6px) ---- */
+  --sl-space-0-5: 2px;
+  --sl-space-1: 4px;
+  --sl-space-1-5: 6px;
+  --sl-space-2: 8px;
+  --sl-space-2-5: 10px;
+  --sl-space-3: 12px;
+  --sl-space-3-5: 14px;
+  --sl-space-4: 16px;
+  --sl-space-5: 20px;
+  --sl-space-6: 24px;
+  --sl-space-7: 28px;
+  --sl-space-8: 32px;
+  --sl-space-10: 40px;
+  --sl-space-12: 48px;
+  --sl-space-14: 56px;
+  --sl-space-16: 64px;
+  --sl-space-18: 72px;
+  --sl-space-20: 80px;
+  --sl-space-24: 96px;
+  --sl-space-30: 120px;
+
+  /* ---- Radios (táctil Linktree / Beacons) ---- */
+  --sl-radius-xs: 6px;
+  --sl-radius-sm: 10px;
+  --sl-radius-md: 14px;
+  --sl-radius-lg: 20px;
+  --sl-radius-xl: 24px;
+  --sl-radius-pill: 9999px;
+
+  /* ---- Bordes y anillo de foco ---- */
+  --sl-border-width: 1px;
+  --sl-border-width-strong: 2px;
+  --sl-focus-ring-width: 2px;
+  --sl-focus-ring-offset: 2px;
+
+  /* ---- Alturas mínimas de control ---- */
+  --sl-control-xs: 32px;
+  --sl-control-sm: 36px;
+  --sl-control-md: 38px;
+  --sl-control-lg: 40px;
+  --sl-touch-target: 44px;
+  --sl-chip-height-sm: 24px;
+  --sl-choice-size: 20px;
+  --sl-switch-track-width: 42px;
+  --sl-switch-track-height: 24px;
+  --sl-thumbnail-size: 96px;
+  --sl-avatar-size-sm: 52px;
+  --sl-avatar-size-lg: 88px;
+  --sl-brand-mark-size: 28px;
+  --sl-list-row-height: 64px;
+  --sl-public-row-height: 58px;
+  --sl-preview-min-height: 540px;
+  --sl-channel-min-width: 220px;
+  --sl-strength-segment-height: 6px;
+  --sl-dialog-width-sm: 340px;
+
+  /* ---- Layout ---- */
+  --sl-sidebar-width: 240px;
+  --sl-aside-width: 360px;
+  --sl-content-max-width: 1280px;
+  --sl-public-column-width: 540px;
+
+  /* ---- Movimiento ---- */
+  --sl-duration-fast: 120ms;
+  --sl-duration-base: 160ms;
+  --sl-duration-slow: 200ms;
+  --sl-duration-enter: 380ms;
+  --sl-stagger-step: 45ms;
+  --sl-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---- Opacidad ---- */
+  --sl-opacity-disabled: 0.55;
+  --sl-opacity-muted: 0.82;
+
+  /* ---- Tema por defecto de Zona A (Minimalist Clean · Creator Studio) ---- */
+  --theme-bg: #ffffff;
+  --theme-ink: #111113;
+  --theme-accent: #6d28d9;
+  --theme-font: var(--sl-font-sans);
+  --theme-card-bg: #ffffff;
+  --theme-card-ink: #111113;
+  --theme-card-border: #e4e4e0;
+  --theme-card-shadow: 0 2px 6px rgba(17, 17, 19, 0.05);
+  --theme-card-radius: 16px;
+  --theme-btn-bg: #111113;
+  --theme-btn-ink: #ffffff;
+  --theme-btn-border: #111113;
+  --theme-btn-hover-bg: #6d28d9;
+  --theme-btn-hover-ink: #ffffff;
+  --theme-btn-radius: 9999px;
+  --theme-avatar-radius: 9999px;
+  --theme-avatar-border: #e4e4e0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  scroll-behavior: smooth;
+  background-color: var(--sl-color-canvas);
+  color: var(--sl-color-ink);
+  font-family: var(--sl-font-sans);
+  font-size: 16px;
+  line-height: var(--sl-leading-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--sl-color-primary-subtle);
+  color: var(--sl-color-ink);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--sl-focus-ring-width) solid var(--sl-color-border-focus);
+  outline-offset: var(--sl-focus-ring-offset);
+}
+
+/* Prevención nativa de scroll chaining detrás de modales nativos <dialog> */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.sl-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+.sl-skip-link:focus-visible {
+  position: fixed;
+  top: var(--sl-space-3);
+  left: var(--sl-space-3);
+  z-index: 2000;
+  padding: var(--sl-space-2) var(--sl-space-4);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-primary);
+  color: var(--sl-color-ink-inverse);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  text-decoration: none;
+  box-shadow: var(--sl-shadow-dialog);
+}
+
+/* Utilidad de movimiento: entrada escalonada de la fachada pública (el retardo lo fija cada bloque). */
+@keyframes slRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sl-motion-item {
+  animation: slRiseIn var(--sl-duration-enter) var(--sl-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  .sl-motion-item {
+    animation: none;
+  }
+}

@@ -1,0 +1,100 @@
+<div class="admin-shell">
+  <a href="#main-content" class="sl-skip-link sl-visually-hidden">Saltar al contenido principal</a>
+  <app-admin-sidebar
+    [tabs]="adminTabs"
+    [activeTab]="activeTab()"
+    [adminEmail]="adminEmail()"
+    (tabSelected)="onTabSelected($event)"
+    (backToDashboardRequested)="navigateToDashboard()"
+    (logoutRequested)="handleLogout()"
+  />
+
+  <main id="main-content" tabindex="-1" class="admin-content">
+    @if (successNotice(); as notice) {
+      <div class="success-banner" role="status" aria-live="polite">
+        <span>{{ notice }}</span>
+        <button type="button" class="dismiss-btn" (click)="dismissNotice()" aria-label="Cerrar aviso">✕</button>
+      </div>
+    }
+
+    @if (problem(); as p) {
+      <div class="problem-container" aria-live="assertive">
+        <app-problem-details-banner [problem]="p" (retryRequested)="retryActiveTab()" />
+      </div>
+    }
+
+    <div [hidden]="activeTab() !== 'TEMPLATES'" id="panel-templates" role="tabpanel" aria-labelledby="tab-templates">
+      <app-admin-templates-tab
+        [templates]="templates()"
+        [loading]="loading()"
+        [actionInProgressId]="actionInProgressId()"
+        [uploadingMediaTarget]="uploadingTemplateMediaTarget()"
+        [uploadedMedia]="uploadedTemplateMedia()"
+        (createRequested)="handleCreateTemplate($event)"
+        (updateRequested)="handleUpdateTemplate($event)"
+        (publishRequested)="handlePublishTemplate($event)"
+        (deactivateRequested)="handleDeactivateTemplate($event)"
+        (mediaUploadRequested)="handleUploadTemplateMedia($event)"
+        (refreshRequested)="loadTemplates()"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'ACCOUNTS'" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts">
+      <app-admin-accounts-tab
+        [accounts]="accounts()"
+        [loading]="accountsLoading()"
+        [actionInProgressId]="accountActionInProgressId()"
+        [page]="accountsPage()"
+        [totalElements]="accountsTotalElements()"
+        [totalPages]="accountsTotalPages()"
+        (filterChanged)="handleAccountFilterChanged($event)"
+        (assignPlanRequested)="handleAssignAccountPlan($event)"
+        (suspendRequested)="handleSuspendAccount($event)"
+        (reactivateRequested)="handleReactivateAccount($event)"
+        (pageChanged)="loadAccounts($event)"
+        (refreshRequested)="loadAccounts(accountsPage())"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'TIERS'" id="panel-tiers" role="tabpanel" aria-labelledby="tab-tiers">
+      <app-admin-plans-tab
+        [tiers]="tierConfigs()"
+        [savingTier]="savingTier()"
+        (limitsUpdated)="handleUpdateTierLimits($event)"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'PAYMENTS'" id="panel-payments" role="tabpanel" aria-labelledby="tab-payments">
+      <app-admin-payments-tab
+        [blockedCards]="blockedCards()"
+        [blockedCardsLoading]="blockedCardsLoading()"
+        [blockedCardsPage]="blockedCardsPage()"
+        [blockedCardsTotalPages]="blockedCardsTotalPages()"
+        [blockedCardsTotalElements]="blockedCardsTotalElements()"
+        [errorLogs]="errorLogs()"
+        [errorLogsLoading]="errorLogsLoading()"
+        [errorLogsPage]="errorLogsPage()"
+        [errorLogsTotalPages]="errorLogsTotalPages()"
+        [errorLogsTotalElements]="errorLogsTotalElements()"
+        [actionInProgressId]="paymentActionInProgressId()"
+        (blockedFilterChanged)="handleBlockedFilterChanged($event)"
+        (blockedPageChanged)="loadBlockedCards($event)"
+        (unblockRequested)="handleUnblockCard($event)"
+        (errorLogsFilterChanged)="handleErrorLogsFilterChanged($event)"
+        (errorLogsPageChanged)="loadPaymentErrorLogs($event)"
+        (refreshRequested)="loadPaymentsAudit()"
+      />
+    </div>
+
+    <div [hidden]="activeTab() !== 'LINK_SOURCES'" id="panel-link-sources" role="tabpanel" aria-labelledby="tab-link-sources">
+      <app-admin-link-sources-tab
+        [sources]="linkSources()"
+        [loading]="linkSourcesLoading()"
+        [actionInProgressId]="linkSourceActionInProgressId()"
+        (createRequested)="handleCreateLinkSource($event)"
+        (updateRequested)="handleUpdateLinkSource($event)"
+        (refreshRequested)="loadAdminLinkSources()"
+      />
+    </div>
+  </main>
+</div>

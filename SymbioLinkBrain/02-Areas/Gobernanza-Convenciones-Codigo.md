@@ -93,7 +93,7 @@ La skill `playwright-best-practices` (instalada desde la comunidad y parcheada c
 ## 🔐 4. Convenciones transversales
 
 - **Git:** Conventional Commits `<tipo>(<scope>): <descripción en imperativo>` y ramas `feat|fix|refactor/<servicio>-<resumen-kebab>`.
-- **Errores REST:** RFC 7807 `ProblemDetails`.
+- **Errores REST:** RFC 9457 `ProblemDetails` (obsoleta a RFC 7807).
 - **Anti-IDOR:** tupla `(id, accountId)` en toda lectura y mutación (ver [[Seguridad-Zero-Trust-y-Anti-IDOR]]).
 - **Clean Code:** funciones de hasta 20 líneas, máximo 3 parámetros, CQS y cero `null`/`None` (ver [[Diseno-Simple-Anti-Sobreingenieria-Ponytail]]).
 

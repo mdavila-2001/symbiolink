@@ -1,0 +1,61 @@
+<app-panel
+  title="Catálogo de temas visuales"
+  description="Explora por categoría, tono o plan; prueba cualquier tema en vivo antes de aplicarlo a tu perfil público."
+>
+  <span slot="actions">Activo: {{ activeTemplateLabel() }}</span>
+
+  @if (previewingTemplate(); as previewTheme) {
+    <div class="preview-strip" role="status" aria-live="polite">
+      <span>
+        Probando <strong>{{ previewTheme.name }}</strong> en la vista previa (sin guardar).
+      </span>
+      <app-button variant="secondary" size="sm" (pressed)="previewCleared.emit()">
+        Restaurar
+      </app-button>
+    </div>
+  }
+
+  <app-theme-filter-bar
+    [activeCategory]="activeCategory()"
+    [activeTone]="toneFilter()"
+    [activePlan]="planFilter()"
+    [searchQuery]="searchQuery()"
+    [totalMatches]="filteredEntries().length"
+    [totalCatalog]="templates().length"
+    (categorySelected)="selectCategory($event)"
+    (toneSelected)="selectTone($event)"
+    (planSelected)="selectPlan($event)"
+    (searchChanged)="updateSearch($event)"
+    (filtersReset)="resetFilters()"
+  />
+
+  @if (filteredEntries().length === 0) {
+    <app-empty-state-card
+      title="Ningún tema coincide con tu filtro"
+      description="Prueba limpiando la búsqueda o combinando otro tono y nivel de plan."
+      actionLabel="Limpiar filtros"
+      (actionTriggered)="resetFilters()"
+    />
+  } @else {
+    <div class="grid">
+      @for (entry of visibleEntries(); track entry.template.id) {
+        <app-template-card
+          [template]="entry.template"
+          [availability]="entry.availability"
+          [isPreviewing]="entry.isPreviewing"
+          (previewRequested)="templatePreviewed.emit($event)"
+          (restoreRequested)="previewCleared.emit()"
+          (templateSelected)="templateSelected.emit($event)"
+        />
+      }
+    </div>
+
+    @if (hasMore()) {
+      <div class="selector-more">
+        <app-button variant="secondary" size="sm" (pressed)="showMore()">
+          Mostrar más ({{ visibleEntries().length }} de {{ filteredEntries().length }})
+        </app-button>
+      </div>
+    }
+  }
+</app-panel>

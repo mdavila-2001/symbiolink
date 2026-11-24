@@ -1,0 +1,82 @@
+<article
+  class="template-card"
+  [class.template-card--active]="isActive()"
+  [class.template-card--previewing]="isPreviewing() && !isActive()"
+>
+  <div class="template-card__preview" [style]="previewVariables()" aria-hidden="true">
+    <div class="template-card__mini-avatar"></div>
+    <div class="template-card__specimen-card">
+      <span class="template-card__specimen-aa">Aa</span>
+      <span class="template-card__specimen-font">{{ fontLabel() }}</span>
+      <span class="template-card__specimen-dot"></span>
+    </div>
+    <div class="template-card__mini-bar"></div>
+    <span class="template-card__specimen-btn">Botón {{ template().tokens.button.variant }}</span>
+  </div>
+
+  <div class="template-card__head">
+    <header class="template-card__header">
+      <h3 class="template-card__title">{{ template().name }}</h3>
+      <span class="template-card__status">
+        @if (isActive()) {
+          <strong>Activo</strong> ·
+        } @else if (isPreviewing()) {
+          <strong>En prueba</strong> ·
+        }
+        {{ template().isPremium ? 'Plan Pro' : 'Incluido en Básico' }}
+      </span>
+    </header>
+    <p class="template-card__description">
+      {{ template().studioAlias }} · {{ template().description }}
+    </p>
+  </div>
+
+  <div class="template-card__tokens">
+    <div class="template-card__swatches" aria-hidden="true">
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.global.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.card.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.button.backgroundColor"
+      ></span>
+      <span
+        class="template-card__swatch"
+        [style.background-color]="template().tokens.global.accentColor"
+      ></span>
+    </div>
+    <span class="template-card__meta">{{ toneLabel() }} · {{ fontLabel() }}</span>
+  </div>
+
+  <footer class="template-card__footer">
+    @if (!isActive()) {
+      <app-button
+        data-action="preview"
+        size="sm"
+        variant="secondary"
+        [ariaPressed]="isPreviewing()"
+        [ariaLabel]="
+          (isPreviewing() ? 'Restaurar tema guardado desde ' : 'Probar tema ') + template().name
+        "
+        (pressed)="handlePreviewToggle()"
+      >
+        {{ isPreviewing() ? 'Restaurar' : 'Probar' }}
+      </app-button>
+    }
+    <app-button
+      data-action="apply"
+      size="sm"
+      [variant]="isActive() ? 'secondary' : 'primary'"
+      [state]="isActive() ? 'disabled' : 'idle'"
+      [ariaLabel]="actionLabel() + ' ' + template().name"
+      (pressed)="handleApply()"
+    >
+      {{ actionLabel() }}
+    </app-button>
+  </footer>
+</article>

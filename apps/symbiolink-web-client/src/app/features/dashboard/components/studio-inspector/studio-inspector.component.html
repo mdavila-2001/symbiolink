@@ -1,0 +1,167 @@
+<app-panel
+  title="Inspector del lienzo"
+  description="Haz clic en cualquier elemento del centro para ajustarlo aquí o inserta nuevos componentes."
+>
+  @if (selectedCategory()) {
+    <app-button slot="actions" variant="tertiary" size="sm" (pressed)="selectionCleared.emit()">
+      Ver paleta rápida
+    </app-button>
+  }
+
+  @if (selectedCategory(); as category) {
+    @switch (category) {
+      @case ('PROFILE') {
+        <form class="inspector-form" (submit)="submitProfile($event)">
+          <app-badge tone="accent" label="Identidad del perfil" />
+          <label class="inspector-field">
+            <span>Nombre visible</span>
+            <input
+              type="text"
+              [value]="profileName()"
+              (input)="profileName.set(readInput($event.target))"
+              required
+            />
+          </label>
+          <label class="inspector-field">
+            <span>Biografía</span>
+            <textarea
+              rows="3"
+              [value]="profileBio()"
+              (input)="profileBio.set(readInput($event.target))"
+            ></textarea>
+          </label>
+          <div class="inspector-actions">
+            <app-button variant="secondary" size="sm" (pressed)="openSectionRequested.emit('PROFILE')">
+              Avatar y redes
+            </app-button>
+            <app-button
+              type="submit"
+              variant="primary"
+              size="sm"
+              [state]="saving() ? 'loading' : 'idle'"
+            >
+              Guardar perfil
+            </app-button>
+          </div>
+        </form>
+      }
+
+      @case ('LINK') {
+        @if (selectedLink(); as link) {
+          <form class="inspector-form" (submit)="submitLink($event)">
+            <div class="inspector-meta">
+              <app-badge [tone]="link.isActive ? 'success' : 'neutral'" [label]="link.isActive ? 'Publicado' : 'Oculto'" />
+              <span class="sl-tabular inspector-clicks">{{ clicksCount() }} clics registrados</span>
+            </div>
+            <label class="inspector-field">
+              <span>Título del enlace</span>
+              <input
+                type="text"
+                [value]="linkTitle()"
+                (input)="linkTitle.set(readInput($event.target))"
+                required
+              />
+            </label>
+            <label class="inspector-field">
+              <span>Subtítulo breve</span>
+              <input
+                type="text"
+                [value]="linkSubtitle()"
+                (input)="linkSubtitle.set(readInput($event.target))"
+              />
+            </label>
+            <label class="inspector-field">
+              <span>URL de destino</span>
+              <input
+                type="url"
+                [value]="linkUrl()"
+                (input)="linkUrl.set(readInput($event.target))"
+                required
+              />
+            </label>
+            <div class="inspector-actions">
+              <app-button
+                variant="secondary"
+                size="sm"
+                (pressed)="linkToggledActive.emit({ id: link.id, currentlyActive: link.isActive })"
+              >
+                {{ link.isActive ? 'Ocultar' : 'Mostrar' }}
+              </app-button>
+              <app-button variant="danger" size="sm" (pressed)="linkDeleted.emit(link.id)">
+                Eliminar
+              </app-button>
+              <app-button type="submit" variant="primary" size="sm">Guardar enlace</app-button>
+            </div>
+          </form>
+        }
+      }
+
+      @case ('BLOCK') {
+        @if (selectedBlock(); as block) {
+          <div class="inspector-form">
+            <div class="inspector-meta">
+              <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="block.type" />
+              <span class="inspector-clicks">{{ block.active ? 'Visible' : 'Oculto' }}</span>
+            </div>
+            <p class="inspector-note">
+              Bloque compuesto activo en tu árbol público. Edita su contenido completo en la pestaña de bloques.
+            </p>
+            <div class="inspector-actions">
+              <app-button variant="secondary" size="sm" (pressed)="openSectionRequested.emit('BLOCKS')">
+                Editar bloque
+              </app-button>
+              <app-button
+                variant="secondary"
+                size="sm"
+                (pressed)="blockToggledActive.emit({ id: block.id, currentlyActive: block.active })"
+              >
+                {{ block.active ? 'Ocultar' : 'Mostrar' }}
+              </app-button>
+              <app-button variant="danger" size="sm" (pressed)="blockDeleted.emit(block.id)">
+                Eliminar
+              </app-button>
+            </div>
+          </div>
+        }
+      }
+
+      @case ('SOCIAL') {
+        <div class="inspector-form">
+          <div class="inspector-meta">
+            <app-badge tone="accent" label="Redes sociales" />
+            <span class="sl-tabular inspector-clicks">{{ socialLinksCount() }}/8 canales</span>
+          </div>
+          <p class="inspector-note">
+            Cada icono social redirige con enlace `/go/:id` y contabiliza clics unificados en tus estadísticas.
+          </p>
+          <app-button variant="primary" size="sm" (pressed)="openSectionRequested.emit('PROFILE')">
+            Editar canales y redes
+          </app-button>
+        </div>
+      }
+    }
+  } @else {
+    <div class="starter-grid">
+      <button type="button" class="starter-card" (click)="openSectionRequested.emit('LINKS')">
+        <strong>+ Enlace inteligente</strong>
+        <span>Con catálogo visual de iconos</span>
+      </button>
+      <button type="button" class="starter-card" (click)="openSectionRequested.emit('BLOCKS')">
+        <strong>+ Separador o bloque</strong>
+        <span>Encabezado, imagen WebP o contacto</span>
+      </button>
+      <button type="button" class="starter-card" (click)="openSectionRequested.emit('DESIGN')">
+        <strong>+ Diseño Canva</strong>
+        <span>Colores, bordes, fuentes y fondo</span>
+      </button>
+      <button type="button" class="starter-card" (click)="openSectionRequested.emit('THEMES')">
+        <strong>+ Tema del catálogo</strong>
+        <span>Presets fundacionales y curados</span>
+      </button>
+      <button type="button" class="starter-card" (click)="openSectionRequested.emit('PROFILE')">
+        <strong>+ Perfil y redes</strong>
+        <span>Avatar MinIO y canales sociales</span>
+      </button>
+    </div>
+  }
+</app-panel>

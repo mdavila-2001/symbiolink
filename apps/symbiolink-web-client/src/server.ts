@@ -6,11 +6,40 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { createApiProxy } from './server/api-proxy.adapter';
+import {
+  API_PROXY_MOUNT_PATH,
+  LOCAL_MEDIA_MOUNT_PATH,
+  readGatewayUrl,
+  readLocalMediaOrigin,
+  REDIRECT_PROXY_ROUTE,
+  UPSTREAM_TIMEOUT_MS,
+} from './server/api-proxy.config';
+import { createLocalMediaProxy } from './server/media-proxy.adapter';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+/**
+ * Same-origin API: el navegador llama a `/api/v1/...` en este servidor y se reenvía al gateway
+ * (`API_GATEWAY_URL`). Va antes de `express.static` y del renderizado de Angular.
+ */
+const gatewayProxy = createApiProxy({
+  gatewayUrl: readGatewayUrl(process.env),
+  timeoutMs: UPSTREAM_TIMEOUT_MS,
+});
+app.use(API_PROXY_MOUNT_PATH, gatewayProxy);
+/** Solo con segmento: `/go` a secas sigue siendo la página de un usuario llamado `go`. */
+app.get(REDIRECT_PROXY_ROUTE, gatewayProxy);
+const localMediaOrigin = readLocalMediaOrigin(process.env);
+if (localMediaOrigin !== undefined) {
+  app.use(
+    LOCAL_MEDIA_MOUNT_PATH,
+    createLocalMediaProxy({ targetOrigin: localMediaOrigin, timeoutMs: UPSTREAM_TIMEOUT_MS }),
+  );
+}
 
 /**
  * Example Express Rest API endpoints can be defined here.

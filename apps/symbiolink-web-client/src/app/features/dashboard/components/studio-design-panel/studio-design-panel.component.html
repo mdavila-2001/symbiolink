@@ -1,0 +1,190 @@
+<app-panel
+  title="Estudio visual Canva"
+  [description]="'Personaliza sobre la plantilla base: ' + baseTheme().name + '.'"
+>
+  <app-badge slot="actions" [tone]="canSaveCustom() ? 'accent' : 'neutral'" [label]="quotaBadge()" />
+
+  @if (!canSaveCustom()) {
+    <div class="quota-banner" role="note">
+      <p>
+        Vista previa libre activada. Para guardar y publicar diseños propios en <strong>/{{ 'username' }}</strong>
+        necesitas Plan Pro (1 diseño) o Plan Ultra (5 diseños).
+      </p>
+      <div class="quota-banner__actions">
+        <app-button variant="primary" size="sm" (pressed)="upgradeRequested.emit('PRO')">
+          Activar Pro
+        </app-button>
+        <app-button variant="secondary" size="sm" (pressed)="upgradeRequested.emit('ULTRA')">
+          Activar Ultra
+        </app-button>
+      </div>
+    </div>
+  }
+
+  <div class="studio-groups">
+    <section class="studio-group">
+      <h4 class="studio-group__title">Tipografía y lienzo</h4>
+      <div class="studio-row">
+        <label class="studio-field">
+          <span>Fuente principal</span>
+          <select [value]="tokens().global.fontFamily" (change)="updateGlobal('fontFamily', $event)">
+            @for (font of fontOptions; track font) {
+              <option [value]="font">{{ font }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="color-grid">
+        <label class="color-chip">
+          <span>Fondo</span>
+          <input type="color" [value]="tokens().global.backgroundColor" (input)="updateGlobal('backgroundColor', $event)" />
+        </label>
+        <label class="color-chip">
+          <span>Texto</span>
+          <input type="color" [value]="tokens().global.textColor" (input)="updateGlobal('textColor', $event)" />
+        </label>
+        <label class="color-chip">
+          <span>Acento</span>
+          <input type="color" [value]="tokens().global.accentColor" (input)="updateGlobal('accentColor', $event)" />
+        </label>
+      </div>
+    </section>
+
+    <section class="studio-group">
+      <h4 class="studio-group__title">Botones y tarjetas</h4>
+      <div class="variant-pills" role="group" aria-label="Variante visual de botones">
+        @for (variant of buttonVariants; track variant) {
+          <button
+            type="button"
+            class="variant-pill"
+            [attr.aria-pressed]="tokens().button.variant === variant"
+            (click)="selectButtonVariant(variant)"
+          >
+            {{ variant }}
+          </button>
+        }
+      </div>
+      <div class="color-grid">
+        <label class="color-chip">
+          <span>Tarjeta</span>
+          <input type="color" [value]="tokens().card.backgroundColor" (input)="updateCard('backgroundColor', $event)" />
+        </label>
+        <label class="color-chip">
+          <span>Texto tarj.</span>
+          <input type="color" [value]="tokens().card.textColor" (input)="updateCard('textColor', $event)" />
+        </label>
+        <label class="color-chip">
+          <span>Botón</span>
+          <input type="color" [value]="tokens().button.backgroundColor" (input)="updateButton('backgroundColor', $event)" />
+        </label>
+        <label class="color-chip">
+          <span>Texto btn</span>
+          <input type="color" [value]="tokens().button.textColor" (input)="updateButton('textColor', $event)" />
+        </label>
+      </div>
+      <div class="color-grid">
+        <label class="studio-field">
+          <span>Radio tarjeta</span>
+          <select [value]="tokens().card.borderRadius" (change)="updateCard('borderRadius', $event)">
+            <option value="0px">Recto (0px)</option>
+            <option value="8px">Suave (8px)</option>
+            <option value="14px">Moderno (14px)</option>
+            <option value="22px">Píldora (22px)</option>
+          </select>
+        </label>
+        <label class="studio-field">
+          <span>Radio botón</span>
+          <select [value]="tokens().button.borderRadius" (change)="updateButton('borderRadius', $event)">
+            <option value="4px">Sutil (4px)</option>
+            <option value="8px">Estándar (8px)</option>
+            <option value="9999px">Redondeado (Full)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="studio-group">
+      <h4 class="studio-group__title">Avatar y fondo</h4>
+      <div class="color-grid">
+        <label class="studio-field">
+          <span>Forma avatar</span>
+          <select [value]="tokens().avatar.borderRadius" (change)="updateAvatar('borderRadius', $event)">
+            <option value="9999px">Circular</option>
+            <option value="18px">Squircle</option>
+            <option value="8px">Cuadrado suave</option>
+          </select>
+        </label>
+        <label class="studio-field">
+          <span>Gradiente rápido</span>
+          <select [value]="tokens().backgroundMedia?.type === 'GRADIENT' ? tokens().backgroundMedia?.url : ''" (change)="updateGradientPreset($event)">
+            <option value="">Color sólido</option>
+            <option value="linear-gradient(135deg, #EEF2FF 0%, #F5D0FE 100%)">Aura Editorial</option>
+            <option value="linear-gradient(160deg, #0F172A 0%, #1E1B4B 60%, #312E81 100%)">Medianoche Índigo</option>
+            <option value="radial-gradient(circle at top right, #CCFBF1 0%, #F8FAFC 70%)">Menta Luminosa</option>
+          </select>
+        </label>
+      </div>
+      <app-file-input
+        fieldId="studio-bg-image"
+        label="Imagen de fondo personalizada (MinIO WebP)"
+        [accept]="imageAccept"
+        [maxSizeBytes]="maxBgImageBytes"
+        [disabled]="uploadingImage()"
+        buttonLabel="Subir fondo"
+        (fileSelected)="backgroundUploadRequested.emit($event)"
+      />
+      @if (tokens().backgroundMedia) {
+        <app-button variant="tertiary" size="sm" (pressed)="clearBackgroundMedia()">
+          Quitar fondo multimedia
+        </app-button>
+      }
+    </section>
+
+    <section class="studio-group">
+      <h4 class="studio-group__title">Guardar y aplicar</h4>
+      <label class="studio-field">
+        <span>Nombre de tu diseño</span>
+        <input type="text" [value]="templateName()" (input)="updateTemplateName($event)" maxlength="80" />
+      </label>
+      @if (designError(); as err) {
+        <p class="design-error" role="alert">{{ err }}</p>
+      }
+      <div class="save-actions">
+        @if (activeCustomTemplateId()) {
+          <app-button variant="primary" size="sm" [state]="saving() ? 'loading' : 'idle'" (pressed)="saveDesign(false)">
+            Actualizar diseño activo
+          </app-button>
+        }
+        <app-button
+          [variant]="activeCustomTemplateId() ? 'secondary' : 'primary'"
+          size="sm"
+          [state]="saving() ? 'loading' : 'idle'"
+          (pressed)="saveDesign(true)"
+        >
+          Guardar como diseño propio
+        </app-button>
+        <app-button variant="tertiary" size="sm" [state]="saving() ? 'loading' : 'idle'" (pressed)="resetToBase()">
+          Restablecer a plantilla base
+        </app-button>
+      </div>
+
+      @if (customTemplates().length > 0) {
+        <ul class="saved-list">
+          @for (item of customTemplates(); track item.id) {
+            <li class="saved-item" [class.saved-item--active]="item.id === activeCustomTemplateId()">
+              <span>{{ item.name }}</span>
+              <div class="saved-item__actions">
+                <button type="button" class="saved-btn" (click)="customTemplateApplied.emit(item.id)">
+                  {{ item.id === activeCustomTemplateId() ? 'Activo' : 'Aplicar' }}
+                </button>
+                <button type="button" class="saved-btn saved-btn--danger" (click)="customTemplateDeleted.emit(item.id)">
+                  Eliminar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</app-panel>

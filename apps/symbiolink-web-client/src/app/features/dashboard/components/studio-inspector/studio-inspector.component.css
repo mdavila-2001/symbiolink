@@ -1,0 +1,96 @@
+.inspector-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-3);
+}
+
+.inspector-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-2);
+}
+
+.inspector-clicks {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+.inspector-note {
+  margin: 0;
+  font-size: var(--sl-text-sm);
+  line-height: var(--sl-leading-relaxed);
+  color: var(--sl-color-ink-secondary);
+}
+
+.inspector-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+  font-size: var(--sl-text-xs);
+  font-weight: var(--sl-weight-medium);
+  color: var(--sl-color-ink-secondary);
+}
+
+.inspector-field input,
+.inspector-field textarea {
+  padding: var(--sl-space-2) var(--sl-space-3);
+  border: var(--sl-border-width-strong) solid var(--sl-color-border-strong);
+  border-radius: var(--sl-radius-sm);
+  background: var(--sl-color-surface);
+  color: var(--sl-color-ink);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+}
+
+.inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sl-space-2);
+}
+
+.starter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sl-space-2-5);
+}
+
+.starter-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sl-space-1);
+  padding: var(--sl-space-3);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  border-radius: var(--sl-radius-md);
+  background: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--sl-duration-base) var(--sl-ease-standard),
+    background-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+.starter-card strong {
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+}
+
+.starter-card span {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+@media (hover: hover) {
+  .starter-card:hover {
+    border-color: var(--sl-color-primary);
+    background: var(--sl-color-surface);
+  }
+}
+
+.starter-card:focus-visible {
+  outline: 2px solid var(--sl-color-primary);
+  outline-offset: 2px;
+}

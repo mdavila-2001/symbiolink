@@ -1,0 +1,31 @@
+<a
+  class="row"
+  [class.row--compact]="density() === 'compact'"
+  [class.row--featured]="featured()"
+  [href]="href()"
+  [attr.target]="external() ? '_blank' : null"
+  [attr.rel]="external() ? 'noopener noreferrer' : null"
+>
+  <span class="row__lead">
+    @if (hasSourceIcon()) {
+      <app-source-icon
+        [iconKey]="iconKey()"
+        [iconUrl]="iconUrl()"
+        [brandColor]="brandColor()"
+        [size]="density() === 'compact' ? 'sm' : 'md'"
+      />
+    }
+    <span class="row__text">
+      <span class="row__title">{{ title() }}</span>
+      @if (subtitle()) {
+        <span class="row__subtitle" [attr.title]="subtitle()">{{ subtitle() }}</span>
+      }
+      @if (meta()) {
+        <span class="row__meta">{{ meta() }}</span>
+      }
+    </span>
+  </span>
+  @if (actionLabel()) {
+    <span class="row__cta">{{ actionLabel() }}</span>
+  }
+</a>

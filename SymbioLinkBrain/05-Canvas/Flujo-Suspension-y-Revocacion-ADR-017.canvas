@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {"id": "admin", "type": "text", "text": "**web-client (/admin)**\n`ROLE_ADMIN` suspende o reactiva cuenta", "x": -720, "y": 0, "width": 240, "height": 100, "color": "6"},
+    {"id": "gateway", "type": "text", "text": "**api-gateway :3000**\n`JwtAuthGuard`:\n1. `EXISTS jwt:blacklist:<jti> jwt:account:blocked:<sub>`\n2. Exige `ROLE_ADMIN` en `/api/v1/admin/**`", "x": -400, "y": -20, "width": 320, "height": 150, "color": "5"},
+    {"id": "controller", "type": "text", "text": "**AdminAccountController**\n`GET /api/v1/admin/users`\n`PATCH /api/v1/admin/users/:id/suspend`\n`PATCH /api/v1/admin/users/:id/reactivate`", "x": 0, "y": -20, "width": 300, "height": 140, "color": "4"},
+    {"id": "usecases", "type": "text", "text": "**Casos de uso (`ms-identity`)**\n`SuspendAccountUseCase`\n`ReactivateAccountUseCase`\n`ListAccountsUseCase`", "x": 360, "y": -20, "width": 280, "height": 130, "color": "4"},
+    {"id": "db", "type": "text", "text": "**NeonDB `symbiolink_identity_db`**\n`accounts.status = SUSPENDED | ACTIVE`\nRevoca `refresh_sessions` activas\nInserta evento en `outbox_messages` (1 TX)", "x": 720, "y": -140, "width": 310, "height": 150, "color": "3"},
+    {"id": "redis", "type": "text", "text": "**Redis (Fail-Closed)**\nSuspend: `SET jwt:account:blocked:<sub_id> 1 EX 900`\nReactivate: `DEL jwt:account:blocked:<sub_id>`", "x": 720, "y": 60, "width": 310, "height": 120, "color": "1"},
+    {"id": "relay", "type": "text", "text": "**OutboxRelay (`ms-identity`)**\nPublica `identity.user.suspended` /\n`identity.user.reactivated`", "x": 360, "y": 230, "width": 280, "height": 110, "color": "4"},
+    {"id": "rabbit", "type": "text", "text": "**RabbitMQ `symbiolink.events.topic`**\nCola `profile.user-moderation.queue`", "x": 720, "y": 230, "width": 310, "height": 110, "color": "2"},
+    {"id": "profile", "type": "text", "text": "**ms-profile**\nSuspende/reactiva perfiles de la cuenta\nFachada pública `/:username` responde `404` + `noindex`", "x": 1100, "y": 230, "width": 320, "height": 120, "color": "6"}
+  ],
+  "edges": [
+    {"id": "e1", "fromNode": "admin", "fromSide": "right", "toNode": "gateway", "toSide": "left", "label": "Bearer JWT"},
+    {"id": "e2", "fromNode": "gateway", "fromSide": "right", "toNode": "controller", "toSide": "left", "label": "X-Account-Id + X-User-Role"},
+    {"id": "e3", "fromNode": "controller", "fromSide": "right", "toNode": "usecases", "toSide": "left"},
+    {"id": "e4", "fromNode": "usecases", "fromSide": "right", "toNode": "db", "toSide": "left", "label": "PESSIMISTIC_WRITE + Outbox"},
+    {"id": "e5", "fromNode": "usecases", "fromSide": "right", "toNode": "redis", "toSide": "left", "label": "SET EX 900 / DEL"},
+    {"id": "e6", "fromNode": "gateway", "fromSide": "bottom", "toNode": "redis", "toSide": "left", "label": "EXISTS (1 round-trip)"},
+    {"id": "e7", "fromNode": "db", "fromSide": "bottom", "toNode": "relay", "toSide": "top", "label": "SKIP LOCKED"},
+    {"id": "e8", "fromNode": "relay", "fromSide": "right", "toNode": "rabbit", "toSide": "left", "label": "AMQP confirm"},
+    {"id": "e9", "fromNode": "rabbit", "fromSide": "right", "toNode": "profile", "toSide": "left", "label": "inbox idempotente"}
+  ]
+}
