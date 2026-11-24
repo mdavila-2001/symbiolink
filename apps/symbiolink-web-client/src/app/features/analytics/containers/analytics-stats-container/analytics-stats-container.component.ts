@@ -39,8 +39,11 @@ import {
   QuotaUpgradeModalComponent,
   SkeletonLoaderComponent,
 } from '../../../../shared/components/view-states';
+import { StudioSectionTab } from '../../../../core/models/studio.model';
+import { ThemeEngineService } from '../../../../core/services/theme-engine.service';
 import { AnalyticsDailyChartComponent } from '../../components/analytics-daily-chart/analytics-daily-chart.component';
 import { AnalyticsTopLinksComponent } from '../../components/analytics-top-links/analytics-top-links.component';
+import { DashboardQuickActionsComponent } from '../../../dashboard/components/dashboard-quick-actions/dashboard-quick-actions.component';
 
 const PAGE_TITLE = 'Analíticas y Rendimiento | SymbioLink Studio';
 const ROBOTS_NOINDEX = 'noindex, nofollow';
@@ -60,6 +63,7 @@ const ROBOTS_NOINDEX = 'noindex, nofollow';
     DateInputComponent,
     AnalyticsDailyChartComponent,
     AnalyticsTopLinksComponent,
+    DashboardQuickActionsComponent,
     SkeletonLoaderComponent,
     EmptyStateCardComponent,
     QuotaUpgradeModalComponent,
@@ -204,8 +208,14 @@ export class AnalyticsStatsContainerComponent implements OnInit {
     return this.loadDashboard(this.customFrom(), this.customTo());
   }
 
+  protected readonly themeEngine = inject(ThemeEngineService);
+
   protected goToStudio(): void {
     void this.router.navigateByUrl('/dashboard');
+  }
+
+  protected goToStudioTab(tab: StudioSectionTab): void {
+    void this.router.navigate(['/dashboard'], { queryParams: { tab } });
   }
 
   protected async handleLogout(): Promise<void> {

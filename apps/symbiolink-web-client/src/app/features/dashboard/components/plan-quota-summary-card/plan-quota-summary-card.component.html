@@ -1,0 +1,40 @@
+<app-panel
+  title="Plan y cuotas"
+  [description]="'Suscripción actual · ' + quota().monthlyPriceLabel"
+>
+  <app-badge slot="actions" tone="accent" [label]="'Plan ' + quota().planCode" />
+
+  <div class="quota-list">
+    <div class="quota-row">
+      <div class="quota-row__head">
+        <span class="quota-row__label">Perfiles creados</span>
+        <span class="quota-row__value sl-tabular">{{ profilesLabel() }}</span>
+      </div>
+      <div class="quota-bar" aria-hidden="true">
+        <span class="quota-bar__fill" [style.width.%]="profilesPercent()"></span>
+      </div>
+    </div>
+
+    <div class="quota-row">
+      <div class="quota-row__head">
+        <span class="quota-row__label">Enlaces activos</span>
+        <span class="quota-row__value sl-tabular">{{ linksLabel() }}</span>
+      </div>
+      <div class="quota-bar" aria-hidden="true">
+        <span class="quota-bar__fill" [style.width.%]="linksPercent()"></span>
+      </div>
+    </div>
+  </div>
+
+  <div slot="footer" class="quota-actions">
+    @if (isBasicPlan()) {
+      <app-button variant="primary" size="sm" (pressed)="planChangeRequested.emit(upgradeTarget)">
+        Actualizar a PRO
+      </app-button>
+    } @else {
+      <app-button variant="secondary" size="sm" (pressed)="manageSubscriptionRequested.emit()">
+        Gestionar suscripción y reembolsos
+      </app-button>
+    }
+  </div>
+</app-panel>

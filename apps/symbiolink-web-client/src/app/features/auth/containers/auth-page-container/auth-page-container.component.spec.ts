@@ -54,4 +54,13 @@ describe('AuthPageContainerComponent', () => {
     expect(TestBed.inject(Title).getTitle()).toContain('Onboarding');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
   });
+
+  it('Given the loaded auth page, When rendered, Then it shows the 3 onboarding steps without any fake profile showcase card', async () => {
+    const fixture = await render();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelectorAll('.auth__step')).toHaveLength(3);
+    expect(root.querySelector('.showcase-card')).toBeNull();
+    expect(root.textContent).not.toContain('Valeria Montes');
+  });
 });

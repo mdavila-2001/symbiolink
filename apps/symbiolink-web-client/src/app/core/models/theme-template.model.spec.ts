@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ThemeEngineService } from '../services/theme-engine.service';
 import {
   DEFAULT_TEMPLATE_ID,
+  formatThemeFontLabel,
   isTemplateCategoryFilter,
+  matchesThemeFilters,
+  resolveThemeTone,
   TEMPLATE_CATEGORY_TABS,
   templateAvailabilityFor,
   toThemeCssVariables,
@@ -87,5 +90,26 @@ describe('theme-template.model', () => {
     });
     expect(outlineOnLightVars['--theme-btn-bg']).toBe('transparent');
     expect(outlineOnLightVars['--theme-btn-ink']).toBe('#111827');
+  });
+
+  it('Given foundational themes, When tone and font helpers run, Then tones and primary font names resolve cleanly', () => {
+    const engine = catalog();
+    expect(resolveThemeTone(engine.findById('minimal'))).toBe('LIGHT');
+    expect(resolveThemeTone(engine.findById('dark'))).toBe('DARK');
+    expect(resolveThemeTone(engine.findById('obsidian-neon'))).toBe('DARK');
+    expect(formatThemeFontLabel('Plus Jakarta Sans, Inter, sans-serif')).toBe('Plus Jakarta Sans');
+  });
+
+  it('Given combined filters and query, When matchesThemeFilters runs, Then only matching templates pass', () => {
+    const all = catalog().catalog();
+    const darkProOnly = all.filter((theme) =>
+      matchesThemeFilters(theme, { category: 'ALL', tone: 'DARK', plan: 'PRO', query: 'obsidian' }),
+    );
+    expect(darkProOnly.map((t) => t.id)).toEqual(['obsidian-neon']);
+
+    const freeLight = all.filter((theme) =>
+      matchesThemeFilters(theme, { category: 'ALL', tone: 'LIGHT', plan: 'FREE', query: '' }),
+    );
+    expect(freeLight.map((t) => t.id)).toEqual(['minimal']);
   });
 });

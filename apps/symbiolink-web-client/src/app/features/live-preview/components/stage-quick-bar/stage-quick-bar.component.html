@@ -1,0 +1,36 @@
+<div class="stage-quick-bar" role="toolbar" aria-label="Acciones rápidas del elemento">
+  <button
+    type="button"
+    class="quick-btn"
+    [disabled]="disabled()"
+    aria-label="Mover arriba"
+    (click)="moveUp.emit()"
+  >
+    ↑
+  </button>
+  <button
+    type="button"
+    class="quick-btn"
+    [disabled]="disabled()"
+    aria-label="Mover abajo"
+    (click)="moveDown.emit()"
+  >
+    ↓
+  </button>
+  @if (category() === 'LINK') {
+    <button type="button" class="quick-btn" [disabled]="disabled()" (click)="duplicate.emit()">
+      Duplicar
+    </button>
+  }
+  <button type="button" class="quick-btn" [disabled]="disabled()" (click)="toggleHide.emit()">
+    Ocultar
+  </button>
+  <button
+    type="button"
+    class="quick-btn quick-btn--danger"
+    [disabled]="disabled()"
+    (click)="remove.emit()"
+  >
+    Eliminar
+  </button>
+</div>

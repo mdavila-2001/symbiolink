@@ -159,3 +159,33 @@ describe('WorkspaceFacadeService subscription lifecycle signals', () => {
     expect(facade.currentPeriodEnd()).toBe('2026-12-01T10:00:00Z');
   });
 });
+
+describe('WorkspaceFacadeService ephemeral theme preview', () => {
+  it('Given a catalog preview, When switching profile, Then ephemeral theme preview resets cleanly', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    const active = facade.activeTheme();
+    facade.previewCatalogTemplate({ ...active, id: 'creator', name: 'Creator Vibrant', isPremium: true });
+
+    expect(facade.previewingTemplate()?.id).toBe('creator');
+    expect(facade.activeProfile().activeTemplateId).toBe('minimal');
+
+    facade.selectProfile('prf-other');
+    expect(facade.previewingTemplate()).toBeNull();
+    expect(facade.customTemplateDraftTokens()).toBeNull();
+  });
+
+  it('Given a BASICO user previewing a PRO theme, When selecting it to apply, Then quota locks and ephemeral preview clears', () => {
+    TestBed.configureTestingModule({});
+    const facade = TestBed.inject(WorkspaceFacadeService);
+    const active = facade.activeTheme();
+    const proTheme = { ...active, id: 'creator', name: 'Creator Vibrant', isPremium: true };
+    facade.previewCatalogTemplate(proTheme);
+    expect(facade.previewingTemplate()?.id).toBe('creator');
+
+    facade.selectTemplate(proTheme);
+    expect(facade.viewState()).toBe('QUOTA_LOCKED_403');
+    expect(facade.previewingTemplate()).toBeNull();
+    expect(facade.activeProfile().activeTemplateId).toBe('minimal');
+  });
+});

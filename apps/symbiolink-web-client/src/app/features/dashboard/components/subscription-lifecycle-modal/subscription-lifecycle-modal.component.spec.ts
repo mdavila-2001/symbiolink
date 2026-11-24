@@ -92,7 +92,7 @@ describe('SubscriptionLifecycleModalComponent', () => {
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]');
     expect(dialog.textContent).toContain('Fin del ciclo actual: 2026-12-01');
     expect(dialog.textContent).toContain('$9.99 USD');
-    expect(dialog.textContent).toContain('10 día(s) desde paidAt');
+    expect(dialog.textContent).toContain('10 día(s) desde el pago confirmado');
     expect(dialog.textContent).toContain('$6.66 USD');
     expect(dialog.textContent).toContain('Prorrateo (30 días)');
 

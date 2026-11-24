@@ -3,11 +3,13 @@ import { ControlSize, InteractiveState } from '../atoms.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger';
+export type ButtonLayout = 'inline' | 'block';
 
 @Component({
   selector: 'app-button',
   standalone: true,
   imports: [SpinnerComponent],
+  host: { '[attr.data-layout]': 'layout()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './button.component.html',
   styleUrl: './button.component.css',
@@ -15,6 +17,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger';
 export class ButtonComponent {
   readonly variant = input<ButtonVariant>('primary');
   readonly size = input<ControlSize>('md');
+  readonly layout = input<ButtonLayout>('inline');
   readonly state = input<InteractiveState>('idle');
   readonly type = input<'button' | 'submit'>('button');
   readonly loadingLabel = input<string>('Procesando');

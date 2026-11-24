@@ -9,27 +9,38 @@
   >
     <div class="lifecycle-dialog">
       <header class="lifecycle-dialog__header">
-        <div>
-          <h2 id="lifecycle-dialog-title" class="lifecycle-dialog__title">
-            Ciclo de vida de la suscripción y reembolsos
-          </h2>
+        <div class="lifecycle-dialog__head-copy">
+          <div class="lifecycle-dialog__title-row">
+            <h2 id="lifecycle-dialog-title" class="lifecycle-dialog__title">
+              Ciclo de vida de la suscripción y reembolsos
+            </h2>
+            <app-badge tone="accent" [label]="planBadgeLabel()" />
+          </div>
           <p class="lifecycle-dialog__subtitle">
             Gestiona la cancelación a fin de ciclo o solicita una devolución según la política vigente.
           </p>
         </div>
-        <app-badge tone="accent" [label]="planBadgeLabel()" />
+        <button
+          type="button"
+          class="lifecycle-dialog__close"
+          aria-label="Cerrar modal de suscripción"
+          [disabled]="isSubmitting()"
+          (click)="handleClose()"
+        >
+          ✕
+        </button>
       </header>
 
       <div class="lifecycle-dialog__sections" aria-live="polite">
         <app-panel
           tone="subtle"
-          title="1. Cancelación programada a fin de ciclo (US-12)"
-          description="La cancelación voluntaria conserva tus beneficios vigentes hasta el cierre del periodo de facturación sin realizar un downgrade inmediato."
+          title="1. Cancelación programada a fin de ciclo"
+          description="La cancelación voluntaria conserva tus beneficios vigentes hasta el cierre del periodo de facturación sin realizar un cambio inmediato."
         >
           <app-badge slot="actions" [tone]="cancelSectionBadgeTone()" [label]="cancelSectionBadge()" />
           <p class="lifecycle-dialog__note">{{ periodEndSummary() }}</p>
           <p class="lifecycle-dialog__note">
-            Al vencer el ciclo, la cascada ajustará el perfil al Plan Básico: marca visible, tema minimal, limpieza de programaciones y hasta 5 enlaces activos por orden sin eliminar ninguno.
+            Al finalizar el periodo pagado, tu cuenta pasará automáticamente al Plan Básico: marca visible, tema minimalista, limpieza de horarios programados y hasta 5 enlaces activos sin perder ninguno de tus enlaces guardados.
           </p>
 
           @if (pendingAction() === 'CANCEL') {
@@ -67,8 +78,8 @@
 
         <app-panel
           tone="subtle"
-          title="2. Reembolso de suscripción (US-17)"
-          description="Política PO: 100 % de devolución hasta 48 horas desde paidAt; prorrateo monto × (30 − días usados) / 30 truncado a centavos enteros después."
+          title="2. Reembolso y devolución proporcional"
+          description="Devolución del 100 % durante las primeras 48 horas desde la confirmación del pago; pasado ese plazo, se calcula el reembolso proporcional sobre los días restantes del ciclo de 30 días."
         >
           <app-badge slot="actions" [label]="policyBadgeLabel()" />
 

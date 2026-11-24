@@ -81,7 +81,11 @@
         />
       }
       @case ('LOADED') {
-        <div class="studio__grid">
+        <div
+          class="studio__grid"
+          [class.studio__grid--single]="activeTab() === 'LINKS'"
+          [class.studio__grid--two-col]="isTwoColumnTab()"
+        >
           <div class="studio__column">
             @switch (activeTab()) {
               @case ('LINKS') {
@@ -90,10 +94,10 @@
                   (linkCreated)="facade.addLinkNode($event)"
                 />
                 <app-panel
-                  title="Nodos ordenados en el perfil activo"
-                  description="Comandos explícitos de ordenamiento y visibilidad conectados al espejo móvil."
+                  title="Enlaces publicados"
+                  description="Arrastra o usa las flechas para ordenar tus enlaces y controla su visibilidad en tiempo real."
                 >
-                  <app-badge slot="actions" [label]="facade.nodes().length + ' nodos en árbol'" />
+                  <app-badge slot="actions" [label]="facade.nodes().length + ' activos en árbol'" />
                   @if (facade.nodes().length > 0) {
                     <div class="clicks-summary">
                       <span class="sl-tabular">
@@ -159,12 +163,23 @@
                 />
               }
               @case ('THEMES') {
+                @if (facade.themeNotice(); as themeNotice) {
+                  <div class="theme-notice" role="status" aria-live="polite">
+                    <span>{{ themeNotice }}</span>
+                    <app-button variant="tertiary" size="sm" (pressed)="facade.dismissThemeNotice()">
+                      Entendido
+                    </app-button>
+                  </div>
+                }
                 <app-template-selector
-                  [templates]="filteredTemplates()"
+                  [templates]="catalogTemplates()"
                   [activeTemplateId]="facade.activeProfile().activeTemplateId"
                   [activeCategory]="categoryFilter()"
                   [currentPlan]="facade.quota().planCode"
+                  [previewingTemplateId]="facade.previewingTemplate()?.id ?? null"
                   (categorySelected)="categoryFilter.set($event)"
+                  (templatePreviewed)="facade.previewCatalogTemplate($event)"
+                  (previewCleared)="facade.clearTemplatePreview()"
                   (templateSelected)="facade.selectTemplate($event)"
                 />
               }
@@ -210,89 +225,120 @@
             }
           </div>
 
-          <app-live-device-preview
-            class="studio__stage"
-            [profile]="facade.activeProfile()"
-            [nodes]="facade.nodes()"
-            [blocks]="facade.blocks()"
-            [socialLinks]="facade.socialLinks()"
-            [theme]="facade.activeTheme()"
-            [themeVariables]="themeVariables()"
-            [activeDesignName]="facade.activeCustomTemplate()?.name ?? null"
-            [interactive]="true"
-            [selectedItemId]="selectedStageItem()?.id ?? null"
-            [clicksByTargetId]="facade.clicksByTargetId()"
-            [saving]="facade.savingBlocks() || facade.savingProfileDetails()"
-            (itemSelected)="handleStageSelect($event)"
-            (quickMoveUp)="handleStageMove($event, -1)"
-            (quickMoveDown)="handleStageMove($event, 1)"
-            (quickToggleHide)="handleStageToggleHide($event)"
-            (quickDuplicateLink)="facade.duplicateLinkNode($event)"
-            (quickDelete)="handleStageDelete($event)"
-            (quickReorderLinks)="facade.reorderNodes($event.sourceId, $event.targetId)"
-          />
-
-          <aside class="studio__inspector" aria-label="Inspector y estudio visual">
-            <div class="inspector-tabs" role="tablist" aria-label="Modo del panel derecho">
-              <button
-                type="button"
-                role="tab"
-                class="inspector-tab"
-                [attr.aria-selected]="rightInspectorMode() === 'ELEMENT' || activeTab() === 'DESIGN'"
-                (click)="setInspectorMode('ELEMENT')"
-              >
-                Inspector de elemento
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="inspector-tab"
-                [attr.aria-selected]="rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN'"
-                (click)="setInspectorMode('STYLE')"
-              >
-                Estilo Canva
-              </button>
+          @if (activeTab() !== 'LINKS') {
+            <div class="studio__stage-column">
+              @if (activeTab() === 'THEMES' && facade.previewingTemplate(); as previewTheme) {
+                <div class="stage-preview-banner" role="status" aria-live="polite">
+                  <div class="stage-preview-banner__info">
+                    <strong>{{ previewTheme.name }}</strong>
+                    <span>
+                      {{ previewTheme.isPremium ? 'Tema Pro · vista previa' : 'Incluido en Básico' }} ·
+                      Guardado: {{ facade.activeTheme().name }}
+                    </span>
+                  </div>
+                  <div class="stage-preview-banner__actions">
+                    <app-button variant="secondary" size="sm" (pressed)="facade.clearTemplatePreview()">
+                      Restaurar
+                    </app-button>
+                    <app-button variant="primary" size="sm" (pressed)="facade.selectTemplate(previewTheme)">
+                      {{ previewTheme.isPremium && facade.quota().planCode === 'BASICO' ? 'Activar con Pro' : 'Aplicar tema' }}
+                    </app-button>
+                  </div>
+                </div>
+              }
+              <app-live-device-preview
+                class="studio__stage"
+                [profile]="facade.activeProfile()"
+                [nodes]="facade.nodes()"
+                [blocks]="facade.blocks()"
+                [socialLinks]="facade.socialLinks()"
+                [theme]="displayedPreviewTheme()"
+                [themeVariables]="themeVariables()"
+                [activeDesignName]="previewActiveDesignName()"
+                [interactive]="showInspector()"
+                [selectedItemId]="selectedStageItem()?.id ?? null"
+                [clicksByTargetId]="facade.clicksByTargetId()"
+                [saving]="facade.savingBlocks() || facade.savingProfileDetails()"
+                (itemSelected)="handleStageSelect($event)"
+                (quickMoveUp)="handleStageMove($event, -1)"
+                (quickMoveDown)="handleStageMove($event, 1)"
+                (quickToggleHide)="handleStageToggleHide($event)"
+                (quickDuplicateLink)="facade.duplicateLinkNode($event)"
+                (quickDelete)="handleStageDelete($event)"
+                (quickReorderLinks)="facade.reorderNodes($event.sourceId, $event.targetId)"
+              />
             </div>
 
-            @if (rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN') {
-              <app-studio-design-panel
-                [baseTheme]="facade.activeTheme()"
-                [activeTokens]="facade.effectiveThemeTokens()"
-                [customTemplates]="facade.customTemplates()"
-                [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
-                [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
-                [saving]="facade.savingCustomTemplate()"
-                [uploadingImage]="uploadingStudioBg()"
-                [uploadedBgUrl]="studioBgUploadUrl()"
-                [currentPlan]="facade.quota().planCode"
-                (tokensPreviewed)="handlePreviewTokens($event)"
-                (customTemplateSaved)="handleSaveCustomTemplate($event)"
-                (customTemplateApplied)="facade.applyCustomTemplate($event)"
-                (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
-                (resetToBaseRequested)="facade.resetToBaseTemplate()"
-                (backgroundUploadRequested)="handleStudioBgUpload($event)"
-                (upgradeRequested)="changePlan($event)"
+            @if (showInspector()) {
+              <aside class="studio__inspector" aria-label="Inspector y estudio visual">
+              <div class="inspector-tabs" role="tablist" aria-label="Modo del panel derecho">
+                <button
+                  type="button"
+                  role="tab"
+                  class="inspector-tab"
+                  [attr.aria-selected]="rightInspectorMode() === 'ELEMENT' || activeTab() === 'DESIGN'"
+                  (click)="setInspectorMode('ELEMENT')"
+                >
+                  Inspector de elemento
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="inspector-tab"
+                  [attr.aria-selected]="rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN'"
+                  (click)="setInspectorMode('STYLE')"
+                >
+                  Estilo Canva
+                </button>
+              </div>
+
+              @if (rightInspectorMode() === 'STYLE' && activeTab() !== 'DESIGN') {
+                <app-studio-design-panel
+                  [baseTheme]="facade.activeTheme()"
+                  [activeTokens]="facade.effectiveThemeTokens()"
+                  [customTemplates]="facade.customTemplates()"
+                  [activeCustomTemplateId]="facade.activeProfile().customTemplateId"
+                  [maxCustomTemplates]="facade.maxCustomTemplatesQuota()"
+                  [saving]="facade.savingCustomTemplate()"
+                  [uploadingImage]="uploadingStudioBg()"
+                  [uploadedBgUrl]="studioBgUploadUrl()"
+                  [currentPlan]="facade.quota().planCode"
+                  (tokensPreviewed)="handlePreviewTokens($event)"
+                  (customTemplateSaved)="handleSaveCustomTemplate($event)"
+                  (customTemplateApplied)="facade.applyCustomTemplate($event)"
+                  (customTemplateDeleted)="facade.deleteCustomTemplate($event)"
+                  (resetToBaseRequested)="facade.resetToBaseTemplate()"
+                  (backgroundUploadRequested)="handleStudioBgUpload($event)"
+                  (upgradeRequested)="changePlan($event)"
+                />
+              } @else {
+                <app-studio-inspector
+                  [selectedCategory]="selectedStageItem()?.category ?? null"
+                  [profile]="facade.activeProfile()"
+                  [selectedLink]="selectedLink()"
+                  [selectedBlock]="selectedBlock()"
+                  [socialLinksCount]="facade.socialLinks().length"
+                  [clicksCount]="selectedClicksCount()"
+                  [saving]="facade.savingProfileDetails() || facade.savingBlocks()"
+                  (openSectionRequested)="selectStudioTab($event)"
+                  (profileSaved)="facade.updateProfileDetails($event)"
+                  (linkSaved)="handleUpdateLink($event)"
+                  (linkToggledActive)="$event.currentlyActive ? facade.deactivateNode($event.id) : facade.activateNode($event.id)"
+                  (linkDeleted)="facade.removeNode($event)"
+                  (blockToggledActive)="facade.updateContentBlock($event.id, { active: !$event.currentlyActive })"
+                  (blockDeleted)="facade.deleteContentBlock($event)"
+                  (selectionCleared)="selectedStageItem.set(null)"
+                />
+              }
+
+              <app-plan-quota-summary-card
+                [quota]="facade.quota()"
+                (planChangeRequested)="changePlan($event)"
+                (manageSubscriptionRequested)="openLifecycleModal()"
               />
-            } @else {
-              <app-studio-inspector
-                [selectedCategory]="selectedStageItem()?.category ?? null"
-                [profile]="facade.activeProfile()"
-                [selectedLink]="selectedLink()"
-                [selectedBlock]="selectedBlock()"
-                [socialLinksCount]="facade.socialLinks().length"
-                [clicksCount]="selectedClicksCount()"
-                [saving]="facade.savingProfileDetails() || facade.savingBlocks()"
-                (openSectionRequested)="selectStudioTab($event)"
-                (profileSaved)="facade.updateProfileDetails($event)"
-                (linkSaved)="handleUpdateLink($event)"
-                (linkToggledActive)="$event.currentlyActive ? facade.deactivateNode($event.id) : facade.activateNode($event.id)"
-                (linkDeleted)="facade.removeNode($event)"
-                (blockToggledActive)="facade.updateContentBlock($event.id, { active: !$event.currentlyActive })"
-                (blockDeleted)="facade.deleteContentBlock($event)"
-                (selectionCleared)="selectedStageItem.set(null)"
-              />
+              </aside>
             }
-          </aside>
+          }
         </div>
       }
     }

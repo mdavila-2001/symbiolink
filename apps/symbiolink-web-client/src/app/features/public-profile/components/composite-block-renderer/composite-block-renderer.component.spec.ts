@@ -92,6 +92,26 @@ describe('CompositeBlockRendererComponent', () => {
     );
   });
 
+  it('Given a SOCIAL_GROUP with long GitHub and LinkedIn URLs, When rendered, Then rows preserve /go href, Abrir CTA and full URL title', async () => {
+    const githubUrl = 'https://github.com/usuario-con-nombre-muy-largo-symbiolink';
+    const linkedinUrl = 'https://www.linkedin.com/in/usuario-con-perfil-profesional-muy-largo';
+    const root = await render({
+      ...SOCIAL,
+      channels: [
+        { platformName: 'GitHub', handleLabel: githubUrl, redirectSlug: '/go/gh-long' },
+        { platformName: 'LinkedIn', handleLabel: linkedinUrl, redirectSlug: '/go/li-long' },
+      ],
+    });
+
+    const anchors = Array.from(root.querySelectorAll('ul.channels a.row--compact'));
+    expect(anchors.map((a) => a.getAttribute('href'))).toEqual(['/go/gh-long', '/go/li-long']);
+    expect(anchors.map((a) => a.querySelector('.row__cta')?.textContent?.trim())).toEqual(['Abrir', 'Abrir']);
+    expect(anchors.map((a) => a.querySelector('.row__subtitle')?.getAttribute('title'))).toEqual([
+      githubUrl,
+      linkedinUrl,
+    ]);
+  });
+
   it('Given index 2, When rendered, Then the host exposes --sl-stagger-index 2 and the motion class', async () => {
     const root = await render(LINK, 2);
 

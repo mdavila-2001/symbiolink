@@ -5,7 +5,9 @@
 .lifecycle-overlay {
   position: fixed;
   inset: 0;
+  z-index: 1000;
   background-color: var(--sl-color-overlay);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,26 +16,40 @@
 
 .lifecycle-dialog {
   width: 100%;
-  max-width: var(--sl-public-column-width);
+  max-width: 600px;
+  max-height: min(88dvh, 720px);
   background-color: var(--sl-color-surface);
   border: var(--sl-border-width) solid var(--sl-color-border);
-  border-radius: var(--sl-radius-lg);
+  border-radius: var(--sl-radius-xl);
   box-shadow: var(--sl-shadow-dialog);
-  padding: var(--sl-space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--sl-space-5);
-  /* Con la cancelación programada y el reembolso el contenido supera la ventana: que haga scroll dentro del
-     diálogo y no deje el botón de cierre fuera de pantalla. */
-  max-height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .lifecycle-dialog__header {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sl-space-3);
+  padding: var(--sl-space-5) var(--sl-space-6) var(--sl-space-4);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border);
+  background-color: var(--sl-color-surface);
+}
+
+.lifecycle-dialog__head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+  min-width: 0;
+}
+
+.lifecycle-dialog__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sl-space-2-5);
 }
 
 .lifecycle-dialog__title {
@@ -44,12 +60,31 @@
 }
 
 .lifecycle-dialog__subtitle {
-  margin: var(--sl-space-1) 0 0;
+  margin: 0;
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
 }
 
+.lifecycle-dialog__close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sl-control-sm);
+  height: var(--sl-control-sm);
+  border-radius: var(--sl-radius-pill);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  background-color: var(--sl-color-surface-subtle);
+  color: var(--sl-color-ink-secondary);
+  font-size: var(--sl-text-sm);
+  cursor: pointer;
+}
+
 .lifecycle-dialog__sections {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sl-space-5) var(--sl-space-6);
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-4);
@@ -58,25 +93,35 @@
 .lifecycle-dialog__note {
   margin: 0;
   font-size: var(--sl-text-sm);
+  line-height: var(--sl-leading-relaxed);
   color: var(--sl-color-ink-secondary);
 }
 
 .lifecycle-estimate {
   margin: 0;
-  padding: var(--sl-space-3);
-  border-radius: var(--sl-radius-sm);
+  padding: var(--sl-space-3-5) var(--sl-space-4);
+  border-radius: var(--sl-radius-lg);
   background-color: var(--sl-color-surface);
-  border: var(--sl-border-width) solid var(--sl-color-border-subtle);
+  border: var(--sl-border-width) solid var(--sl-color-border);
   display: flex;
   flex-direction: column;
-  gap: var(--sl-space-2);
+  gap: var(--sl-space-2-5);
 }
 
 .lifecycle-estimate__row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--sl-space-3);
+  padding-bottom: var(--sl-space-2);
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border-subtle);
   font-size: var(--sl-text-sm);
   color: var(--sl-color-ink-secondary);
+}
+
+.lifecycle-estimate__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .lifecycle-estimate__row dd {
@@ -86,12 +131,18 @@
 }
 
 .lifecycle-estimate__amount {
+  font-size: var(--sl-text-base);
+  font-weight: var(--sl-weight-bold);
   color: var(--sl-color-primary);
 }
 
 .lifecycle-dialog__footer {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
+  padding: var(--sl-space-3-5) var(--sl-space-6);
+  border-top: var(--sl-border-width) solid var(--sl-color-border);
+  background-color: var(--sl-color-surface-subtle);
 }
 
 .lifecycle-confirm {

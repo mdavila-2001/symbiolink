@@ -1,6 +1,13 @@
 import { BioLinkNode, DividerStyle } from '../../../../core/models/bio-link.model';
 
+export type StageViewportMode = 'mobile' | 'desktop';
+export type StageActionCategory = 'LINK' | 'BLOCK';
 export type PreviewSourceKind = 'LINK' | 'BLOCK' | 'SOCIAL';
+
+export interface StageItemActionEvent {
+  readonly id: string;
+  readonly category: StageActionCategory;
+}
 
 export interface PreviewHeadingRow {
   readonly kind: 'heading';
@@ -28,6 +35,7 @@ export interface PreviewLinkRow {
   readonly href: string;
   readonly title: string;
   readonly actionLabel: string;
+  readonly imageUrl?: string;
   readonly iconKey?: string | null;
   readonly iconUrl?: string | null;
   readonly brandColor?: string | null;
@@ -68,6 +76,7 @@ function rowsFor(node: BioLinkNode): readonly PreviewRow[] {
           href: node.linkUrl ?? node.redirectSlug,
           title: node.title,
           actionLabel: node.imageUrl ? CHANNEL_ACTION_LABEL : MEDIA_ACTION_LABEL,
+          ...(node.imageUrl ? { imageUrl: node.imageUrl } : {}),
         },
       ];
     case 'CONTACT':

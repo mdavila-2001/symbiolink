@@ -27,35 +27,35 @@
         }
       </ul>
     </nav>
-
   </div>
 
   <div class="sidebar__footer">
     @if (isAdmin()) {
-      <app-link-button variant="secondary" layout="block" [routerLink]="['/admin']"
+      <app-link-button variant="secondary" size="sm" layout="block" [routerLink]="['/admin']"
         >Panel de administración</app-link-button
       >
     }
-    <app-link-button variant="secondary" layout="block" [routerLink]="['/dashboard/stats']"
+    <app-link-button variant="secondary" size="sm" layout="block" [routerLink]="['/dashboard/stats']"
       >Analíticas y estadísticas</app-link-button
     >
     <app-link-button
       variant="secondary"
+      size="sm"
       layout="block"
       [routerLink]="['/', activeProfile().username]"
-      >Ver fachada SSR pública</app-link-button
+      >Ver perfil ↗</app-link-button
     >
-    <app-button variant="secondary" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
+    <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit(planChangeTarget())">{{
       planChangeLabel()
     }}</app-button>
     @if (showUltraOption()) {
-      <app-button variant="secondary" (pressed)="planChangeRequested.emit('ULTRA')"
+      <app-button variant="secondary" size="sm" layout="block" (pressed)="planChangeRequested.emit('ULTRA')"
         >Pasar a Plan Ultra</app-button
       >
     }
-    <app-button variant="secondary" (pressed)="manageSubscriptionRequested.emit()"
+    <app-button variant="secondary" size="sm" layout="block" (pressed)="manageSubscriptionRequested.emit()"
       >Ciclo de vida y reembolsos</app-button
     >
-    <app-button variant="tertiary" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
+    <app-button variant="tertiary" size="sm" layout="block" (pressed)="logoutRequested.emit()">Cerrar sesión</app-button>
   </div>
 </aside>

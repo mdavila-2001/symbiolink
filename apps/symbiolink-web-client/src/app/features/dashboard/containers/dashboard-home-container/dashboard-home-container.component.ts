@@ -56,6 +56,7 @@ import { ProfileDetailsFormComponent } from '../../../profiles/components/profil
 import { SocialLinksEditorComponent } from '../../../profiles/components/social-links-editor/social-links-editor.component';
 import { TemplateSelectorComponent } from '../../../themes/components/template-selector/template-selector.component';
 import { DashboardNavbarComponent } from '../../components/dashboard-navbar/dashboard-navbar.component';
+import { PlanQuotaSummaryCardComponent } from '../../components/plan-quota-summary-card/plan-quota-summary-card.component';
 import { StudioDesignPanelComponent } from '../../components/studio-design-panel/studio-design-panel.component';
 import { StudioInspectorComponent } from '../../components/studio-inspector/studio-inspector.component';
 import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
@@ -67,6 +68,7 @@ import { SubscriptionLifecycleModalComponent } from '../../components/subscripti
   imports: [
     RouterLink,
     DashboardNavbarComponent,
+    PlanQuotaSummaryCardComponent,
     SubscriptionAlertBannerComponent,
     SubscriptionLifecycleModalComponent,
     PageHeaderComponent,
@@ -158,13 +160,25 @@ export class DashboardHomeContainerComponent implements OnInit {
   );
 
   protected readonly catalogSize = computed<number>(() => this.themeEngine.catalog().length);
+  protected readonly isTwoColumnTab = computed<boolean>(
+    () => this.activeTab() === 'THEMES' || this.activeTab() === 'PROFILE',
+  );
+  protected readonly showInspector = computed<boolean>(
+    () => this.activeTab() === 'BLOCKS' || this.activeTab() === 'DESIGN',
+  );
+  protected readonly displayedPreviewTheme = computed<ThemeTemplate>(
+    () => this.facade.previewingTemplate() ?? this.facade.activeTheme(),
+  );
+  protected readonly previewActiveDesignName = computed<string | null>(() =>
+    this.facade.previewingTemplate() ? null : (this.facade.activeCustomTemplate()?.name ?? null),
+  );
 
   protected readonly themeVariables = computed<Readonly<Record<string, string>>>(() =>
     this.themeEngine.toCssVariablesMap(this.facade.effectiveThemeTokens()),
   );
 
-  protected readonly filteredTemplates = computed<readonly ThemeTemplate[]>(() =>
-    this.themeEngine.filterByCategory(this.categoryFilter()),
+  protected readonly catalogTemplates = computed<readonly ThemeTemplate[]>(() =>
+    this.themeEngine.catalog(),
   );
 
   protected readonly remainingLinksQuota = computed<number>(() =>
@@ -174,6 +188,7 @@ export class DashboardHomeContainerComponent implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('SymbioLink Studio · Panel del Creador');
     this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    this.applyRequestedTabFromQuery();
     const returnedPaymentId = this.route?.snapshot.queryParamMap.get('payment_id')?.trim();
     const action = returnedPaymentId
       ? () => this.facade.reconcileAfterCheckoutReturn(returnedPaymentId)
@@ -181,7 +196,20 @@ export class DashboardHomeContainerComponent implements OnInit {
     void this.guarded(action);
   }
 
+  private applyRequestedTabFromQuery(): void {
+    const requested = this.route?.snapshot.queryParamMap.get('tab');
+    if (requested === 'LINKS' || requested === 'BLOCKS' || requested === 'THEMES' || requested === 'PROFILE') {
+      this.selectStudioTab(requested);
+    }
+  }
+
   protected selectStudioTab(tab: StudioSectionTab): void {
+    if (tab !== 'THEMES') {
+      if (this.facade.previewingTemplate()) {
+        this.facade.clearTemplatePreview();
+      }
+      this.facade.dismissThemeNotice();
+    }
     this.activeTab.set(tab);
     if (tab === 'THEMES') {
       void this.themeEngine.syncCatalog();

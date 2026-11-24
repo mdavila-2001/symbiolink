@@ -1,5 +1,6 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
 .row {
@@ -7,13 +8,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sl-space-4);
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--sl-public-row-height);
   padding: var(--sl-space-4) var(--sl-space-5);
   border: var(--theme-card-border-width, var(--sl-border-width)) solid var(--theme-card-border, transparent);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--theme-card-radius, var(--sl-radius-xl));
   background-color: var(--theme-card-bg);
   color: var(--theme-card-ink);
-  box-shadow: var(--theme-card-shadow, none);
+  box-shadow: 0 2px 0 0 var(--theme-card-border, transparent), var(--theme-card-shadow, none);
   text-decoration: none;
   transition:
     transform var(--sl-duration-base) var(--sl-ease-standard),
@@ -22,6 +25,7 @@
 }
 
 .row--compact {
+  gap: var(--sl-space-3);
   min-height: var(--sl-touch-target);
   padding: var(--sl-space-2-5) var(--sl-space-3-5);
 }
@@ -30,32 +34,57 @@
   display: flex;
   align-items: center;
   gap: var(--sl-space-3);
+  flex: 1 1 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .row__text {
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-1);
+  flex: 1 1 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .row__title {
+  max-width: 100%;
   font-size: var(--sl-text-lg);
   font-weight: var(--sl-weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .row--compact .row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--sl-text-md);
 }
 
 .row__subtitle {
+  max-width: 100%;
   font-size: var(--sl-text-md);
   opacity: var(--sl-opacity-muted);
+  overflow-wrap: anywhere;
+}
+
+.row--compact .row__subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row__meta {
-  font-size: var(--sl-text-sm);
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: var(--sl-space-1);
+  padding: var(--sl-space-0-5) var(--sl-space-2-5);
+  border-radius: var(--sl-radius-pill);
+  background-color: var(--sl-color-lime);
+  color: var(--sl-color-lime-ink);
+  font-size: var(--sl-text-xs);
   font-weight: var(--sl-weight-bold);
 }
 
@@ -63,6 +92,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   min-height: var(--sl-control-sm);
   padding: var(--sl-space-1-5) var(--sl-space-3-5);
   border: var(--theme-btn-border-width, var(--sl-border-width)) solid var(--theme-btn-border, transparent);

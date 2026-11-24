@@ -5,6 +5,7 @@
     [name]="profile().displayName"
     [alt]="'Fotografía de ' + profile().displayName"
   />
+  <span class="hero__handle">@{{ profile().username }}</span>
   <h1 class="hero__title">{{ profile().displayName }}</h1>
   @if (bioLine(); as summary) {
     <p class="hero__bio">{{ summary }}</p>

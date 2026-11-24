@@ -8,80 +8,115 @@
 }
 
 .block {
-  margin-top: var(--sl-space-24);
+  margin-top: var(--sl-space-7);
 }
 
 .block__heading {
-  margin-bottom: var(--sl-space-5);
-  font-size: var(--sl-text-3xl);
+  margin-bottom: var(--sl-space-3);
+  font-size: var(--sl-text-xl);
   line-height: var(--sl-leading-tight);
   letter-spacing: var(--sl-tracking-tight);
-  font-weight: var(--sl-weight-semibold);
+  font-weight: var(--sl-weight-bold);
   color: var(--theme-ink);
 }
 
 .channels {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--sl-channel-min-width), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--sl-channel-min-width)), 1fr));
   gap: var(--sl-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.channels > li {
+  min-width: 0;
+}
+
 .block__body {
-  margin: var(--sl-space-2) 0 0;
-  color: var(--theme-ink-muted, var(--theme-ink));
-  line-height: 1.5;
+  margin: var(--sl-space-1-5) 0 0;
+  color: var(--theme-ink);
+  opacity: var(--sl-opacity-muted);
+  font-size: var(--sl-text-base);
+  line-height: var(--sl-leading-relaxed);
 }
 
 .block__media {
   margin: 0;
-  padding: var(--sl-space-3);
-  border-radius: var(--theme-card-radius, 12px);
+  padding: var(--sl-space-3-5);
+  border-radius: var(--theme-card-radius, var(--sl-radius-xl));
   background: var(--theme-card-bg);
-  border: 1px solid var(--theme-card-border, transparent);
+  border: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border));
+  box-shadow: var(--theme-card-shadow, var(--sl-shadow-card));
 }
 
 .block__media img {
   display: block;
   width: 100%;
+  aspect-ratio: 16 / 9;
   max-height: 360px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--sl-radius-lg);
 }
 
 .block__caption {
-  margin-top: var(--sl-space-2);
-  font-weight: 500;
+  margin-top: var(--sl-space-3);
+  font-size: var(--sl-text-base);
+  font-weight: var(--sl-weight-semibold);
   color: var(--theme-card-ink, var(--theme-ink));
 }
 
 .block__media-link {
-  display: inline-block;
-  margin-top: var(--sl-space-2);
-  color: var(--theme-accent, var(--theme-ink));
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1-5);
+  margin-top: var(--sl-space-2-5);
+  padding: var(--sl-space-1-5) var(--sl-space-3-5);
+  border-radius: var(--theme-btn-radius, var(--sl-radius-pill));
+  background-color: var(--theme-btn-bg);
+  color: var(--theme-btn-ink);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  text-decoration: none;
+}
+
+.block--contact {
+  padding: var(--sl-space-5);
+  border-radius: var(--theme-card-radius, var(--sl-radius-xl));
+  background: var(--theme-card-bg);
+  border: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border));
+  box-shadow: var(--theme-card-shadow, var(--sl-shadow-card));
 }
 
 .contact-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sl-space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sl-space-2-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .contact-item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  padding: var(--sl-space-2) var(--sl-space-3);
-  border-radius: var(--theme-card-radius, 12px);
-  background: var(--theme-card-bg);
-  border: 1px solid var(--theme-card-border, transparent);
-  color: var(--theme-card-ink, var(--theme-ink));
+  min-height: var(--sl-control-md);
+  padding: var(--sl-space-2) var(--sl-space-3-5);
+  border-radius: var(--sl-radius-lg);
+  background: var(--theme-bg);
+  border: var(--sl-border-width) solid var(--theme-card-border, var(--sl-color-border));
+  color: var(--theme-ink);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-medium);
   text-decoration: none;
+  word-break: break-word;
+  transition: border-color var(--sl-duration-base) var(--sl-ease-standard);
+}
+
+@media (hover: hover) {
+  a.contact-item:hover {
+    border-color: var(--theme-accent);
+  }
 }
 
 .block-divider {
@@ -118,6 +153,6 @@
 
 @media (max-width: 768px) {
   .block {
-    margin-top: var(--sl-space-18);
+    margin-top: var(--sl-space-6);
   }
 }
