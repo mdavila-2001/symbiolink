@@ -10,22 +10,9 @@
 }
 
 .preview-stage__status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sl-space-2);
-  font-size: var(--sl-text-xs);
-  font-weight: var(--sl-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
   color: var(--sl-color-ink-secondary);
-}
-
-.preview-stage__dot {
-  width: var(--sl-space-2);
-  height: var(--sl-space-2);
-  border-radius: var(--sl-radius-pill);
-  background: var(--sl-color-lime);
-  box-shadow: 0 0 0 2px var(--sl-color-lime-border);
 }
 
 .stage-actions {

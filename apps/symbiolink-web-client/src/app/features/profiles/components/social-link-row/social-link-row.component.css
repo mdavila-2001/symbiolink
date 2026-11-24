@@ -4,10 +4,14 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--sl-space-3);
-  padding: var(--sl-space-3);
-  border-radius: var(--sl-radius-sm);
-  border: var(--sl-border-width) solid var(--sl-color-border-subtle);
-  background: var(--sl-color-surface-subtle);
+  padding: var(--sl-space-3) 0;
+  border-bottom: var(--sl-border-width) solid var(--sl-color-border-subtle);
+}
+
+.social-item__name {
+  font-size: var(--sl-text-md);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-ink);
 }
 
 .social-item__info {

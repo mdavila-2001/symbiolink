@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { StudioSectionTab } from '../../../../core/models/studio.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 
 interface QuickActionCard {
@@ -20,7 +19,7 @@ const QUICK_ACTIONS: readonly QuickActionCard[] = [
 @Component({
   selector: 'app-dashboard-quick-actions',
   standalone: true,
-  imports: [BadgeComponent, PanelComponent],
+  imports: [PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-quick-actions.component.html',
   styleUrl: './dashboard-quick-actions.component.css',

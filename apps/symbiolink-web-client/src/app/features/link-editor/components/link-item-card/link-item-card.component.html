@@ -25,12 +25,6 @@
       } @else {
         <app-badge tone="warning" label="Pausado" />
       }
-      @if (scheduleBadge(); as badgeText) {
-        <app-badge tone="accent" [label]="badgeText" />
-      }
-      @if (isTopPerformed() && standardLink()) {
-        <app-badge tone="accent" label="Más interactuado · Top #1" />
-      }
     </div>
 
     <p class="card__meta">
@@ -39,6 +33,12 @@
         <span class="sl-tabular">{{ link.clicksCount }} clics registrados</span>
         @if (totalProfileClicks() > 0 && link.clicksCount > 0) {
           <span class="sl-tabular"> · {{ clickSharePct() }} % del total</span>
+        }
+        @if (scheduleBadge(); as badgeText) {
+          <span> · {{ badgeText }}</span>
+        }
+        @if (isTopPerformed()) {
+          <strong class="card__top-tag"> · Más interactuado · Top #1</strong>
         }
       } @else if (mediaEmbed(); as media) {
         {{ media.episodeLabel }} · {{ media.durationLabel }}

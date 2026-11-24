@@ -9,37 +9,37 @@
    ========================================================================== */
 
 :root {
-  /* ---- Color: superficies (HYBRID Warm Light · Zona B) ---- */
-  --sl-color-canvas: #faf9f5;
+  /* ---- Color: superficies (Gallery Stone Architectural · Zona B) ---- */
+  --sl-color-canvas: #f6f7f9;
   --sl-color-surface: #ffffff;
-  --sl-color-surface-subtle: #f3f2ec;
-  --sl-color-surface-muted: #ebe9e1;
-  --sl-color-surface-disabled: #e8e6de;
+  --sl-color-surface-subtle: #eff1f5;
+  --sl-color-surface-muted: #e5e8ef;
+  --sl-color-surface-disabled: #e2e6ed;
 
   /* ---- Color: tinta tipográfica (todas cumplen WCAG AA 4.5:1 sobre surface y canvas) ---- */
-  --sl-color-ink: #14181f;
-  --sl-color-ink-secondary: #475467;
-  --sl-color-ink-tertiary: #5a6679;
+  --sl-color-ink: #0f172a;
+  --sl-color-ink-secondary: #3e4c5e;
+  --sl-color-ink-tertiary: #526071;
   --sl-color-ink-inverse: #ffffff;
 
   /* ---- Color: bordes ---- */
-  --sl-color-border: #e4e2da;
-  --sl-color-border-subtle: #edece5;
-  --sl-color-border-focus: #4f46e5;
-  --sl-color-border-strong: #878e99; /* borde de controles en reposo (>= 3:1 sobre surface) */
-  --sl-color-border-hover: #5a6679;
+  --sl-color-border: #dce1ea;
+  --sl-color-border-subtle: #e8ecf2;
+  --sl-color-border-focus: #0f4c81;
+  --sl-color-border-strong: #7b8798; /* borde de controles en reposo (>= 3:1 sobre surface) */
+  --sl-color-border-hover: #526071;
 
-  /* ---- Color: escalera de acento primario (Electric Indigo) ---- */
-  --sl-color-primary: #4f46e5;
-  --sl-color-primary-hover: #4338ca;
-  --sl-color-primary-subtle: #eef2ff;
-  --sl-color-primary-border: #c7d2fe;
+  /* ---- Color: escalera de acento primario (Deep Marine Cobalt) ---- */
+  --sl-color-primary: #0f4c81;
+  --sl-color-primary-hover: #0a3963;
+  --sl-color-primary-subtle: #edf4fb;
+  --sl-color-primary-border: #bfd7ed;
 
-  /* ---- Color: acento secundario (Electric Lime · siempre con tinta #14181f) ---- */
-  --sl-color-lime: #bef264;
-  --sl-color-lime-ink: #14181f;
-  --sl-color-lime-border: #a3e635;
-  --sl-color-lime-surface: #ecfccb;
+  /* ---- Color: acento secundario (Lime funcional en sidebar · siempre con tinta #0f172a) ---- */
+  --sl-color-lime: #c8f169;
+  --sl-color-lime-ink: #0f172a;
+  --sl-color-lime-border: #a3d944;
+  --sl-color-lime-surface: #eef9d4;
 
   /* ---- Color: estados semánticos ---- */
   --sl-color-success: #047857;
@@ -55,22 +55,22 @@
   --sl-color-danger-border: #fecaca;
   --sl-color-danger-hover: #991b1b;
 
-  /* ---- Color: cabecera Obsidian, capa modal y elevación ---- */
-  --sl-color-obsidian: #0b0e17;
-  --sl-color-obsidian-deep: #070a12;
-  --sl-color-obsidian-surface: #151b2c;
-  --sl-color-obsidian-border: #232c42;
-  --sl-color-venom-blue: #4f46e5;
-  --sl-color-venom-cyan: #bef264;
-  --sl-color-venom-ink: #faf9f5;
+  /* ---- Color: sidebar Obsidian, capa modal y elevación ---- */
+  --sl-color-obsidian: #0d131c;
+  --sl-color-obsidian-deep: #090e15;
+  --sl-color-obsidian-surface: #16202e;
+  --sl-color-obsidian-border: #243244;
+  --sl-color-venom-blue: #0f4c81;
+  --sl-color-venom-cyan: #c8f169;
+  --sl-color-venom-ink: #f6f7f9;
   --sl-color-venom-muted: #94a3b8;
-  --sl-color-venom-glow: #4f46e529;
-  --sl-shadow-venom: 0 18px 36px -14px rgba(11, 14, 23, 0.35), 0 0 0 1px rgba(79, 70, 229, 0.25);
-  --sl-color-overlay: #0b0e1799;
-  --sl-shadow-card: 0 1px 2px 0 rgba(20, 24, 31, 0.04);
-  --sl-shadow-card-hover: 0 10px 24px -8px rgba(20, 24, 31, 0.12), 0 0 0 1px rgba(79, 70, 229, 0.18);
-  --sl-shadow-device: 0 24px 48px -16px rgba(11, 14, 23, 0.22), 0 0 0 1px rgba(20, 24, 31, 0.08);
-  --sl-shadow-dialog: 0 20px 48px -12px rgba(11, 14, 23, 0.28);
+  --sl-color-venom-glow: #1b2838;
+  --sl-shadow-venom: 0 16px 32px -12px rgba(9, 14, 21, 0.32);
+  --sl-color-overlay: #090e1599;
+  --sl-shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  --sl-shadow-card-hover: 0 8px 20px -8px rgba(15, 23, 42, 0.1);
+  --sl-shadow-device: 0 24px 48px -16px rgba(9, 14, 21, 0.2);
+  --sl-shadow-dialog: 0 20px 48px -12px rgba(9, 14, 21, 0.28);
 
   /* ---- Tipografía: familias (máximo 2) ---- */
   --sl-font-sans:
@@ -180,24 +180,24 @@
   --sl-opacity-disabled: 0.55;
   --sl-opacity-muted: 0.82;
 
-  /* ---- Tema por defecto de Zona A (Minimalist Clean · Warm Alabaster + Electric Indigo) ---- */
-  --theme-bg: #faf9f5;
-  --theme-ink: #14181f;
-  --theme-accent: #4f46e5;
+  /* ---- Tema por defecto de Zona A (Minimalist Clean · Gallery Stone + Marine Cobalt) ---- */
+  --theme-bg: #f6f7f9;
+  --theme-ink: #0f172a;
+  --theme-accent: #0f4c81;
   --theme-font: var(--sl-font-sans);
   --theme-card-bg: #ffffff;
-  --theme-card-ink: #14181f;
-  --theme-card-border: #e4e2da;
-  --theme-card-shadow: 0 1px 3px 0 rgba(20, 24, 31, 0.05);
+  --theme-card-ink: #0f172a;
+  --theme-card-border: #dce1ea;
+  --theme-card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05);
   --theme-card-radius: 16px;
-  --theme-btn-bg: #4f46e5;
+  --theme-btn-bg: #0f4c81;
   --theme-btn-ink: #ffffff;
-  --theme-btn-border: #4f46e5;
-  --theme-btn-hover-bg: #4338ca;
+  --theme-btn-border: #0f4c81;
+  --theme-btn-hover-bg: #0a3963;
   --theme-btn-hover-ink: #ffffff;
   --theme-btn-radius: 14px;
   --theme-avatar-radius: 9999px;
-  --theme-avatar-border: #e4e2da;
+  --theme-avatar-border: #dce1ea;
 }
 
 *,

@@ -7,8 +7,8 @@
   --sl-color-ink: var(--sl-color-venom-ink);
   --sl-color-ink-secondary: var(--sl-color-venom-muted);
   --sl-color-surface: var(--sl-color-obsidian-surface);
-  --sl-color-surface-subtle: #1e273d;
-  --sl-color-surface-muted: var(--sl-color-obsidian-surface);
+  --sl-color-surface-subtle: var(--sl-color-obsidian-surface);
+  --sl-color-surface-muted: transparent;
   --sl-color-border: var(--sl-color-obsidian-border);
   display: flex;
   flex-direction: column;
@@ -18,7 +18,7 @@
   min-width: 0;
   height: 100%;
   padding: var(--sl-space-5) var(--sl-space-3-5);
-  background: linear-gradient(180deg, var(--sl-color-obsidian-deep) 0%, var(--sl-color-obsidian) 100%);
+  background-color: var(--sl-color-obsidian);
   border-right: var(--sl-border-width) solid var(--sl-color-obsidian-border);
   color: var(--sl-color-venom-ink);
 }
@@ -78,9 +78,10 @@
 }
 
 .nav__item[aria-current='page'] {
-  background-color: var(--sl-color-venom-glow);
-  border-color: rgba(79, 70, 229, 0.45);
-  color: var(--sl-color-lime);
+  background-color: var(--sl-color-obsidian-surface);
+  border-color: var(--sl-color-obsidian-border);
+  box-shadow: inset 2px 0 0 var(--sl-color-lime);
+  color: var(--sl-color-venom-ink);
   font-weight: var(--sl-weight-semibold);
 }
 

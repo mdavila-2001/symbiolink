@@ -51,15 +51,18 @@
   color: var(--sl-color-ink);
 }
 
-.template-card__badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--sl-space-1);
+.template-card__status {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-ink-secondary);
+}
+
+.template-card__status strong {
+  color: var(--sl-color-primary);
 }
 
 .template-card__description {
   margin-top: var(--sl-space-1);
-  font-size: var(--sl-text-xs);
+  font-size: var(--sl-text-sm);
   line-height: var(--sl-leading-base);
   color: var(--sl-color-ink-secondary);
   display: -webkit-box;

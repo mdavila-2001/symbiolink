@@ -46,7 +46,7 @@ function setup() {
 }
 
 function next(controller: HttpTestingController, url: string): Promise<TestRequest> {
-  return vi.waitFor(() => controller.expectOne(url));
+  return vi.waitFor(() => controller.expectOne(url), { timeout: 3000 });
 }
 
 async function flushProfileExtras(

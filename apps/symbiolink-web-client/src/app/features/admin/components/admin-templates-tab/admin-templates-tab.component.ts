@@ -18,7 +18,6 @@ import {
   type TemplateCategory,
   type TemplateTokens,
 } from '../../../../core/models/theme-template.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
@@ -55,7 +54,6 @@ const VALID_CATEGORIES = new Set<TemplateCategory>([
   selector: 'app-admin-templates-tab',
   standalone: true,
   imports: [
-    BadgeComponent,
     ButtonComponent,
     EmptyStateCardComponent,
     SkeletonLoaderComponent,

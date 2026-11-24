@@ -9,22 +9,17 @@
   min-height: var(--sl-list-row-height);
   padding: var(--sl-space-4) var(--sl-space-5);
   border: var(--sl-border-width) solid var(--sl-color-border);
-  border-radius: var(--sl-radius-xl);
+  border-radius: var(--sl-radius-lg);
   background-color: var(--sl-color-surface);
-  box-shadow: var(--sl-shadow-card);
   cursor: grab;
   transition:
     opacity var(--sl-duration-fast) var(--sl-ease-standard),
-    border-color var(--sl-duration-base) var(--sl-ease-standard),
-    box-shadow var(--sl-duration-base) var(--sl-ease-standard),
-    transform var(--sl-duration-fast) var(--sl-ease-standard);
+    border-color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 @media (hover: hover) {
   .card:hover {
-    transform: translateY(calc(var(--sl-space-0-5) * -1));
     border-color: var(--sl-color-primary-border);
-    box-shadow: var(--sl-shadow-card-hover);
   }
 }
 

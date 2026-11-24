@@ -32,11 +32,8 @@ import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import type { TabItem } from '../../../../shared/components/atoms/atoms.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
-import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
-import { TabListComponent } from '../../../../shared/components/atoms/tab-list/tab-list.component';
-import { BrandComponent } from '../../../../shared/components/molecules/brand/brand.component';
 import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states/problem-details-banner/problem-details-banner.component';
+import { AdminSidebarComponent } from '../../components/admin-sidebar/admin-sidebar.component';
 import {
   AdminAccountsTabComponent,
   type AccountFilterCriteria,
@@ -105,10 +102,7 @@ function toTierConfig(item: PlanCatalogItemDto): PlanTierConfig {
   selector: 'app-admin-dashboard-container',
   standalone: true,
   imports: [
-    BadgeComponent,
-    ButtonComponent,
-    TabListComponent,
-    BrandComponent,
+    AdminSidebarComponent,
     ProblemDetailsBannerComponent,
     AdminTemplatesTabComponent,
     AdminAccountsTabComponent,

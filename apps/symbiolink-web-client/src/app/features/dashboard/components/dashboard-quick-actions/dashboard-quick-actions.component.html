@@ -7,7 +7,7 @@
       <button type="button" class="quick-card" (click)="tabSelected.emit(action.tab)">
         <div class="quick-card__top">
           <span class="quick-card__title">{{ action.title }}</span>
-          <app-badge [label]="badgeFor(action.tab)" />
+          <span class="quick-card__count sl-tabular">{{ badgeFor(action.tab) }}</span>
         </div>
         <span class="quick-card__subtitle">{{ action.subtitle }}</span>
       </button>

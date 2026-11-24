@@ -11,7 +11,7 @@
   min-width: var(--sl-space-5);
   height: var(--sl-space-5);
   padding: 0 var(--sl-space-1-5);
-  border-radius: var(--sl-radius-pill);
+  border-radius: var(--sl-radius-xs);
   background-color: var(--badge-bg);
   color: var(--badge-ink);
   font-size: var(--sl-text-xs);
@@ -21,8 +21,8 @@
 }
 
 .badge--accent {
-  --badge-bg: var(--sl-color-primary);
-  --badge-ink: var(--sl-color-ink-inverse);
+  --badge-bg: var(--sl-color-primary-subtle);
+  --badge-ink: var(--sl-color-primary);
 }
 
 .badge--success {

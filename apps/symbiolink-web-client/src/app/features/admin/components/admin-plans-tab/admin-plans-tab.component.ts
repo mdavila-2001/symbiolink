@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import type { PlanCode } from '../../../../core/models/view-state.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 
 const UNLIMITED_MARKER = -1;
@@ -116,7 +115,7 @@ function validateTierDraft(draft: TierDraft | undefined): string | null {
 @Component({
   selector: 'app-admin-plans-tab',
   standalone: true,
-  imports: [BadgeComponent, ButtonComponent],
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-plans-tab.component.html',
   styleUrl: './admin-plans-tab.component.css',

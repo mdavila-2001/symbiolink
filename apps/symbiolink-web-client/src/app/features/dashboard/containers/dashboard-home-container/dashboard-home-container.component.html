@@ -115,7 +115,7 @@
                   title="Enlaces publicados"
                   description="Arrastra o usa las flechas para ordenar tus enlaces y controla su visibilidad en tiempo real."
                 >
-                  <app-badge slot="actions" [label]="facade.nodes().length + ' activos en árbol'" />
+                  <span slot="actions" class="sl-tabular">{{ facade.nodes().length }} activos</span>
                   @if (facade.nodes().length > 0) {
                     <div class="clicks-summary">
                       <span class="sl-tabular">

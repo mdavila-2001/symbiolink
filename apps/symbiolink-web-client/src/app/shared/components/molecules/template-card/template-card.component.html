@@ -6,18 +6,14 @@
   <div class="template-card__head">
     <header class="template-card__header">
       <h3 class="template-card__title">{{ template().name }}</h3>
-      <div class="template-card__badges">
+      <span class="template-card__status">
         @if (isActive()) {
-          <app-badge tone="accent" label="Activo" />
+          <strong>Activo</strong> ·
         } @else if (isPreviewing()) {
-          <app-badge tone="accent" label="En prueba" />
+          <strong>En prueba</strong> ·
         }
-        @if (template().isPremium) {
-          <app-badge tone="warning" label="Plan Pro" />
-        } @else {
-          <app-badge tone="success" label="Incluido en Básico" />
-        }
-      </div>
+        {{ template().isPremium ? 'Plan Pro' : 'Incluido en Básico' }}
+      </span>
     </header>
     <p class="template-card__description">
       {{ template().studioAlias }} · {{ template().description }}

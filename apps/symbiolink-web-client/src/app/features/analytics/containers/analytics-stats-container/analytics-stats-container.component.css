@@ -34,10 +34,20 @@
   max-width: 380px;
 }
 
+.stats-plan {
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-semibold);
+  color: var(--sl-color-primary);
+}
+
 .filters__presets {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--sl-space-2);
+  gap: var(--sl-space-1);
+  padding: var(--sl-space-0-5);
+  border-radius: var(--sl-radius-md);
+  border: var(--sl-border-width) solid var(--sl-color-border);
+  background: var(--sl-color-surface-subtle);
 }
 
 .custom-range {
@@ -111,6 +121,11 @@
   font-weight: var(--sl-weight-bold);
   letter-spacing: var(--sl-tracking-tight);
   color: var(--sl-color-ink);
+}
+
+.kpi-card__value--compact {
+  font-size: var(--sl-text-lg);
+  line-height: var(--sl-leading-tight);
 }
 
 .stats-panels {

@@ -1,0 +1,53 @@
+<aside class="sidebar" aria-label="Navegación del panel de administración">
+  <div class="sidebar__top">
+    <app-brand name="SymbioLink Admin" homeLink="/admin" [showLogo]="true" />
+
+    <div class="sidebar__account">
+      <p class="sidebar__role">Consola de administración</p>
+      @if (adminEmail(); as email) {
+        <p class="sidebar__email" [attr.title]="email">{{ email }}</p>
+      }
+    </div>
+
+    <div
+      class="nav"
+      role="tablist"
+      aria-orientation="vertical"
+      aria-label="Secciones del panel de administración"
+    >
+      @for (tab of tabs(); track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          class="nav__item"
+          [id]="'tab-' + tab.id.toLowerCase()"
+          [attr.aria-selected]="activeTab() === tab.id"
+          (click)="tabSelected.emit(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="sidebar__footer">
+    <app-button
+      variant="secondary"
+      size="sm"
+      layout="block"
+      ariaLabel="Volver al panel personal"
+      (pressed)="backToDashboardRequested.emit()"
+    >
+      Volver al estudio
+    </app-button>
+    <app-button
+      variant="tertiary"
+      size="sm"
+      layout="block"
+      ariaLabel="Cerrar sesión"
+      (pressed)="logoutRequested.emit()"
+    >
+      Cerrar sesión
+    </app-button>
+  </div>
+</aside>

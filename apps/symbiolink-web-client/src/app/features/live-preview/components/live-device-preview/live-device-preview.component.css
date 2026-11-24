@@ -187,7 +187,6 @@
   padding-inline: var(--sl-space-2);
   background: var(--theme-bg);
   color: var(--theme-ink-muted, var(--theme-ink));
-  text-transform: uppercase;
 }
 
 .phone__footer {

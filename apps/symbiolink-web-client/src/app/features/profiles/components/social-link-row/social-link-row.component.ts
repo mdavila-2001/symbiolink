@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { validateHttpsSocialUrl, type SocialLinkDto } from '../../../../core/models/profile-api.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { SourceIconComponent } from '../../../../shared/components/atoms/source-icon/source-icon.component';
 
@@ -8,7 +7,7 @@ import { SourceIconComponent } from '../../../../shared/components/atoms/source-
 @Component({
   selector: 'app-social-link-row',
   standalone: true,
-  imports: [SourceIconComponent, BadgeComponent, ButtonComponent],
+  imports: [SourceIconComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './social-link-row.component.html',
   styleUrl: './social-link-row.component.css',

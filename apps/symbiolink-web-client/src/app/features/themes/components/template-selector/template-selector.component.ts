@@ -10,7 +10,6 @@ import {
   ThemeToneFilter,
 } from '../../../../core/models/theme-template.model';
 import { PlanCode } from '../../../../core/models/view-state.model';
-import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import { TemplateCardComponent } from '../../../../shared/components/molecules/template-card/template-card.component';
@@ -33,7 +32,6 @@ interface TemplateEntry {
   standalone: true,
   imports: [
     PanelComponent,
-    BadgeComponent,
     ButtonComponent,
     ThemeFilterBarComponent,
     TemplateCardComponent,
