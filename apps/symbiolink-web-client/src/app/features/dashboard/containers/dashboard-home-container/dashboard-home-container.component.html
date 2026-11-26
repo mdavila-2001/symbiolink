@@ -272,7 +272,7 @@
                     <app-badge
                       slot="actions"
                       [tone]="facade.activeProfile().status === 'ACTIVE' ? 'success' : 'warning'"
-                      [label]="facade.activeProfile().status"
+                      [label]="profileStatusLabel(facade.activeProfile().status)"
                     />
                     <div class="visibility-row">
                       <span class="sl-tabular">{{ profileQuotaText() }}</span>

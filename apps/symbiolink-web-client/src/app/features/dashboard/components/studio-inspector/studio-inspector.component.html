@@ -100,7 +100,7 @@
         @if (selectedBlock(); as block) {
           <div class="inspector-form">
             <div class="inspector-meta">
-              <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="block.type" />
+              <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="blockTypeLabel(block.type)" />
               <span class="inspector-clicks">{{ block.active ? 'Visible' : 'Oculto' }}</span>
             </div>
             <p class="inspector-note">

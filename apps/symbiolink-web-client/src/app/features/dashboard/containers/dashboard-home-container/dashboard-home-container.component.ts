@@ -67,6 +67,7 @@ import { StudioDesignPanelComponent } from '../../components/studio-design-panel
 import { StudioInspectorComponent } from '../../components/studio-inspector/studio-inspector.component';
 import { SubscriptionAlertBannerComponent } from '../../components/subscription-alert-banner/subscription-alert-banner.component';
 import { SubscriptionLifecycleModalComponent } from '../../components/subscription-lifecycle-modal/subscription-lifecycle-modal.component';
+import { profileStatusLabel } from '../../../../core/models/status-labels';
 
 type ProfileSectionFilter = 'ALL' | 'IDENTITY' | 'SOCIALS' | 'VISIBILITY';
 const COPY_FEEDBACK_TIMEOUT_MS = 2500;
@@ -109,6 +110,8 @@ const STUDIO_TAB_SET: ReadonlySet<string> = new Set(['LINKS', 'BLOCKS', 'THEMES'
   styleUrl: './dashboard-home-container.component.css',
 })
 export class DashboardHomeContainerComponent implements OnInit {
+  protected readonly profileStatusLabel = profileStatusLabel;
+
   protected readonly facade = inject(WorkspaceFacadeService);
   private readonly auth = inject(AuthStateService);
   private readonly mediaApi = inject(MediaApiClient);

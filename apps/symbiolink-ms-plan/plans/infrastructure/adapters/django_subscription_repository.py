@@ -66,6 +66,12 @@ class DjangoSubscriptionRepository(SubscriptionRepository):
     def find_by_account(self, account_id: AccountId) -> SubscriptionLookup:
         return _lookup(SubscriptionModel.objects.all(), account_id)
 
+    def find_by_accounts(self, account_ids: list[AccountId]) -> list[Subscription]:
+        rows = SubscriptionModel.objects.select_related("plan_definition").filter(
+            account_id__in=account_ids
+        )
+        return [to_subscription(row) for row in rows]
+
     def find_by_account_for_update(self, account_id: AccountId) -> SubscriptionLookup:
         # Lock only the subscription row without joining plan_definitions: in PostgreSQL
         # READ COMMITTED, an INNER JOIN + FOR UPDATE OF self drops the row in EvalPlanQual

@@ -8,11 +8,13 @@ from plans.application.dto.assign_account_plan_command import AssignAccountPlanC
 from plans.application.dto.cancel_subscription_command import CancelSubscriptionCommand
 from plans.application.dto.change_plan_command import ChangePlanCommand
 from plans.application.dto.get_account_plan_query import GetAccountPlanQuery
+from plans.application.dto.list_account_plans_query import ListAccountPlansQuery
 from plans.application.dto.update_plan_limits_command import UpdatePlanLimitsCommand
 from plans.application.use_cases.assign_account_plan_use_case import AssignAccountPlanUseCase
 from plans.application.use_cases.cancel_subscription_use_case import CancelSubscriptionUseCase
 from plans.application.use_cases.change_plan_use_case import ChangePlanUseCase
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
+from plans.application.use_cases.list_account_plans_use_case import ListAccountPlansUseCase
 from plans.application.use_cases.list_plan_definitions_use_case import ListPlanDefinitionsUseCase
 from plans.application.use_cases.update_plan_limits_use_case import UpdatePlanLimitsUseCase
 from plans.container import (
@@ -20,6 +22,7 @@ from plans.container import (
     build_cancel_subscription_use_case,
     build_change_plan_use_case,
     build_get_account_plan_use_case,
+    build_list_account_plans_use_case,
     build_list_plan_definitions_use_case,
     build_update_plan_limits_use_case,
 )
@@ -29,6 +32,7 @@ from plans.domain.exceptions import (
     InvalidQuotaLimitException,
     PlanDefinitionNotFoundException,
     SubscriptionNotReadyException,
+    TooManyAccountIdsException,
     UnknownPlanTierException,
 )
 from plans.domain.models.plan_transition import (
@@ -50,6 +54,7 @@ from plans.interfaces.api.security import (
 )
 from plans.interfaces.api.serializers import (
     serialize_account_plan,
+    serialize_account_plan_summaries,
     serialize_plan_catalog,
     serialize_updated_plan_limits,
 )
@@ -193,6 +198,26 @@ class PlanCatalogView(View):
         except UnauthenticatedAccountException as exc:
             return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
         return JsonResponse(serialize_plan_catalog(self.use_case.execute()))
+
+
+class AdminListAccountPlansView(View):
+    """GET /api/v1/admin/plans/accounts?ids=a,b: ROLE_ADMIN reads tier and status of many accounts."""
+
+    use_case: ListAccountPlansUseCase = build_list_account_plans_use_case()
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        try:
+            authenticate_admin(request)
+        except UnauthenticatedAccountException as exc:
+            return to_problem_response(ProblemCode.UNAUTHENTICATED, str(exc), request.path)
+        except ForbiddenRoleException as exc:
+            return to_problem_response(ProblemCode.FORBIDDEN, str(exc), request.path)
+        raw_ids = tuple(part for part in request.GET.get("ids", "").split(",") if part.strip())
+        try:
+            views = self.use_case.execute(ListAccountPlansQuery(raw_ids))
+        except (InvalidAccountIdentifierException, TooManyAccountIdsException) as exc:
+            return to_problem_response(ProblemCode.VALIDATION_ERROR, str(exc), request.path)
+        return JsonResponse(serialize_account_plan_summaries(views))
 
 
 class AdminAssignAccountPlanView(View):

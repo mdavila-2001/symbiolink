@@ -70,3 +70,10 @@ class InvalidAccountIdentifierException(PlanDomainException):
     def __init__(self, raw_id: str) -> None:
         super().__init__(f"Invalid account UUID '{raw_id}'.")
         self.raw_id = raw_id
+
+
+class TooManyAccountIdsException(PlanDomainException):
+    def __init__(self, received: int, maximum: int) -> None:
+        super().__init__(f"At most {maximum} account ids per request; received {received}.")
+        self.received = received
+        self.maximum = maximum

@@ -1,8 +1,13 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config.token';
-import type { AccountPlanDto, PlanCatalogItemDto, PlanEntitlementsDto } from '../models/plan.model';
+import type {
+  AccountPlanDto,
+  AccountPlanSummaryDto,
+  PlanCatalogItemDto,
+  PlanEntitlementsDto,
+} from '../models/plan.model';
 import type { PlanCode } from '../models/view-state.model';
 
 export interface UpdatePlanLimitsRequest {
@@ -78,6 +83,16 @@ export class PlanApiClient {
       `${this.baseUrl}/admin/plans/${encodeURIComponent(tier)}/limits`,
       request,
     );
+  }
+
+  listAccountPlans(accountIds: readonly string[]): Observable<readonly AccountPlanSummaryDto[]> {
+    const params = new HttpParams().set('ids', accountIds.join(','));
+    return this.http
+      .get<{ readonly items: readonly AccountPlanSummaryDto[] }>(
+        `${this.baseUrl}/admin/plans/accounts`,
+        { params },
+      )
+      .pipe(map((response) => response.items));
   }
 
   assignAccountPlan(accountId: string, tier: PlanCode): Observable<AccountPlanDto> {

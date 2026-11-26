@@ -12,7 +12,7 @@ import type {
   BlockedCardDto,
   PaymentErrorLogDto,
 } from '../../../../core/models/payment-api.model';
-import type { PlanCatalogItemDto } from '../../../../core/models/plan.model';
+import type { AccountPlanSummaryDto, PlanCatalogItemDto } from '../../../../core/models/plan.model';
 import { isRfc9457ProblemError, localProblem } from '../../../../core/models/problem-details.model';
 import type {
   CreateLinkSourceRequest,
@@ -137,6 +137,7 @@ export class AdminDashboardContainerComponent implements OnInit {
 
   readonly accounts = signal<readonly AdminAccountItemDto[]>([]);
   readonly accountsLoading = signal<boolean>(false);
+  readonly accountPlans = signal<Readonly<Record<string, AccountPlanSummaryDto>>>({});
   readonly accountsPage = signal<number>(0);
   readonly accountsTotalElements = signal<number>(0);
   readonly accountsTotalPages = signal<number>(0);
@@ -247,10 +248,26 @@ export class AdminDashboardContainerComponent implements OnInit {
       this.accountsTotalElements.set(result.totalElements);
       this.accountsTotalPages.set(result.totalPages);
       this.accountsLoaded = true;
+      await this.loadAccountPlans(result.items);
     } catch (error) {
       this.handleError(error);
     } finally {
       this.accountsLoading.set(false);
+    }
+  }
+
+  /** El plan es informativo: si ms-plan falla, la tabla sigue usable y muestra "Sin plan". */
+  private async loadAccountPlans(accounts: readonly AdminAccountItemDto[]): Promise<void> {
+    this.accountPlans.set({});
+    if (accounts.length === 0) {
+      return;
+    }
+    try {
+      const ids = accounts.map((account) => account.accountId);
+      const summaries = await firstValueFrom(this.planApi.listAccountPlans(ids));
+      this.accountPlans.set(Object.fromEntries(summaries.map((item) => [item.accountId, item])));
+    } catch (error) {
+      this.handleError(error);
     }
   }
 
@@ -396,6 +413,14 @@ export class AdminDashboardContainerComponent implements OnInit {
       const assigned = await firstValueFrom(
         this.planApi.assignAccountPlan(event.accountId, event.tier),
       );
+      this.accountPlans.update((plans) => ({
+        ...plans,
+        [event.accountId]: {
+          accountId: event.accountId,
+          tier: assigned.tier,
+          status: assigned.status,
+        },
+      }));
       this.successNotice.set(`Plan ${assigned.tier} asignado correctamente a la cuenta.`);
     } catch (error) {
       this.handleError(error);
