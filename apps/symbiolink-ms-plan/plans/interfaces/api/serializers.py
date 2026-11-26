@@ -3,6 +3,7 @@ from plans.application.dto.account_plan_view import (
     AccountPlanView,
     EntitlementsView,
 )
+from plans.application.dto.account_plan_summary_view import AccountPlanSummaryView
 from plans.application.dto.plan_catalog_item_view import PlanCatalogItemView
 from plans.application.dto.update_plan_limits_command import UpdatedPlanLimitsView
 
@@ -68,3 +69,12 @@ def _serialize_catalog_item(item: PlanCatalogItemView) -> dict[str, object]:
 def _nullable_timestamp(value: str) -> str | None:
     """The only None in the service: JSON null for an open-ended billing period."""
     return None if value == OPEN_ENDED_PERIOD_END else value
+
+
+def serialize_account_plan_summaries(views: list[AccountPlanSummaryView]) -> dict[str, object]:
+    return {
+        "items": [
+            {"accountId": view.account_id, "tier": view.tier, "status": view.status}
+            for view in views
+        ]
+    }

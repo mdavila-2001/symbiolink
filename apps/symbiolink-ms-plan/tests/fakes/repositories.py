@@ -91,6 +91,9 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
         found = self.by_account.get(account_id)
         return MissingSubscription(account_id) if found is None else found
 
+    def find_by_accounts(self, account_ids: list[AccountId]) -> list[Subscription]:
+        return [self.by_account[a] for a in account_ids if a in self.by_account]
+
     def find_by_account_for_update(self, account_id: AccountId) -> SubscriptionLookup:
         return self.find_by_account(account_id)
 

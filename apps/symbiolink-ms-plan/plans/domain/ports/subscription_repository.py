@@ -21,6 +21,10 @@ class SubscriptionRepository(ABC):
     def find_by_account(self, account_id: AccountId) -> SubscriptionLookup: ...
 
     @abstractmethod
+    def find_by_accounts(self, account_ids: list[AccountId]) -> list[Subscription]:
+        """Subscriptions that exist for the given accounts; accounts without one are simply absent."""
+
+    @abstractmethod
     def find_by_account_for_update(self, account_id: AccountId) -> SubscriptionLookup:
         """Like find_by_account, but locks the row until the surrounding transaction ends."""
 

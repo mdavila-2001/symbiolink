@@ -44,3 +44,13 @@ def test_given_real_ddl_when_get_plans_and_admin_assign_then_persisted_and_outbo
     assert OutboxMessageModel.objects.filter(
         aggregate_id=str(account_id), event_type="plan.entitlements.changed"
     ).count() == 1
+
+    list_res = Client().get(
+        "/api/v1/admin/plans/accounts",
+        {"ids": f"{account_id},{uuid4()}"},
+        headers={"X-Account-Id": str(admin_id), "X-User-Role": "ROLE_ADMIN"},
+    )
+    assert list_res.status_code == HTTPStatus.OK
+    assert json.loads(list_res.content)["items"] == [
+        {"accountId": str(account_id), "tier": "PRO", "status": "ACTIVE"}
+    ]

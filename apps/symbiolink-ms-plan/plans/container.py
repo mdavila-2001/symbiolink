@@ -24,6 +24,7 @@ from plans.application.use_cases.expire_subscriptions_use_case import (
     ExpireSubscriptionsUseCase,
 )
 from plans.application.use_cases.get_account_plan_use_case import GetAccountPlanUseCase
+from plans.application.use_cases.list_account_plans_use_case import ListAccountPlansUseCase
 from plans.application.use_cases.list_plan_definitions_use_case import ListPlanDefinitionsUseCase
 from plans.application.use_cases.provision_basic_subscription_use_case import (
     ProvisionBasicSubscriptionUseCase,
@@ -190,6 +191,10 @@ def build_list_plan_definitions_use_case() -> ListPlanDefinitionsUseCase:
         DjangoPlanDefinitionRepository(),
         PlanStrategyRegistry.with_defaults(),
     )
+
+
+def build_list_account_plans_use_case() -> ListAccountPlansUseCase:
+    return ListAccountPlansUseCase(DjangoSubscriptionRepository())
 
 
 def build_assign_account_plan_use_case() -> AssignAccountPlanUseCase:

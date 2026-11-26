@@ -2,6 +2,7 @@ from django.urls import URLPattern, path
 
 from plans.interfaces.api.views import (
     AdminAssignAccountPlanView,
+    AdminListAccountPlansView,
     AdminPlanLimitsView,
     CancelPlanView,
     DowngradePlanView,
@@ -17,6 +18,11 @@ urlpatterns: list[URLPattern] = [
     path("api/v1/plans/upgrade", UpgradePlanView.as_view(), name="plan-upgrade"),
     path("api/v1/plans/downgrade", DowngradePlanView.as_view(), name="plan-downgrade"),
     path("api/v1/plans/cancel", CancelPlanView.as_view(), name="plan-cancel"),
+    path(
+        "api/v1/admin/plans/accounts",
+        AdminListAccountPlansView.as_view(),
+        name="admin-list-account-plans",
+    ),
     path(
         "api/v1/admin/plans/accounts/<str:account_id>",
         AdminAssignAccountPlanView.as_view(),
