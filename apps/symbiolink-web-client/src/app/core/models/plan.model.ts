@@ -3,6 +3,13 @@ import type { PlanCode } from './view-state.model';
 
 export type PlanTier = PlanCode;
 
+/** Fila de `GET /api/v1/admin/plans/accounts?ids=` (ms-plan): plan vigente de una cuenta. */
+export interface AccountPlanSummaryDto {
+  readonly accountId: string;
+  readonly tier: PlanTier;
+  readonly status: AccountPlanDto['status'];
+}
+
 /** `maxActiveLinks = -1` en ms-plan significa ilimitado. */
 export const UNLIMITED_LIMIT_MARKER = -1;
 export const UNLIMITED_QUOTA = Number.POSITIVE_INFINITY;

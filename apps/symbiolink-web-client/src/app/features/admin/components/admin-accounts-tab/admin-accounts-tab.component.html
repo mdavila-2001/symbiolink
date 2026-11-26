@@ -93,7 +93,8 @@
             <th scope="col">Correo</th>
             <th scope="col">Rol</th>
             <th scope="col">Estado</th>
-            <th scope="col">Plan</th>
+            <th scope="col">Plan actual</th>
+            <th scope="col">Cambiar plan</th>
             <th scope="col" class="actions-col">Acciones</th>
           </tr>
         </thead>
@@ -109,21 +110,27 @@
                 <app-badge [tone]="statusTone(account.status)" [label]="account.status" />
               </td>
               <td>
+                @if (currentPlanFor(account.accountId); as current) {
+                  <app-badge [tone]="planTone(current.status)" [label]="current.tier + ' · ' + current.status" />
+                } @else {
+                  <span class="no-plan">Sin plan</span>
+                }
+              </td>
+              <td>
                 <div class="plan-assign-group">
                   <select
                     class="tier-select"
-                    [value]="selectedPlanFor(account.accountId)"
                     (change)="onPlanSelectionChange(account.accountId, $event)"
                     [attr.aria-label]="'Plan para ' + account.maskedEmail"
                   >
                     @for (plan of planOptions; track plan) {
-                      <option [value]="plan">{{ plan }}</option>
+                      <option [value]="plan" [selected]="plan === selectedPlanFor(account.accountId)">{{ plan }}</option>
                     }
                   </select>
                   <app-button
                     variant="secondary"
                     size="sm"
-                    [state]="buttonStateFor(account.accountId)"
+                    [state]="planButtonStateFor(account.accountId)"
                     (pressed)="requestPlanAssignment(account.accountId)"
                     [ariaLabel]="'Asignar plan a ' + account.maskedEmail"
                   >
