@@ -9,6 +9,7 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
+import { accountRoleLabel, accountStatusLabel, subscriptionStatusLabel } from '../../../../core/models/status-labels';
 
 export type AccountModerationAction = 'SUSPEND' | 'REACTIVATE';
 export type AccountStatusChoice = AdminAccountStatusFilter | 'ALL';
@@ -39,6 +40,10 @@ const PLAN_OPTIONS: readonly PlanCode[] = ['BASICO', 'PRO', 'ULTRA'];
   styleUrl: './admin-accounts-tab.component.css',
 })
 export class AdminAccountsTabComponent {
+  protected readonly accountRoleLabel = accountRoleLabel;
+  protected readonly accountStatusLabel = accountStatusLabel;
+  protected readonly subscriptionStatusLabel = subscriptionStatusLabel;
+
   readonly accounts = input<readonly AdminAccountItemDto[]>([]);
   readonly loading = input<boolean>(false);
   readonly accountPlans = input<Readonly<Record<string, AccountPlanSummaryDto>>>({});

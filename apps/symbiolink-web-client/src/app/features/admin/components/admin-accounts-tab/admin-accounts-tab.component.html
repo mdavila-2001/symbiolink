@@ -104,14 +104,14 @@
               <td class="mono-cell">{{ account.accountId.substring(0, 8) }}...</td>
               <td>{{ account.maskedEmail }}</td>
               <td>
-                <app-badge [tone]="account.role === 'ROLE_ADMIN' ? 'accent' : 'neutral'" [label]="account.role" />
+                <app-badge [tone]="account.role === 'ROLE_ADMIN' ? 'accent' : 'neutral'" [label]="accountRoleLabel(account.role)" />
               </td>
               <td>
-                <app-badge [tone]="statusTone(account.status)" [label]="account.status" />
+                <app-badge [tone]="statusTone(account.status)" [label]="accountStatusLabel(account.status)" />
               </td>
               <td>
                 @if (currentPlanFor(account.accountId); as current) {
-                  <app-badge [tone]="planTone(current.status)" [label]="current.tier + ' · ' + current.status" />
+                  <app-badge [tone]="planTone(current.status)" [label]="current.tier + ' · ' + subscriptionStatusLabel(current.status)" />
                 } @else {
                   <span class="no-plan">Sin plan</span>
                 }

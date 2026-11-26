@@ -103,7 +103,7 @@
                 <td>
                   <app-badge
                     [tone]="card.status === 'BLOCKED' ? 'danger' : 'success'"
-                    [label]="card.status"
+                    [label]="cardStatusLabel(card.status)"
                   />
                 </td>
                 <td class="sl-tabular">{{ card.failedAttempts }}</td>

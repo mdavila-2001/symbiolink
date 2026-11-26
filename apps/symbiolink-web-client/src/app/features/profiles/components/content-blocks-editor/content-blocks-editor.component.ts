@@ -10,6 +10,7 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { FileInputComponent } from '../../../../shared/components/atoms/file-input/file-input.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
+import { blockTypeLabel } from '../../../../core/models/status-labels';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
@@ -57,6 +58,8 @@ const EMPTY_DRAFT: BlockFormDraft = {
   styleUrl: './content-blocks-editor.component.css',
 })
 export class ContentBlocksEditorComponent {
+  protected readonly blockTypeLabel = blockTypeLabel;
+
   readonly blocks = input<readonly ContentBlockDto[]>([]);
   readonly saving = input<boolean>(false);
   readonly uploadingImage = input<boolean>(false);

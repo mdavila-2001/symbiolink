@@ -7,7 +7,7 @@
     title="Pasarela de pago simulada (Checkout Mensual)"
     subtitle="Entorno de prueba sin cobros reales. Nunca guardamos números de tarjeta ni códigos CVV."
   >
-    <app-badge tone="accent" [label]="planCode() + ' · ' + paymentStatus()" />
+    <app-badge tone="accent" [label]="planCode() + ' · ' + paymentStatusLabel(paymentStatus())" />
   </app-page-header>
 
   <section class="sim-banner" role="note" aria-label="Aviso de simulación de pagos">

@@ -59,8 +59,14 @@ describe('AdminAccountsTabComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('va***@symbiolink.io');
     expect(text).toContain('sp***@malicious.net');
-    expect(text).toContain('ACTIVE');
-    expect(text).toContain('SUSPENDED');
+    const badges = [...fixture.nativeElement.querySelectorAll('app-badge')].map((el) =>
+      (el as HTMLElement).textContent?.trim(),
+    );
+    expect(badges).toContain('Activa');
+    expect(badges).toContain('Suspendida');
+    expect(badges).toContain('Usuario');
+    expect(text).not.toContain('ROLE_USER');
+    expect(text).not.toMatch(/\bACTIVE\b|\bSUSPENDED\b/);
   });
 
   it('Given an active account, When clicking Suspender and confirming, Then suspendRequested emits accountId', () => {
@@ -149,7 +155,7 @@ describe('AdminAccountsTabComponent', () => {
       renderWithPlans();
 
       const text = fixture.nativeElement.textContent as string;
-      expect(text).toContain('ULTRA · PAST_DUE');
+      expect(text).toContain('ULTRA · Pago vencido');
       expect(text).toContain('Sin plan');
     });
 

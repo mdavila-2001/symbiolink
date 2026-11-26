@@ -198,7 +198,7 @@
       @for (block of blocks(); track block.id; let idx = $index; let count = $count) {
         <li class="block-item">
           <div class="block-item__meta">
-            <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="block.type" />
+            <app-badge [tone]="block.active ? 'success' : 'neutral'" [label]="blockTypeLabel(block.type)" />
             <strong>{{ summarizeBlock(block) }}</strong>
             <span class="block-item__status">{{ block.active ? 'Visible' : 'Oculto' }}</span>
           </div>

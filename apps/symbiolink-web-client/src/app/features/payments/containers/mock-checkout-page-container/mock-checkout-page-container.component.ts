@@ -29,6 +29,7 @@ import { PageHeaderComponent } from '../../../../shared/components/molecules/pag
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import { ProblemDetailsBannerComponent } from '../../../../shared/components/view-states';
 import { MockTestCardsComponent } from '../../components/mock-test-cards/mock-test-cards.component';
+import { paymentStatusLabel } from '../../../../core/models/status-labels';
 
 const FALLBACK_PLAN: PaidPlanCode = 'PRO';
 const FALLBACK_CURRENCY = 'USD';
@@ -59,6 +60,8 @@ const CARD_DIGITS_MAX = 19;
   styleUrl: './mock-checkout-page-container.component.css',
 })
 export class MockCheckoutPageContainerComponent implements OnInit {
+  protected readonly paymentStatusLabel = paymentStatusLabel;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly paymentApi = inject(PaymentApiClient);
