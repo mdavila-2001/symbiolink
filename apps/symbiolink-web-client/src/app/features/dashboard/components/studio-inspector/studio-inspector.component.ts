@@ -10,6 +10,7 @@ import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { PanelComponent } from '../../../../shared/components/molecules/panel/panel.component';
 import type { PreviewSourceKind } from '../../../live-preview/components/live-device-preview/preview-rows.model';
+import { blockTypeLabel } from '../../../../core/models/status-labels';
 
 /**
  * Inspector contextual derecho estilo Canva: muestra accesos rápidos de creación o edita
@@ -24,6 +25,8 @@ import type { PreviewSourceKind } from '../../../live-preview/components/live-de
   styleUrl: './studio-inspector.component.css',
 })
 export class StudioInspectorComponent {
+  protected readonly blockTypeLabel = blockTypeLabel;
+
   readonly selectedCategory = input<PreviewSourceKind | 'PROFILE' | null>(null);
   readonly profile = input.required<UserProfileSummary>();
   readonly selectedLink = input<StandardLinkNode | undefined>(undefined);

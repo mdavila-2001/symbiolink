@@ -12,6 +12,7 @@ import { TabListComponent } from '../../../../shared/components/atoms/tab-list/t
 import { TextInputComponent } from '../../../../shared/components/atoms/text-input/text-input.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
+import { cardStatusLabel } from '../../../../core/models/status-labels';
 
 export type PaymentsSubTab = 'BLOCKED' | 'LOGS';
 export type BlockedStatusChoice = BlockedCardStatus | 'ALL';
@@ -59,6 +60,8 @@ const STATUS_OPTIONS: readonly SelectOption[] = [
   styleUrl: './admin-payments-tab.component.css',
 })
 export class AdminPaymentsTabComponent {
+  protected readonly cardStatusLabel = cardStatusLabel;
+
   readonly blockedCards = input<readonly BlockedCardDto[]>([]);
   readonly blockedCardsLoading = input<boolean>(false);
   readonly blockedCardsPage = input<number>(0);

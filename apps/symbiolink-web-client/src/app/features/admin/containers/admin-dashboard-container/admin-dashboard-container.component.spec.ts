@@ -16,6 +16,7 @@ import { PaymentApiClient } from '../../../../core/services/payment-api.client';
 import { PlanApiClient } from '../../../../core/services/plan-api.client';
 import { TemplateApiClient } from '../../../../core/services/template-api.client';
 import { AdminDashboardContainerComponent } from './admin-dashboard-container.component';
+import type { AccountPlanDto } from '../../../../core/models/plan.model';
 
 const MOCK_ACCOUNTS_PAGE: AdminAccountsPageDto = {
   items: [
@@ -31,6 +32,26 @@ const MOCK_ACCOUNTS_PAGE: AdminAccountsPageDto = {
   size: 20,
   totalElements: 1,
   totalPages: 1,
+};
+
+const ASSIGNED_PLAN: AccountPlanDto = {
+  subscriptionId: 'sub-1',
+  accountId: 'acc-user-01',
+  tier: 'PRO',
+  name: 'Plan Pro',
+  status: 'ACTIVE',
+  price: 9.99,
+  currency: 'USD',
+  currentPeriodStart: '2026-11-10T00:00:00Z',
+  currentPeriodEnd: null,
+  entitlements: {
+    maxProfiles: 10,
+    maxActiveLinks: -1,
+    premiumTemplates: true,
+    removeBranding: true,
+    scheduledLinks: true,
+    advancedAnalytics: true,
+  },
 };
 
 const MOCK_TEMPLATE: TemplateViewDto = {
@@ -110,6 +131,7 @@ describe('AdminDashboardContainerComponent', () => {
     metaService = TestBed.inject(Meta);
     vi.spyOn(templateApi, 'listAdminTemplates').mockReturnValue(of([MOCK_TEMPLATE]));
     vi.spyOn(accountAdminApi, 'listAccounts').mockReturnValue(of(MOCK_ACCOUNTS_PAGE));
+    vi.spyOn(TestBed.inject(PlanApiClient), 'listAccountPlans').mockReturnValue(of([]));
 
     fixture = TestBed.createComponent(AdminDashboardContainerComponent);
     component = fixture.componentInstance;
@@ -199,6 +221,45 @@ describe('AdminDashboardContainerComponent', () => {
     expect(listSpy).toHaveBeenCalledWith({ page: 0, size: 20 });
     expect(component.accounts()).toHaveLength(1);
     expect(component.accounts()[0].maskedEmail).toBe('va***@symbiolink.io');
+  });
+
+  it('Given the accounts page, When loaded, Then one batch request fetches the plans of those accounts', async () => {
+    const planApi = TestBed.inject(PlanApiClient);
+    const plansSpy = vi.spyOn(planApi, 'listAccountPlans').mockReturnValue(
+      of([{ accountId: MOCK_ACCOUNTS_PAGE.items[0].accountId, tier: 'PRO', status: 'ACTIVE' }]),
+    );
+    fixture.detectChanges();
+
+    await component.loadAccounts(0);
+
+    expect(plansSpy).toHaveBeenCalledTimes(1);
+    expect(plansSpy).toHaveBeenCalledWith([MOCK_ACCOUNTS_PAGE.items[0].accountId]);
+    expect(component.accountPlans()[MOCK_ACCOUNTS_PAGE.items[0].accountId]?.tier).toBe('PRO');
+  });
+
+  it('Given the plans request fails, When accounts load, Then the table keeps its accounts and the problem is shown', async () => {
+    const planApi = TestBed.inject(PlanApiClient);
+    vi.spyOn(planApi, 'listAccountPlans').mockReturnValue(throwError(() => new Error('plan down')));
+    fixture.detectChanges();
+
+    await component.loadAccounts(0);
+
+    expect(component.accounts()).toHaveLength(1);
+    expect(component.accountPlans()).toEqual({});
+  });
+
+  it('Given a plan is assigned, When it succeeds, Then that account shows the new plan without reloading', async () => {
+    const planApi = TestBed.inject(PlanApiClient);
+    const accountId = MOCK_ACCOUNTS_PAGE.items[0].accountId;
+    vi.spyOn(planApi, 'assignAccountPlan').mockReturnValue(
+      of({ ...ASSIGNED_PLAN, accountId, tier: 'ULTRA' }),
+    );
+    fixture.detectChanges();
+    await component.loadAccounts(0);
+
+    await component.handleAssignAccountPlan({ accountId, tier: 'ULTRA' });
+
+    expect(component.accountPlans()[accountId]).toEqual({ accountId, tier: 'ULTRA', status: 'ACTIVE' });
   });
 
   it('Given handleSuspendAccount, When invoked, Then suspendAccount runs and list reloads', async () => {

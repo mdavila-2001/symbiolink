@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AdminAccountItemDto } from '../../../../core/models/account-admin-api.model';
+import type { AccountPlanSummaryDto } from '../../../../core/models/plan.model';
 import { AdminAccountsTabComponent } from './admin-accounts-tab.component';
 
 const MOCK_ACCOUNTS: readonly AdminAccountItemDto[] = [
@@ -58,8 +59,14 @@ describe('AdminAccountsTabComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('va***@symbiolink.io');
     expect(text).toContain('sp***@malicious.net');
-    expect(text).toContain('ACTIVE');
-    expect(text).toContain('SUSPENDED');
+    const badges = [...fixture.nativeElement.querySelectorAll('app-badge')].map((el) =>
+      (el as HTMLElement).textContent?.trim(),
+    );
+    expect(badges).toContain('Activa');
+    expect(badges).toContain('Suspendida');
+    expect(badges).toContain('Usuario');
+    expect(text).not.toContain('ROLE_USER');
+    expect(text).not.toMatch(/\bACTIVE\b|\bSUSPENDED\b/);
   });
 
   it('Given an active account, When clicking Suspender and confirming, Then suspendRequested emits accountId', () => {
@@ -130,5 +137,56 @@ describe('AdminAccountsTabComponent', () => {
     nextBtn.click();
 
     expect(nextPage).toBe(1);
+  });
+
+  describe('current plan column', () => {
+    const FIRST_ID = '7f1c0c2e-0000-4000-8000-000000000001';
+    const PLANS: Readonly<Record<string, AccountPlanSummaryDto>> = {
+      [FIRST_ID]: { accountId: FIRST_ID, tier: 'ULTRA', status: 'PAST_DUE' },
+    };
+
+    function renderWithPlans(): void {
+      fixture.componentRef.setInput('accounts', MOCK_ACCOUNTS);
+      fixture.componentRef.setInput('accountPlans', PLANS);
+      fixture.detectChanges();
+    }
+
+    it('Given plans loaded, When rendered, Then tier and status show for known accounts and "Sin plan" for the rest', () => {
+      renderWithPlans();
+
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('ULTRA · Pago vencido');
+      expect(text).toContain('Sin plan');
+    });
+
+    it('Given a current plan, When rendered, Then the selector starts on that plan', () => {
+      renderWithPlans();
+
+      const select = fixture.nativeElement.querySelector('select.tier-select') as HTMLSelectElement;
+      expect(select.value).toBe('ULTRA');
+    });
+
+    it('Given the selected plan equals the current one, When requesting assignment, Then nothing is emitted', () => {
+      renderWithPlans();
+      const emitted: unknown[] = [];
+      component.assignPlanRequested.subscribe((event) => emitted.push(event));
+
+      (component as unknown as { requestPlanAssignment(id: string): void }).requestPlanAssignment(FIRST_ID);
+
+      expect(emitted).toEqual([]);
+    });
+
+    it('Given a different plan is selected, When requesting assignment, Then it is emitted', () => {
+      renderWithPlans();
+      const emitted: unknown[] = [];
+      component.assignPlanRequested.subscribe((event) => emitted.push(event));
+      const select = fixture.nativeElement.querySelector('select.tier-select') as HTMLSelectElement;
+      select.value = 'BASICO';
+      select.dispatchEvent(new Event('change'));
+
+      (component as unknown as { requestPlanAssignment(id: string): void }).requestPlanAssignment(FIRST_ID);
+
+      expect(emitted).toEqual([{ accountId: FIRST_ID, tier: 'BASICO' }]);
+    });
   });
 });

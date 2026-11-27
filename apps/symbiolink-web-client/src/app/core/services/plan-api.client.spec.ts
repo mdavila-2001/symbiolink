@@ -142,4 +142,17 @@ describe('PlanApiClient', () => {
     expect(res[0].price).toBe(29.99);
     expect(res[0].entitlements.maxCustomTemplates).toBe(5);
   });
+
+  it('Given account ids, When listAccountPlans, Then it GETs the batch endpoint with comma-separated ids and unwraps items', async () => {
+    const pending = firstValueFrom(client.listAccountPlans(['acc-1', 'acc-2']));
+
+    const req = httpMock.expectOne(
+      (request) =>
+        request.url === `${BASE_URL}/admin/plans/accounts` && request.params.get('ids') === 'acc-1,acc-2',
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ items: [{ accountId: 'acc-1', tier: 'PRO', status: 'ACTIVE' }] });
+
+    expect(await pending).toEqual([{ accountId: 'acc-1', tier: 'PRO', status: 'ACTIVE' }]);
+  });
 });

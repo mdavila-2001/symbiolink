@@ -3,11 +3,13 @@ import type {
   AdminAccountItemDto,
   AdminAccountStatusFilter,
 } from '../../../../core/models/account-admin-api.model';
+import type { AccountPlanSummaryDto } from '../../../../core/models/plan.model';
 import type { PlanCode } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
 import { EmptyStateCardComponent } from '../../../../shared/components/view-states/empty-state-card/empty-state-card.component';
 import { SkeletonLoaderComponent } from '../../../../shared/components/view-states/skeleton-loader/skeleton-loader.component';
+import { accountRoleLabel, accountStatusLabel, subscriptionStatusLabel } from '../../../../core/models/status-labels';
 
 export type AccountModerationAction = 'SUSPEND' | 'REACTIVATE';
 export type AccountStatusChoice = AdminAccountStatusFilter | 'ALL';
@@ -38,8 +40,13 @@ const PLAN_OPTIONS: readonly PlanCode[] = ['BASICO', 'PRO', 'ULTRA'];
   styleUrl: './admin-accounts-tab.component.css',
 })
 export class AdminAccountsTabComponent {
+  protected readonly accountRoleLabel = accountRoleLabel;
+  protected readonly accountStatusLabel = accountStatusLabel;
+  protected readonly subscriptionStatusLabel = subscriptionStatusLabel;
+
   readonly accounts = input<readonly AdminAccountItemDto[]>([]);
   readonly loading = input<boolean>(false);
+  readonly accountPlans = input<Readonly<Record<string, AccountPlanSummaryDto>>>({});
   readonly actionInProgressId = input<string | null>(null);
   readonly page = input<number>(0);
   readonly totalElements = input<number>(0);
@@ -92,8 +99,23 @@ export class AdminAccountsTabComponent {
     });
   }
 
+  protected currentPlanFor(accountId: string): AccountPlanSummaryDto | undefined {
+    return this.accountPlans()[accountId];
+  }
+
   protected selectedPlanFor(accountId: string): PlanCode {
-    return this.selectedPlans()[accountId] ?? 'PRO';
+    return this.selectedPlans()[accountId] ?? this.currentPlanFor(accountId)?.tier ?? 'PRO';
+  }
+
+  protected isCurrentPlanSelected(accountId: string): boolean {
+    return this.currentPlanFor(accountId)?.tier === this.selectedPlanFor(accountId);
+  }
+
+  protected planTone(status: string): 'success' | 'warning' | 'neutral' {
+    if (status === 'ACTIVE') {
+      return 'success';
+    }
+    return status === 'PAST_DUE' ? 'warning' : 'neutral';
   }
 
   protected onPlanSelectionChange(accountId: string, event: Event): void {
@@ -107,7 +129,7 @@ export class AdminAccountsTabComponent {
   }
 
   protected requestPlanAssignment(accountId: string): void {
-    if (this.isAnyActionBusy()) {
+    if (this.isAnyActionBusy() || this.isCurrentPlanSelected(accountId)) {
       return;
     }
     this.assignPlanRequested.emit({
@@ -158,6 +180,11 @@ export class AdminAccountsTabComponent {
       return 'loading';
     }
     return activeId !== null ? 'disabled' : 'idle';
+  }
+
+  protected planButtonStateFor(accountId: string): 'idle' | 'loading' | 'disabled' {
+    const state = this.buttonStateFor(accountId);
+    return state === 'idle' && this.isCurrentPlanSelected(accountId) ? 'disabled' : state;
   }
 
   protected statusTone(status: string): 'success' | 'danger' | 'warning' | 'neutral' {

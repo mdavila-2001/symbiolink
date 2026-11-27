@@ -47,6 +47,7 @@ symbiolink/
 │       ├── clean-code/                     # Robert C. Martin Clean Code fundamentals
 │       ├── code-complexity-metrics/        # Cyclomatic and cognitive complexity metrics
 │       ├── dead-code-duplication/          # Dead code and duplicate detection
+│       ├── design-taste-frontend/          # Anti-slop professional company sites: hero/section discipline, checker and finish gate in a real browser
 │       ├── diagnosing-superpowers/         # Post-hoc session diagnostics: stumbles, repeated work, drift
 │       ├── dispatching-parallel-agents/    # Parallel subagent orchestration
 │       ├── executing-plans/                # Plan execution with task-level tracking
@@ -349,6 +350,9 @@ Project skills live in `.agents/skills/`, not `.claude/skills/`, so Claude Code 
 | **UX/UI & Frontend Design** | `stitch-angular-architect` | Master frontend workflow for Angular 22+ SSR/CSR: 3-pass workflow orchestrating Stitch, `impeccable`, and `frontend-design`. |
 | | `impeccable` | Crafting, auditing, critiquing, and polishing UI: hierarchy, spacing, typography, contrast, motion, and accessibility. |
 | | `frontend-design` | Defining distinctive, intentional visual design, color palettes, typography, and styling outside default templates. |
+| | `gemini-frontend-design` | Designing and building polished websites and web apps tailored to the brief: layout, color, typography, custom imagery, and motion. |
+| | `ui-ux-pro-max` | UI/UX design intelligence with searchable local data (styles, palettes, font pairings, UX guidelines, icons, chart types, stack guides) for pages, components, accessibility, responsive layout, and design systems. |
+| | `design-taste-frontend` | Anti-slop frontend skill (tasteskill): professional company sites with plain copy, one system, hero and section discipline, and a checker plus finish gate run in a real browser. |
 | **Testing & Debugging** | `test-driven-development` | Writing tests before implementation (TDD Red-Green-Refactor) with minimal passing code. |
 | | `systematic-debugging` | Investigating bugs or test failures: trace, isolate root cause, formulate hypotheses before attempting fixes. |
 | | `investigate-first` | Diagnosing ambiguous failures, intermittent errors, or performance regressions before editing. |
