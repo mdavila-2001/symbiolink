@@ -1092,6 +1092,9 @@ export class WorkspaceFacadeService {
   }
 
   previewCustomTokens(tokens: TemplateTokens | null): void {
+    if (tokens !== null && this.maxCustomTemplatesQuota() === 0) {
+      return;
+    }
     this.previewingTemplate.set(null);
     this.customTemplateDraftTokens.set(tokens);
   }

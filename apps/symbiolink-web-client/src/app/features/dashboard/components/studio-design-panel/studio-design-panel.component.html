@@ -7,8 +7,8 @@
   @if (!canSaveCustom()) {
     <div class="quota-banner" role="note">
       <p>
-        Vista previa libre activada. Para guardar y publicar diseños propios en <strong>/{{ 'username' }}</strong>
-        necesitas Plan Pro (1 diseño) o Plan Ultra (5 diseños).
+        El modo Canva es parte de los planes de pago. Activa Plan Pro (1 diseño propio) o Plan Ultra (5 diseños)
+        para personalizar fuentes, colores, botones y fondo de tu página.
       </p>
       <div class="quota-banner__actions">
         <app-button variant="primary" size="sm" (pressed)="upgradeRequested.emit('PRO')">
@@ -21,7 +21,7 @@
     </div>
   }
 
-  <div class="studio-groups">
+  <fieldset class="studio-groups" [disabled]="locked()" aria-label="Opciones de diseño Canva">
     <section class="studio-group">
       <h4 class="studio-group__title">Tipografía y lienzo</h4>
       <div class="studio-row">
@@ -140,6 +140,7 @@
       }
     </section>
 
+    @if (!locked()) {
     <section class="studio-group">
       <h4 class="studio-group__title">Guardar y aplicar</h4>
       <label class="studio-field">
@@ -186,5 +187,6 @@
         </ul>
       }
     </section>
-  </div>
+    }
+  </fieldset>
 </app-panel>

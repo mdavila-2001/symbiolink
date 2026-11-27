@@ -7,6 +7,7 @@ import {
   type TemplateTokens,
   type ThemeTemplate,
 } from '../../../../core/models/theme-template.model';
+import { UNLIMITED_LIMIT_MARKER } from '../../../../core/models/plan.model';
 import type { PlanCode } from '../../../../core/models/view-state.model';
 import { BadgeComponent } from '../../../../shared/components/atoms/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/components/atoms/button/button.component';
@@ -18,7 +19,8 @@ const ALLOWED_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.w
 
 /**
  * Panel de personalización visual estilo Canva (fuentes, paleta, variantes de botón, fondo y diseños
- * guardados) con vista previa instantánea y control de cuota BASICO / PRO / ULTRA.
+ * guardados) con vista previa instantánea. Es una función de pago: sin cuota de diseños propios
+ * (plan BASICO) el panel queda bloqueado, sin edición ni vista previa, y solo ofrece pasar a PRO o ULTRA.
  */
 @Component({
   selector: 'app-studio-design-panel',
@@ -61,7 +63,11 @@ export class StudioDesignPanelComponent {
   protected readonly imageAccept = ALLOWED_IMAGE_ACCEPT;
 
   protected readonly tokens = computed<TemplateTokens>(() => this.draftTokens() ?? this.activeTokens());
-  protected readonly canSaveCustom = computed<boolean>(() => this.maxCustomTemplates() > 0);
+  protected readonly canSaveCustom = computed<boolean>(() => {
+    const limit = this.maxCustomTemplates();
+    return limit > 0 || limit === UNLIMITED_LIMIT_MARKER;
+  });
+  protected readonly locked = computed<boolean>(() => !this.canSaveCustom());
   protected readonly quotaBadge = computed<string>(() => {
     const limit = this.maxCustomTemplates();
     if (limit === 0) {
@@ -185,6 +191,9 @@ export class StudioDesignPanelComponent {
   }
 
   protected updateTemplateName(event: Event): void {
+    if (this.locked()) {
+      return;
+    }
     this.templateName.set(readControlValue(event));
     this.designError.set(null);
   }
@@ -217,6 +226,9 @@ export class StudioDesignPanelComponent {
   }
 
   private commitPreview(next: TemplateTokens): void {
+    if (this.locked()) {
+      return;
+    }
     this.draftTokens.set(next);
     this.tokensPreviewed.emit(next);
   }

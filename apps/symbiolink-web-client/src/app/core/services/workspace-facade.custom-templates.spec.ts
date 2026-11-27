@@ -90,8 +90,17 @@ describe('WorkspaceFacadeService · custom templates', () => {
     controller.verify();
   });
 
+  it('Given the BASICO quota (0 designs), When previewing tokens, Then the draft is ignored', () => {
+    const { facade, tokens } = setup();
+
+    facade.previewCustomTokens(tokens);
+
+    expect(facade.customTemplateDraftTokens()).toBeNull();
+  });
+
   it('Given an unsaved design draft, When another profile is selected, Then the draft is discarded', () => {
     const { facade, tokens } = setup();
+    facade.quota.update((quota) => ({ ...quota, planCode: 'PRO' }));
     facade.previewCustomTokens(tokens);
     expect(facade.customTemplateDraftTokens()).toBe(tokens);
 
